@@ -120,6 +120,17 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void FixedRootOverlayCanBeSharedWithinOneBranch()
+        {
+            const string markup=@"<view name=""Test"" id=""root""><button id=""first"" open-modal=""details"">First</button><button id=""second"" open-modal=""details"">Second</button><button id=""otherOpen"" open-modal=""other"">Other</button><modal id=""details"" enabled=""false"" style=""anchor: center; width: 120; height: 80""><button id=""close"" close-modal=""details"">Close</button></modal><modal id=""other"" enabled=""false"" style=""anchor: center; width: 120; height: 80""><button id=""otherClose"" close-modal=""other"">Close</button></modal></view>";
+            var r=Compile(markup);Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsNull(NativeModal.Parent(r,r.Info.Modals.Single(m=>m.Id=="details")));
+            var invalid=markup.Replace(@"<button id=""second"" open-modal=""details"">Second</button>","")
+                .Replace(@"<button id=""otherClose"" close-modal=""other"">Close</button>",@"<button id=""otherClose"" close-modal=""other"">Close</button><button id=""second"" open-modal=""details"">Second</button>");
+            Assert.IsTrue(Compile(invalid).Diagnostics.Items.Any(d=>d.Code=="DUI105"));
+        }
+
+        [Test]
         public void OverlayRejectsUnknownActionAndUnpositionedPopup()
         {
             var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""body"" style=""height: 80""><button id=""open"" open-modal=""help"">Open</button></panel><modal id=""help"" enabled=""false"" dismissable=""true"" modal-duration=""0.2"" modal-presentation=""MODE"" style=""GEOMETRY; width: 240; height: 160; padding: 8; background: #334F70""><text id=""message"">Help</text><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace("MODE","popup").Replace("GEOMETRY","gap: 4").Replace("open-modal=\"help\"","open-modal=\"missing\""));

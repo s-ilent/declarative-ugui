@@ -85,6 +85,49 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator SharedDialogReturnsFocusToTheActualOpener()
+        {
+            var previous=EventSystem.current;
+            var events=new GameObject("Shared dialog event system",typeof(EventSystem));
+            EventSystem.current=events.GetComponent<EventSystem>();
+            var root=new GameObject("Shared dialog",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var part=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                part.transform.SetParent(root.transform,false);return part;
+            }
+            Button Control(string name,Transform parent)
+            {
+                var button=new GameObject(name,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                button.transform.SetParent(parent,false);return button;
+            }
+            var content=Part("Content");
+            var first=Control("First",content.transform);var second=Control("Second",content.transform);
+            var d=root.AddComponent<AuiLitModal>();d.dialog=Part("Dialog");d.backdrop=Part("Shield");
+            var close=Control("Close",d.dialog.transform);
+            d.underlying=new[]{content};d.underlyingInteractable=new[]{true};d.underlyingRaycasts=new[]{true};d.duration=.04f;
+            try
+            {
+                root.SetActive(true);
+                EventSystem.current.SetSelectedGameObject(first.gameObject);
+                d.OpenFrom(second.gameObject);yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(close.gameObject,EventSystem.current.currentSelectedGameObject);
+                Assert.IsFalse(content.interactable);
+                d.Close();yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(second.gameObject,EventSystem.current.currentSelectedGameObject);
+                d.OpenFrom(first.gameObject);yield return new WaitForSeconds(.12f);
+                d.Close();yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(first.gameObject,EventSystem.current.currentSelectedGameObject);
+                second.gameObject.SetActive(false);d.OpenFrom(second.gameObject);
+                Assert.IsFalse(d.dialog.gameObject.activeSelf);
+            }
+            finally
+            {
+                Object.Destroy(root);Object.Destroy(events);
+                if(previous!=null)EventSystem.current=previous;
+            }
+        }
+
         [UnityTest] public IEnumerator AnchoredPopupRestoresFocusWithoutTakingUnrelatedSelection()
         {
             var previous=EventSystem.current;

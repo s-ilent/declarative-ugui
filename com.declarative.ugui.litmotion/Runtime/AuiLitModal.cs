@@ -48,10 +48,17 @@ namespace DeclarativeUGUI.LitMotionBackend
             ApplyStable();
         }
         private void Cancel(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();}
-        public void Open(){Request(true);}
-        public void Close(){Request(false);}
+        public void Open(){Request(true,null);}
+        public void Close(){Request(false,null);}
+        public void OpenFrom(GameObject source)
+        {
+            if(source==null||!source.activeInHierarchy||!source.transform.IsChildOf(transform))return;
+            var control=source.GetComponent<Selectable>();
+            if(control==null||!control.isActiveAndEnabled||!control.IsInteractable())return;
+            Request(true,source);
+        }
 
-        private void Request(bool show)
+        private void Request(bool show,GameObject source)
         {
             if(!isActiveAndEnabled||!Configured()||moving)return;
             if(!initialized)Initialize();
@@ -59,7 +66,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             if(cascade&&(show?!CanOpen():!dialog.interactable))return;
             if(show)
             {
-                PositionPopup();CaptureFocus();
+                PositionPopup();CaptureFocus(source);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
             else ClearDialogFocus();
@@ -91,16 +98,16 @@ namespace DeclarativeUGUI.LitMotionBackend
                     if(peer!=null&&peer.gameObject.activeSelf)return false;
             return true;
         }
-        private void CaptureFocus()
+        private void CaptureFocus(GameObject source)
         {
-            var trigger=focusTrigger!=null?focusTrigger:(popupAnchor!=null?popupAnchor.gameObject:null);
+            var trigger=source!=null?source:(focusTrigger!=null?focusTrigger:(popupAnchor!=null?popupAnchor.gameObject:null));
             if(trigger==null)return;
             var events=EventSystem.current;
             if(events==null)return;
             var selected=events.currentSelectedGameObject;
             ownsFocus=selected==null||selected.transform.IsChildOf(transform);
             if(!ownsFocus)return;
-            returnFocus=focusTrigger!=null?focusTrigger:(selected!=null?selected:trigger);
+            returnFocus=source!=null?source:(focusTrigger!=null?focusTrigger:(selected!=null?selected:trigger));
             events.SetSelectedGameObject(null);
         }
         private void ClearDialogFocus()

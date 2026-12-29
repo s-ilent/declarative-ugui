@@ -39,7 +39,12 @@ namespace Armagan.AUI.Core
                 foreach(var m in r.Info.Modals)
                 {
                     var openers=r.Doc.Nodes.Where(x=>x.Get("open-modal")==m.Id&&!Within(x,m.Node)).ToArray();
-                    if(openers.Length!=1)Error(r,m.Node,"A view with multiple overlays requires exactly one external opening button per overlay.");
+                    // Fixed root overlays can be shared by several controls. The owning
+                    // gate must be unambiguous; anchored submenus still have one trigger.
+                    var parents=openers.Select(opener=>r.Info.Modals.FirstOrDefault(x=>Within(opener,x.Node))).Distinct().ToArray();
+                    if(parents.Length>1)Error(r,m.Node,"An overlay cannot be opened from different modal branches.");
+                    if(openers.Length>1&&(Anchored(m)||parents.Any(x=>x!=null)))
+                        Error(r,m.Node,"An anchored overlay or submenu needs exactly one external opening button.");
                     if(m.StartOpen)Error(r,m.Node,"Multiple overlays must start closed (enabled=false).");
                     if(Parent(r,m)!=null&&(!Popup(m)||!Anchored(m)))
                         Error(r,m.Node,"A submenu requires modal-presentation=popup and popup-side.");
