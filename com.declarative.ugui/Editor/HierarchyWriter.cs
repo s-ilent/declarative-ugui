@@ -666,12 +666,14 @@ namespace DeclarativeUGUI.Editor
                 if (AuiNum.TryParse(n.Get("size")??"",out float space)) { if(parent.IsRow) {minW=prefW=space;flexW=0;} else {minH=prefH=space;flexH=0;} }
                 else if (!s.Has("grow") && !s.Width.IsSet && !s.Height.IsSet) { if(parent.IsRow) flexW=1; else flexH=1; }
             }
+            bool shrink=s.Number("shrink",0)==1;
+            HorizonLayout.LimitFlowAxis(s.Width,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align,shrink,ref minW,ref prefW,ref flexW);
+            HorizonLayout.LimitFlowAxis(s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align,shrink,ref minH,ref prefH,ref flexH);
             HorizonLayout.SetLayoutSize(le,minW,minH,prefW,prefH,flexW,flexH); Dirty(le);
         }
         static void Axis(AuiLength size,AuiLength min,AuiLength max,bool main,string align,AuiResolvedStyle s,out float minValue,out float preferred,out float flex)
         {
             preferred=NativeAuthoring.Fixed(size)?size.Value:-1;
-            if (NativeAuthoring.Fixed(max)) preferred=Mathf.Min(preferred,max.Value);
             minValue=NativeAuthoring.Fixed(min)?min.Value:preferred>=0 && s.Number("shrink",0)==0?preferred:-1;
             if (preferred>=0 && s.Number("shrink",0)==1 && minValue<0) minValue=0;
             if (preferred>=0 && minValue>preferred) preferred=minValue;

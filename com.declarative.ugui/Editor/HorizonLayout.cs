@@ -85,6 +85,29 @@ namespace DeclarativeUGUI.Editor
             le.preferredWidth = prefW; le.preferredHeight = prefH;
             le.flexibleWidth = flexW; le.flexibleHeight = flexH;
         }
+        // Lower a representable native max into the standard LayoutElement
+        // inputs. In Unity's cross-axis calculation, flexible=0 selects
+        // clamp(available, minimum, preferred). No runtime scripts needed.
+        public static void LimitFlowAxis(AuiLength size,AuiLength min,AuiLength max,bool main,string align,
+            bool shrink,ref float minimum,ref float preferred,ref float flexible)
+        {
+            if(!NativeAuthoring.Fixed(max))return;
+            bool cappedStretch=!main&&align=="stretch"&&(!size.IsSet||size.IsAuto);
+            if(cappedStretch)
+            {
+                preferred=max.Value;
+                minimum=NativeAuthoring.Fixed(min)?min.Value:0;
+                flexible=0;
+                return;
+            }
+            // The validator has excluded flexible growth and unknown preferred
+            // sizes; clamp the explicit basis and preserve authored shrink.
+            if(!NativeAuthoring.Fixed(size))return;
+            preferred=Mathf.Min(size.Value,max.Value);
+            minimum=NativeAuthoring.Fixed(min)?min.Value:shrink?Mathf.Max(0,Mathf.Min(minimum,preferred)):preferred;
+            flexible=0;
+        }
+
         public static RectOffset Padding(AuiResolvedStyle s)
         {
             var p = s.Padding;

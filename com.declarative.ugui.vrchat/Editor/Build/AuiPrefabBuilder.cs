@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 38;
+        public const int BuilderVersion = 39;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -340,13 +340,21 @@ namespace Armagan.AUI.Editor
                 // Label-based button preferred size is measured by the original solver.
                 if(c.Buttons[e]!=null || n.Tag=="button" || n.Tag=="toggle" || n.Tag=="tab" || n.Tag=="option" || n.Tag=="slider" || n.Tag=="progress" || n.Tag=="colorpicker" || n.Tag=="input" || n.Tag=="icon" || n.Tag=="prefab" || n.Tag=="image" || n.Tag=="rawimage" || n.Tag=="spacer")
                 {
-                    // Parked nodes were measured but deliberately not placed by Core.
-                    // On a scroll's unbounded axis the finite baked viewport is
-                    // not the preferred width/height of its children.
-                    bool scrollChild=n.Parent.Tag=="scroll";
+                    // The solved rect already includes allocated grow/stretch. Using
+                    // it as Unity's preferred basis allocates the same surplus twice
+                    // and makes a wide authored view refuse to shrink. Use AUI's
+                    // measured pre-flow dimensions instead, including parked nodes.
                     var ln=r.Layout[ni];
-                    if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=parked||(scrollChild&&parent.IsRow)?ln.IntrinsicW:ln.Local.W;
-                    if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=parked||(scrollChild&&!parent.IsRow)?ln.IntrinsicH:ln.Local.H;
+                    if(pw<0)pw=ln.IntrinsicW;
+                    if(ph<0)ph=ln.IntrinsicH;
+                    // Explicit auto overrides can remove the theme's slider size.
+                    // Match ordinary Unity's native control minimums, not a zero
+                    // intrinsic thumb or the previous parent-dependent rectangle.
+                    if(n.Tag=="slider")
+                    {
+                        if(!w.IsSet||w.IsAuto)pw=Mathf.Max(pw,20f);
+                        if(!h.IsSet||h.IsAuto)ph=Mathf.Max(ph,20f);
+                    }
                 }
                 if(n.Parent.Tag=="repeat"&&Flag(n.Parent,"virtual")&&n.Tag!="empty")
                     pw=-1; // virtual rows follow the live scroll content width, not the baked button width
@@ -382,6 +390,16 @@ namespace Armagan.AUI.Editor
                     bool shrink=s.Number("shrink",0)==1;
                     float minW=s.MinWidth.IsSet?s.MinWidth.Value:stretchW||shrink?0:pw;
                     float minH=s.MinHeight.IsSet?s.MinHeight.Value:stretchH||shrink?0:ph;
+                    // Explicit shrink and cross stretch may reduce a control to
+                    // its authored minimum. Preserve a usable thumb/hit area in
+                    // the absence of an explicit override.
+                    if(n.Tag=="slider")
+                    {
+                        if(!s.MinWidth.IsSet&&(!w.IsSet||w.IsAuto||shrink))minW=Mathf.Max(minW,20f);
+                        if(!s.MinHeight.IsSet&&(!h.IsSet||h.IsAuto||shrink))minH=Mathf.Max(minH,20f);
+                    }
+                    DeclarativeUGUI.Editor.HorizonLayout.LimitFlowAxis(w,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align,shrink,ref minW,ref pw,ref fw);
+                    DeclarativeUGUI.Editor.HorizonLayout.LimitFlowAxis(h,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align,shrink,ref minH,ref ph,ref fh);
                     DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,minW,minH,pw,ph,fw,fh);
                     // For native single-line labels the LayoutGroup must also allocate
                     // a safe height; TMP's unrounded preferredHeight can be too short.

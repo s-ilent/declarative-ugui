@@ -1,7 +1,7 @@
 <view name="MonitorPanel" id="monitorRoot" width="500" height="332">
   <link href="Common.auis"/>
   <style>
-    .monitor-screen { height: 142; padding: 8; background: sprite(Rounded8) #101A24; border: #446F81; radius: 8; }
+    .monitor-screen { max-width: 420; height: 142; padding: 8; background: sprite(Rounded8) #101A24; border: #446F81; radius: 8; }
     .monitor-layer { anchor: fill; justify: end; align: start; padding: 6; }
     .monitor-caption { font-size: 13; color: #D6E9E8; }
     .monitor-controls { flex-direction: row; align: center; justify: start; gap: 14; height: 62; padding: 2 4; background: #101A24; }

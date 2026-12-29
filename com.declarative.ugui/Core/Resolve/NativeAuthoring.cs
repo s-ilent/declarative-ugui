@@ -140,8 +140,7 @@ namespace Armagan.AUI.Core
                     else
                     {
                         if(HasEdges(s)) Error(r,n,"DUI023","Edges require position: absolute or an anchor.");
-                        Axis(r,n,s.Width,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align);
-                        Axis(r,n,s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align);
+                        ValidateFlowSizing(r,n,s,parent);
                     }
                 }
                 if (n.Tag == "scroll" && (s.Wrap || s.Justify != "start")) Error(r,n,"DUI017","Scroll supports a single non-wrapping row or column with justify:start.");
@@ -243,12 +242,25 @@ namespace Armagan.AUI.Core
             if(!ok || float.IsNaN(min)||float.IsNaN(max)||float.IsNaN(value)||float.IsInfinity(min)||float.IsInfinity(max)||float.IsInfinity(value)||min>=max||value<min||value>max||(step!=0&&step!=1)||step==1&&(min!=Math.Round(min)||max!=Math.Round(max)||value!=Math.Round(value)))
                 Error(r,n,"DUI023","Native slider requires finite min < max, value in range, and step 0 (continuous) or 1 (integer bounds and value). Use original runtime for other steps.");
         }
-        static void Axis(AuiCompileResult r,AuiNode n,AuiLength size,AuiLength min,AuiLength max,bool main,string align)
+        // Unity's ordinary groups clamp non-flexible cross-axis sizes between min
+        // and preferred. A capped stretch is therefore representable without an
+        // additional component. A cap on distribution of main-axis surplus is not.
+        public static void ValidateFlowSizing(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,AuiResolvedStyle parent)
         {
-            var s = r.Styles[n.Index];
-            if (Fixed(min) && Fixed(max) && min.Value > max.Value) Error(r,n,"DUI021","Minimum exceeds maximum.");
-            if (Fixed(max) && (!Fixed(size) || (main && s.Grow > 0))) Error(r,n,"DUI021","Native max requires an explicit preferred size and no main-axis growth; use baked for general max constraints.");
-            if (Fixed(size) && Fixed(min) && min.Value > size.Value) Error(r,n,"DUI021","Minimum exceeds preferred size.");
+            Axis(r,n,s,s.Width,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align,"width");
+            Axis(r,n,s,s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align,"height");
+        }
+        static void Axis(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,AuiLength size,AuiLength min,AuiLength max,bool main,string align,string axis)
+        {
+            if(min.IsSet&&!Fixed(min)||max.IsSet&&!Fixed(max))
+                Error(r,n,"DUI021","Native min/max-"+axis+" require absolute lengths.");
+            if(Fixed(min)&&min.Value<0||Fixed(max)&&max.Value<=0)
+                Error(r,n,"DUI021","Native minimum must be nonnegative and maximum must be positive.");
+            if(Fixed(min)&&Fixed(max)&&min.Value>max.Value) Error(r,n,"DUI021","Minimum "+axis+" exceeds maximum.");
+            bool cappedStretch=!main&&align=="stretch"&&(!size.IsSet||size.IsAuto);
+            if(Fixed(max)&&((!Fixed(size)&&!cappedStretch)||(main&&s.Grow>0)))
+                Error(r,n,"DUI021","Native max-"+axis+" requires a fixed preferred size without growth, or an auto-sized stretched cross axis. Use baked for other constraints.");
+            if(Fixed(size)&&Fixed(min)&&min.Value>size.Value) Error(r,n,"DUI021","Minimum "+axis+" exceeds preferred size.");
         }
         static void StyleError(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,string prop,string message)
         {

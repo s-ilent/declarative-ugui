@@ -141,8 +141,28 @@ namespace Armagan.AUI.Editor
                         Error(r,n,"DUI302","Fixed nested dimensions must match "+child.ViewName+" ("+child.ChildInfo.Width+" x "+child.ChildInfo.Height+").");
                 }
             }
-            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent))||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
-                Error(r,n,"DUI302","Native runtime flow does not implement margins, in-flow percentage sizing, max constraints or space-between; use an anchored overlay for percentages or the baked solver.");
+            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent)))
+                Error(r,n,"DUI302","Native runtime flow does not implement margins, in-flow percentage sizing or space-between; use an anchored overlay for percentages or the baked solver.");
+            if(s.Has("shrink")&&s.Number("shrink",0)!=0&&s.Number("shrink",0)!=1)
+                Error(r,n,"DUI302","Native shrink accepts 0 or 1.");
+            bool capped=s.MaxWidth.IsSet||s.MaxHeight.IsSet;
+            if(capped)
+            {
+                var parent=n.Parent==null?null:r.Styles[n.Parent.Index];
+                var child=n.IsComponentTag?r.Info.NestedViews.FirstOrDefault(x=>x.Node==n):null;
+                bool special=n.Parent==null||page||modal||overlay||parked||
+                    n.Tag=="option"||n.Tag=="template"||
+                    n.Parent.Tag=="button"||n.Parent.Tag=="toggle"||n.Parent.Tag=="tab"||n.Parent.Tag=="option"||
+                    parent.Wrap||(n.IsComponentTag&&(child==null||!child.NativeLayout))||
+                    (n.Parent.Tag=="repeat"&&NativeAuthoring.Flag(n.Parent,"virtual"))||
+                    (n.Tag=="repeat"&&NativeAuthoring.Flag(n,"virtual"))||
+                    (n.Tag=="scroll"&&n.Children.Any(x=>x.Tag=="repeat"&&NativeAuthoring.Flag(x,"virtual")));
+                if(special)
+                    Error(r,n,"DUI302","Native maximum sizes require an ordinary flow item, not fixed, parked, virtual, grid or popup geometry.");
+                else NativeAuthoring.ValidateFlowSizing(r,n,s,parent);
+            }
+            else if(n.Parent!=null&&!page&&!modal&&!overlay&&!parked)
+                NativeAuthoring.ValidateFlowSizing(r,n,s,r.Styles[n.Parent.Index]);
             if(parked)
             {
                 // Template subtrees are prebuilt, never instantiated at runtime. Keep the
