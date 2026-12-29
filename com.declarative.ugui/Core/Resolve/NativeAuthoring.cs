@@ -245,10 +245,10 @@ namespace Armagan.AUI.Core
         // Unity's ordinary groups clamp non-flexible cross-axis sizes between min
         // and preferred. A capped stretch is therefore representable without an
         // additional component. A cap on distribution of main-axis surplus is not.
-        public static void ValidateFlowSizing(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,AuiResolvedStyle parent)
+        public static void ValidateFlowSizing(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,AuiResolvedStyle parent,bool capsOnly=false)
         {
-            Axis(r,n,s,s.Width,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align,"width");
-            Axis(r,n,s,s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align,"height");
+            if(!capsOnly||s.MaxWidth.IsSet)Axis(r,n,s,s.Width,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align,"width");
+            if(!capsOnly||s.MaxHeight.IsSet)Axis(r,n,s,s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align,"height");
         }
         static void Axis(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,AuiLength size,AuiLength min,AuiLength max,bool main,string align,string axis)
         {

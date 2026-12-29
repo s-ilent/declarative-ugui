@@ -29,7 +29,7 @@ Core/Resolve/AuiSdfMorph.cs	-	new	MPL-2.0	a13958465aa0e7ecbade893e68922a3190c4de
 Core/Resolve/AuiSdfStyle.cs	-	new	MPL-2.0	1248a4e9749a734a8ca12c08d9bc097b0f6036f24a1d23db3e6a79e3a6332e80
 Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	4302449d912141fbb934c2c93fb20c750726b1de323ff05f25c7f111d010ec90
 Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	2c5d8a5b6a9f3718056f73c033a5a36d79dbc7ad837599674d591727b4d95738
-Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	748f69f2b3913fd69377618a2d80255c862c8f71779e476572042be17fee4cc8
+Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	a298fd55e4561b96c7cf07ee228b9e74936adb4f878f3f0096bc92c86ca54582
 Core/Resolve/NativeLifecycle.cs	-	new	MPL-2.0	6cae5a5625d32f2cd7db563bb616aaa09460615c1ce9857b517de70cb8aefaae
 Core/Resolve/NativeModal.cs	-	new	MPL-2.0	f24706fb9ddb1e68032f599299453217c0f4619c251c0674940e56c0189e2f29
 Core/Resolve/NativeMotion.cs	-	new	MPL-2.0	3d7b5434b580f95df8fac10fe03392ca2e61e3d727e66c616fa0ec4bf781c854
@@ -52,7 +52,7 @@ Editor/AuiChrome.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8e6138
 Editor/AuthoringCompiler.cs	-	new	MPL-2.0	db4ae243610c54492105617c4e3a25eac260a8c91bf505c20edf05da765f2bbb
 Editor/Declarative.UGUI.Editor.asmdef	-	new	MPL-2.0	72569558c6c80391cd46250caf7382ade3c237f0cb3789d8b8f1ced5562e49cb
 Editor/HierarchyWriter.cs	-	new	MPL-2.0	f422b4e2df85d83660edee27b84fd2bcc4617f68389c8b9981c8e344e1e9ae13
-Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	8aaed2952c51e0e88769befe08a4e0d73724f05ecb4f1364003e3cda7e01c687
+Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	0eb008ce0d7d722e2b1e4efe22d7ff0fec5d6924b157da11ce7399f3317a3d00
 Editor/LifecycleBaker.cs	-	new	MPL-2.0	1b0e0fed616f733d1dd9f21fc616e2a8e018a255cdf1229d2aa5d09e2f20dfc9
 Editor/ModalBaker.cs	-	new	MPL-2.0	de89c40703d019835a05e7ab0ffd1173112f601becf7169ca41a86df9bbb0f80
 Editor/NativeMotionBaker.cs	-	new	MPL-2.0	b79a14e80867578d05fdeb0239d19caf732371881c243b1347d6b5aefa1da988

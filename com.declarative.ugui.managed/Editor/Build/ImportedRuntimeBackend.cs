@@ -162,10 +162,8 @@ namespace Armagan.AUI.Managed.Editor
                     (n.Tag=="scroll"&&n.Children.Any(x=>x.Tag=="repeat"&&NativeAuthoring.Flag(x,"virtual")));
                 if(special)
                     Error(r,n,"DUI302","Native maximum sizes require an ordinary flow item, not fixed, parked, virtual, grid or popup geometry.");
-                else NativeAuthoring.ValidateFlowSizing(r,n,s,parent);
+                else NativeAuthoring.ValidateFlowSizing(r,n,s,parent,true);
             }
-            else if(n.Parent!=null&&!page&&!modal&&!overlay&&!parked)
-                NativeAuthoring.ValidateFlowSizing(r,n,s,r.Styles[n.Parent.Index]);
             if(parked)
             {
                 // Template subtrees are prebuilt, never instantiated at runtime. Keep the

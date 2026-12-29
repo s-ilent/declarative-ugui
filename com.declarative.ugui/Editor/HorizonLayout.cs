@@ -96,7 +96,7 @@ namespace DeclarativeUGUI.Editor
             if(cappedStretch)
             {
                 preferred=max.Value;
-                minimum=NativeAuthoring.Fixed(min)?min.Value:0;
+                minimum=NativeAuthoring.Fixed(min)?min.Value:Mathf.Clamp(minimum,0,preferred);
                 flexible=0;
                 return;
             }
