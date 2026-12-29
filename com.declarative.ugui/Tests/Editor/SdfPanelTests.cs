@@ -155,6 +155,33 @@ namespace DeclarativeUGUI.Tests
                 Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
         }
 
+        [TestCase(AuiRuntimeTarget.Managed)]
+        [TestCase(AuiRuntimeTarget.Udon)]
+        public void RuntimeTogglePartsUseExistingSelectionAndTintChannels(AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"">
+<style>.check { box-background: #234; box-border-radius: 4; mark-background: #9dc; mark-border-radius: 3;
+ transition: box-background .12s linear, mark-background .12s linear; }
+.check:selected { box-background: #467; mark-background: #fff; }
+.check:disabled { mark-background: #888; }</style>
+<toggle id=""check"" class=""check"" bind=""{checked}"">Monitor</toggle></view>";
+            var opts=new AuiCompileOptions{RuntimeTarget=target,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            int e=r.Map.Elem(r.Doc.FindById("check"),0);
+            Assert.GreaterOrEqual(r.Map.SignalOf[e],0);
+            Assert.IsTrue((AuiLayoutTables.Build(r).Flags[e]&AuiLayoutTables.LF_TOGGLE_PARTS)!=0);
+            CollectionAssert.Contains(r.Rules.DeclProp,AuiRuleTable.PROP_BOX_BG);
+            CollectionAssert.Contains(r.Rules.DeclProp,AuiRuleTable.PROP_MARK_BG);
+            Assert.AreEqual(9,AuiRuleTable.AnimIndex(AuiRuleTable.PROP_BOX_BG));
+            Assert.AreEqual(10,AuiRuleTable.AnimIndex(AuiRuleTable.PROP_MARK_BG));
+            StringAssert.Contains("SetToggle("+e+", ",r.GeneratedSource);
+            foreach(var invalid in new[]{fixture.Replace("box-background: #234;",""),
+                fixture.Replace("mark-background: #9dc","mark-background: sprite(Circle) #9dc"),
+                fixture.Replace("id=\"check\"","id=\"check\" icon=\"check\"")})
+                Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
+        }
+
         [Test]
         public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
         {

@@ -63,6 +63,8 @@ namespace Armagan.AUI.Managed
         [HideInInspector] public Image[] elemBg;
         [HideInInspector] public bool[] elemProcedural;
         [HideInInspector] public int[] elemSliderParts;
+        // Optional chrome references; old baked views have no entries.
+        [HideInInspector] public Image[] elemToggleBox, elemSelectionMark;
         private bool HasSliderPart(int e,int flag)=>elemSliderParts!=null&&e>=0&&e<elemSliderParts.Length&&(elemSliderParts[e]&flag)!=0;
         private bool IsProcedural(int elem)=>elemProcedural!=null&&elem>=0&&elem<elemProcedural.Length&&elemProcedural[elem];
         [HideInInspector] public Image[] elemBorder;
@@ -617,6 +619,9 @@ namespace Armagan.AUI.Managed
             if (!_started) { _auiStashI = id; _auiStashB = on; _AuiStart(); id = _auiStashI; on = _auiStashB; }
             if (id < 0 || id >= _signalCount) return;
             _selected[id] = on;
+            int e=sigElem[id];
+            if(elemSelectionMark!=null&&e>=0&&e<elemSelectionMark.Length&&elemSelectionMark[e]!=null)
+                elemSelectionMark[e].enabled=on;
             ApplyState(id);
         }
 

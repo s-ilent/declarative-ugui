@@ -77,6 +77,10 @@ namespace Armagan.AUI.Core
             if(!part.Has("border-radius"))part.Values["border-radius"]="0";
             return part;
         }
+        // Runtime checkbox chrome is a leading 18-unit box, with a six-unit label gap.
+        public const float ToggleBoxSize=18f, ToggleLabelGap=6f;
+        public static bool HasToggleParts(AuiNode n,AuiResolvedStyle s)=>
+            n.Tag=="toggle"&&(Part(s,"box")!=null||Part(s,"mark")!=null);
         public static bool SupportsControlState(AuiNode n,string prop)=>
             n.Tag=="slider"&&prop=="thumb-background"||
             n.Tag=="toggle"&&prop=="box-background"||
@@ -263,28 +267,30 @@ namespace Armagan.AUI.Core
                     if(s.HasStateRules||n.Parent!=null&&n.Parent.Tag=="repeat"&&n.Parent.HasAttribute("onselect"))
                         Error("Progress is read-only; put interactive state rules or row selection on an enclosing panel.");
                 }
+                if(!authoringOnly&&HasToggleParts(n,s)&&(n.Children.Count>0||n.HasAttribute("icon")))
+                    Error("A procedural runtime toggle uses its own checkmark; use a literal or keyed label, not an icon or child hierarchy.");
                 foreach(var binding in s.Bound.Keys)
-                    if(PartProperty(binding,out var boundRole,out _)&&(authoringOnly||(n.Tag!="slider"&&n.Tag!="progress")||!AllowsPart(n,boundRole)||!s.Has(binding)))
-                        Error("A bound part tint requires an explicit normal-state "+binding+" recipe on a runtime slider or progress indicator.");
+                    if(PartProperty(binding,out var boundRole,out _)&&(authoringOnly||(n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle")||!AllowsPart(n,boundRole)||!s.Has(binding)))
+                        Error("A bound part tint requires an explicit normal-state "+binding+" recipe on a supported runtime control.");
                 foreach(var role in ControlRoles)
                 {
                     var part=Part(s,role);
                     if(part==null)continue;
-                    if(!AllowsPart(n,role)||!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress")
-                        Error("Procedural "+role+" decoration requires a matching supported control; runtime parts currently support sliders and progress indicators.");
+                    if(!AllowsPart(n,role)||!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle")
+                        Error("Procedural "+role+" decoration requires a matching supported control; runtime parts currently support sliders, progress indicators and toggles.");
                     var partBg=part.Background;
                     if(!partBg.IsSet||partBg.IsNone||partBg.Sprite!=null||partBg.HasMaterial)
                         Error(role+"-background requires an explicit color or gradient.");
                     if(part.Has("box-shadow")&&TryShadows(part.Get("box-shadow"),out var partShadows)&&partShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("Control parts support inset shadows only; wrap in a panel for exterior shadows.");
                     foreach(var state in part.States.Values)
-                        if(!(authoringOnly?SupportsControlState(n,role+"-background"):n.Tag=="slider"&&(role=="fill"||role=="thumb"))||
+                        if(!(authoringOnly?SupportsControlState(n,role+"-background"):(n.Tag=="slider"&&(role=="fill"||role=="thumb")||n.Tag=="toggle"&&(role=="box"||role=="mark")))||
                             !AuiBackground.TryParse(state["background"],out var tint)||tint.IsNone||tint.Gradient!=null||tint.Sprite!=null||tint.HasMaterial)
                             Error("State "+role+"-background must be a plain color on the control's Selectable target.");
                 }
                 if(sdf)
                 {
-                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress")Error("Procedural chrome requires a supported panel or native authoring control.");
+                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle")Error("Procedural chrome requires a supported panel or native authoring control.");
                     if(n.Tag=="slider"&&s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var trackShadows)&&trackShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("A slider track supports inset shadows only; wrap in a panel for exterior shadows.");
                     if(bg.Sprite!=null||bg.HasMaterial||n.HasAttribute("material"))Error("Procedural and sprite/custom-material backgrounds are separate paths; wrap the material/image in a styled panel.");

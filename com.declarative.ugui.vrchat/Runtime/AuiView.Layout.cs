@@ -27,7 +27,7 @@ namespace Armagan.AUI
         // ---- mirrors of AuiLayoutTables
         public const int LK_CONTAINER = 0, LK_TEXT = 1, LK_LEAF = 2, LK_REPEAT = 3, LK_PAGES = 4, LK_SELECT = 5, LK_NESTED = 6, LK_IGNORE = 7, LK_EMPTY = 8;
         public const int LF_ROW = 1, LF_WRAP = 2, LF_ABSOLUTE = 4, LF_DISPLAY_NONE = 8, LF_HIDDEN_START = 16, LF_RUNTIME_TEXT = 32, LF_SHRINKABLE = 64,
-            LF_TEXT_WRAP = 128, LF_SPACER = 256, LF_CONTENT_TEXT = 512, LF_CONTENT_ICON = 1024, LF_CONTENT_ICON_ONLY = 2048;
+            LF_TEXT_WRAP = 128, LF_SPACER = 256, LF_CONTENT_TEXT = 512, LF_CONTENT_ICON = 1024, LF_CONTENT_ICON_ONLY = 2048, LF_TOGGLE_PARTS = 4096;
         public const int ANCHOR_NONE = 0, ANCHOR_FILL = 1, ANCHOR_TOP = 2, ANCHOR_BOTTOM = 3, ANCHOR_LEFT = 4, ANCHOR_RIGHT = 5, ANCHOR_CENTER = 6;
         public const int JUSTIFY_START = 0, JUSTIFY_CENTER = 1, JUSTIFY_END = 2, JUSTIFY_BETWEEN = 3;
         public const int ALIGN_START = 0, ALIGN_CENTER = 1, ALIGN_END = 2, ALIGN_STRETCH = 3;
@@ -449,6 +449,13 @@ namespace Armagan.AUI
 
         private void MeasureContainer(int e, int kind, int flags, int lang, int L, float availW, ref float w, ref float h)
         {
+            if((flags&LF_TOGGLE_PARTS)!=0)
+            {
+                bool label=(flags&LF_CONTENT_TEXT)!=0;
+                w=PadH(e)+IconMm+(label?6f+layContentW[e*L+lang]:0f);
+                h=PadV(e)+Mathf.Max(IconMm,label?layContentH[e*L+lang]:0f);
+                return;
+            }
             bool row = (flags & LF_ROW) != 0;
             float gap = layGap[e];
             float main = 0, cross = 0;

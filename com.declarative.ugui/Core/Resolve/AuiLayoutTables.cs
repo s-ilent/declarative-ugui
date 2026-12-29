@@ -17,7 +17,7 @@ namespace Armagan.AUI.Core
         public const int LK_CONTAINER = 0, LK_TEXT = 1, LK_LEAF = 2, LK_REPEAT = 3, LK_PAGES = 4, LK_SELECT = 5, LK_NESTED = 6, LK_IGNORE = 7, LK_EMPTY = 8;
         // ---- flags
         public const int LF_ROW = 1, LF_WRAP = 2, LF_ABSOLUTE = 4, LF_DISPLAY_NONE = 8, LF_HIDDEN_START = 16, LF_RUNTIME_TEXT = 32, LF_SHRINKABLE = 64,
-            LF_TEXT_WRAP = 128, LF_SPACER = 256, LF_CONTENT_TEXT = 512, LF_CONTENT_ICON = 1024, LF_CONTENT_ICON_ONLY = 2048;
+            LF_TEXT_WRAP = 128, LF_SPACER = 256, LF_CONTENT_TEXT = 512, LF_CONTENT_ICON = 1024, LF_CONTENT_ICON_ONLY = 2048, LF_TOGGLE_PARTS = 4096;
         // ---- enums
         public const int ANCHOR_NONE = 0, ANCHOR_FILL = 1, ANCHOR_TOP = 2, ANCHOR_BOTTOM = 3, ANCHOR_LEFT = 4, ANCHOR_RIGHT = 5, ANCHOR_CENTER = 6;
         public const int JUSTIFY_START = 0, JUSTIFY_CENTER = 1, JUSTIFY_END = 2, JUSTIFY_BETWEEN = 3;
@@ -85,6 +85,7 @@ namespace Armagan.AUI.Core
                 if (ln.ContentText) f |= LF_CONTENT_TEXT;
                 if (ln.ContentIcon) f |= LF_CONTENT_ICON;
                 if (ln.ContentIconOnly) f |= LF_CONTENT_ICON_ONLY;
+                if(AuiSdfStyle.HasToggleParts(node,s)) f |= LF_TOGGLE_PARTS;
                 t.Flags[e] = f;
 
                 t.Justify[e] = s.Justify == "center" ? JUSTIFY_CENTER : s.Justify == "end" ? JUSTIFY_END : s.Justify == "space-between" ? JUSTIFY_BETWEEN : JUSTIFY_START;

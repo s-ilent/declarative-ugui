@@ -67,6 +67,33 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator ProceduralMarkTracksSelectionEvenWithoutStateRules()
+        {
+            var view=CreateView();
+            try
+            {
+                var mark=new GameObject("Mark",typeof(RectTransform),typeof(Image)).GetComponent<Image>();
+                mark.transform.SetParent(view.elemObjects[1].transform,false);
+                mark.enabled=false;
+                view.elemSelectionMark=new Image[]{null,mark};
+                view.elemButtons[1].onClick.Invoke();
+                Assert.IsTrue(view.GetToggle(1));Assert.IsTrue(mark.enabled);
+                view.SetEnabledElem(1,false);
+                view.elemButtons[1].onClick.Invoke();
+                Assert.IsTrue(view.GetToggle(1));Assert.IsTrue(mark.enabled);
+                view.SetToggle(1,false);
+                Assert.IsFalse(mark.enabled);
+                view.SetToggle(1,true);
+                Assert.IsTrue(mark.enabled);
+                view.SetEnabledElem(1,true);
+                view.elemButtons[1].onClick.Invoke();
+                Assert.IsFalse(view.GetToggle(1));Assert.IsFalse(mark.enabled);
+                yield return null;
+            }
+            finally { Object.Destroy(view.gameObject); }
+        }
+
+        [UnityTest]
         public IEnumerator DelayedEventCanReachInactiveChild()
         {
             var view = CreateView();

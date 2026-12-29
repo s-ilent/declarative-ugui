@@ -412,6 +412,18 @@ namespace Armagan.AUI.Core
             if (n.Text != null && n.Children.Count == 0 && n.Get("key") == null) { ln.ContentText = true; MeasureLabel(n, s, ln, null, n.Text); }
             else if (n.Get("key") != null && (n.Tag == "button" || n.Tag == "toggle" || n.Tag == "tab" || n.Tag == "option")) { ln.ContentText = true; ln.ContentIcon = n.Get("icon") != null; MeasureLabel(n, s, ln, n.Get("key"), null); }
             else if (n.Get("icon") != null && (n.Tag == "button" || n.Tag == "tab")) ln.ContentIconOnly = true;
+            if(AuiSdfStyle.HasToggleParts(n,s))
+            {
+                float labelW=0,labelH=0;
+                if(ln.ContentText)
+                {
+                    foreach(float x in ln.ContentW)labelW=System.Math.Max(labelW,x);
+                    foreach(float y in ln.ContentH)labelH=System.Math.Max(labelH,y);
+                }
+                w=s.Padding.Horizontal+AuiSdfStyle.ToggleBoxSize+(ln.ContentText?AuiSdfStyle.ToggleLabelGap+labelW:0);
+                h=s.Padding.Vertical+System.Math.Max(AuiSdfStyle.ToggleBoxSize,labelH);
+                return;
+            }
             if (n.Tag == "select") MeasureSelectLabel(n, s, ln);
             if (row && s.Wrap && availW > 0)
             {

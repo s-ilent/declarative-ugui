@@ -472,6 +472,32 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void ProceduralRuntimeTogglesKeepNativeButtonsAndIndependentParts()
+        {
+            var root=Load(SamplePath("ProceduralRuntimeDemo"));
+            var view=root.GetComponentInChildren<AuiView>(true);
+            int a=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="toggle#monitor");
+            int b=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="toggle#locked");
+            Assert.GreaterOrEqual(a,0);Assert.GreaterOrEqual(b,0);
+            foreach(int e in new[]{a,b})
+            {
+                Assert.AreEqual(AuiView.KIND_TOGGLE,view.elemKind[e]);
+                Assert.IsNotNull(view.elemButtons[e]);
+                Assert.GreaterOrEqual(view.elemSignal[e],0);
+                var box=view.elemToggleBox[e];var mark=view.elemSelectionMark[e];
+                Assert.IsNotNull(box);Assert.IsNotNull(mark);
+                Assert.AreSame(box.transform,mark.transform.parent);
+                Assert.IsNull(box.sprite);Assert.IsNull(mark.sprite);
+                Assert.AreEqual(Image.Type.Simple,box.type);Assert.AreEqual(Image.Type.Simple,mark.type);
+                Assert.IsFalse(box.raycastTarget);Assert.IsFalse(mark.raycastTarget);
+                Assert.IsFalse(mark.enabled,"Initial unchecked chrome; controller applies bound state at start.");
+                Assert.AreEqual(18f,box.rectTransform.sizeDelta.x,.001f);
+            }
+            Assert.AreSame(view.elemToggleBox[a].material,view.elemToggleBox[b].material);
+            Assert.AreSame(view.elemSelectionMark[a].material,view.elemSelectionMark[b].material);
+        }
+
+        [Test]
         public void AtmosphereVisualIterationsKeepControllerAndOptionReferences()
         {
             string path=SamplePath("AtmosphereControlsDemo");

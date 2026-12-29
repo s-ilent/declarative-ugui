@@ -1,4 +1,4 @@
-<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="620" backend="native">
+<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="680" backend="native">
   <style>
     view { show: none; background: #141b27; padding: 18; gap: 10; align: stretch; }
     text { color: #e6eaf2; font-size: 17; }
@@ -28,6 +28,14 @@
     .level:disabled { thumb-background: #6c7784; fill-background: #7a8490; }
     .meter { height: 12; grow: 1; background: #111b28; border-radius: 6;
       fill-background: linear-gradient(90deg, #407e9b, #91d5d2); fill-border-radius: 6; }
+    .check { height: 38; grow: 1; padding: 8; background: #1d2835; border-radius: 5;
+      color: #e6eaf2; box-background: #111b28; box-border: #6b8496; box-border-radius: 4; box-border-width: 1;
+      mark-background: linear-gradient(180deg, #a9e5de, #58a7bb); mark-border-radius: 3;
+      transition: box-background .12s linear, mark-background .12s linear; }
+    .check:hover { box-background: #3d6579; }
+    .check:pressed { box-background: #284153; }
+    .check:selected { background: #263848; color: #e6eaf2; box-background: #284b61; mark-background: #ffffff; }
+    .check:disabled { opacity: .55; box-background: #252e39; mark-background: #84929d; }
     .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
@@ -48,6 +56,10 @@
   <panel id="meters" class="row">
     <progress id="meter" class="meter" bind="{level}"/>
     <progress id="reference" class="meter" value=".65"/>
+  </panel>
+  <panel id="checks" class="row">
+    <toggle id="monitor" class="check" bind="{monitoring}">Monitor</toggle>
+    <toggle id="locked" class="check" bind="{locked}" disabled="true">Locked on</toggle>
   </panel>
   <scroll id="scroll" class="scroll">
     <button id="item1" class="item">First entry</button>
