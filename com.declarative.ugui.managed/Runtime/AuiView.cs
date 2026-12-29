@@ -392,6 +392,7 @@ namespace Armagan.AUI.Managed
             if (content == null || !_visible) return;
             if (contentGroup != null) { contentGroup.blocksRaycasts = false; contentGroup.interactable = false; }
             _visible = false;
+            if (inputPanel != null) inputPanel.InvalidateRange(this, 0, elemObjects.Length);
             CloseSelect();
             ResetPointerStates();
             Exit(contentGroup, contentRect, showKind, hideDur, slideFrom, scaleFrom, contentRect != null ? BasePos(contentRect) : Vector2.zero, ref _fadeH, ref _scaleH, ref _slideH);
@@ -629,6 +630,7 @@ namespace Armagan.AUI.Managed
         {
             if (!_started) { _auiStashI = id; _auiStashB = on; _AuiStart(); id = _auiStashI; on = _auiStashB; }
             if (id < 0 || id >= _signalCount) return;
+            if (!on && inputPanel != null) inputPanel.InvalidateRange(this, sigElem[id], 1);
             _disabled[id] = !on;
             int e = sigElem[id];
             if (elemButtons != null && elemButtons[e] != null) elemButtons[e].interactable = on;
@@ -651,6 +653,7 @@ namespace Armagan.AUI.Managed
             // solver would keep reserving the space of an element the author just hid.
             if (!_started) { _auiStashI = elem; _auiStashB = on; _AuiStart(); elem = _auiStashI; on = _auiStashB; }
             if (elemObjects == null || elem < 0 || elem >= elemObjects.Length || elemObjects[elem] == null) return;
+            if (!on && inputPanel != null) inputPanel.InvalidateSubtree(this, elemObjects[elem]);
             elemObjects[elem].SetActive(on);
             _AuiLayoutShown(elem, on);
         }
@@ -891,7 +894,11 @@ namespace Armagan.AUI.Managed
                 if (go == null) continue;
                 // Never carry the last data item's hover/press onto a different item.
                 bool on = i < count;
-                if (remapped || (!on && go.activeSelf)) ResetPointerStatesUnder(elem);
+                if (remapped || (!on && go.activeSelf))
+                {
+                    if (inputPanel != null) inputPanel.InvalidateRange(this, elem, repeatStride[repeat]);
+                    ResetPointerStatesUnder(elem);
+                }
                 if (go.activeSelf != on) go.SetActive(on);
             }
             if (repeatEmpty != null && repeatEmpty[repeat] != null && repeatEmpty[repeat].activeSelf != (count == 0))
@@ -1271,6 +1278,7 @@ namespace Armagan.AUI.Managed
         protected void RenderInput(int e, string value)
         {
             if (value == null) value = "";
+            if (_inputValue[e] != value && inputPanel != null) inputPanel.InvalidateRange(this, e, 1);
             _inputValue[e] = value;
             if (elemText[e] == null) return;
             elemText[e].text = value.Length == 0 ? GetInputPlaceholder(e) : value;

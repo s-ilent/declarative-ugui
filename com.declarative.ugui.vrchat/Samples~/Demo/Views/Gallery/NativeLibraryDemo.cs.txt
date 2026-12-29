@@ -9,6 +9,7 @@ namespace Armagan.AUI.Generated
     {
         private const int CatalogueSize = 1003;
         private int _repeat = -1, _total = CatalogueSize, _selectedId = -1;
+        private string[] _titles = new string[CatalogueSize];
 
         protected override void OnStart()
         {
@@ -32,6 +33,14 @@ namespace Armagan.AUI.Generated
             Render(GetRepeatPage(_repeat));
         }
 
+        public void Rename(int row, string title)
+        {
+            int data = RepeatDataIndex(_repeat, row);
+            if (data < 0 || data >= CatalogueSize) return;
+            _titles[data] = title;
+            Selection = "Renamed album " + (10000 + data);
+        }
+
         private void Render(int page)
         {
             SetAutoRelayout(false);
@@ -43,7 +52,7 @@ namespace Armagan.AUI.Generated
                 {
                     int data = first + row, id = 10000 + data;
                     SetAlbumsNumber(row, "#" + (data + 1));
-                    SetAlbumsTitle(row, "Album " + id);
+                    SetAlbumsTitle(row, _titles[data] ?? ("Album " + id));
                     SetAlbumsState(row, id == _selectedId ? "Selected" : "");
                 }
                 int current = GetRepeatPage(_repeat), pages = GetRepeatPageCount(_repeat);

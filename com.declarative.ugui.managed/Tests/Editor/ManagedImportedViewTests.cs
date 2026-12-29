@@ -145,6 +145,14 @@ namespace Armagan.AUI.Managed.Tests
                 Assert.AreEqual("Enter status", view.GetText(input));
                 view._Retranslate();
                 Assert.AreEqual("Enter status", view.GetText(input));
+                yield return null;
+                view.elemButtons[input].onClick.Invoke();
+                field = root.GetComponentInChildren<TMP_InputField>(true);
+                field.SetTextWithoutNotify("stale edit");
+                view.elemButtons[Element(view,"ping")].onClick.Invoke();
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("ping",view.GetText(status));
+                yield return null;
 
                 int accent = Element(view, "accentPicker");
                 var picker = view.GetColorPicker(accent);
@@ -243,6 +251,37 @@ namespace Armagan.AUI.Managed.Tests
                 var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
                 ExecuteEvents.Execute(row,pointer,ExecuteEvents.pointerClickHandler);
                 StringAssert.Contains("10006",v.GetText(Element(v,"selection")));
+
+                int title = -1;
+                for (int offset=0; offset<v.repeatStride[r]; offset++)
+                {
+                    int e = v.RowElem(r,0,offset);
+                    if (v.elemKind[e] == AuiView.KIND_INPUT) { title=e; break; }
+                }
+                Assert.GreaterOrEqual(title,0);
+                v.elemButtons[title].onClick.Invoke();
+                var field = root.GetComponentInChildren<TMP_InputField>(true);
+                Assert.IsNotNull(field);
+                Assert.AreEqual("Album 10006",field.text);
+                field.SetTextWithoutNotify("stale album title");
+                // Deliberately rebind without waiting for LateUpdate.
+                v.elemButtons[Element(v,"next")].onClick.Invoke();
+                Assert.AreEqual(12,v.RepeatDataIndex(r,0));
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("Album 10012",v.GetText(title));
+                StringAssert.DoesNotContain("Renamed",v.GetText(Element(v,"selection")));
+                yield return null;
+
+                v.elemButtons[title].onClick.Invoke();
+                field = root.GetComponentInChildren<TMP_InputField>(true);
+                field.SetTextWithoutNotify("New album title");
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("New album title",v.GetText(title));
+                StringAssert.Contains("Renamed album 10012",v.GetText(Element(v,"selection")));
+                v.elemButtons[Element(v,"previous")].onClick.Invoke();
+                Assert.AreEqual("Album 10006",v.GetText(title));
+                v.elemButtons[Element(v,"next")].onClick.Invoke();
+                Assert.AreEqual("New album title",v.GetText(title));
 
                 int vr = vv.RepeatIndexForElement(Element(vv,"tracks"));
                 Canvas.ForceUpdateCanvases();

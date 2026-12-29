@@ -6,7 +6,7 @@
     .library-row { flex-direction: row; align: center; height: 36; padding: 4 12; gap: 12; background: sprite(Rounded8) var(--card); }
     .library-row:hover { background: var(--chip); }
     .library-id { width: 70; font-size: 15; color: var(--muted); }
-    .library-title { grow: 1; font-size: 18; }
+    .library-title { grow: 1; font-size: 18; height: 28; }
     .library-state { width: 78; text-align: right; font-size: 15; color: var(--accent); }
     .library-action { height: 34; padding: 4 10; }
     .library-list { gap: 4; grow: 1; align: stretch; }
@@ -22,7 +22,7 @@
   <repeat id="albums" max="6" onselect="Pick" class="library-list">
     <panel class="library-row">
       <text class="library-id" text="{item.number}"/>
-      <text class="library-title" text="{item.title}"/>
+      <input id="albumTitle" class="library-title" bind="{item.title}" maxlength="32" placeholder="Album title" onsubmit="Rename"/>
       <text class="library-state" text="{item.state}"/>
     </panel>
     <empty><text>No matching albums</text></empty>

@@ -133,8 +133,8 @@ Samples~/Demo/Views/Gallery/LayoutDemo.aui	AUI/Samples~/Demo/Views/Gallery/Layou
 Samples~/Demo/Views/Gallery/LayoutDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/LayoutDemo.cs	verbatim	MPL-2.0	545c9c29499d6829bee2f9d7ff632737f715eff9b13329ad66bcedc1502d1fa7
 Samples~/Demo/Views/Gallery/ListDemo.aui	AUI/Samples~/Demo/Views/Gallery/ListDemo.aui	verbatim	MPL-2.0	a9e7dc5bf45f6ee460a2b2e2c01dfb0c9a7f91facef17c96a6cfc567295b6eb0
 Samples~/Demo/Views/Gallery/ListDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ListDemo.cs	verbatim	MPL-2.0	0481a58e9f13ee37aad8a6894e3164fee5e4cd5c6f68809bf3bbd58dc802b43c
-Samples~/Demo/Views/Gallery/NativeLibraryDemo.aui	-	new	MPL-2.0	0e45c4e4080a4ac94372d5006a14e4e0e29171b4aa7218f506b2b5cdeddbbb91
-Samples~/Demo/Views/Gallery/NativeLibraryDemo.cs.txt	-	new	MPL-2.0	8bc8963820eb538aa86e674fd5e1066f3c7760cf455f64d3dcb5efd857bace3c
+Samples~/Demo/Views/Gallery/NativeLibraryDemo.aui	-	new	MPL-2.0	85afcfd464b269511580b9a600db8c07ddb5568250b716f63a51a3b1ab8915e7
+Samples~/Demo/Views/Gallery/NativeLibraryDemo.cs.txt	-	new	MPL-2.0	5f8414cbe699f5cf30bac6fb83fb7886d79c718295be8a38f503b5a88ead7c3f
 Samples~/Demo/Views/Gallery/NativeNavigationDemo.aui	-	new	MPL-2.0	84e419124663a0a402d865b9cf13004af85ae6172244deb43c3996fdca6d3637
 Samples~/Demo/Views/Gallery/NativeNavigationDemo.cs.txt	-	new	MPL-2.0	982338e2f1054eae4792fdf82ab738068de53c07237317d05640ff01d4e6b647
 Samples~/Demo/Views/Gallery/NativePoolDemo.aui	-	new	MPL-2.0	4ce8f5d6c8278df55aa66f83508f0e0ecf8198368a8742f9bbf51b2954e1b0cf

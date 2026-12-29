@@ -42,6 +42,12 @@ function projectSource(path,source){
    s=s.replace(/SendCustomEventDelayedSeconds\(nameof\((\w+)\), /g,"AuiManagedScheduler.Seconds(this, $1, ").replace(/SendCustomEventDelayedFrames\(nameof\((\w+)\), /g,"AuiManagedScheduler.Frames(this, $1, ");
   }
   if(path==="Runtime/AuiView.cs"){
+   // Invalidate edit transactions before a physical slot changes identity.
+   s=replace(s,"                if (remapped || (!on && go.activeSelf)) ResetPointerStatesUnder(elem);","                if (remapped || (!on && go.activeSelf))\n                {\n                    if (inputPanel != null) inputPanel.InvalidateRange(this, elem, repeatStride[repeat]);\n                    ResetPointerStatesUnder(elem);\n                }");
+   s=replace(s,"            _inputValue[e] = value;\n","            if (_inputValue[e] != value && inputPanel != null) inputPanel.InvalidateRange(this, e, 1);\n            _inputValue[e] = value;\n");
+   s=replace(s,"            elemObjects[elem].SetActive(on);\n","            if (!on && inputPanel != null) inputPanel.InvalidateSubtree(this, elemObjects[elem]);\n            elemObjects[elem].SetActive(on);\n");
+   s=replace(s,"            _disabled[id] = !on;\n","            if (!on && inputPanel != null) inputPanel.InvalidateRange(this, sigElem[id], 1);\n            _disabled[id] = !on;\n");
+   s=replace(s,"            _visible = false;\n            CloseSelect();","            _visible = false;\n            if (inputPanel != null) inputPanel.InvalidateRange(this, 0, elemObjects.Length);\n            CloseSelect();");
    s=replace(s,'GameObject.Find("AUI Language Service")','GameObject.Find("AUI Managed Language Service")');
    s=replace(s,'GameObject.Find("AUI Input Panel")','GameObject.Find("AUI Managed Input Panel")');
    s=replace(s,"            if (inputPanel == null) return;\n","            if (inputPanel == null) inputPanel = AuiInputPanel.Resolve(this);\n            if (inputPanel == null) return;\n");
@@ -65,6 +71,9 @@ function projectSource(path,source){
             KillViewTweens();
             _motion.CancelAll();
             AuiManagedScheduler.Cancel(this);`);
+  }
+  if(path==="Runtime/AuiView.Modal.cs"){
+   s=replace(s,"            int end = elemSubtreeEnd[root];\n","            int end = elemSubtreeEnd[root];\n            if (inputPanel != null) inputPanel.InvalidateRange(this, root, end - root);\n");
   }
   if(path==="Runtime/AuiLanguageService.cs"){
    s=cut(s,"    /// <summary>\n","    public class AuiLanguageService",`    /// <summary>Original AUI language table, fallback and global style-variable service.

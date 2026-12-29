@@ -21,6 +21,25 @@ namespace Armagan.AUI.Managed
         private bool labelWasEnabled;
         private bool inline;
         private bool closing;
+        private bool editing;
+        private bool invalidated;
+
+        // A baked slot is not a data record. Invalidate before rebinding or
+        // releasing it; defer teardown to avoid TMP reentrancy during updates.
+        internal void InvalidateRange(AuiView view, int first, int count)
+        {
+            if (editing && target == view && elem >= first && elem - first < count)
+                invalidated = true;
+        }
+
+        internal void InvalidateSubtree(AuiView view, GameObject root)
+        {
+            if (!editing || target != view || root == null || view.elemObjects == null ||
+                elem < 0 || elem >= view.elemObjects.Length) return;
+            var item = view.elemObjects[elem];
+            if (item != null && (item == root || item.transform.IsChildOf(root.transform)))
+                invalidated = true;
+        }
 
         internal static AuiInputPanel Resolve(AuiView view)
         {
@@ -35,7 +54,7 @@ namespace Armagan.AUI.Managed
         public void OpenTextMax(string initial, AuiView view, int id, int maxlength)
         {
             if (closing || view == null || !view.isActiveAndEnabled) return;
-            if (target != null) Cancel();
+            if (editing) Cancel();
             if (EventSystem.current == null)
             {
                 Debug.LogWarning("[AUI] Text input requires an active EventSystem with the project's input module.", view);
@@ -48,6 +67,8 @@ namespace Armagan.AUI.Managed
             inline = panel == null || field == null;
             if (inline && !BuildInline(view, id)) return;
             target = view;
+            editing = true;
+            invalidated = false;
             elem = id;
             limit = Mathf.Max(0, maxlength);
             field.characterLimit = limit;
@@ -141,7 +162,7 @@ namespace Armagan.AUI.Managed
 
         private void OnNativeEndEdit(string value)
         {
-            if (target == null || closing) return;
+            if (!editing || closing) return;
             if (field == null || field.wasCanceled || !CanEditTarget()) Cancel();
             else Submit();
         }
@@ -150,7 +171,7 @@ namespace Armagan.AUI.Managed
         {
             if (target == null)
             {
-                if (inlineEditor != null) Close();
+                if (editing || inlineEditor != null) Close();
                 return;
             }
             if (!CanEditTarget()) Cancel();
@@ -158,7 +179,8 @@ namespace Armagan.AUI.Managed
 
         private bool CanEditTarget()
         {
-            return target != null && target.isActiveAndEnabled && target.IsVisible() &&
+            return editing && !invalidated && target != null && target.isActiveAndEnabled && target.IsVisible() &&
+                target.elemObjects != null && elem >= 0 && elem < target.elemObjects.Length &&
                 target.elemObjects[elem] != null && target.elemObjects[elem].activeInHierarchy &&
                 (target.elemButtons[elem] == null || target.elemButtons[elem].IsInteractable());
         }
@@ -166,7 +188,8 @@ namespace Armagan.AUI.Managed
         public void Submit()
         {
             var view = target;
-            if (closing || view == null || field == null) return;
+            if (closing || !editing) return;
+            if (view == null || field == null) { Close(); return; }
             if (!CanEditTarget()) { Cancel(); return; }
             int id = elem;
             string value = field.text ?? "";
@@ -184,15 +207,17 @@ namespace Armagan.AUI.Managed
             if (closing) return;
             var view = target;
             int id = elem;
+            // An invalidated edit may now refer to a different record.
+            bool notify = editing && !invalidated && view != null;
             Close();
-            if (view == null) return;
+            if (!notify || view == null) return;
             view.inputResultId = id;
             view._OnInputCancelled();
         }
 
         private void OnDisable()
         {
-            if (target != null) Cancel();
+            if (editing) Cancel();
         }
 
         private void Close()
@@ -201,6 +226,8 @@ namespace Armagan.AUI.Managed
             // target before touching the field so a result is dispatched only once.
             closing = true;
             target = null;
+            editing = false;
+            invalidated = false;
             if (field != null) field.DeactivateInputField();
             if (panel != null) panel.SetActive(false);
             if (inline)

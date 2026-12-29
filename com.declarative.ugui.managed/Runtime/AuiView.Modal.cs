@@ -211,6 +211,7 @@ namespace Armagan.AUI.Managed
         {
             if (elemSubtreeEnd == null || root < 0 || root >= elemSubtreeEnd.Length) return;
             int end = elemSubtreeEnd[root];
+            if (inputPanel != null) inputPanel.InvalidateRange(this, root, end - root);
             for (int e = root; e < end; e++)
             {
                 int id = elemSignal[e];
