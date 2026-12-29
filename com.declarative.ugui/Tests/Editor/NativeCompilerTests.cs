@@ -119,6 +119,16 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(Compile(cycle).Diagnostics.Items.Any(d=>d.Code=="DUI105"));
         }
 
+        [TestCase(2,false)]
+        [TestCase(8,false)]
+        [TestCase(9,true)]
+        public void SharedAnchoredPopupUsesBoundedSameBranchOpeners(int count,bool invalid)
+        {
+            var triggers=string.Concat(Enumerable.Range(0,count).Select(i=>"<button id=\"b"+i+"\" open-modal=\"menu\">Open</button>"));
+            var r=Compile("<view name=\"Test\" id=\"root\">"+triggers+"<modal id=\"menu\" modal-presentation=\"popup\" popup-side=\"right\" enabled=\"false\" style=\"width: 120; height: 80\"><button id=\"done\" close-modal=\"menu\">Close</button></modal></view>");
+            Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+        }
+
         [Test]
         public void FixedRootOverlayCanBeSharedWithinOneBranch()
         {

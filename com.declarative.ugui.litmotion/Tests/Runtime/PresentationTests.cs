@@ -44,6 +44,52 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator SharedPopupUsesActualOpenerWithoutChangingAnchorMidTransition()
+        {
+            var root=new GameObject("Shared popup",typeof(RectTransform));root.SetActive(false);
+            ((RectTransform)root.transform).sizeDelta=new Vector2(400,300);
+            var events=new GameObject("EventSystem",typeof(EventSystem));
+            var previous=EventSystem.current;EventSystem.current=events.GetComponent<EventSystem>();
+            CanvasGroup Part(string name,Vector2 size)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                var rect=(RectTransform)g.transform;rect.SetParent(root.transform,false);
+                rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;rect.sizeDelta=size;
+                return g;
+            }
+            var left=Part("Left",new Vector2(80,40));var right=Part("Right",new Vector2(80,40));
+            ((RectTransform)left.transform).anchoredPosition=new Vector2(-120,60);
+            ((RectTransform)right.transform).anchoredPosition=new Vector2(120,-60);
+            left.gameObject.AddComponent<Button>();right.gameObject.AddComponent<Button>();
+            var d=root.AddComponent<AuiLitModal>();
+            d.dialog=Part("Menu",new Vector2(120,80));d.backdrop=Part("Shield",new Vector2(400,300));
+            var close=new GameObject("Close",typeof(RectTransform),typeof(Button));close.transform.SetParent(d.dialog.transform,false);
+            d.underlying=new[]{left,right};d.underlyingInteractable=new[]{true,true};d.underlyingRaycasts=new[]{true,true};
+            d.popupAnchors=new[]{(RectTransform)left.transform,(RectTransform)right.transform};
+            d.popupSide=3;d.popupGap=8;d.duration=.04f;
+            var menu=(RectTransform)d.dialog.transform;
+            try
+            {
+                root.SetActive(true);
+                d.Open();Assert.IsFalse(d.dialog.gameObject.activeSelf);
+                d.OpenFrom(left.gameObject);Assert.AreEqual(-12,menu.anchoredPosition.x,.01f);
+                d.OpenFrom(right.gameObject);Assert.AreEqual(-12,menu.anchoredPosition.x,.01f);
+                yield return new WaitForSeconds(.12f);Assert.AreEqual(close,EventSystem.current.currentSelectedGameObject);
+                d.Close();yield return new WaitForSeconds(.12f);Assert.AreEqual(left.gameObject,EventSystem.current.currentSelectedGameObject);
+                right.GetComponent<Button>().interactable=false;d.OpenFrom(right.gameObject);Assert.IsFalse(d.dialog.gameObject.activeSelf);
+                right.GetComponent<Button>().interactable=true;
+                d.OpenFrom(right.gameObject);Assert.AreEqual(12,menu.anchoredPosition.x,.01f);
+                Assert.AreEqual(-60,menu.anchoredPosition.y,.01f);
+                yield return new WaitForSeconds(.12f);d.Close();yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(right.gameObject,EventSystem.current.currentSelectedGameObject);
+            }
+            finally
+            {
+                if(previous!=null)EventSystem.current=previous;
+                Object.Destroy(root);Object.Destroy(events);
+            }
+        }
+
         [UnityTest] public IEnumerator PopupFlipsAndClampsInViewCoordinatesOnEveryOpen()
         {
             var root=new GameObject("Popup",typeof(RectTransform));root.SetActive(false);

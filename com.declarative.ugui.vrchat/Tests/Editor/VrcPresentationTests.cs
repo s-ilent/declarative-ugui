@@ -33,6 +33,33 @@ namespace Armagan.AUI.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void SharedAnchoredPopupImportsOneSurfaceWithDistinctTriggerEvents()
+        {
+            string folder="Assets/DUI-SharedPopup-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""first"" open-modal=""menu"">First</button><button id=""second"" open-modal=""menu"">Second</button><modal id=""menu"" enabled=""false"" modal-presentation=""popup"" style=""position: absolute; left: 80; top: 80; width: 120; height: 100; background: #334F70""><button id=""done"" close-modal=""menu"">Done</button></modal></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                File.WriteAllText(path,File.ReadAllText(path).Replace("modal-presentation=\"popup\"","modal-presentation=\"popup\" popup-side=\"right\"").Replace("position: absolute; left: 80; top: 80; ",""));
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentsInChildren<AuiVrcModal>(true).Single();
+                Assert.IsNull(driver.popupAnchor);Assert.AreEqual(2,driver.popupAnchors.Length);
+                Assert.IsFalse(driver.dialog.gameObject.activeSelf);
+                var first=root.GetComponentsInChildren<Button>(true).Single(b=>b.name.StartsWith("DUI|first|"));
+                var second=root.GetComponentsInChildren<Button>(true).Single(b=>b.name.StartsWith("DUI|second|"));
+                Assert.AreEqual(first.transform,driver.popupAnchors[0]);Assert.AreEqual(second.transform,driver.popupAnchors[1]);
+                var ub=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+                Assert.NotNull(ub);Assert.AreEqual(ub,first.onClick.GetPersistentTarget(0));Assert.AreEqual(ub,second.onClick.GetPersistentTarget(0));
+                Assert.AreEqual("SendCustomEvent",first.onClick.GetPersistentMethodName(0));Assert.AreEqual("SendCustomEvent",second.onClick.GetPersistentMethodName(0));
+                Assert.IsTrue(ub.publicVariables.TryGetVariableValue("popupAnchors",out object anchors));
+                CollectionAssert.AreEqual(driver.popupAnchors,(RectTransform[])anchors);
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [TestCase(false)]
         [TestCase(true)] public void ImportsPopupWithNativeRaycastShieldAndNoAnimator(bool anchored)
         {

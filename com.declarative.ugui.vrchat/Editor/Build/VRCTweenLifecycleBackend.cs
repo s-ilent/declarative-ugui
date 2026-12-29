@@ -40,7 +40,7 @@ namespace Armagan.AUI.Editor
             driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
-            driver.popupAnchor=p.PopupAnchor;driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
+            driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
             driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
             // VRChat cascades are pointer/submit driven; do not bind movement to menu navigation.
             if(p.Cascade)
@@ -58,7 +58,14 @@ namespace Armagan.AUI.Editor
                 ||!ub.publicVariables.TryGetVariableValue("parentDialog",out object parent)||!Equals(parent,p.ParentDialog)
                 ||!ub.publicVariables.TryGetVariableValue("peerDialogs",out object peers)||!(peers is CanvasGroup[] peerGroups)||peerGroups.Length!=p.PeerDialogs.Length))
                 throw new InvalidOperationException("VRCTween program did not receive cascade targets; recompile the package Udon program.");
-            foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Open));
+            if(p.PopupAnchors!=null&&p.PopupAnchors.Length>1)
+            {
+                if(!ub.publicVariables.TryGetVariableValue("popupAnchors",out object anchors)||!(anchors is RectTransform[] rects)||rects.Length!=p.PopupAnchors.Length)
+                    throw new InvalidOperationException("VRCTween program did not receive shared popup anchors; recompile the package Udon program.");
+                for(int i=0;i<p.OpenButtons.Length;i++)
+                    UnityEventTools.AddStringPersistentListener(p.OpenButtons[i].onClick,ub.SendCustomEvent,"Open"+i);
+            }
+            else foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Open));
             foreach(var button in p.CloseButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Close));
         }
         public override void BakePages(AssetImportContext ctx,PageGroupPlan p)

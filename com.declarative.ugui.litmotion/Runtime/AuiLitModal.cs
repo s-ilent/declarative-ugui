@@ -15,6 +15,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public bool startOpen;
         [HideInInspector] public float duration=.18f;
         [HideInInspector] public RectTransform popupAnchor;
+        [HideInInspector] public RectTransform[] popupAnchors;
         [HideInInspector] public int popupSide;
         [HideInInspector] public float popupGap;
         [HideInInspector] public bool cascade;
@@ -66,7 +67,17 @@ namespace DeclarativeUGUI.LitMotionBackend
             if(cascade&&(show?!CanOpen():!dialog.interactable))return;
             if(show)
             {
-                PositionPopup();CaptureFocus(source);
+                var anchor=popupAnchor;
+                if(popupAnchors!=null&&popupAnchors.Length>0)
+                {
+                    if(source==null&&popupAnchors.Length!=1)return;
+                    anchor=source==null?popupAnchors[0]:source.transform as RectTransform;
+                    bool allowed=false;
+                    foreach(var candidate in popupAnchors)if(candidate==anchor){allowed=true;break;}
+                    if(!allowed||!ValidAnchor(anchor))return;
+                }
+                else if(anchor!=null&&!anchor.gameObject.activeInHierarchy)return;
+                PositionPopup(anchor);CaptureFocus(source);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
             else ClearDialogFocus();
@@ -92,7 +103,6 @@ namespace DeclarativeUGUI.LitMotionBackend
         private bool CanOpen()
         {
             if(parentDialog!=null&&(!parentDialog.gameObject.activeInHierarchy||!parentDialog.interactable))return false;
-            if(popupAnchor!=null&&!popupAnchor.gameObject.activeInHierarchy)return false;
             if(peerDialogs!=null)
                 foreach(var peer in peerDialogs)
                     if(peer!=null&&peer.gameObject.activeSelf)return false;
@@ -141,16 +151,22 @@ namespace DeclarativeUGUI.LitMotionBackend
         }
         // Called only when opening, after the native layout has settled.
         // Work in view-local units, not screen coordinates (also works on world canvases).
-        private void PositionPopup()
+        private bool ValidAnchor(RectTransform anchor)
         {
-            if(popupAnchor==null)return;
+            if(anchor==null||!anchor.gameObject.activeInHierarchy)return false;
+            var control=anchor.GetComponent<Selectable>();
+            return control!=null&&control.isActiveAndEnabled&&control.IsInteractable();
+        }
+        private void PositionPopup(RectTransform anchor)
+        {
+            if(anchor==null)return;
             var root=(RectTransform)transform;
             var menu=(RectTransform)dialog.transform;
-            Rect a=popupAnchor.rect,b=root.rect;
-            Vector3 c0=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMin,a.yMin,0)));
-            Vector3 c1=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMin,a.yMax,0)));
-            Vector3 c2=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMax,a.yMin,0)));
-            Vector3 c3=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMax,a.yMax,0)));
+            Rect a=anchor.rect,b=root.rect;
+            Vector3 c0=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMin,a.yMin,0)));
+            Vector3 c1=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMin,a.yMax,0)));
+            Vector3 c2=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMax,a.yMin,0)));
+            Vector3 c3=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMax,a.yMax,0)));
             float left=Mathf.Min(Mathf.Min(c0.x,c1.x),Mathf.Min(c2.x,c3.x));
             float right=Mathf.Max(Mathf.Max(c0.x,c1.x),Mathf.Max(c2.x,c3.x));
             float bottom=Mathf.Min(Mathf.Min(c0.y,c1.y),Mathf.Min(c2.y,c3.y));

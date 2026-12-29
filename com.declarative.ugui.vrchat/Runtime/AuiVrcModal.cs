@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 using UnityEngine;
+using UnityEngine.UI;
 using UdonSharp;
 using VRC.SDK3.Components;
 
@@ -16,6 +17,7 @@ namespace Armagan.AUI
         [HideInInspector] public bool startOpen;
         [HideInInspector] public float duration=.18f;
         [HideInInspector] public RectTransform popupAnchor;
+        [HideInInspector] public RectTransform[] popupAnchors;
         [HideInInspector] public int popupSide;
         [HideInInspector] public float popupGap;
         [HideInInspector] public bool cascade;
@@ -47,10 +49,23 @@ namespace Armagan.AUI
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
         private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);}
-        public void Open(){Request(true);}
-        public void Close(){Request(false);}
+        public void Open(){Request(true,popupAnchor);}
+        public void Close(){Request(false,null);}
+        public void Open0(){OpenIndexed(0);}
+        public void Open1(){OpenIndexed(1);}
+        public void Open2(){OpenIndexed(2);}
+        public void Open3(){OpenIndexed(3);}
+        public void Open4(){OpenIndexed(4);}
+        public void Open5(){OpenIndexed(5);}
+        public void Open6(){OpenIndexed(6);}
+        public void Open7(){OpenIndexed(7);}
+        private void OpenIndexed(int index)
+        {
+            if(popupAnchors==null||index<0||index>=popupAnchors.Length)return;
+            Request(true,popupAnchors[index]);
+        }
 
-        private void Request(bool show)
+        private void Request(bool show,RectTransform anchor)
         {
             if(!gameObject.activeInHierarchy||!enabled||!Configured()||moving)return;
             if(!initialized)Initialize();
@@ -58,7 +73,14 @@ namespace Armagan.AUI
             if(cascade&&(show?!CanOpen():!dialog.interactable))return;
             if(show)
             {
-                PositionPopup();
+                if(popupAnchors!=null&&popupAnchors.Length>0)
+                {
+                    if(anchor==null||!anchor.gameObject.activeInHierarchy)return;
+                    var control=anchor.GetComponent<Button>();
+                    if(control==null||!control.isActiveAndEnabled||!control.IsInteractable())return;
+                }
+                else if(anchor!=null&&!anchor.gameObject.activeInHierarchy)return;
+                PositionPopup(anchor);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
             destination=show;moving=true;
@@ -80,7 +102,6 @@ namespace Armagan.AUI
         private bool CanOpen()
         {
             if(parentDialog!=null&&(!parentDialog.gameObject.activeInHierarchy||!parentDialog.interactable))return false;
-            if(popupAnchor!=null&&!popupAnchor.gameObject.activeInHierarchy)return false;
             if(peerDialogs!=null)
                 for(int i=0;i<peerDialogs.Length;i++)
                     if(peerDialogs[i]!=null&&peerDialogs[i].gameObject.activeSelf)return false;
@@ -88,16 +109,16 @@ namespace Armagan.AUI
         }
         // Called only when opening, after the native layout has settled.
         // Work in view-local units, not screen coordinates (also works on world canvases).
-        private void PositionPopup()
+        private void PositionPopup(RectTransform anchor)
         {
-            if(popupAnchor==null)return;
+            if(anchor==null)return;
             var root=(RectTransform)transform;
             var menu=(RectTransform)dialog.transform;
-            Rect a=popupAnchor.rect,b=root.rect;
-            Vector3 c0=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMin,a.yMin,0)));
-            Vector3 c1=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMin,a.yMax,0)));
-            Vector3 c2=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMax,a.yMin,0)));
-            Vector3 c3=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMax,a.yMax,0)));
+            Rect a=anchor.rect,b=root.rect;
+            Vector3 c0=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMin,a.yMin,0)));
+            Vector3 c1=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMin,a.yMax,0)));
+            Vector3 c2=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMax,a.yMin,0)));
+            Vector3 c3=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMax,a.yMax,0)));
             float left=Mathf.Min(Mathf.Min(c0.x,c1.x),Mathf.Min(c2.x,c3.x));
             float right=Mathf.Max(Mathf.Max(c0.x,c1.x),Mathf.Max(c2.x,c3.x));
             float bottom=Mathf.Min(Mathf.Min(c0.y,c1.y),Mathf.Min(c2.y,c3.y));

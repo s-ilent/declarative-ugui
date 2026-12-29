@@ -22,6 +22,7 @@ namespace DeclarativeUGUI.Editor
         public bool StartOpen;
         public float Duration;
         public RectTransform PopupAnchor;
+        public RectTransform[] PopupAnchors;
         public int PopupSide;
         public float PopupGap;
         public bool Cascade;
@@ -83,7 +84,8 @@ namespace DeclarativeUGUI.Editor
                 };
                 if(NativeModal.Anchored(info))
                 {
-                    p.PopupAnchor=(RectTransform)p.OpenButtons.Single().transform;
+                    p.PopupAnchors=p.OpenButtons.Select(b=>(RectTransform)b.transform).ToArray();
+                    p.PopupAnchor=p.PopupAnchors.Length==1?p.PopupAnchors[0]:null;
                     p.PopupSide=NativeModal.Side(info);p.PopupGap=NativeModal.Gap(info);
                     var rect=(RectTransform)dialog.transform;
                     rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);

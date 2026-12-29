@@ -29,6 +29,7 @@
         <page id="overview" class="page">
           <panel id="overviewBar" class="section-bar"><text id="overviewTitle" class="section-title">Basic operations</text></panel>
           <text id="overviewCopy" class="body" wrap="true">Related topics appear alongside the guide. The chapter and its controls stay in place while the overlay is open.</text>
+          <button id="moreTopics" class="topic" open-modal="related" click-sound="GuideClick.wav">Related topics &gt;</button>
           <spacer id="overviewSpace"/>
           <toggle id="retain" checked="true" style="height: 30; color: #21334A">Show guidance</toggle>
         </page>
