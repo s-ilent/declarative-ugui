@@ -33,6 +33,43 @@ namespace Armagan.AUI.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void ImportsPageNavigationWithoutAnimatorOrAnimationClips()
+        {
+            string folder="Assets/DUI-PagesTest-"+Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""host"" style=""width: 360; height: 260; gap: 8; align: stretch""><tabs id=""nav"" for=""guide"" style=""flex-direction: row; height: 40""><tab id=""tab_b"" page=""b"">B</tab><tab id=""tab_a"" page=""a"">A</tab></tabs><pages id=""guide"" mode=""sequential"" default=""b"" page-duration=""0.2"" style=""height: 200""><page id=""a""><text id=""alpha"">Alpha</text></page><page id=""b""><text id=""beta"">Beta</text></page></pages></panel></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var program=AuiProgramAssets.Find("Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPages.cs");
+                Assert.IsTrue(AuiProgramAssets.HasProgram(program),"Prepare VRCTween runtime programs first.");
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);
+                settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentInChildren<AuiVrcPages>(true);Assert.NotNull(driver);
+                Assert.AreEqual(2,driver.pages.Length);Assert.AreEqual(2,driver.tabs.Length);
+                Assert.AreEqual(1,driver.defaultIndex);Assert.AreEqual(.2f,driver.duration,.001f);
+                Assert.IsTrue(driver.sequential);
+                Assert.IsTrue(driver.tabs[0].name.StartsWith("DUI|tab_a|"));
+                Assert.IsFalse(driver.pages[0].gameObject.activeSelf);
+                Assert.IsTrue(driver.pages[1].gameObject.activeSelf);
+                Assert.IsTrue(driver.tabs[0].interactable);Assert.IsFalse(driver.tabs[1].interactable);
+                var ub=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+                Assert.NotNull(ub);
+                Assert.IsTrue(ub.publicVariables.TryGetVariableValue("pages",out object groups));
+                Assert.AreEqual(2,((CanvasGroup[])groups).Length);
+                Assert.AreEqual(ub,driver.tabs[0].onClick.GetPersistentTarget(0));
+                Assert.AreEqual("SendCustomEvent",driver.tabs[0].onClick.GetPersistentMethodName(0));
+                Assert.IsTrue(ub.publicVariables.TryGetVariableValue("tabs",out object buttons));
+                Assert.AreEqual(2,((Button[])buttons).Length);
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+                Assert.IsEmpty(AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>());
+                Assert.IsEmpty(Directory.GetFiles(folder,"*.prefab"));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void ImportsStateMotionAndSequencesWithoutAnimator()
         {
             string folder="Assets/DUI-StateTest-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

@@ -210,7 +210,7 @@ Set **Presentation backend** to VRCTween or LitMotion with AUI Runtime off. The 
 For the runtime integration and qualification changes, see [Runtime qualification](Documentation~/RUNTIME-QUALIFICATION.md).
 
 
-## Coordinated page navigation (preview.16)
+## Coordinated page navigation
 
 The native importer now supports AUI's existing `pages`, `page`, `tabs` and `tab` elements, using the upstream analyzer for page membership, default selection and tab references. Example:
 
@@ -230,6 +230,15 @@ The native importer now supports AUI's existing `pages`, `page`, `tabs` and `tab
 
 The viewport is a native flow item with explicit size or stretch/grow sizing; each page fills its content rect and lays out its own children. Keep the tabs and pages directly inside a dedicated panel or div, with exactly one tab per page and 2–8 pages. Native tab labels or composite decorative children use the existing Button builder and standard ColorTint/SpriteSwap styling. The selected tab is non-interactable and uses its disabled skin. The source default is visible in the prefab preview. Inactive pages are inactive GameObjects; their controls are retained rather than recreated.
 
-`mode="crossfade"` fades the outgoing and incoming page concurrently; `mode="sequential"` fades out over the first half and in over the second. `page-duration` is the total number of seconds (0.04–2, default 0.24). During a transition the strip and both pages are non-interactable and block no raycasts. Each direction has a short, explicit transition clip and a stable destination state. Tab requests are wired using a persistent native Animator trigger; navigation is locked during transitions, not designed for arbitrary interruptible external requests. A group uses one native Animator, no custom update loop or Udon code, and all controller/clip subassets remain inside the imported .aui. Existing lifecycle and state-animation backends continue to operate elsewhere in the view. **Page navigation itself uses Animator even when the importer selects VRCTween or LitMotion**; dedicated tween navigation adapters are not implemented yet.
+`mode="crossfade"` fades the outgoing and incoming page concurrently; `mode="sequential"` fades out over the first half and in over the second. `page-duration` is the total number of seconds (0.04–2, default 0.24). During a transition the strip and both pages are non-interactable and block no raycasts. Each direction has a short, explicit transition clip and a stable destination state. Tab requests are wired using a persistent native Animator trigger; navigation is locked during transitions, not designed for arbitrary interruptible external requests. The Animator backend uses one native Animator, no custom update loop or Udon code, and all controller/clip subassets remain inside the imported .aui. Existing lifecycle and state-animation backends continue to operate elsewhere in the view. Page navigation uses the selected presentation backend. VRCTween and LitMotion each generate one driver per group, no Animator or animation clips for the pages, and no polling.
 
 This first editor-only navigation profile supports native layout only, not direct scene regeneration or nested groups. The group owns page geometry, visibility, opacity and input gating; do not use independent lifecycle motion within its host. Original optional AUI runtime pages remain unchanged. The new `page-duration` attribute is specific to the editor-only importer and is rejected by the original runtime rather than ignored. Import the `PageGuide.aui` sample and switch between its three chapters; the settings toggle should retain its value after visiting another chapter. Unity qualification is still required.
+
+
+### Tween navigation (preview.17)
+
+Select VRCTween or LitMotion in the importer to use the corresponding page driver instead of the Animator pair clips. The same markup, default page, tab styling, crossfade and sequential durations apply. With VRCTween, Prepare VRCTween runtime program also compiles the page driver. The original optional AUI runtime still owns its existing navigation separately.
+
+Each tween group creates two fade handles and one completion handle only during a transition. Requests for the current page, invalid indices and requests while moving are ignored. The outgoing and incoming pages remain active during the fade; all other pages are inactive. The tab strip and page interactions remain gated until completion. Disabling a group mid-transition cancels its handles and settles on the requested destination, preserving its controls and selected page when enabled again. Tween timing follows the existing libraries' default scheduling, not Animator's explicitly unscaled update mode.
+
+Use PageGuide.aui with each backend to compare the same composition; expect zero page Animators or clips with the tween adapters. No timing or CPU improvement is claimed until profiled in Unity and VRChat.

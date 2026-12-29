@@ -14,16 +14,37 @@ namespace Armagan.AUI.Editor
     {
         public override PresentationBackend Kind => PresentationBackend.VRCTween;
         static string ScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPresentation.cs";
+        static string PagesScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPages.cs";
         public override bool NeedsPreparation => true;
         public override void Prepare(string path)
         {
             AuiProgramAssets.Ensure(ScriptPath);
             string stateScript="Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcStateMotion.cs";
             AuiProgramAssets.Ensure(stateScript);
+            AuiProgramAssets.Ensure(PagesScriptPath);
             UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions());
             AuiProgramAssets.ForgetPrograms();
-            if(!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(stateScript)))throw new InvalidOperationException("UdonSharp compilation did not produce the VRCTween program. Check the Unity Console.");
+            if(!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(stateScript))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(PagesScriptPath)))throw new InvalidOperationException("UdonSharp compilation did not produce the VRCTween program. Check the Unity Console.");
             PrefabAuthoring.Reimport(path);
+        }
+        public override void BakePages(AssetImportContext ctx,PageGroupPlan p)
+        {
+            string source=PagesScriptPath;
+            ctx.DependsOnArtifact(Path.ChangeExtension(source,".asset"));
+            var program=AuiProgramAssets.Find(source);
+            if(program==null||!AuiProgramAssets.HasProgram(program))
+                throw new InvalidOperationException("VRCTween page program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
+            var driver=(AuiVrcPages)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcPages));
+            driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;
+            driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
+            AuiProgramAssets.ApplySyncMode(driver);
+            UdonSharpEditorUtility.CopyProxyToUdon(driver);
+            var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+            if(ub==null||!ub.publicVariables.TryGetVariableValue("pages",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Pages.Length)
+                throw new InvalidOperationException("VRCTween program did not receive page targets; recompile the package Udon program.");
+            // Udon UnityEvents use parameterless custom events. Page count is bounded by the compiler.
+            for(int i=0;i<p.Tabs.Length;i++)
+                UnityEventTools.AddStringPersistentListener(p.Tabs[i].onClick,ub.SendCustomEvent,"Page"+i);
         }
         public override void Bake(AssetImportContext ctx,LifecyclePlan p)
         {

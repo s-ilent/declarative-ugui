@@ -12,17 +12,29 @@ using UnityEditor.Events;
 
 namespace DeclarativeUGUI.Editor
 {
+    // Editor-only contract shared by the optional presentation adapters.
+    public sealed class PageGroupPlan
+    {
+        public GameObject Root;
+        public CanvasGroup[] Pages;
+        public CanvasGroup Strip;
+        public Button[] Tabs;
+        public int DefaultIndex;
+        public float Duration;
+        public bool Sequential;
+    }
+
     /// <summary>
-    /// A page group is a bounded native Animator state machine, regardless of the
-    /// view's other motion backend. Stable page states have no ticking custom code.
+    /// Page navigation shares the selected presentation backend. The native fallback
+    /// uses bounded Animator state machines; tween adapters use event-driven fades.
     /// Explicit source/destination clips make interaction gating and sequential
     /// fades deterministic rather than relying on blending boolean curves.
     /// </summary>
     internal static class PageGroupBaker
     {
-        internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects)
+        internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
-            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,objects);
+            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,objects,backend);
         }
 
         static CanvasGroup Gate(GameObject go)=>go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>();
@@ -40,7 +52,7 @@ namespace DeclarativeUGUI.Editor
         static void Bind(AnimationClip clip,string path,Type type,string property,AnimationCurve curve)
             =>AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve(path,type,property),curve);
 
-        static void BakeGroup(AssetImportContext ctx,AuiPageGroup group,Dictionary<int,GameObject> objects)
+        static void BakeGroup(AssetImportContext ctx,AuiPageGroup group,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
             var root=objects[group.Node.Parent.Index];
             if(root.GetComponent<Animator>()!=null)
@@ -52,6 +64,28 @@ namespace DeclarativeUGUI.Editor
             var selected=group.DefaultIndex;
             float duration=NativePageGroups.Duration(group);
             bool sequential=group.Mode=="sequential";
+            // Same serialized preview and initial input state for every backend.
+            for(int i=0;i<pages.Length;i++)
+            {
+                bool show=i==selected;
+                pages[i].alpha=show?1:0;
+                pages[i].interactable=show;pages[i].blocksRaycasts=show;
+                pages[i].gameObject.SetActive(show);
+                tabs[i].interactable=!show;
+            }
+            strip.interactable=true;strip.blocksRaycasts=true;
+
+            if(backend!=PresentationBackend.Animator)
+            {
+                var adapter=ViewLifecycleBackend.Find(backend);
+                if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
+                adapter.BakePages(ctx,new PageGroupPlan
+                {
+                    Root=root,Pages=pages,Strip=strip,Tabs=tabs,DefaultIndex=selected,
+                    Duration=duration,Sequential=sequential
+                });
+                return;
+            }
             string prefix="pages-"+group.Id+"-";
             string PathOf(Component c)=>AnimationUtility.CalculateTransformPath(c.transform,root.transform);
             string Trigger(int i)=>"Page_"+group.Pages[i].Id;
@@ -148,17 +182,8 @@ namespace DeclarativeUGUI.Editor
             animator.updateMode=AnimatorUpdateMode.UnscaledTime;
             animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
 
-            // The prefab preview is already in the default state without playing Animator.
-            for(int i=0;i<pages.Length;i++)
-            {
-                bool show=i==selected;
-                pages[i].alpha=show?1:0;
-                pages[i].interactable=show;pages[i].blocksRaycasts=show;
-                pages[i].gameObject.SetActive(show);
-                tabs[i].interactable=!show;
+            for(int i=0;i<tabs.Length;i++)
                 UnityEventTools.AddStringPersistentListener(tabs[i].onClick,animator.SetTrigger,Trigger(i));
-            }
-            strip.interactable=true;strip.blocksRaycasts=true;
         }
     }
 }

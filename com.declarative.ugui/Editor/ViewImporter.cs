@@ -13,7 +13,7 @@ namespace DeclarativeUGUI.Editor
 {
     public enum ViewOutput { WorldCanvas, Component }
 
-    [ScriptedImporter(11,"aui", 100)]
+    [ScriptedImporter(12,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -24,7 +24,7 @@ namespace DeclarativeUGUI.Editor
         public TMP_FontAsset defaultFont;
         [Tooltip("Enable the original AUI runtime through an installed runtime integration.")]
         public bool auiRuntime;
-        [Tooltip("Presentation backend for entrance/exit, animated button states and sprite sequences.")]
+        [Tooltip("Presentation backend for entrance/exit, animated button states, sprite sequences and page navigation.")]
         public PresentationBackend presentationBackend=PresentationBackend.Animator;
 
         public override void OnImportAsset(AssetImportContext ctx)
@@ -70,7 +70,7 @@ namespace DeclarativeUGUI.Editor
                     writer.Apply(root,null,true);
                     TweenMotionBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     LifecycleBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
-                    PageGroupBaker.Bake(ctx,r,writer.BuiltNodes);
+                    PageGroupBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     if(output==ViewOutput.WorldCanvas)
                         root=WorldPrefabAuthoring.Wrap(root,r.Doc.Root.Get("backend")=="baked",new Vector2(r.Info.Width,r.Info.Height),worldScale);
                     ctx.AddObjectToAsset("view-prefab",root);
