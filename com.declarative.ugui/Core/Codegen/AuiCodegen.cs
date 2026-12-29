@@ -52,7 +52,14 @@ namespace Armagan.AUI.Core
         {
             int at = emitted.IndexOf(HeaderPrefix + "\n", System.StringComparison.Ordinal);
             if (at < 0) return emitted;
-            return emitted.Substring(0, at + HeaderPrefix.Length) + hash + emitted.Substring(at + HeaderPrefix.Length);
+            string source = emitted.Substring(0, at + HeaderPrefix.Length) + hash + emitted.Substring(at + HeaderPrefix.Length);
+            // Verify the loaded C# type and actual Udon program, not just a source comment.
+            // These signatures are derived solely from controller code, never visual IR.
+            int type = source.IndexOf(" : AuiView\n", System.StringComparison.Ordinal);
+            if (type < 0) return source;
+            int line = source.IndexOf('\n', source.IndexOf('{', type));
+            return source.Insert(line + 1, "        public const string AuiControllerSourceSignature = \"" + hash + "\";\n" +
+                "        [HideInInspector] public string auiControllerSignature = \"" + hash + "\";\n");
         }
 
         private sealed class Gen

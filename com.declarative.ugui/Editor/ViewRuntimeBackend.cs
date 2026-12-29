@@ -17,5 +17,8 @@ namespace DeclarativeUGUI.Editor
         }
         public abstract GameObject Import(AssetImportContext ctx,ViewImporter settings,ViewSource metadata);
         public abstract void Prepare(string assetPath);
+        public virtual string PreparationStatus(string assetPath) => null;
+        public virtual bool PreparationFailed(string assetPath) => false;
+        public virtual void Preview(string assetPath) { }
     }
 }

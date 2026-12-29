@@ -196,6 +196,8 @@ namespace Armagan.AUI.Editor
                 if(!c.ComponentOutput)
                 {
                     var wrapper=new GameObject(r.ViewName+" World");
+                    // Explicit opt-in only: changing imported child paths can change local fileIDs.
+                    if(!string.IsNullOrWhiteSpace(options.runtimeCanvasName))root.name=options.runtimeCanvasName.Trim();
                     root.transform.SetParent(wrapper.transform,false);
                     return wrapper;
                 }

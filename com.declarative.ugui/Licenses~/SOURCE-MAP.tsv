@@ -2,7 +2,7 @@ package_path	upstream_path	status	license	sha256
 AGENT_QUICKSTART.md	-	new	MPL-2.0	242449bee20eebb8a779aec6e1f167c188bdfaff11dd973b057f73d7b8d267bd
 Core/Armagan.AUI.Core.asmdef	AUI/Core/Armagan.AUI.Core.asmdef	verbatim	MPL-2.0	0a42f1904df732ee2dcefe8ef095cc8be22d42afa3f5352fc4b3b7cb25dc7f90
 Core/AuiCompiler.cs	AUI/Core/AuiCompiler.cs	modified	MPL-2.0	bab1105d50b154ef64bdd81ec65ee026b3f47cfc72256c11dc7cc9dff124d37a
-Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	verbatim	MPL-2.0	c66dff0e0e16e6a1efe1be435851115a5980705c83814d542e40122b7850e178
+Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	modified	MPL-2.0	dabb2afcf4f598d8375f5426ac756e82ca92e76ca19ac0eb9ad2da3cf6a30ad6
 Core/Diagnostics/AuiCodes.cs	AUI/Core/Diagnostics/AuiCodes.cs	verbatim	MPL-2.0	4667b2806a6620da4b26c04a72b5762243d9f799efe01639209db3fd80debf9e
 Core/Diagnostics/AuiDiagnostic.cs	AUI/Core/Diagnostics/AuiDiagnostic.cs	verbatim	MPL-2.0	67ca38fb52729f3756396eddc12cdff7286aa39f520fca19c07f58fdec4dae6d
 Core/Diagnostics/AuiWorkspace.cs	AUI/Core/Diagnostics/AuiWorkspace.cs	verbatim	MPL-2.0	9d140a8de9b24ca28f1cf248ac362ca8ec54cf287b8281266f2b349578b82e96
@@ -58,10 +58,10 @@ Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	eb4976961399b9e8744757672a77c2ada7db1b161f90fa7517651a8affa0ffb8
 Editor/Typography.cs	-	new	MPL-2.0	94ff856b3ec320f6a7867fe330c7f39434901e718b09591594f2ad3c30de8402
 Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	944aa19e9d8902cf918d91a22635c8c2fd30d2edb4a7d73f63367afda933adf7
-Editor/ViewImporter.cs	-	new	MPL-2.0	455b6adcaeb41c2fdec5368706ca13193480935df0a3cfc88b60ed615de905af
-Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	9a5761f6ef23e1d8962822727fd638d6849c585f75461b3e10cf7c0e27b8bf55
-Editor/ViewSource.cs	-	new	MPL-2.0	57d571b88ab1d86209a7f27f9475c337e8861782093340f824a45de3acf4e1c8
-Editor/ViewSourceInspector.cs	-	new	MPL-2.0	d6dca59a1dc91e4131d580ef4572897a0e2d7ae3ac1af0981e15fce7998d7e37
+Editor/ViewImporter.cs	-	new	MPL-2.0	fe7451a61981cec3ba223a8293dcf1740ce500264675593813949ce73ee28f81
+Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	774adebc898cb61b7d12223bbf334ea6b189d957ca6f7afbb90bf41b8e9ef422
+Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
+Editor/ViewSourceInspector.cs	-	new	MPL-2.0	5c99f5c3f2fb0cacbdaf383765de4409044145393452cfe907813c9d1d4335f8
 Editor/WorldPrefabAuthoring.cs	-	new	MPL-2.0	ebed1f4459ba16810907bd1b18daed8498f92fc4b0b33b04992f526a946fb098
 LICENSE	AUI/LICENSE	verbatim	notice/license (see text)	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
 Licenses~/AUI-THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	notice/license (see text)	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed

@@ -11,17 +11,22 @@ namespace DeclarativeUGUI.Editor
     [CustomEditor(typeof(ViewImporter))]
     public sealed class ViewSourceInspector:ScriptedImporterEditor
     {
-        bool showErrors=true, showWarnings, showInfo, showMarkup;
+        bool showErrors=true, showWarnings, showInfo, showMarkup, showBindings, showDeps;
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
             var mode=serializedObject.FindProperty("output");
-            EditorGUILayout.PropertyField(mode);
+            EditorGUILayout.PropertyField(mode,new GUIContent("Output hierarchy"));
+            EditorGUILayout.HelpBox(mode.enumValueIndex==(int)ViewOutput.WorldCanvas
+                ?"World Canvas: drag the whole view into a scene. Includes a world-space Canvas, raycaster and scale."
+                :"Component: no standalone Canvas. Place beneath an existing Canvas or reference from another view.",MessageType.Info);
             if(mode.enumValueIndex==(int)ViewOutput.WorldCanvas)EditorGUILayout.PropertyField(serializedObject.FindProperty("worldScale"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("defaultFont"));
             var rt=serializedObject.FindProperty("auiRuntime");
             EditorGUILayout.PropertyField(rt);
             bool runtimeEnabled=rt.boolValue;
+            if(runtimeEnabled&&mode.enumValueIndex==(int)ViewOutput.WorldCanvas)
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("runtimeCanvasName"),new GUIContent("Canvas child name (optional)"));
             var motion=serializedObject.FindProperty("presentationBackend");
             if(!runtimeEnabled)EditorGUILayout.PropertyField(motion,new GUIContent("Presentation backend"));
             var presentation=(PresentationBackend)motion.enumValueIndex;
@@ -33,7 +38,14 @@ namespace DeclarativeUGUI.Editor
             {
                 var backend=ViewRuntimeBackend.Find();
                 if(backend==null)EditorGUILayout.HelpBox("Install the optional AUI runtime integration.",MessageType.Warning);
-                else if(GUILayout.Button("Prepare AUI runtime code and programs")) backend.Prepare(path);
+                else
+                {
+                    if(GUILayout.Button("Preview layout (no controller compilation)"))backend.Preview(path);
+                    if(GUILayout.Button("Prepare AUI runtime code and programs"))backend.Prepare(path);
+                    string status=backend.PreparationStatus(path);
+                    if(!string.IsNullOrEmpty(status))EditorGUILayout.HelpBox(status,backend.PreparationFailed(path)?MessageType.Error:MessageType.Info);
+                    if(!string.IsNullOrEmpty(status)&&!status.StartsWith("Ready")&&!backend.PreparationFailed(path))Repaint();
+                }
             }
             if(!runtimeEnabled&&presentation!=PresentationBackend.Animator)
             {
@@ -47,8 +59,30 @@ namespace DeclarativeUGUI.Editor
             var diagnostics=(source.diagnostics??Array.Empty<ViewDiagnostic>()).Where(d=>d!=null).ToArray();
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Diagnostics",EditorStyles.boldLabel);
-            if(diagnostics.Any(d=>d.code=="DUI303"))
-                EditorGUILayout.HelpBox("Runtime preparation pending. This asset is not placeable until its compiled prefab is available.",MessageType.Info);
+            if(runtimeEnabled)
+            {
+                EditorGUILayout.LabelField("Imported phase",source.preparationPhase??"Not prepared");
+                EditorGUILayout.LabelField("Last import",source.importMilliseconds+" ms");
+                if(!string.IsNullOrEmpty(source.controllerSignature))EditorGUILayout.SelectableLabel(source.controllerSignature,EditorStyles.miniLabel,GUILayout.Height(16));
+                if(diagnostics.Any(d=>d.code=="DUI304"))
+                    EditorGUILayout.HelpBox("Preparation pending, not a compiler error. Preview remains available.",MessageType.Info);
+                showBindings=EditorGUILayout.Foldout(showBindings,"Generated bindings and handlers",true);
+                if(showBindings)
+                {
+                    foreach(var item in source.bindings??Array.Empty<string>())EditorGUILayout.LabelField(item);
+                    foreach(var item in source.handlers??Array.Empty<string>())EditorGUILayout.LabelField(item);
+                }
+                showDeps=EditorGUILayout.Foldout(showDeps,"Dependencies",true);
+                if(showDeps)foreach(var dep in source.dependencies??Array.Empty<string>())
+                {
+                    var asset=AssetDatabase.LoadMainAssetAtPath(dep);
+                    if(asset!=null)
+                    {
+                        if(GUILayout.Button(dep,EditorStyles.linkLabel))EditorGUIUtility.PingObject(asset);
+                    }
+                    else EditorGUILayout.LabelField(dep+" (not imported)",EditorStyles.wordWrappedMiniLabel);
+                }
+            }
             if(diagnostics.Length==0)EditorGUILayout.LabelField("No diagnostics.",EditorStyles.miniLabel);
             else
             {
@@ -71,6 +105,11 @@ namespace DeclarativeUGUI.Editor
                 string position=d.line>0?$":{d.line}:{d.column}":"";
                 string duplicates=group.Count()>1?$" ({group.Count()} occurrences)":"";
                 EditorGUILayout.HelpBox($"{d.code}: {d.message}{duplicates}\n{d.file}{position}",type);
+                if(!string.IsNullOrEmpty(d.file)&&GUILayout.Button("Open source",EditorStyles.linkLabel))
+                {
+                    var asset=AssetDatabase.LoadMainAssetAtPath(d.file);
+                    if(asset!=null)AssetDatabase.OpenAsset(asset,Math.Max(1,d.line),Math.Max(1,d.column));
+                }
             }
         }
         [MenuItem("Tools/Declarative uGUI/Reimport all views")]

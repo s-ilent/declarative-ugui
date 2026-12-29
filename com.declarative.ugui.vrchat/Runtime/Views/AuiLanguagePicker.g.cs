@@ -12,6 +12,8 @@ namespace Armagan.AUI.Generated
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public partial class AuiLanguagePicker : AuiView
     {
+        public const string AuiControllerSourceSignature = "a8daaeb7ea0b7db4d92e20360a1d0f3e3463935d";
+        [HideInInspector] public string auiControllerSignature = "a8daaeb7ea0b7db4d92e20360a1d0f3e3463935d";
         // ---- element indices (row 0 for repeat rows) and signal ids of elements with an id
         public const int E_LANGS = 2;
         public const int LANGS_MAX = 12;

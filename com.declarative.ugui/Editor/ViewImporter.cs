@@ -11,15 +11,17 @@ using Armagan.AUI.Core;
 
 namespace DeclarativeUGUI.Editor
 {
-    public enum ViewOutput { WorldCanvas, Component }
+    public enum ViewOutput { WorldCanvas = 0, Component = 1 }
 
-    [ScriptedImporter(12,"aui", 100)]
+    [ScriptedImporter(13,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
         public ViewOutput output = ViewOutput.WorldCanvas;
         [Tooltip("World units per layout unit. Only applies to World Canvas output.")]
         [Min(.000001f)] public float worldScale=.001f;
+        [Tooltip("Optional runtime Canvas child name. Empty preserves existing hierarchy names and prefab overrides.")]
+        public string runtimeCanvasName="";
         [Tooltip("Optional default TextMeshPro font. Styles and font-asset attributes take precedence.")]
         public TMP_FontAsset defaultFont;
         [Tooltip("Enable the original AUI runtime through an installed runtime integration.")]
@@ -29,6 +31,7 @@ namespace DeclarativeUGUI.Editor
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
+            var clock=System.Diagnostics.Stopwatch.StartNew();
             var metadata=ScriptableObject.CreateInstance<ViewSource>();
             metadata.name="Source and diagnostics";
             GameObject root=null;
@@ -86,6 +89,7 @@ namespace DeclarativeUGUI.Editor
                 { severity=AuiSeverity.Error, code="DUI999", file=ctx.assetPath, message=e.Message }}).ToArray();
             }
             finally { if(root!=null)DestroyImmediate(root); }
+            metadata.importMilliseconds=clock.ElapsedMilliseconds;
             ctx.AddObjectToAsset("view",metadata);
             if(!hasPrefab) ctx.SetMainObject(metadata);
             if(metadata.hasErrors)

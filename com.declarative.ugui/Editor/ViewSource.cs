@@ -30,5 +30,12 @@ namespace DeclarativeUGUI.Editor
         public string source;
         public ViewDiagnostic[] diagnostics;
         public bool hasErrors;
+        public string preparationPhase;
+        public string preparationKey;
+        public string controllerSignature;
+        public string[] bindings;
+        public string[] handlers;
+        public string[] dependencies;
+        public long importMilliseconds;
     }
 }

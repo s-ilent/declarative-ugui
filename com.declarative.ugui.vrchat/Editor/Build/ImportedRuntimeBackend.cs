@@ -67,6 +67,24 @@ namespace Armagan.AUI.Editor
             result.Diagnostics.Items.RemoveAll(d=>d.Code==AuiCodes.LiteralTextInTranslatedView||d.Code==AuiCodes.UnusedClass);
             return result;
         }
+        internal static string ControllerSignature(AuiCompileResult r)
+        {
+            string line=r.GeneratedSource?.Split('\n').FirstOrDefault(x=>x.StartsWith(AuiCodegen.HeaderPrefix,StringComparison.Ordinal));
+            return line==null?null:line.Substring(AuiCodegen.HeaderPrefix.Length).Trim();
+        }
+        internal static bool SourceMatches(string path,AuiCompileResult r)
+        {
+            string source=Physical(Path.ChangeExtension(ScriptPath(path,r),".g.cs"));
+            return File.Exists(source)&&File.ReadAllText(source).Replace("\r\n","\n")==r.GeneratedSource.Replace("\r\n","\n");
+        }
+        internal static bool LoadedControllerMatches(string cs,string signature)
+        {
+            var script=AssetDatabase.LoadAssetAtPath<MonoScript>(cs);
+            var type=script!=null?script.GetClass():null;
+            var field=type?.GetField("AuiControllerSourceSignature");
+            return type!=null&&typeof(AuiView).IsAssignableFrom(type)&&field!=null&&field.IsLiteral&&
+                (field.GetRawConstantValue() as string)==signature;
+        }
         static void Error(AuiCompileResult r,AuiNode n,string code,string message)=>r.Diagnostics.Error(code,message,n.Line,n.Column,n.Tag.Length+1);
         static void ValidateNative(AuiCompileResult r,AuiNode n)
         {
@@ -140,6 +158,11 @@ namespace Armagan.AUI.Editor
             var r=Compile(ctx.assetPath,options,out var settings,out var ws,p=>{var ap=AuiEditorEnv.AssetPath(p);if(ap!=null)deps.Add(ap);});
             metadata.diagnostics=r.Diagnostics.Items.Select(d=>ViewDiagnostic.From(d,ctx.assetPath)).ToArray();
             metadata.hasErrors=r.HasErrors;
+            metadata.preparationKey=r.Hash??AuiCompiler.Sha1(metadata.source??"");
+            metadata.controllerSignature=ControllerSignature(r);
+            metadata.preparationPhase=r.HasErrors?"Markup or dependency errors":"Checking controller";
+            metadata.bindings=r.Info?.Bindings.Select(x=>x.Type+" "+x.Name+" ("+x.Uses.Count+" use(s))").ToArray();
+            metadata.handlers=r.Info?.Handlers.Select(x=>x.Signature).Distinct().ToArray();
             foreach(var p in AuthoringCompiler.Dependencies(ctx.assetPath,r,options.defaultFont))deps.Add(p);
             if(settings!=null)
             {
@@ -156,7 +179,8 @@ namespace Armagan.AUI.Editor
             foreach(var p in AuiChrome.Dependencies())deps.Add(p);
             string cs=ScriptPath(ctx.assetPath,r), gen=Path.ChangeExtension(cs,".g.cs"), program=Path.ChangeExtension(cs,".asset");
             deps.Add(cs);deps.Add(gen);deps.Add(program);
-            foreach(string dep in deps.Where(p=>!string.IsNullOrEmpty(p)&&p!=ctx.assetPath))
+            metadata.dependencies=deps.Where(p=>!string.IsNullOrEmpty(p)&&p!=ctx.assetPath).OrderBy(p=>p,StringComparer.Ordinal).ToArray();
+            foreach(string dep in metadata.dependencies)
             {
                 string ext=Path.GetExtension(dep).ToLowerInvariant();
                 if(ext==".aui"||ext==".asset"||ext==".png"||ext==".svg"||ext==".mat"||ext==".prefab"||AssetDatabase.LoadAssetAtPath<Texture>(dep)!=null)ctx.DependsOnArtifact(dep);
@@ -167,10 +191,14 @@ namespace Armagan.AUI.Editor
             var script=AssetDatabase.LoadAssetAtPath<MonoScript>(cs);
             var type=script!=null?script.GetClass():null;
             var asset=AuiProgramAssets.Find(cs);
-            var source=Physical(gen);
-            if(type==null||!typeof(AuiView).IsAssignableFrom(type)||!File.Exists(source)||File.ReadAllText(source).Replace("\r\n","\n")!=r.GeneratedSource.Replace("\r\n","\n")||!AuiProgramAssets.HasProgram(asset))
+            AuiProgramAssets.ForgetPrograms();
+            bool current=SourceMatches(ctx.assetPath,r);
+            bool loaded=LoadedControllerMatches(cs,metadata.controllerSignature);
+            bool compiled=AuiProgramAssets.MatchesController(asset,metadata.controllerSignature);
+            if(!current||!loaded||!compiled)
             {
-                metadata.diagnostics=metadata.diagnostics.Concat(new[]{new ViewDiagnostic{severity=AuiSeverity.Info,code="DUI303",file=ctx.assetPath,line=1,column=1,message="Waiting for AUI runtime code/program preparation. Use Prepare AUI runtime code and programs if automatic preparation is disabled."}}).ToArray();
+                metadata.preparationPhase=!current?"Generate controller":!loaded?"Wait for C# compilation":"Prepare Udon program";
+                metadata.diagnostics=metadata.diagnostics.Concat(new[]{new ViewDiagnostic{severity=AuiSeverity.Info,code="DUI304",file=ctx.assetPath,line=1,column=1,message=metadata.preparationPhase+". Preview does not require preparation."}}).ToArray();
                 return null;
             }
             foreach(var nv in r.Info.NestedViews)
@@ -183,12 +211,23 @@ namespace Armagan.AUI.Editor
                     throw new InvalidOperationException("Nested view must enable AUI Runtime and Component output: "+childPath);
                 if(AssetDatabase.LoadAssetAtPath<GameObject>(childPath)==null)
                 {
-                    metadata.diagnostics=metadata.diagnostics.Concat(new[]{new ViewDiagnostic{severity=AuiSeverity.Info,code="DUI303",file=ctx.assetPath,line=1,column=1,message="Waiting for nested runtime view: "+childPath}}).ToArray();
+                    metadata.preparationPhase="Waiting for nested view: "+childPath;
+                    metadata.diagnostics=metadata.diagnostics.Concat(new[]{new ViewDiagnostic{severity=AuiSeverity.Info,code="DUI304",file=ctx.assetPath,line=1,column=1,message=metadata.preparationPhase}}).ToArray();
                     return null;
                 }
             }
-            return AuiPrefabBuilder.BuildImported(r,settings,ws,type,options,ctx);
+            var root=AuiPrefabBuilder.BuildImported(r,settings,ws,type,options,ctx);
+            metadata.preparationPhase="Ready";
+            metadata.diagnostics=r.Diagnostics.Items.Select(d=>ViewDiagnostic.From(d,ctx.assetPath)).ToArray();
+            return root;
         }
         public override void Prepare(string assetPath) => AuiBuildQueue.RebuildOne(assetPath);
+        public override string PreparationStatus(string assetPath) => AuiBuildQueue.Status(assetPath);
+        public override bool PreparationFailed(string assetPath) => AuiBuildQueue.Failed(assetPath);
+        public override void Preview(string assetPath)
+        {
+            AuiPreviewWindow.Open();
+            AuiPreview.Start(Physical(assetPath));
+        }
     }
 }

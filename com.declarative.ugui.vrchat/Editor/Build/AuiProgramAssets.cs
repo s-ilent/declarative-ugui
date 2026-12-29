@@ -68,6 +68,15 @@ namespace Armagan.AUI.Editor
             return Program(asset) != null;
         }
 
+        public static bool MatchesController(UdonSharpProgramAsset asset, string signature)
+        {
+            if (string.IsNullOrEmpty(signature)) return false;
+            var program = Program(asset);
+            if (program == null || !ExportedSymbols(asset).Contains("auiControllerSignature")) return false;
+            uint address = program.SymbolTable.GetAddressFromSymbol("auiControllerSignature");
+            return program.Heap.GetHeapVariable(address) is string value && value == signature;
+        }
+
         /// <summary>The program's exported symbols, or null when there is no program (cached with it).</summary>
         public static System.Collections.Generic.HashSet<string> ExportedSymbols(UdonSharpProgramAsset asset)
         {
@@ -81,10 +90,17 @@ namespace Armagan.AUI.Editor
         }
 
         /// <summary>Every runtime behaviour in the package gets its asset; the package ships them, this is the safety net.</summary>
-        public static void EnsurePackageRuntime()
+        public static bool EnsurePackageRuntime()
         {
+            bool compile=false;
             string dir = AuiEditorEnv.PackageAssetRoot + "/Runtime/";
-            foreach (string n in new[] { "AuiView", "AuiSignal", "AuiLanguageService", "AuiInputPanel", "AuiAttach", "AuiColorPicker" }) Ensure(dir + n + ".cs");
+            foreach (string n in new[] { "AuiView", "AuiSignal", "AuiLanguageService", "AuiInputPanel", "AuiAttach", "AuiColorPicker" })
+            {
+                string path=dir+n+".cs";
+                compile|=Ensure(path);
+                compile|=!HasProgram(Find(path));
+            }
+            return compile;
         }
 
         /// <summary>

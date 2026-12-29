@@ -15,11 +15,40 @@ namespace Armagan.AUI.Editor
         const string QueueKey="DUI.AuiRuntime.PrepareQueue";
         static bool draining;
         static bool discoverOnLoad=true;
+        const string Prefix="DUI.AuiRuntime.";
+        const string ManualKey=Prefix+"ManualRequest";
+        static ViewSource Metadata(string p)=>AssetDatabase.LoadAllAssetsAtPath(p).OfType<ViewSource>().FirstOrDefault();
+        static string Key(string p,string part)=>Prefix+part+"."+p;
+        public static string Status(string p)=>SessionState.GetString(Key(p,"Status"),"");
+        public static bool Failed(string p)
+        {
+            string stamp=SessionState.GetString(Key(p,"Failed"),"");
+            return stamp.Length>0&&stamp==(Metadata(p)?.preparationKey??"unknown");
+        }
+        static void SetStatus(string p,string status)=>SessionState.SetString(Key(p,"Status"),status);
+        static void Fail(string p,string reason,bool stale=false)
+        {
+            SessionState.SetString(Key(p,"Failed"),Metadata(p)?.preparationKey??"unknown");
+            SetStatus(p,(stale?"DUI303: ":"Preparation failed: ")+reason+" Fix the Console errors/dependencies, then Prepare again.");
+            AuiLog.Error(p+": "+Status(p));
+        }
+        static void Request(string p)
+        {
+            SessionState.EraseString(Key(p,"Failed"));
+            SessionState.EraseString(Key(p,"Start"));
+            SessionState.SetBool(ManualKey,true);
+            Enqueue(p);
+        }
+        static bool PendingImport(ViewSource m)=>m?.diagnostics!=null&&m.diagnostics.Any(d=>d.code=="DUI304");
+        static void Discover(string p)
+        {
+            if(Eligible(p)&&PendingImport(Metadata(p))&&!Failed(p))Enqueue(p);
+        }
         public static bool AutoBuild { get=>EditorPrefs.GetBool("DUI.AuiRuntime.AutoPrepare",true); set { EditorPrefs.SetBool("DUI.AuiRuntime.AutoPrepare",value); if(value) Kick(); } }
         static AuiBuildQueue(){EditorApplication.update+=Tick;}
         static void Tick()
         {
-            if(!AutoBuild||draining||EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)return;
+            if((!AutoBuild&&!SessionState.GetBool(ManualKey,false))||draining||EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)return;
             // The first import of a sample can occur before the postprocessor assembly is loaded.
             // Recover pending assets after reload, without rebuilding already complete prefabs.
             if(discoverOnLoad)
@@ -27,20 +56,25 @@ namespace Armagan.AUI.Editor
                 discoverOnLoad=false;
                 foreach(var path in AssetDatabase.GetAllAssetPaths())
                 {
-                    if(!Eligible(path))continue;
-                    var meta=AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().FirstOrDefault();
-                    if(meta?.diagnostics!=null&&meta.diagnostics.Any(d=>d.code=="DUI303"))Enqueue(path);
+                    Discover(path);
                 }
             }
             if(Pending().Count>0)DrainNow();
+            else SessionState.SetBool(ManualKey,false);
         }
         public static List<string> Pending()=>SessionState.GetString(QueueKey,"").Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
         static void Save(IEnumerable<string> p)=>SessionState.SetString(QueueKey,string.Join("\n",p.Distinct()));
         internal static bool Eligible(string p)=>p!=null&&p.EndsWith(".aui",StringComparison.OrdinalIgnoreCase)&&(AssetImporter.GetAtPath(p) as ViewImporter)?.auiRuntime==true;
-        public static void Enqueue(string path){if(!Eligible(path))return;var p=Pending();if(!p.Contains(path)){p.Add(path);Save(p);}}
-        public static void EnqueueAll(bool force=false){foreach(var path in AssetDatabase.GetAllAssetPaths())if(Eligible(path))Enqueue(path);Kick();}
-        public static void RebuildViews(IEnumerable<string> paths){foreach(var p in paths)Enqueue(p);DrainNow();}
-        public static void RebuildOne(string path){if(Path.IsPathRooted(path))path=AuiEditorEnv.AssetPath(path);if(!Eligible(path)){AuiLog.Warn("Enable AUI Runtime on the .aui importer and Apply before preparing it.");return;}Enqueue(path);DrainNow();}
+        public static void Enqueue(string path)
+        {
+            if(!Eligible(path)||Failed(path))return;
+            var p=Pending();if(p.Contains(path))return;
+            p.Add(path);Save(p);SetStatus(path,"Queued");
+            if(string.IsNullOrEmpty(SessionState.GetString(Key(path,"Start"),"")))SessionState.SetString(Key(path,"Start"),DateTime.UtcNow.Ticks.ToString());
+        }
+        public static void EnqueueAll(bool force=false){foreach(var path in AssetDatabase.GetAllAssetPaths())if(Eligible(path))Request(path);Kick();}
+        public static void RebuildViews(IEnumerable<string> paths){foreach(var p in paths)Request(p);DrainNow();Kick();}
+        public static void RebuildOne(string path){if(Path.IsPathRooted(path))path=AuiEditorEnv.AssetPath(path);if(!Eligible(path)){AuiLog.Warn("Enable AUI Runtime on the .aui importer and Apply before preparing it.");return;}Request(path);DrainNow();Kick();}
         public static void Kick(){EditorApplication.delayCall-=Tick;EditorApplication.delayCall+=Tick;}
         public static void DrainNow()
         {
@@ -60,12 +94,19 @@ namespace Armagan.AUI.Editor
                     if(!Eligible(path))continue;
                     try
                     {
+                        SetStatus(path,"Analyzing markup and dependencies");
+                        var analyze=System.Diagnostics.Stopwatch.StartNew();
                         var imp=(ViewImporter)AssetImporter.GetAtPath(path);
                         var r=ImportedRuntimeBackend.Compile(path,imp,out var settings,out var ws);
-                        if(r.HasErrors){AuiEditorEnv.Report(r);continue;}
+                        SessionState.SetString(Key(path,"AnalyzeMs"),analyze.ElapsedMilliseconds.ToString());
+                        if(r.HasErrors){AuiEditorEnv.Report(r);SetStatus(path,"Markup or dependency errors; see diagnostics.");continue;}
                         string cs=ImportedRuntimeBackend.ScriptPath(path,r);
-                        if(path.StartsWith("Assets/",StringComparison.Ordinal))wrote|=AuiSourceWriter.Write(r,settings);
-                        else if(!File.Exists(ImportedRuntimeBackend.Physical(Path.ChangeExtension(cs,".g.cs"))))throw new InvalidOperationException("Package views require pre-generated C# sources.");
+                        if(path.StartsWith("Assets/",StringComparison.Ordinal))
+                        {
+                            bool changed=AuiSourceWriter.Write(r,settings);wrote|=changed;
+                            if(changed)SessionState.SetBool(Key(path,"WroteSource"),true);
+                        }
+                        else if(!ImportedRuntimeBackend.SourceMatches(path,r))throw new InvalidOperationException("Package view's pre-generated C# does not match the controller. Update the package source.");
                         ready.Add(new KeyValuePair<string,Armagan.AUI.Core.AuiCompileResult>(path,r));
                         foreach(var child in r.Info.NestedViews)
                             if(ws.Views.TryGetValue(child.ViewName,out var cp))
@@ -74,27 +115,55 @@ namespace Armagan.AUI.Editor
                                 if(Eligible(ap)&&!seen.Contains(ap))pending.Add(ap);
                             }
                     }
-                    catch(Exception e){AuiLog.Error(path+": "+e);}
+                    catch(Exception e){Fail(path,e.Message);}
                 }
                 if(wrote)
                 {
                     // SessionState survives script reload. Only changed source is written by the upstream writer.
+                    foreach(var pair in ready)SetStatus(pair.Key,"Waiting for Unity C# compilation / reload");
                     Save(Pending().Concat(ready.Select(x=>x.Key)));
                     AssetDatabase.Refresh();return;
                 }
                 if(ready.Count==0)return;
-                AuiProgramAssets.EnsurePackageRuntime();
-                bool compile=false;
+                // A reload may have occurred, or Unity may have rejected the C# source.
+                // Do not compile Udon against the previous loaded controller.
+                foreach(var pair in ready.ToArray())
+                {
+                    string cs=ImportedRuntimeBackend.ScriptPath(pair.Key,pair.Value);
+                    if(!ImportedRuntimeBackend.LoadedControllerMatches(cs,ImportedRuntimeBackend.ControllerSignature(pair.Value)))
+                    {
+                        Fail(pair.Key,"The C# assembly does not contain the generated controller signature. Resolve C# compilation errors.");
+                        ready.Remove(pair);
+                    }
+                }
+                if(ready.Count==0)return;
+                bool compile=AuiProgramAssets.EnsurePackageRuntime();
                 foreach(var pair in ready)
                 {
                     string cs=ImportedRuntimeBackend.ScriptPath(pair.Key,pair.Value);
                     if(pair.Key.StartsWith("Assets/",StringComparison.Ordinal))compile|=AuiProgramAssets.Ensure(cs);
-                    compile|=!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(cs));
+                    compile|=!AuiProgramAssets.MatchesController(AuiProgramAssets.Find(cs),ImportedRuntimeBackend.ControllerSignature(pair.Value));
                 }
-                if(compile||ready.Count>0)
+                long udonMs=0;
+                if(compile)
                 {
-                    UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions());
+                    foreach(var pair in ready)SetStatus(pair.Key,"Compiling Udon programs");
+                    var clock=System.Diagnostics.Stopwatch.StartNew();
+                    string error=null;
+                    Application.LogCallback capture=(message,stack,kind)=>{if(error==null&&(kind==LogType.Error||kind==LogType.Exception||kind==LogType.Assert))error=message;};
+                    Application.logMessageReceived+=capture;
+                    try { UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions()); }
+                    catch(Exception e){error=e.Message;}
+                    finally{Application.logMessageReceived-=capture;}
+                    udonMs=clock.ElapsedMilliseconds;
                     AuiProgramAssets.ForgetPrograms();
+                    if(error!=null){foreach(var pair in ready)Fail(pair.Key,error,true);return;}
+                }
+                foreach(var pair in ready)
+                {
+                    string cs=ImportedRuntimeBackend.ScriptPath(pair.Key,pair.Value);
+                    if(!AuiProgramAssets.MatchesController(AuiProgramAssets.Find(cs),ImportedRuntimeBackend.ControllerSignature(pair.Value)))
+                        Fail(pair.Key,"Compiled program is missing or does not match generated controller.",true);
                 }
                 // Child views before parents. Artifact dependencies also trigger parent reimport on future edits.
                 var done=new HashSet<string>();var visiting=new HashSet<string>();var builtPaths=new List<string>();var builtNames=new List<string>();
@@ -105,12 +174,22 @@ namespace Armagan.AUI.Editor
                     foreach(var nv in pair.Value.Info.NestedViews)
                         foreach(var child in ready.Where(x=>x.Value.ViewName==nv.ViewName))Build(child);
                     visiting.Remove(pair.Key);
+                    if(Failed(pair.Key))throw new InvalidOperationException("Preparation failed: "+pair.Key);
+                    SetStatus(pair.Key,"Importing prefab");
+                    var timer=System.Diagnostics.Stopwatch.StartNew();
                     AssetDatabase.ImportAsset(pair.Key,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
                     if(AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key)==null)
                         throw new InvalidOperationException("Runtime import did not produce a prefab: "+pair.Key+". Inspect its diagnostics.");
                     done.Add(pair.Key);builtPaths.Add(pair.Key);builtNames.Add(pair.Value.ViewName);
+                    SessionState.EraseString(Key(pair.Key,"Failed"));
+                    bool changed=SessionState.GetBool(Key(pair.Key,"WroteSource"),false);
+                    long elapsed=long.TryParse(SessionState.GetString(Key(pair.Key,"Start"),""),out long start)
+                        ?(DateTime.UtcNow.Ticks-start)/TimeSpan.TicksPerMillisecond:timer.ElapsedMilliseconds;
+                    string report="Ready — source "+(changed?"written":"unchanged")+"; analysis "+SessionState.GetString(Key(pair.Key,"AnalyzeMs"),"?")+" ms; Udon "+(compile?udonMs+" ms (batch)":"skipped")+"; import "+timer.ElapsedMilliseconds+" ms; request "+elapsed+" ms.";
+                    SetStatus(pair.Key,report); AuiLog.Info(pair.Key+": "+report);
+                    SessionState.EraseString(Key(pair.Key,"Start"));SessionState.SetBool(Key(pair.Key,"WroteSource"),false);
                 }
-                foreach(var pair in ready)try{Build(pair);}catch(Exception e){AuiLog.Error(e.ToString());}
+                foreach(var pair in ready)try{Build(pair);}catch(Exception e){if(!Failed(pair.Key))Fail(pair.Key,e.Message);}
                 if(builtPaths.Count>0)
                 {
                     // Restore upstream's table synchronization, but never create scene objects implicitly.
@@ -120,7 +199,8 @@ namespace Armagan.AUI.Editor
                     AuiBuildHooks.Run(new AuiBuildReport(builtNames,builtPaths));
                 }
             }
-            finally{draining=false;}
+            catch(Exception e){foreach(var p in pending)if(!Failed(p))Fail(p,e.Message);}
+            finally{draining=false;if(Pending().Count==0)SessionState.SetBool(ManualKey,false);}
         }
         internal static bool IsDraining=>draining;
     }
@@ -134,7 +214,7 @@ namespace Armagan.AUI.Editor
             {
                 if(!AuiBuildQueue.Eligible(path))continue;
                 var meta=AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().FirstOrDefault();
-                if(meta?.diagnostics!=null&&meta.diagnostics.Any(d=>d.code=="DUI303"))AuiBuildQueue.Enqueue(path);
+                if(meta?.diagnostics!=null&&meta.diagnostics.Any(d=>d.code=="DUI304"))AuiBuildQueue.Enqueue(path);
             }
         }
     }
