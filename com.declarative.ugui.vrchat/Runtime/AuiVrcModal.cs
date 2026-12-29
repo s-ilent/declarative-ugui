@@ -16,6 +16,12 @@ namespace Armagan.AUI
         [HideInInspector] public bool[] underlyingInteractable,underlyingRaycasts;
         [HideInInspector] public bool startOpen;
         [HideInInspector] public float duration=.18f;
+        // Negative durations retain compatibility with earlier imported assets.
+        [HideInInspector] public float enterDuration=-1,exitDuration=-1;
+        [HideInInspector] public int enterEffect,exitEffect,enterEase,exitEase;
+        private Vector3 settledScale;
+        private Vector2 settledPosition;
+        private int poseEffect;
         [HideInInspector] public RectTransform popupAnchor;
         [HideInInspector] public RectTransform[] popupAnchors;
         [HideInInspector] public Button[] contextOpeners;
@@ -28,7 +34,7 @@ namespace Armagan.AUI
         private bool gateHeld;
 
         private bool initialized,opened,moving,destination,started;
-        private VRCTweenHandle dialogFade,backdropFade,timer;
+        private VRCTweenHandle dialogFade,backdropFade,timer,poseTween;
 
         void Start(){started=true;Initialize();}
         void OnEnable(){if(started)Initialize();}
@@ -50,7 +56,7 @@ namespace Armagan.AUI
             ApplyStable();
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
-        private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);}
+        private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);Kill(poseTween);RestorePose();}
         public void Open(){Request(true,popupAnchor,contextOpeners!=null&&contextOpeners.Length==1?0:-1);}
         public void Close(){Request(false,null,-1);}
         public void Open0(){OpenIndexed(0);}
@@ -96,15 +102,54 @@ namespace Armagan.AUI
             dialog.interactable=false;backdrop.interactable=false;
             dialog.blocksRaycasts=true;backdrop.blocksRaycasts=true;
             backdrop.gameObject.SetActive(true);dialog.gameObject.SetActive(true);
-            float seconds=Mathf.Max(.04f,duration),alpha=show?1:0;
-            dialogFade=dialog.TweenFade(alpha,seconds,VRCTweenEase.Linear);
-            backdropFade=backdrop.TweenFade(alpha,seconds,VRCTweenEase.Linear);
+            float seconds=show?enterDuration:exitDuration;
+            if(seconds<0)seconds=Mathf.Max(.04f,duration);
+            if(seconds==0){Finish();return;}
+            float alpha=show?1:0;
+            int effect=show?enterEffect:exitEffect;
+            var ease=EaseFor(show?enterEase:exitEase);
+            AnimatePose(show,effect,seconds,ease);
+            dialogFade=dialog.TweenFade(alpha,seconds,ease);
+            backdropFade=backdrop.TweenFade(alpha,seconds,ease);
             timer=VRCTween.DelayedCall(this,nameof(Finish),seconds);
+        }
+        private VRCTweenEase EaseFor(int e)=>e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
+
+        private void AnimatePose(bool show,int effect,float seconds,VRCTweenEase ease)
+        {
+            if(effect==0)return;
+            var rect=(RectTransform)dialog.transform;
+            poseEffect=effect;
+            if(effect==1)
+            {
+                settledScale=rect.localScale;
+                if(show)rect.localScale=settledScale*.94f;
+                var to=show?settledScale:settledScale*.94f;
+                poseTween=rect.TweenScale(to,seconds,ease);
+            }
+            else if(effect==2)
+            {
+                settledPosition=rect.anchoredPosition;
+                var offset=new Vector2(0,-16);
+                if(show)rect.anchoredPosition=settledPosition+offset;
+                var to=show?settledPosition:settledPosition+offset;
+                poseTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease);
+            }
+        }
+        private void RestorePose()
+        {
+            if(dialog!=null&&poseEffect!=0)
+            {
+                var rect=(RectTransform)dialog.transform;
+                if(poseEffect==1)rect.localScale=settledScale;
+                else if(poseEffect==2)rect.anchoredPosition=settledPosition;
+            }
+            poseEffect=0;
         }
         public void Finish()
         {
             if(!moving)return;
-            Kill(dialogFade);Kill(backdropFade);
+            Kill(dialogFade);Kill(backdropFade);Kill(poseTween);RestorePose();
             opened=destination;moving=false;ApplyStable();
         }
         private bool CanOpen()

@@ -47,6 +47,9 @@ namespace Armagan.AUI.Tests
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var driver=root.GetComponentsInChildren<AuiVrcModal>(true).Single();
+                Assert.AreEqual(.22f,driver.enterDuration,.001f);Assert.AreEqual(.14f,driver.exitDuration,.001f);
+                Assert.AreEqual(1,driver.enterEffect);Assert.AreEqual(2,driver.exitEffect);
+                Assert.AreEqual(2,driver.enterEase);Assert.AreEqual(1,driver.exitEase);
                 Assert.AreEqual(2,driver.contextOpeners.Length);Assert.AreEqual(2,driver.textTargets.Length);
                 Assert.AreEqual(4,driver.textSources.Length);Assert.IsFalse(driver.dialog.gameObject.activeSelf);
                 Assert.IsTrue(driver.textSources[0].text.StartsWith("Near-field"));

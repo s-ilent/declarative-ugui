@@ -14,6 +14,12 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public bool[] underlyingInteractable,underlyingRaycasts;
         [HideInInspector] public bool startOpen;
         [HideInInspector] public float duration=.18f;
+        // Negative durations retain compatibility with earlier imported assets.
+        [HideInInspector] public float enterDuration=-1,exitDuration=-1;
+        [HideInInspector] public int enterEffect,exitEffect,enterEase,exitEase;
+        private Vector3 settledScale;
+        private Vector2 settledPosition;
+        private int poseEffect;
         [HideInInspector] public RectTransform popupAnchor;
         [HideInInspector] public RectTransform[] popupAnchors;
         [HideInInspector] public Button[] contextOpeners;
@@ -27,7 +33,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         private bool gateHeld;
 
         private bool initialized,opened,moving,destination;
-        private MotionHandle dialogFade,backdropFade,timer;
+        private MotionHandle dialogFade,backdropFade,timer,poseTween;
         private GameObject returnFocus;
         private bool ownsFocus;
 
@@ -50,7 +56,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             if(!initialized){opened=startOpen;initialized=true;}
             ApplyStable();
         }
-        private void Cancel(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();}
+        private void Cancel(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();poseTween.TryCancel();RestorePose();}
         public void Open(){Request(true,null);}
         public void Close(){Request(false,null);}
         public void OpenFrom(GameObject source)
@@ -98,16 +104,55 @@ namespace DeclarativeUGUI.LitMotionBackend
             // The dimmer remains a raycast shield until the last closing frame.
             dialog.blocksRaycasts=true;backdrop.blocksRaycasts=true;
             backdrop.gameObject.SetActive(true);dialog.gameObject.SetActive(true);
-            float seconds=Mathf.Max(.04f,duration),alpha=show?1:0;
-            dialogFade=LMotion.Create(dialog.alpha,alpha,seconds).Bind(dialog,(value,g)=>g.alpha=value);
-            backdropFade=LMotion.Create(backdrop.alpha,alpha,seconds).Bind(backdrop,(value,g)=>g.alpha=value);
+            float seconds=show?enterDuration:exitDuration;
+            if(seconds<0)seconds=Mathf.Max(.04f,duration);
+            if(seconds==0){Finish();return;}
+            float alpha=show?1:0;
+            int effect=show?enterEffect:exitEffect;
+            var ease=EaseFor(show?enterEase:exitEase);
+            AnimatePose(show,effect,seconds,ease);
+            dialogFade=LMotion.Create(dialog.alpha,alpha,seconds).WithEase(ease).Bind(dialog,(value,g)=>g.alpha=value);
+            backdropFade=LMotion.Create(backdrop.alpha,alpha,seconds).WithEase(ease).Bind(backdrop,(value,g)=>g.alpha=value);
             timer=LMotion.Create(0f,1f,seconds).WithOnComplete(Finish).RunWithoutBinding();
         }
 
+        private Ease EaseFor(int e)=>e==1?Ease.InQuad:e==2?Ease.OutQuad:e==3?Ease.InOutQuad:Ease.Linear;
+
+        private void AnimatePose(bool show,int effect,float seconds,Ease ease)
+        {
+            if(effect==0)return;
+            var rect=(RectTransform)dialog.transform;
+            poseEffect=effect;
+            if(effect==1)
+            {
+                settledScale=rect.localScale;
+                if(show)rect.localScale=settledScale*.94f;
+                var to=show?settledScale:settledScale*.94f;
+                poseTween=LMotion.Create(rect.localScale,to,seconds).WithEase(ease).Bind(rect,(value,t)=>t.localScale=value);
+            }
+            else if(effect==2)
+            {
+                settledPosition=rect.anchoredPosition;
+                var offset=new Vector2(0,-16);
+                if(show)rect.anchoredPosition=settledPosition+offset;
+                var to=show?settledPosition:settledPosition+offset;
+                poseTween=LMotion.Create(rect.anchoredPosition,to,seconds).WithEase(ease).Bind(rect,(value,t)=>t.anchoredPosition=value);
+            }
+        }
+        private void RestorePose()
+        {
+            if(dialog!=null&&poseEffect!=0)
+            {
+                var rect=(RectTransform)dialog.transform;
+                if(poseEffect==1)rect.localScale=settledScale;
+                else if(poseEffect==2)rect.anchoredPosition=settledPosition;
+            }
+            poseEffect=0;
+        }
         private void Finish()
         {
             if(!moving)return;
-            dialogFade.TryCancel();backdropFade.TryCancel();
+            dialogFade.TryCancel();backdropFade.TryCancel();poseTween.TryCancel();RestorePose();
             opened=destination;moving=false;ApplyStable();
             if(opened)FocusDialog();else RestoreFocus();
         }

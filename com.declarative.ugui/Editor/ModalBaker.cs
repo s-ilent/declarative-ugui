@@ -21,7 +21,8 @@ namespace DeclarativeUGUI.Editor
         public Button[] OpenButtons, CloseButtons;
         public TMPro.TMP_Text[] TextTargets, TextSources;
         public bool StartOpen;
-        public float Duration;
+        public float Duration, EnterDuration, ExitDuration;
+        public int EnterEffect, ExitEffect, EnterEase, ExitEase;
         public RectTransform PopupAnchor;
         public RectTransform[] PopupAnchors;
         public int PopupSide;
@@ -83,6 +84,8 @@ namespace DeclarativeUGUI.Editor
                     OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
                     CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
                 };
+                NativeModal.Motion(info,r.Styles[info.Node.Index],true,out p.EnterDuration,out p.EnterEffect,out p.EnterEase);
+                NativeModal.Motion(info,r.Styles[info.Node.Index],false,out p.ExitDuration,out p.ExitEffect,out p.ExitEase);
                 if(info.Node.HasAttribute("modal-text-to"))
                 {
                     TMPro.TMP_Text Text(string id)=>objects[r.Doc.FindById(id).Index].GetComponent<TMPro.TMP_Text>();
@@ -158,14 +161,35 @@ namespace DeclarativeUGUI.Editor
             AnimationClip Clip(bool from,bool to)
             {
                 bool moving=from!=to;
-                float time=moving?p.Duration:1f/60;
+                float seconds=to?p.EnterDuration:p.ExitDuration;
+                float time=moving?Mathf.Max(1f/60,seconds):1f/60;
+                int effect=to?p.EnterEffect:p.ExitEffect,ease=to?p.EnterEase:p.ExitEase;
                 var c=new AnimationClip{frameRate=60};
                 foreach(var group in new[]{p.Dialog,p.Backdrop})
                 {
                     Bind(c,group,typeof(GameObject),"m_IsActive",Step(from||to?1:0,to?1:0,time));
-                    Bind(c,group,typeof(CanvasGroup),"m_Alpha",LifecycleBaker.Curve(from?1:0,to?1:0,0,time,0,time));
+                    Bind(c,group,typeof(CanvasGroup),"m_Alpha",LifecycleBaker.Curve(from?1:0,to?1:0,0,moving?seconds:time,ease,time));
                     Bind(c,group,typeof(CanvasGroup),"m_Interactable",Step(!moving&&to?1:0,to?1:0,time));
                     Bind(c,group,typeof(CanvasGroup),"m_BlocksRaycasts",Step(from||to?1:0,to?1:0,time));
+                }
+                var rect=(RectTransform)p.Dialog.transform;
+                if(p.EnterEffect==1||p.ExitEffect==1)
+                {
+                    var scale=rect.localScale;
+                    foreach(var axis in new[]{"x","y","z"})
+                    {
+                        float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
+                        float a=moving&&to&&effect==1?v*.94f:v;
+                        float b=moving&&!to&&effect==1?v*.94f:v;
+                        Bind(c,rect,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,0,moving?seconds:time,ease,time));
+                    }
+                }
+                if(p.EnterEffect==2||p.ExitEffect==2)
+                {
+                    float y=rect.anchoredPosition.y;
+                    float a=moving&&to&&effect==2?y-16:y;
+                    float b=moving&&!to&&effect==2?y-16:y;
+                    Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition.y",LifecycleBaker.Curve(a,b,0,moving?seconds:time,ease,time));
                 }
                 for(int i=0;i<p.Underlying.Length;i++)
                 {

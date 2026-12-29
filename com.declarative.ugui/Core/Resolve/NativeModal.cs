@@ -19,6 +19,20 @@ namespace Armagan.AUI.Core
         public static float Duration(AuiModalInfo modal)
             => AuiNum.TryParse(modal.Node.Get("modal-duration","0.18"),out var value)?value:.18f;
 
+        // Shared style grammar; omitted directions keep the legacy duration and linear fade.
+        // Effect indices: 0 fade, 1 fade-scale, 2 fade-slide. A zero duration means none.
+        public static void Motion(AuiModalInfo modal,AuiResolvedStyle style,bool enter,out float seconds,out int effect,out int ease)
+        {
+            seconds=Duration(modal);effect=0;ease=0;
+            string key=enter?"enter":"exit";
+            if(!style.Has(key))return;
+            if(!NativeLifecycle.Read(style.Get(key),out var transition,true))return;
+            if(transition.Property==null){seconds=0;return;}
+            seconds=transition.Duration;
+            effect=transition.Property=="fade-scale"?1:transition.Property=="fade-slide"?2:0;
+            ease=NativeLifecycle.EaseIndex(transition.Ease);
+        }
+
         static void Error(AuiCompileResult r,AuiNode n,string message)
             =>r.Diagnostics.Error("DUI105",message,n.Line,n.Column,n.Tag.Length+1);
         static bool Within(AuiNode node,AuiNode ancestor)
@@ -127,9 +141,16 @@ namespace Armagan.AUI.Core
                     Error(r,n,"A non-dismissable modal needs a close-modal button within the dialog.");
                 if(!r.Doc.Nodes.Any(x=>x.Get("open-modal")==m.Id&&!Within(x,n)))
                     Error(r,n,"Provide an open-modal button outside the dialog.");
-                foreach(var target in r.Doc.Nodes.Where(x=>Within(x,n)))
+                foreach(var key in new[]{"enter","exit"})
+                    if(s.Has(key)&&!NativeLifecycle.Read(s.Get(key),out _,true))
+                        Error(r,n,key+" on a modal accepts fade, fade-scale or fade-slide <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
+                if(s.Has("stagger")||s.Has("enter-delay")||s.Has("exit-delay")||n.HasAttribute("motion-action"))
+                    Error(r,n,"Modal effects are immediate on accepted requests; delays, stagger and view lifecycle actions are not supported on modal roots.");
+                if(NativeMotion.Properties(s).Contains("opacity")||NativeMotion.Properties(s).Contains("scale"))
+                    Error(r,n,"Modal presentation owns opacity and scale; animate state changes on a child instead.");
+                foreach(var target in r.Doc.Nodes.Where(x=>x!=n&&Within(x,n)))
                     if(NativeLifecycle.Uses(target,r.Styles[target.Index]))
-                        Error(r,target,"Modal presentation owns this hierarchy; put lifecycle motion outside the dialog.");
+                        Error(r,target,"Modal presentation owns this hierarchy; put lifecycle motion on the modal root or outside the dialog.");
             }
             foreach(var n in r.Doc.Nodes.Where(x=>x.HasAttribute("modal-text-from")))
             {

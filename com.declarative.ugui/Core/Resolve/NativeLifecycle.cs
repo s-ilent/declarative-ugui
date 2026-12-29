@@ -17,11 +17,11 @@ namespace Armagan.AUI.Core
             public bool HasExit => Exit.Property != null;
         }
         public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay"}.Any(s.Has);
-        static bool Read(string value,out AuiTransition t)
+        internal static bool Read(string value,out AuiTransition t,bool overlay=false)
         {
             t=default;
             if(string.IsNullOrEmpty(value)||value=="none")return true;
-            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale") && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
+            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale"||overlay&&t.Property=="fade-slide") && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
         }
         static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v)&&v>=0&&v<=10;
         static void Error(AuiCompileResult r,AuiNode n,string message)=>r.Diagnostics.Error("DUI026",message,n.Line,n.Column,n.Tag.Length+1);
@@ -30,6 +30,8 @@ namespace Armagan.AUI.Core
             foreach(var n in r.Doc.Nodes)
             {
                 var s=r.Styles[n.Index];if(s==null||!Uses(n,s))continue;
+                // Modal root effects use the same grammar, but are scheduled by ModalBaker.
+                if(n.Tag=="modal")continue;
                 bool valid=Read(s.Get("enter"),out var enter)&Read(s.Get("exit"),out var exit);
                 if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
                 foreach(var key in new[]{"stagger","enter-delay","exit-delay"})if(s.Has(key)&&(!AuiNum.TryParse(s.Get(key),out var v)||!Finite(v)))Error(r,n,key+" takes seconds between 0 and 10.");
@@ -50,7 +52,7 @@ namespace Armagan.AUI.Core
         {
             foreach(var n in r.Doc.Nodes)
             {
-                var s=r.Styles[n.Index]; if(s==null)continue;
+                var s=r.Styles[n.Index]; if(s==null||n.Tag=="modal")continue;
                 if(!Read(s.Get("enter"),out var enter)||!Read(s.Get("exit"),out var exit))continue;
                 if(enter.Property==null&&exit.Property==null)continue;
                 float ed=s.Number("enter-delay",0), xd=s.Number("exit-delay",0);
@@ -60,6 +62,7 @@ namespace Armagan.AUI.Core
                     foreach(var child in n.Parent.Children)
                     {
                         if(child==n)break;
+                        if(child.Tag=="modal")continue;
                         var cs=r.Styles[child.Index];if(cs==null)continue;
                         if(Read(cs.Get("enter"),out var ce)&&ce.Property!=null)ed+=stagger;
                         if(Read(cs.Get("exit"),out var cx)&&cx.Property!=null)xd+=stagger;

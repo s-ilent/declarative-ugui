@@ -119,6 +119,24 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(Compile(cycle).Diagnostics.Items.Any(d=>d.Code=="DUI105"));
         }
 
+        [TestCase("fade-scale 240ms out-quad",1,0.24f,2,false)]
+        [TestCase("fade-slide 120ms in-quad",2,0.12f,1,false)]
+        [TestCase("none",0,0f,0,false)]
+        [TestCase("fade 200ms linear",0,0.2f,0,false)]
+        [TestCase("spin 200ms linear",0,0f,0,true)]
+        public void ModalRootMotionReusesLifecycleGrammarWithoutViewTrack(string effect,int kind,float duration,int ease,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""details"">Details</button><modal id=""details"" enabled=""false"" modal-duration=""0.3"" style=""anchor: center; width: 240; height: 180; enter: EFFECT""><button id=""close"" close-modal=""details"">Close</button></modal></view>".Replace("EFFECT",effect);
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid)return;
+            var modal=r.Info.Modals.Single();
+            NativeModal.Motion(modal,r.Styles[modal.Node.Index],true,out var seconds,out var actual,out var easing);
+            Assert.AreEqual(kind,actual);Assert.AreEqual(duration,seconds,.0001f);Assert.AreEqual(ease,easing);
+            NativeModal.Motion(modal,r.Styles[modal.Node.Index],false,out seconds,out actual,out easing);
+            Assert.AreEqual(.3f,seconds,.0001f);Assert.AreEqual(0,actual);Assert.AreEqual(0,easing);
+            Assert.IsEmpty(NativeLifecycle.Build(r));
+        }
+
         [TestCase("heading detail","name description",false)]
         [TestCase("heading detail","name",true)]
         [TestCase("heading heading","name description",true)]

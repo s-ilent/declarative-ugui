@@ -44,6 +44,44 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator ModalMotionRestoresSettledPoseAndKeepsShieldUntilExitCompletes()
+        {
+            var root=new GameObject("Motion",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            var body=Part("Body");
+            var d=root.AddComponent<AuiLitModal>();
+            d.dialog=Part("Dialog");d.backdrop=Part("Shield");
+            var rect=(RectTransform)d.dialog.transform;
+            rect.anchoredPosition=new Vector2(32,48);rect.localScale=new Vector3(.8f,.9f,1);
+            var position=rect.anchoredPosition;var scale=rect.localScale;
+            d.underlying=new[]{body};d.underlyingInteractable=new[]{true};d.underlyingRaycasts=new[]{true};
+            d.enterEffect=1;d.exitEffect=2;d.enterEase=2;d.exitEase=1;
+            d.enterDuration=.08f;d.exitDuration=.08f;
+            try
+            {
+                root.SetActive(true);d.Open();
+                Assert.AreEqual(scale*.94f,rect.localScale);Assert.IsFalse(body.interactable);
+                yield return new WaitForSeconds(.16f);Assert.AreEqual(scale,rect.localScale);
+                d.Close();Assert.IsTrue(d.backdrop.blocksRaycasts);Assert.IsFalse(body.interactable);
+                yield return new WaitForSeconds(.16f);
+                Assert.AreEqual(position,rect.anchoredPosition);Assert.IsFalse(d.dialog.gameObject.activeSelf);
+                Assert.IsTrue(body.interactable);d.Open();
+                root.SetActive(false);Assert.AreEqual(scale,rect.localScale);Assert.AreEqual(position,rect.anchoredPosition);
+                root.SetActive(true);d.Close();yield return new WaitForSeconds(.16f);
+                d.enterEffect=2;d.exitEffect=1;
+                d.Open();Assert.AreEqual(position+new Vector2(0,-16),rect.anchoredPosition);
+                yield return new WaitForSeconds(.16f);Assert.AreEqual(position,rect.anchoredPosition);
+                d.Close();yield return new WaitForSeconds(.16f);Assert.AreEqual(scale,rect.localScale);
+                d.enterDuration=0;d.exitDuration=0;
+                d.Open();Assert.IsTrue(d.dialog.interactable);d.Close();Assert.IsFalse(d.dialog.gameObject.activeSelf);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator SharedOverlaySnapshotsLivePlainTextOnlyOnAcceptedOpen()
         {
             var root=new GameObject("Context overlay",typeof(RectTransform));root.SetActive(false);
