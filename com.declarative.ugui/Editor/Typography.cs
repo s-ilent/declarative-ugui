@@ -58,7 +58,7 @@ namespace DeclarativeUGUI.Editor
         public TMP_FontAsset Font(AuiNode n,AuiResolvedStyle s,out bool exact,out bool italic)
         {
             var p=FontPath(n,s,out exact,out italic);
-            return p!=null?AuthoringCompiler.Load<TMP_FontAsset>(source,p):defaultFont!=null?defaultFont:TMP_Settings.defaultFontAsset;
+            return p!=null?AuthoringCompiler.Load<TMP_FontAsset>(source,p):defaultFont!=null?defaultFont:TMP_Settings.instance!=null?TMP_Settings.defaultFontAsset:null;
         }
         public void Apply(TextMeshProUGUI tmp,AuiNode n,AuiResolvedStyle s)
         {
@@ -78,7 +78,7 @@ namespace DeclarativeUGUI.Editor
             if (!AuiAnalyzer.IsRichText(n)) return null;
             string reference=n.Get("sprite-asset");
             return string.IsNullOrEmpty(reference)||reference=="default"
-                ? TMP_Settings.defaultSpriteAsset
+                ? (TMP_Settings.instance!=null?TMP_Settings.defaultSpriteAsset:null)
                 : AuthoringCompiler.Load<TMP_SpriteAsset>(source,reference);
         }
         public void ApplyRichText(TextMeshProUGUI tmp,AuiNode n,AuiResolvedStyle s,bool button)

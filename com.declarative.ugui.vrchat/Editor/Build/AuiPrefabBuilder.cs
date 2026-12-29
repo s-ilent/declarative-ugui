@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 31;
+        public const int BuilderVersion = 32;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -1501,7 +1501,7 @@ namespace Armagan.AUI.Editor
             ApplyBackground(c, n, e, go.transform, true);
             AuiBox p = s.Padding;
             string ph = n.Get("placeholder-key");
-            TextMeshProUGUI t = MakeLabel(c, go.transform, "Label", s, Preview(c, ph, ""), TextAlignmentOptions.Left, false, true);
+            TextMeshProUGUI t = MakeLabel(c, go.transform, "Label", s, Preview(c, ph, n.Get("placeholder") ?? ""), TextAlignmentOptions.Left, false, true);
             Stretch((RectTransform)t.transform, p.Left, 0f, p.Right, 0f);
             c.Text[e] = t;
             c.Key[e] = KeyIndex(c, ph);
@@ -1819,16 +1819,22 @@ namespace Armagan.AUI.Editor
             // ---- <input maxlength> (-1 = no limit) and <input type> (0 text, 1 url), indexed like every elem* table.
             var inputMax = new int[c.N];
             var inputType = new int[c.N];
+            var inputPlaceholder = new string[c.N];
             for (int e = 0; e < c.N; e++)
             {
                 inputMax[e] = -1;
                 AuiNode node = e < r.Map.NodeOf.Length ? r.Map.NodeOf[e] : null;
                 int ml;
-                if (node != null && node.Tag == "input" && int.TryParse(node.Get("maxlength") ?? "", out ml) && ml > 0) inputMax[e] = ml;
+                if (node != null && node.Tag == "input")
+                {
+                    if (int.TryParse(node.Get("maxlength") ?? "", out ml) && ml > 0) inputMax[e] = ml;
+                    inputPlaceholder[e] = Preview(c, node.Get("placeholder-key"), node.Get("placeholder") ?? "");
+                }
                 if (AuiAnalyzer.IsUrlInput(node)) inputType[e] = AuiView.INPUT_URL;
             }
             v.elemInputMax = inputMax;
             v.elemInputType = inputType;
+            v.elemInputPlaceholder = inputPlaceholder;
 
             // ---- view transition
             AuiResolvedStyle rs = r.Styles[r.Doc.Root.Index];

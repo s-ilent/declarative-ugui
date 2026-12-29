@@ -221,6 +221,16 @@ namespace Armagan.AUI.Editor
                 if(ws.Views.TryGetValue(nv.ViewName,out var cp))deps.Add(AuiEditorEnv.AssetPath(cp));
             foreach(var p in ws.IconPaths) { var ap=AuiEditorEnv.AssetPath(p); if(ap!=null)deps.Add(ap); }
             foreach(var p in AuiChrome.Dependencies())deps.Add(p);
+            var tmpSettings=Resources.Load<TMPro.TMP_Settings>("TMP Settings");
+            if(tmpSettings!=null)
+            {
+                string tmpPath=AssetDatabase.GetAssetPath(tmpSettings);
+                if(!string.IsNullOrEmpty(tmpPath))
+                {
+                    deps.Add(tmpPath);
+                    foreach(var p in AssetDatabase.GetDependencies(tmpPath,true))deps.Add(p);
+                }
+            }
             string cs=ScriptPath(ctx.assetPath,r), gen=Path.ChangeExtension(cs,".g.cs"), program=Path.ChangeExtension(cs,".asset");
             deps.Add(cs);deps.Add(gen);deps.Add(program);
             metadata.dependencies=deps.Where(p=>!string.IsNullOrEmpty(p)&&p!=ctx.assetPath).OrderBy(p=>p,StringComparer.Ordinal).ToArray();

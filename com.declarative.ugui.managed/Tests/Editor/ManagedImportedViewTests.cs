@@ -136,6 +136,15 @@ namespace Armagan.AUI.Managed.Tests
                 field.SetTextWithoutNotify("Cancelled");
                 view.inputPanel.Cancel();
                 Assert.AreEqual("0123456789abcdef", view.GetText(status));
+                yield return null;
+                view.elemButtons[input].onClick.Invoke();
+                field = root.GetComponentInChildren<TMP_InputField>(true);
+                field.SetTextWithoutNotify("");
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("", view.GetText(status));
+                Assert.AreEqual("Enter status", view.GetText(input));
+                view._Retranslate();
+                Assert.AreEqual("Enter status", view.GetText(input));
             }
             finally
             {

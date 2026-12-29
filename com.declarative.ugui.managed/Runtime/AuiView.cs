@@ -135,6 +135,8 @@ namespace Armagan.AUI.Managed
         public const int INPUT_TEXT = 0, INPUT_URL = 1;
         /// <summary>&lt;input type&gt; per element, INPUT_* (BuilderVersion 19).</summary>
         [HideInInspector] public int[] elemInputType;
+        /// <summary>Default-language or literal input hints, also available without a scene language service.</summary>
+        [HideInInspector] public string[] elemInputPlaceholder;
 
         [Header("Written by AuiColorPicker")]
         /// <summary>The &lt;colorpicker&gt; behaviour per element, null elsewhere (BuilderVersion 23; older prefabs have no table).</summary>
@@ -1269,8 +1271,16 @@ namespace Armagan.AUI.Managed
             if (value == null) value = "";
             _inputValue[e] = value;
             if (elemText[e] == null) return;
-            if (value.Length == 0) elemText[e].text = elemKey[e] >= 0 && lang != null ? lang.Get(elemKey[e]) : "";
-            else elemText[e].text = value;
+            elemText[e].text = value.Length == 0 ? GetInputPlaceholder(e) : value;
+        }
+
+        /// <summary>Translated input hint, falling back to the imported default-language text.</summary>
+        public string GetInputPlaceholder(int e)
+        {
+            if (lang != null && elemKey != null && e >= 0 && e < elemKey.Length && elemKey[e] >= 0)
+                return lang.Get(elemKey[e]);
+            return elemInputPlaceholder != null && e >= 0 && e < elemInputPlaceholder.Length
+                ? elemInputPlaceholder[e] ?? "" : "";
         }
 
         // ================================================================ nesting
@@ -1304,6 +1314,12 @@ namespace Armagan.AUI.Managed
         /// <summary>Repaints every keyed text. Generated overrides re-render texts with placeholders after calling base.</summary>
         public virtual void _Retranslate()
         {
+            // An input's committed value is runtime state, not a translation. Refresh
+            // every slot's hint without losing edits, including unbound/repeated inputs.
+            if (_inputValue != null && elemKind != null && elemText != null)
+                for (int e = 0; e < _inputValue.Length; e++)
+                    if (e < elemKind.Length && e < elemText.Length && elemKind[e] == KIND_INPUT)
+                        RenderInput(e, _inputValue[e]);
             if (lang == null || elemKey == null || elemText == null) return;
             // Before any text is written: the generated renders that run after base call Fill*,
             // which reverse their values only while this is true.
@@ -1319,7 +1335,7 @@ namespace Armagan.AUI.Managed
                     ((TMP_Text)elemText[e]).isRightToLeftText = _rtl;
                     ApplyDirAlign(e);
                 }
-                if (k == KIND_INPUT || k == KIND_SLIDER) continue; // rendered by generated code with their value
+                if (k == KIND_INPUT || k == KIND_SLIDER) continue; // input refreshed above; slider rendered by generated code
                 elemText[e].text = lang.Get(elemKey[e]);
             }
             if (selectElem != null && _selectValue != null)

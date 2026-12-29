@@ -761,6 +761,8 @@ namespace Armagan.AUI.Core
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " is supported by the editor-only native/baked text backend.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 case "placeholder":
+                    // Both runtime targets use the same baked hint table.
+                    break;
                 case "checked":
                 case "value":
                     if (!ctx.AuthoringOnly && !(n.Tag=="option" && a.Name=="value"))
@@ -770,7 +772,6 @@ namespace Armagan.AUI.Core
                 case "max":
                 case "step":
                 case "size":
-                case "maxlength":
                 case "decimals":
                 case "max-lines":
                 {
@@ -779,6 +780,11 @@ namespace Armagan.AUI.Core
                     if (!AuiNum.TryParse(a.Value, out v)) d.Error(AuiCodes.BadAttributeValue, a.Name + " must be a number.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 }
+                case "maxlength":
+                    int maxlength;
+                    if (!int.TryParse(a.Value, out maxlength) || maxlength < -1)
+                        d.Error(AuiCodes.BadAttributeValue, "maxlength must be an integer: positive for a limit, 0 or -1 for unlimited.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "min-value":
                 {
                     // A brightness floor: 1 would leave a square of one colour, so it stops short of it.

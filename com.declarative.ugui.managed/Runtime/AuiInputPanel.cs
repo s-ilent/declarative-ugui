@@ -89,6 +89,9 @@ namespace Armagan.AUI.Managed
             text.fontSharedMaterial = label.fontSharedMaterial;
             text.fontSize = label.fontSize;
             text.fontStyle = label.fontStyle;
+            text.fontWeight = label.fontWeight;
+            text.characterSpacing = label.characterSpacing;
+            text.lineSpacing = label.lineSpacing;
             text.alignment = label.alignment;
             text.color = label.color;
             text.richText = false;
@@ -103,6 +106,19 @@ namespace Armagan.AUI.Managed
             field.navigation = navigation;
             field.textViewport = viewportRect;
             field.textComponent = text;
+            var hint = view.GetInputPlaceholder(id);
+            if (!string.IsNullOrEmpty(hint))
+            {
+                var hintObject = Instantiate(textObject, viewportRect, false);
+                hintObject.name = "Placeholder";
+                var hintText = hintObject.GetComponent<TextMeshProUGUI>();
+                hintText.text = hint;
+                var hintColor = text.color;
+                hintColor.a *= .55f;
+                hintText.color = hintColor;
+                hintText.overflowMode = TextOverflowModes.Ellipsis;
+                field.placeholder = hintText;
+            }
             field.lineType = TMP_InputField.LineType.SingleLine;
             field.richText = false;
             field.customCaretColor = true;
@@ -151,6 +167,7 @@ namespace Armagan.AUI.Managed
         {
             var view = target;
             if (closing || view == null || field == null) return;
+            if (!CanEditTarget()) { Cancel(); return; }
             int id = elem;
             string value = field.text ?? "";
             // TMP limits interactive input; clamp again for pasted, scripted or

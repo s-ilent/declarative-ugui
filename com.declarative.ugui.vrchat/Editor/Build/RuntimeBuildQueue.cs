@@ -232,13 +232,19 @@ namespace Armagan.AUI.Editor
                     bool rebuiltChild=pair.Value.Info.NestedViews.Any(nv=>builtNames.Contains(nv.ViewName));
                     bool current=!compile&&!rebuiltChild&&metadata!=null&&!metadata.hasErrors&&
                         metadata.preparationPhase=="Ready"&&metadata.preparationKey==pair.Value.Hash&&
-                        AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key)!=null;
+                        metadata.controllerSignature==ImportedRuntimeBackend.ControllerSignature(pair.Value)&&
+                        AssetDatabase.LoadMainAssetAtPath(pair.Key) is GameObject;
                     if(!current)
                     {
                         SetStatus(pair.Key,"Importing prefab");
                         AssetDatabase.ImportAsset(pair.Key,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
-                        if(AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key)==null)
-                            throw new InvalidOperationException("Runtime import did not produce a prefab: "+pair.Key+". Inspect its diagnostics.");
+                        metadata=Metadata(pair.Key);
+                        if(metadata==null||metadata.hasErrors||metadata.preparationPhase!="Ready"||
+                            metadata.preparationKey!=pair.Value.Hash||
+                            metadata.controllerSignature!=ImportedRuntimeBackend.ControllerSignature(pair.Value)||
+                            !(AssetDatabase.LoadMainAssetAtPath(pair.Key) is GameObject))
+                            throw new InvalidOperationException("Runtime import did not produce the current prepared view: "+pair.Key+". "+
+                                (metadata?.preparationPhase??"Missing import metadata")+". Inspect its diagnostics.");
                         builtPaths.Add(pair.Key);builtNames.Add(pair.Value.ViewName);
                     }
                     done.Add(pair.Key);
@@ -281,6 +287,12 @@ namespace Armagan.AUI.Editor
                 p.EndsWith(".asset",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".ttf",StringComparison.OrdinalIgnoreCase)||
                 p.EndsWith(".otf",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".mat",StringComparison.OrdinalIgnoreCase)))
                 AuiTextMeasurer.InvalidateCache();
+            if(imported.Any(p=>p.EndsWith(".asset",StringComparison.OrdinalIgnoreCase)&&
+                AssetDatabase.LoadAssetAtPath<TMPro.TMP_Settings>(p)!=null))
+            {
+                EditorApplication.delayCall-=RetryMissingTmpFonts;
+                EditorApplication.delayCall+=RetryMissingTmpFonts;
+            }
             if(AuiBuildQueue.IsDraining)return;
             // Re-prepare only when the generated source/program is stale, not every prefab reimport.
             foreach(var path in imported)
@@ -288,6 +300,23 @@ namespace Armagan.AUI.Editor
                 if(!AuiBuildQueue.Eligible(path))continue;
                 var meta=AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().FirstOrDefault();
                 if(meta?.diagnostics!=null&&meta.diagnostics.Any(d=>d.code=="DUI304"))AuiBuildQueue.Enqueue(path);
+            }
+        }
+
+        static void RetryMissingTmpFonts()
+        {
+            if(EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorApplication.delayCall+=RetryMissingTmpFonts;
+                return;
+            }
+            foreach(var path in AssetDatabase.GetAllAssetPaths())
+            {
+                if(!AuiBuildQueue.Eligible(path))continue;
+                var metadata=AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().FirstOrDefault();
+                if(metadata?.diagnostics!=null&&metadata.diagnostics.Any(d=>
+                    d.code=="DUI305"&&d.message.StartsWith("Default TMP font is unavailable",StringComparison.Ordinal)))
+                    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate);
             }
         }
     }

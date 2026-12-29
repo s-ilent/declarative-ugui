@@ -32,6 +32,6 @@
   </scroll>
   <panel class="native-line">
     <text>Status text</text>
-    <input id="statusInput" bind="{status}" maxlength="16" style="grow: 1; height: 36"/>
+    <input id="statusInput" bind="{status}" maxlength="16" placeholder="Enter status" style="grow: 1; height: 36"/>
   </panel>
 </view>

@@ -809,12 +809,7 @@ namespace Armagan.AUI.Core
                     lines.Add(RenderCall(n));
                 }
                 foreach (AuiNode n in _sliders) lines.Add(RenderCall(n));
-                foreach (AuiNode n in _inputs)
-                {
-                    AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
-                    if (Stride(n) > 0) continue; // inputs in rows keep their value in the label; placeholder re-render skipped
-                    lines.Add("RenderInput(" + E(n) + ", " + (b != null ? AuiNaming.Field(b.Name) : "\"\"") + ");");
-                }
+                // Base _Retranslate refreshes all input hints from the committed values.
                 if (lines.Count == 0) return;
                 Open("public override void _Retranslate()");
                 L("base._Retranslate();");
@@ -849,7 +844,7 @@ namespace Armagan.AUI.Core
                 {
                     if (Stride(n) > 0) continue;
                     AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
-                    lines.Add("RenderInput(" + E(n) + ", " + (b != null ? AuiNaming.Field(b.Name) : "\"\"") + ");");
+                    if (b != null) lines.Add("RenderInput(" + E(n) + ", " + AuiNaming.Field(b.Name) + ");");
                 }
                 // A colorpicker is baked on its default hue; show the binding's starting value instead.
                 foreach (AuiNode n in _info.Doc.Nodes)
