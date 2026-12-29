@@ -205,7 +205,7 @@ namespace Armagan.AUI.Editor
         }
 
         // Native layout shares the same runtime element and signal arrays. Only the geometry owner changes.
-        // Arbitrary dynamic geometry, select popups and parked pools remain on the original solver.
+        // Arbitrary dynamic geometry and parked pools remain on the original solver.
         private static void ApplyNativeFlow(Ctx c)
         {
             var r=c.R; var nodes=r.Doc.Nodes;
@@ -219,6 +219,8 @@ namespace Armagan.AUI.Editor
                 int ni=r.Rules.ElemNode[e];
                 if(ni<0 || ni>=nodes.Count || c.Objects[e]==null) continue;
                 var n=nodes[ni]; var s=r.Styles[ni]; var go=c.Objects[e];
+                // Option rows live under the popup, not the header's native flow.
+                if(n.Tag=="option") continue;
                 if(n.Tag=="view" || n.Tag=="panel" || n.Tag=="div" || n.Tag=="repeat" || n.Tag=="empty" || n.Tag=="tabs" || n.Tag=="scroll" || n.Tag=="page" || n.Tag=="modal")
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
@@ -292,6 +294,32 @@ namespace Armagan.AUI.Editor
             if(c.View!=null)c.View.layoutEnabled=false;
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
             for(int e=0;e<c.Rects.Length;e++) if(c.Rects[e]!=null)c.BasePos[e]=c.Rects[e].anchoredPosition;
+            if(c.View!=null)
+                for(int i=0;i<r.Info.Selects.Count;i++) c.View._AuiPlaceNativeSelect(i);
+            else
+                foreach(var sel in r.Info.Selects) PositionNativeSelectPreview(c,sel);
+        }
+
+        private static void PositionNativeSelectPreview(Ctx c,AuiSelectInfo sel)
+        {
+            var header=c.Rects[c.R.Map.Elem(sel.Node,0)];
+            var popup=c.Rects[c.R.Map.PopupElem[sel.Node.Index]];
+            if(header==null||popup==null||!header.gameObject.activeInHierarchy)return;
+            Rect root=c.ContentRect.rect,hr=header.rect;
+            Vector3 tl=c.ContentRect.InverseTransformPoint(header.TransformPoint(new Vector3(hr.xMin,hr.yMax,0)));
+            Vector3 br=c.ContentRect.InverseTransformPoint(header.TransformPoint(new Vector3(hr.xMax,hr.yMin,0)));
+            float hx=tl.x-root.xMin,hy=root.yMax-tl.y,hw=Mathf.Min(br.x-tl.x,root.width-8f),hh=tl.y-br.y;
+            float h=popup.sizeDelta.y;
+            if(hw<=8f||hh<=0f||h>root.height-8f)return;
+            float y=hy+hh+4f;if(y+h>root.height-4f)y=hy-4f-h;y=Mathf.Max(4f,y);
+            float x=Mathf.Clamp(hx,4f,Mathf.Max(4f,root.width-hw-4f));
+            popup.sizeDelta=new Vector2(hw,h);popup.anchoredPosition3D=new Vector3(x+hw*.5f,-(y+h*.5f),-1);
+            foreach(var option in sel.Options)
+            {
+                var row=c.Rects[c.R.Map.Elem(option,0)];if(row==null)continue;
+                row.sizeDelta=new Vector2(hw-8f,row.sizeDelta.y);
+                row.anchoredPosition=new Vector2(hw*.5f,row.anchoredPosition.y);
+            }
         }
 
         private static void Alloc(Ctx c)

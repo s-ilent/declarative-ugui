@@ -171,6 +171,7 @@ namespace Armagan.AUI
         /// active and follows SetSelectOptionCount; the value is clamped to it, not to capacity.</summary>
         private int[] _selectShown;
         private int _openSelect = -1;
+        private bool _nativeSelectFollowPending;
         private int _selectSeq;
         private bool _tweensCached, _tweensOk;
         private string[] _inputValue;
@@ -955,6 +956,11 @@ namespace Armagan.AUI
 
             float h = count * rowH + 8f;
             prt.sizeDelta = new Vector2(prt.sizeDelta.x, h);
+            if (!layoutEnabled)
+            {
+                if (!_AuiPlaceNativeSelect(select) && _openSelect == select) CloseSelect();
+                return;
+            }
             // Once the solver has placed the header, IT owns the popup's position (PlacePopups
             // follows the live header rect every solve). Placing from the baked edge here as well
             // put the well back where the header was at bake time after a relayout had moved it.
@@ -973,12 +979,28 @@ namespace Armagan.AUI
             if (s < 0) return;
             if (_openSelect == s) { CloseSelect(); return; }
             CloseSelect();
+            if (!layoutEnabled && !_AuiPlaceNativeSelect(s)) return;
             _openSelect = s;
             _selectSeq++;
             int pe = selectPopupElem[s];
             if (elemObjects[pe] != null) elemObjects[pe].SetActive(true);
             VRCTweenHandle a = new VRCTweenHandle(), b = new VRCTweenHandle(), c = new VRCTweenHandle();
             Enter(elemGroups[pe], elemRects[pe], TRANS_FADE_SLIDE, 0.12f, new Vector2(0f, 8f), 1f, elemBasePos[pe], ref a, ref b, ref c);
+            if (!layoutEnabled && !_nativeSelectFollowPending)
+            {
+                _nativeSelectFollowPending = true;
+                SendCustomEventDelayedFrames(nameof(_AuiFollowNativeSelect), 1);
+            }
+        }
+
+        // Only an open native popup follows layout. One pending chain survives rapid reopen.
+        public void _AuiFollowNativeSelect()
+        {
+            _nativeSelectFollowPending = false;
+            if (layoutEnabled || _openSelect < 0) return;
+            if (!_AuiPlaceNativeSelect(_openSelect)) { CloseSelect(); return; }
+            _nativeSelectFollowPending = true;
+            SendCustomEventDelayedFrames(nameof(_AuiFollowNativeSelect), 1);
         }
 
         public void CloseSelect()

@@ -19,6 +19,14 @@
       <text id="summaryHeading" class="section">Session settings</text>
       <text text="{status}"/>
       <button id="openDialog" onclick="OpenConfirm">Open confirmation</button>
+      <spacer/>
+      <panel id="qualityRow" class="native-nav-row">
+        <text style="grow: 1">Output profile</text>
+        <select id="quality" bind="{quality}" max="4" onchange="QualityChanged" style="height: 36; min-width: 160; grow: 1">
+          <option>Automatic</option>
+          <option>High quality</option>
+        </select>
+      </panel>
     </page>
     <page id="members">
       <text id="memberHeading" class="section">Session members</text>

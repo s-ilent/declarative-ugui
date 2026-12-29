@@ -117,6 +117,49 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void NativeSelectFollowsActualHeaderAndReservedRows()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeNavigationDemo")),scene);
+                var view=instance.GetComponentInChildren<AuiView>(true);
+                Assert.IsFalse(view.layoutEnabled);
+                Assert.AreEqual(1,view.selectElem.Length);Assert.AreEqual(4,view.selectOptionCount[0]);Assert.AreEqual(2,view.selectOptionShown[0]);
+                var header=view.elemRects[view.selectElem[0]];var popup=view.elemRects[view.selectPopupElem[0]];
+                var first=view.selectOptionFirst[0];var content=view.contentRect;
+                Assert.IsTrue(popup.GetComponent<LayoutElement>().ignoreLayout);Assert.IsFalse(popup.gameObject.activeSelf);
+                Assert.AreSame(content,popup.parent);
+                Assert.IsTrue(view.elemObjects[first].activeSelf);Assert.IsFalse(view.elemObjects[first+2].activeSelf);
+                var canvas=(RectTransform)view.GetComponent<Canvas>().transform;
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(content);Canvas.ForceUpdateCanvases();
+                Assert.IsTrue(view._AuiPlaceNativeSelect(0));
+                float oldWidth=popup.rect.width;
+                Assert.AreEqual(header.rect.width,oldWidth,.5f);
+                canvas.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,canvas.rect.width+160);
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(content);Canvas.ForceUpdateCanvases();
+                Assert.IsTrue(view._AuiPlaceNativeSelect(0));
+                Assert.Greater(popup.rect.width,oldWidth+30);Assert.AreEqual(header.rect.width,popup.rect.width,.5f);
+                // Probe the same popup geometry without running the Udon state machine in EditMode.
+                popup.sizeDelta=new Vector2(popup.sizeDelta.x,4*view.selectOptionH[0]+8);
+                Assert.IsTrue(view._AuiPlaceNativeSelect(0));
+                Vector3 top=content.InverseTransformPoint(popup.TransformPoint(new Vector3(popup.rect.xMin,popup.rect.yMax,0)));
+                Vector3 bottom=content.InverseTransformPoint(popup.TransformPoint(new Vector3(popup.rect.xMax,popup.rect.yMin,0)));
+                Assert.GreaterOrEqual(top.x,content.rect.xMin+3.5f);Assert.LessOrEqual(bottom.x,content.rect.xMax-3.5f);
+                Assert.LessOrEqual(top.y,content.rect.yMax-3.5f);Assert.GreaterOrEqual(bottom.y,content.rect.yMin+3.5f);
+                for(int i=0;i<4;i++)
+                {
+                    var row=view.elemRects[first+i];Assert.AreEqual(popup.rect.width-8,row.rect.width,.5f);
+                    Assert.AreEqual(view.selectOptionH[0],row.rect.height,.5f);
+                }
+                Assert.AreEqual(new Vector2(content.rect.width*3,content.rect.height*3),((RectTransform)popup.GetChild(0)).sizeDelta);
+                Assert.IsFalse(popup.gameObject.activeSelf,"Geometry must not open or dispatch the control.");
+                header.gameObject.SetActive(false);Assert.IsFalse(view._AuiPlaceNativeSelect(0));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void NativeRuntimePrefabReflowsAtARealCanvasSize()
         {
             var scene = EditorSceneManager.NewPreviewScene();

@@ -6,7 +6,14 @@ namespace Armagan.AUI.Generated
 {
     public partial class NativeNavigationDemo : AuiView
     {
-        protected override void OnStart() { Status = "Ready"; }
+        protected override void OnStart()
+        {
+            Status = "Ready";
+            SetQualityOptionCount(4);
+            SetQualityOptionLabel(2, "Low latency");
+            SetQualityOptionLabel(3, "Headphones");
+        }
+        public void QualityChanged(int value) { Status = "Output profile: " + value; }
         public void Cancelled() { Status = "Cancelled"; }
         public void Accept() { CloseConfirm(); Status = "Accepted"; }
         public void MemberKicked(int points) { Status = "Member event: " + points; }

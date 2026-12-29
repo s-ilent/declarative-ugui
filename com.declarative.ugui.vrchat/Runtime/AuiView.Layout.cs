@@ -811,35 +811,64 @@ namespace Armagan.AUI
             {
                 int he = selectElem[s], pe = selectPopupElem[s];
                 if (!_placed[he] || Hidden(he) || elemRects[pe] == null) continue;
-                RectTransform prt = elemRects[pe];
-                float popupH = prt.sizeDelta.y;
-                float hx = _ax[he], hy = _ay[he], hw = _rw[he], hh = _rh[he];
-                float py = hy + hh + 4f;
-                if (py + popupH > viewH - 4f) py = hy - 4f - popupH;
-                if (py < 4f) py = 4f;
-                float px = Mathf.Clamp(hx, 4f, Mathf.Max(4f, viewW - hw - 4f));
-                Vector2 pos = new Vector2(px + hw * 0.5f, -(py + popupH * 0.5f));
-                Vector2 size = new Vector2(hw, popupH);
-                bool moved = Mathf.Abs(elemBasePos[pe].x - pos.x) > 0.01f || Mathf.Abs(elemBasePos[pe].y - pos.y) > 0.01f;
-                bool resized = Mathf.Abs(prt.sizeDelta.x - size.x) > 0.01f;
-                if (!moved && !resized) continue;
-                prt.sizeDelta = size;
-                prt.anchoredPosition = pos;
-                prt.anchoredPosition3D = new Vector3(pos.x, pos.y, -1f);
-                elemBasePos[pe] = pos;
-                if (resized)
+                PlaceSelectRect(s, _ax[he], _ay[he], _rw[he], _rh[he], viewW, viewH);
+            }
+        }
+
+        // Same original popup placement and fixed option rows, with geometry supplied
+        // by the baked solver or the live native header.
+        private void PlaceSelectRect(int s, float hx, float hy, float hw, float hh, float viewW, float viewH)
+        {
+            int pe = selectPopupElem[s];
+            RectTransform prt = elemRects[pe];
+            float popupH = prt.sizeDelta.y;
+            float py = hy + hh + 4f;
+            if (py + popupH > viewH - 4f) py = hy - 4f - popupH;
+            if (py < 4f) py = 4f;
+            float px = Mathf.Clamp(hx, 4f, Mathf.Max(4f, viewW - hw - 4f));
+            Vector2 pos = new Vector2(px + hw * 0.5f, -(py + popupH * 0.5f));
+            Vector2 size = new Vector2(hw, popupH);
+            bool moved = Mathf.Abs(elemBasePos[pe].x - pos.x) > 0.01f || Mathf.Abs(elemBasePos[pe].y - pos.y) > 0.01f;
+            bool resized = Mathf.Abs(prt.sizeDelta.x - size.x) > 0.01f;
+            if (!moved && !resized) return;
+            prt.sizeDelta = size;
+            prt.anchoredPosition3D = new Vector3(pos.x, pos.y, -1f);
+            elemBasePos[pe] = pos;
+            if (resized)
+            {
+                int first = selectOptionFirst[s];
+                for (int i = 0; i < selectOptionCount[s]; i++)
                 {
-                    int first = selectOptionFirst[s];
-                    for (int i = 0; i < selectOptionCount[s]; i++)
-                    {
-                        RectTransform ort = elemRects[first + i];
-                        if (ort == null) continue;
-                        ort.sizeDelta = new Vector2(hw - 8f, ort.sizeDelta.y);
-                        ort.anchoredPosition = new Vector2(4f + (hw - 8f) * 0.5f, ort.anchoredPosition.y);
-                        elemBasePos[first + i] = ort.anchoredPosition;
-                    }
+                    RectTransform ort = elemRects[first + i];
+                    if (ort == null) continue;
+                    ort.sizeDelta = new Vector2(hw - 8f, ort.sizeDelta.y);
+                    ort.anchoredPosition = new Vector2(hw * 0.5f, ort.anchoredPosition.y);
+                    elemBasePos[first + i] = ort.anchoredPosition;
                 }
             }
+        }
+
+        // No solver state or allocations: also usable by the editor on an imported proxy.
+        public bool _AuiPlaceNativeSelect(int s)
+        {
+            if (layoutEnabled || contentRect == null || selectElem == null || s < 0 || s >= selectElem.Length) return false;
+            RectTransform header = elemRects[selectElem[s]], popup = elemRects[selectPopupElem[s]];
+            if (header == null || popup == null || !header.gameObject.activeInHierarchy) return false;
+            Rect root = contentRect.rect, hr = header.rect;
+            Vector3 tl = contentRect.InverseTransformPoint(header.TransformPoint(new Vector3(hr.xMin, hr.yMax, 0)));
+            Vector3 br = contentRect.InverseTransformPoint(header.TransformPoint(new Vector3(hr.xMax, hr.yMin, 0)));
+            float hx = tl.x - root.xMin, hy = root.yMax - tl.y, hw = br.x - tl.x, hh = tl.y - br.y;
+            if (hw <= 8f || hh <= 0f || root.width <= 16f || popup.sizeDelta.y > root.height - 8f ||
+                hx + hw <= 0f || hx >= root.width || hy + hh <= 0f || hy >= root.height) return false;
+            PlaceSelectRect(s, hx, hy, Mathf.Min(hw, root.width - 8f), hh, root.width, root.height);
+            // Original outside-click surface follows the actual canvas size.
+            RectTransform scrim = popup.childCount > 0 ? popup.GetChild(0) as RectTransform : null;
+            if (scrim != null)
+            {
+                Vector2 size = new Vector2(root.width * 3f, root.height * 3f);
+                if (scrim.sizeDelta != size) scrim.sizeDelta = size;
+            }
+            return true;
         }
 
         // ---------------------------------------------------------------- hooks from AuiView.cs
