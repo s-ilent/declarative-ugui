@@ -1,0 +1,10 @@
+{
+  "name": "Armagan.AUI.Managed",
+  "rootNamespace": "Armagan.AUI.Managed",
+  "references": [
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "LitMotion"
+  ],
+  "autoReferenced": true
+}

@@ -11,3 +11,5 @@ The repository is the canonical source for all tracks. Work from current main. P
 - Update the appropriate source attribution map for changed and added files. Keep versions in package manifests. Test actual import and interactions where available; distinguish static checks from Unity execution.
 
 Procedural styling track: owns SdfPanel.shader, AuiSdfStyle, SdfPanelMaterials and procedural samples. Coordinate cascade/importer/runtime changes with existing native and presentation tracks; do not introduce a parallel state machine.
+
+Managed runtime track: the canonical AUI algorithms remain in com.declarative.ugui.vrchat/Runtime. Do not edit the generated managed projection by hand. When changing the canonical runtime or its projected tests, run node com.declarative.ugui.managed/Tools~/sync-runtime.mjs and its --check mode, and retain attribution. Platform adapters live in the managed package. Do not enable a separate importer or declare managed import parity before the shared builder and controller preparation path are connected and qualified.

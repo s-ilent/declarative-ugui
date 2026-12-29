@@ -1,0 +1,15 @@
+{
+  "name": "Armagan.AUI.Managed.Tests.Editor",
+  "references": [
+    "Armagan.AUI.Managed",
+    "Armagan.AUI.Core",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

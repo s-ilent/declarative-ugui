@@ -9,6 +9,7 @@ namespace Armagan.AUI.Core
     {
         // Modified for Declarative uGUI: do not generate Udon code for editor-only hosts.
         public bool AuthoringOnly;
+        public AuiRuntimeTarget RuntimeTarget;
         public AuiStyleSheet Theme;
         /// <summary>Reads a file by absolute path; null = File.ReadAllText. Hosts use it to record dependencies.</summary>
         public System.Func<string, string> ReadFile;
@@ -152,7 +153,7 @@ namespace Armagan.AUI.Core
             // (r.Hash) also covers layout and styles, and putting that in the header would rewrite
             // Foo.g.cs, and so force a script reload, for a change that only moves a rectangle.
             // The text is emitted once with an empty hash and the header line patched afterwards.
-            var cg = new AuiCodegenContext { Hash = "", ChildInfo = opt.ChildInfo, ClassNames = r.Rules.ClassNames };
+            var cg = new AuiCodegenContext { Hash = "", ChildInfo = opt.ChildInfo, ClassNames = r.Rules.ClassNames, Target = opt.RuntimeTarget };
             string unhashed = AuiCodegen.Emit(r.Info, r.Map, cg, r.Diagnostics);
             r.Hash = ComputeHash(r, unhashed);
             r.GeneratedSource = AuiCodegen.WithHeaderHash(unhashed, Sha1(unhashed));

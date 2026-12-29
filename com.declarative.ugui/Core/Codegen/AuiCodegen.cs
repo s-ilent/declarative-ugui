@@ -3,12 +3,17 @@ using System.Text;
 
 namespace Armagan.AUI.Core
 {
+    public enum AuiRuntimeTarget { Udon, Managed }
+
     public sealed class AuiCodegenContext
     {
         /// <summary>Hash of the compiled IR, written into the header so the writer can skip unchanged output.</summary>
         public string Hash = "";
         /// <summary>Every generated class lives here, so view names can never collide with world code.</summary>
         public const string Namespace = "Armagan.AUI.Generated";
+        public const string ManagedNamespace = "Armagan.AUI.Managed.Generated";
+        public AuiRuntimeTarget Target;
+        public static string NamespaceFor(AuiRuntimeTarget target) => target == AuiRuntimeTarget.Managed ? ManagedNamespace : Namespace;
         /// <summary>Analyzed model of a nested view by name, for typed child properties; null = unknown.</summary>
         public System.Func<string, AuiViewInfo> ChildInfo;
         /// <summary>Class names in id order (from the rule table), emitted as C_NAME constants.</summary>
@@ -169,6 +174,16 @@ namespace Armagan.AUI.Core
 
             public string Run()
             {
+                if (_ctx.Target == AuiRuntimeTarget.Managed)
+                {
+                    // Do not emit unresolved SDK types or silently inert controllers.
+                    if (_info.HasAttach)
+                        _d.Error(AuiCodes.BadAttributeValue, "Player attachment requires the VRChat runtime.", _info.Doc.Root.Line, _info.Doc.Root.Column, 1);
+                    foreach (var node in _info.Doc.Nodes)
+                        if (node.Tag == "input" && AuiAnalyzer.IsUrlInput(node))
+                            _d.Error(AuiCodes.BadAttributeValue, "VRChat URL input requires the VRChat runtime.", node.Line, node.Column, 1);
+                    if (_d.HasErrors) return "";
+                }
                 ResolveUnknownTypes();
                 CheckNames();
                 CollectRenderTargets();
@@ -177,14 +192,15 @@ namespace Armagan.AUI.Core
                 L(HeaderPrefix + _ctx.Hash);
                 L("//     Generated from " + _info.Name + ".aui. Do not edit; write your logic in " + _info.Name + ".cs.");
                 L("// </auto-generated>");
-                L("using UdonSharp;");
+                bool managed = _ctx.Target == AuiRuntimeTarget.Managed;
+                if (!managed) L("using UdonSharp;");
                 L("using UnityEngine;");
-                L("using VRC.SDKBase;");
-                L("using Armagan.AUI;");
+                if (!managed) L("using VRC.SDKBase;");
+                L(managed ? "using Armagan.AUI.Managed;" : "using Armagan.AUI;");
                 L();
                 bool ns = true;
-                Open("namespace " + AuiCodegenContext.Namespace);
-                L("[UdonBehaviourSyncMode(BehaviourSyncMode.None)]");
+                Open("namespace " + AuiCodegenContext.NamespaceFor(_ctx.Target));
+                if (!managed) L("[UdonBehaviourSyncMode(BehaviourSyncMode.None)]");
                 Open("public partial class " + _info.Name + " : AuiView");
 
                 EmitConstants();
@@ -205,13 +221,16 @@ namespace Armagan.AUI.Core
                 Close();
                 // UdonSharp's override editor claims every UdonSharpBehaviour by exact type, so a
                 // base-class [CustomEditor] on AuiView is never picked. Each view gets its own.
-                L();
-                L("#if !COMPILER_UDONSHARP && UNITY_EDITOR");
-                L("[UnityEditor.CustomEditor(typeof(" + _info.Name + "))]");
-                Open("internal sealed class " + _info.Name + "_AuiInspector : UnityEditor.Editor");
-                L("public override void OnInspectorGUI() { AuiInspectorBridge.Draw(this); }");
-                Close();
-                L("#endif");
+                if (!managed)
+                {
+                    L();
+                    L("#if !COMPILER_UDONSHARP && UNITY_EDITOR");
+                    L("[UnityEditor.CustomEditor(typeof(" + _info.Name + "))]");
+                    Open("internal sealed class " + _info.Name + "_AuiInspector : UnityEditor.Editor");
+                    L("public override void OnInspectorGUI() { AuiInspectorBridge.Draw(this); }");
+                    Close();
+                    L("#endif");
+                }
                 if (ns) Close();
                 return _sb.ToString();
             }

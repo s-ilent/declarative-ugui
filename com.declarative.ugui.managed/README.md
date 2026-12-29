@@ -1,0 +1,13 @@
+# Managed AUI runtime foundation
+
+This optional Unity package is the first SDK-independent runtime increment. It does not register a second ScriptedImporter or replace the current VRChat importer. It is not yet a complete importable managed-view workflow.
+
+The canonical implementation of the view, cascade, layout, modal, repeat/pool, pagination, virtual-list, select, language and slider-driven color-picker mechanisms remains in `com.declarative.ugui.vrchat/Runtime`. The managed package contains a deterministic source projection of those files so Unity can compile them in an assembly with no VRC or Udon references. This avoids conditional assembly references to missing SDKs and avoids two independently maintained implementations. Do not edit projected files. Run `node com.declarative.ugui.managed/Tools~/sync-runtime.mjs` from a repository checkout after canonical runtime changes; `--check` rejects stale projections. The explicit platform seams fail closed if upstream changes their expected structure.
+
+The shared compiler accepts `AuiCompileOptions.RuntimeTarget = AuiRuntimeTarget.Managed`. It emits the same bindings, element indices, row setters and handler dispatch into `Armagan.AUI.Managed.Generated`; the default Udon target and its generated namespace are unchanged. A managed view can use LitMotion for the original AUI transition primitives. The scheduler adapts delayed calls to Unity, and the language table uses local application preferences. The native text-entry adapter retains the original submit/cancel contract. VRChat player attachment and URL input are explicitly diagnosed for managed codegen. The color picker retains the slider/HSV implementation; native hover-dot presentation is not connected yet.
+
+The original layout-parity and modal tests are projected too. A Play Mode fixture uses actual Unity objects to exercise view visibility, a button signal, and deferred events. These tests are supplied but have not been run here. No Unity executable is available in the authoring environment.
+
+**Still required before enabling managed ScriptedImporter output:** share the original prefab/table builder and runtime preparation pipeline, bind actual imported UnityEvents and serialized tables to managed controller types, build shared language/settings assets and qualify imported samples in Unity Play Mode. Installing this package does not change the current importer or select it automatically. Do not describe this intermediate package as complete SDK-independent parity.
+
+Source attribution is recorded in `Licenses~/SOURCE-MAP.tsv`; original AUI and third-party notices remain in the base and VRChat packages.

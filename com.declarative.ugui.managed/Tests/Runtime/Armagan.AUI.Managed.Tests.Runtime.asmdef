@@ -1,0 +1,11 @@
+{
+  "name": "Armagan.AUI.Managed.Tests.Runtime",
+  "references": [
+    "Armagan.AUI.Managed",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
