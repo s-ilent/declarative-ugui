@@ -51,6 +51,57 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void ProceduralMaterialsShareEquivalentRecipesWithoutMergingVisibleDifferences()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var painter=new SdfPanelMaterials("Recipe equivalence test",preview:true);
+                Material Paint(params string[] declarations)
+                {
+                    var s=new AuiResolvedStyle();
+                    for(int i=0;i<declarations.Length;i+=2)s.Values[declarations[i]]=declarations[i+1];
+                    var go=new GameObject("Panel",typeof(RectTransform),typeof(Image));
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                    var image=go.GetComponent<Image>();
+                    painter.Paint(image,s);
+                    return image.material;
+                }
+                var plain=Paint("background","#123","border-radius","0");
+                var equivalent=Paint("background","#abc","border-radius","0","corner-curve","cubic",
+                    "border","#f00","border-width","0","border2-color","#0f00","border2-width","12",
+                    "box-shadow","inset 8 7 6 #f000","bevel","4 3 2 #fff0",
+                    "radial-overlay",".2 .3 .4 .5 .6 #fff0","hsv-gradient","90 0 0 0",
+                    "shader-properties","float(_Softness, 0), color(_Fill, #fff), float(_ColorAffectInner, .5)");
+                Assert.AreSame(plain,equivalent,"Disabled decoration and vertex tint cannot split square materials.");
+                Assert.IsTrue(plain.IsKeywordEnabled(SdfPanelMaterials.FlatKeyword));
+                var gradient=Paint("background","linear-gradient(90deg, #123, #456)","border-radius","6");
+                var sameGradient=Paint("background","linear-gradient(450deg, #123 0%, #456 100%) #abc","border-radius","6",
+                    "shader-properties","color(_Fill, #f00)");
+                Assert.AreSame(gradient,sameGradient,"A gradient replaces _Fill; trailing tint is per Image.");
+                Assert.AreNotSame(gradient,Paint("background","linear-gradient(90deg, #123, #457)","border-radius","6"));
+                Assert.AreNotSame(gradient,Paint("background","linear-gradient(90deg, #123, #456)","border-radius","6.01"));
+                var inner=Paint("background","#123","border-radius","6","border","#f000","border-width","4",
+                    "border2-color","#fff","border2-width","2");
+                var innerEquivalent=Paint("background","#abc","border-radius","6","border","#0f00","border-width","4",
+                    "border2-color","#fff","border2-width","2");
+                Assert.AreSame(inner,innerEquivalent);
+                Assert.AreEqual(4,inner.GetVector("_BorderWidths").x,"Invisible first band still offsets the visible second band.");
+                Assert.AreNotSame(inner,Paint("background","#123","border-radius","6","border2-color","#fff","border2-width","2"));
+                var upper=Paint("background","#123","border-radius","6","box-shadow","inset 0 2 4 #0008","bevel","0 1 3 #fff8");
+                var lower=Paint("background","#123","border-radius","6","box-shadow","inset 0 0 0 #0000, inset 0 2 4 #0008","bevel","0 1 3 #fff8");
+                Assert.AreNotSame(upper,lower,"Shadow slots must retain order relative to bevel.");
+                var visibleOverride=Paint("background","#123","border-radius","0","shader-properties","color(_Fill, #f00)");
+                Assert.AreNotSame(plain,visibleOverride,"Active typed overrides remain distinct.");
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+                SdfPanelMaterials.PrunePreview();
+            }
+        }
+
+        [Test]
         public void GeometryStateWeightsPreserveThreeIndependentParameters()
         {
             var s=new AuiResolvedStyle();

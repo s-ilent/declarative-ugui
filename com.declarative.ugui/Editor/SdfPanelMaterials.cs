@@ -30,6 +30,9 @@ namespace DeclarativeUGUI.Editor
         readonly AssetImportContext context;
         readonly bool preview;
         readonly Dictionary<string,Material> cache=new Dictionary<string,Material>(StringComparer.Ordinal);
+        // Scene regeneration may look up many distinct recipes in the same
+        // imported asset. Index its subassets once, on the first cache miss.
+        Dictionary<string,Material> importedMaterials;
         static readonly Dictionary<string,Material> previewCache=new Dictionary<string,Material>(StringComparer.Ordinal);
         public SdfPanelMaterials(string path,AssetImportContext context=null,bool preview=false)
         {this.path=path;this.context=context;this.preview=preview;}
@@ -72,6 +75,71 @@ namespace DeclarativeUGUI.Editor
             public readonly Dictionary<string,float> Floats=new Dictionary<string,float>();
             public readonly Dictionary<string,Vector4> Vectors=new Dictionary<string,Vector4>();
             public readonly Dictionary<string,Color> Colors=new Dictionary<string,Color>();
+            float Scalar(string name)=>Floats.TryGetValue(name,out var value)?value:0;
+            Vector4 Vector(string name)=>Vectors.TryGetValue(name,out var value)?value:Vector4.zero;
+            bool Visible(string name)=>Colors.TryGetValue(name,out var color)&&color.a>0;
+            bool DropInvisibleLayer(string name)
+            {
+                if(Visible(name+"Color"))return false;
+                Colors.Remove(name+"Color");
+                Vectors.Remove(name);
+                return true;
+            }
+
+            // Normalize only the generated panel contract, after typed overrides
+            // and morph endpoints have been applied. No rounding of active
+            // values: nearby colours, radii and stop positions stay distinct.
+            public void NormalizePanel()
+            {
+                bool morph=Vectors.ContainsKey("_MorphRadii");
+                var radii=Vector("_Radii");
+                if(!morph&&radii.x<=0&&radii.y<=0&&radii.z<=0&&radii.w<=0)
+                    Floats["_CornerType"]=0;
+                // Exterior-only recipes contain no surface stack.
+                if(Scalar("_ShadowOnly")>.5f)return;
+
+                bool shadow1Off=DropInvisibleLayer("_Shadow1");
+                bool shadow2Off=DropInvisibleLayer("_Shadow2");
+                bool bevelOff=DropInvisibleLayer("_Highlight");
+                // Do not move a visible shadow between slots: the bevel is
+                // composited between those slots.
+                bool radialOff=DropInvisibleLayer("_Radial");
+                if(radialOff)Floats.Remove("_RadialSoftness");
+
+                var hsv=Vector("_HSVShift");
+                if(Mathf.Abs(hsv.x)<=1e-6f&&Mathf.Abs(hsv.y)<=1e-6f&&Mathf.Abs(hsv.z)<=1e-6f)
+                {
+                    Vectors.Remove("_HSVShift");
+                    Vectors.Remove("_HSVDir");
+                }
+                if(Scalar("_Softness")<=0)Floats.Remove("_Softness");
+                if(Scalar("_StopCount")>1.5f||
+                    Colors.TryGetValue("_Fill",out var fill)&&fill.Equals(Color.white))
+                    Colors.Remove("_Fill");
+
+                // Morph widths are independently animated; do not simplify
+                // their endpoint colours or geometry using the normal state.
+                bool bordersOff=false;
+                if(!morph)
+                {
+                    var widths=Vector("_BorderWidths");
+                    bool first=widths.x>0&&Visible("_Border1Color");
+                    bool second=widths.y>0&&Visible("_Border2Color");
+                    if(!second){Colors.Remove("_Border2Color");widths.y=0;}
+                    if(!first)
+                    {
+                        Colors.Remove("_Border1Color");
+                        // Even an invisible first band offsets the second.
+                        if(!second)widths.x=0;
+                    }
+                    Vectors["_BorderWidths"]=widths;
+                    bordersOff=!first&&!second;
+                }
+                if(Scalar("_ColorAffectInner")==0||
+                    bordersOff&&shadow1Off&&shadow2Off&&bevelOff&&radialOff)
+                    Floats.Remove("_ColorAffectInner");
+            }
+
             public string Key(string source)
             {
                 var text=new StringBuilder(source);
@@ -156,13 +224,30 @@ namespace DeclarativeUGUI.Editor
                     throw new InvalidOperationException("Shader overrides need a persistent material asset.");
                 source=guid+":"+id.ToString(CultureInfo.InvariantCulture);
             }
+            // Retain the pre-normalization key only for scene regeneration
+            // against an asset imported with the earlier recipe format.
+            string legacyKey=original==null&&context==null&&!preview?config.Key(source):null;
+            if(original==null)config.NormalizePanel();
             string key=config.Key(source);
             var store=preview?previewCache:cache;
             if(store.TryGetValue(key,out var found)&&found!=null)return found;
             if(context==null&&!preview)
             {
-                var existing=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().FirstOrDefault(m=>m.name==key);
-                if(existing==null)throw new InvalidOperationException("Import the .aui before regenerating procedural materials in the scene.");
+                if(importedMaterials==null)
+                {
+                    importedMaterials=new Dictionary<string,Material>(StringComparer.Ordinal);
+                    foreach(var asset in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>())
+                        if(!importedMaterials.ContainsKey(asset.name))importedMaterials.Add(asset.name,asset);
+                }
+                if(!importedMaterials.TryGetValue(key,out var existing)||existing==null)
+                {
+                    // Older imported assets may contain separate equivalent
+                    // legacy materials. Never cache that fallback under the
+                    // canonical key: another graphic may own a different one.
+                    if(legacyKey==null||!importedMaterials.TryGetValue(legacyKey,out existing)||existing==null)
+                        throw new InvalidOperationException("Import the .aui before regenerating procedural materials in the scene.");
+                    store[legacyKey]=existing;return existing;
+                }
                 store[key]=existing;return existing;
             }
             var material=original==null?new Material(shader):new Material(original);
