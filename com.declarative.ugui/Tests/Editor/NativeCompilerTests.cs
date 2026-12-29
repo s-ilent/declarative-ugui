@@ -215,6 +215,25 @@ namespace DeclarativeUGUI.Tests
             Assert.GreaterOrEqual(r.Diagnostics.Items.Count(d=>d.Code=="DUI105"),2);
         }
 
+        [TestCase("crossfade", "fade-scale-slide 200ms out-quad", "true", false)]
+        [TestCase("sequential", "fade 180ms in-quad", "false", false)]
+        [TestCase("crossfade", "fade-slide 200ms linear", "false", true)]
+        [TestCase("crossfade", "none", "true", true)]
+        [TestCase("crossfade", "spin 100ms linear", "true", true)]
+        public void PageRootEffectsUseIndependentPairSchedule(string mode,string motion,string clip,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 300; height: 240; align: stretch""><tabs id=""nav"" for=""group"" style=""height: 32; flex-direction: row""><tab id=""firstTab"" page=""first"">First</tab><tab id=""secondTab"" page=""second"">Second</tab></tabs><pages id=""group"" default=""first"" mode=""MODE"" page-duration=""0.4"" clip=""CLIP"" style=""height: 160""><page id=""first"" style=""enter: MOTION""><text id=""one"">One</text></page><page id=""second""><text id=""two"">Two</text></page></pages></panel></view>".Replace("MODE",mode).Replace("CLIP",clip).Replace("MOTION",motion);
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid)return;
+            var group=r.Info.PageGroups.Single();
+            NativePageGroups.Motion(group,r.Styles[group.Pages[0].Index],true,out var seconds,out var effect,out var ease);
+            Assert.AreEqual(mode=="sequential"?.18f:.2f,seconds,.0001f);
+            Assert.AreEqual(mode=="sequential"?0:3,effect);Assert.AreEqual(mode=="sequential"?1:2,ease);
+            NativePageGroups.Motion(group,r.Styles[group.Pages[1].Index],false,out seconds,out effect,out ease);
+            Assert.AreEqual(mode=="sequential"?.2f:.4f,seconds,.0001f);Assert.AreEqual(0,effect);
+            Assert.IsEmpty(NativeLifecycle.Build(r));
+        }
+
         [TestCase("crossfade")]
         [TestCase("sequential")]
         public void PageGroupsUseUpstreamMembershipAndDefault(string mode)

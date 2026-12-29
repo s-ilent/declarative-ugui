@@ -18,10 +18,16 @@ namespace Armagan.AUI
         [HideInInspector] public int defaultIndex;
         [HideInInspector] public float duration=.24f;
         [HideInInspector] public bool sequential;
+        [HideInInspector] public float[] enterDuration,exitDuration;
+        [HideInInspector] public int[] enterEffect,exitEffect,enterEase,exitEase;
+        private RectTransform outgoingRect,incomingRect;
+        private Vector3 outgoingBaseScale,incomingBaseScale;
+        private Vector2 outgoingBasePosition,incomingBasePosition;
+        private int outgoingEffect,incomingEffect;
 
         private int current=-1, destination=-1;
         private bool moving,started;
-        private VRCTweenHandle outgoing,incoming,timer;
+        private VRCTweenHandle outgoing,incoming,timer,outgoingScale,incomingScale,outgoingSlide,incomingSlide;
 
         void Start(){started=true;Initialize();}
         void OnEnable(){if(started)Initialize();}
@@ -41,7 +47,7 @@ namespace Armagan.AUI
             ApplyStable();
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
-        private void Cancel(){Kill(timer);Kill(outgoing);Kill(incoming);}
+        private void Cancel(){Kill(timer);CancelPair();}
 
         public void SelectPage()
         {
@@ -74,17 +80,71 @@ namespace Armagan.AUI
             }
             var from=pages[current];var to=pages[destination];
             to.alpha=0;to.gameObject.SetActive(true);
-            float total=Mathf.Max(.04f,duration),span=sequential?total*.5f:total;
-            outgoing=from.TweenFade(0,span,VRCTweenEase.Linear);
-            incoming=to.TweenFade(1,span,VRCTweenEase.Linear).SetDelay(sequential?span:0);
+            float fallback=Mathf.Max(.04f,duration)*(sequential?.5f:1f);
+            float exit=Seconds(exitDuration,current,fallback),enter=Seconds(enterDuration,destination,fallback);
+            float delay=sequential?exit:0,total=Mathf.Max(exit,delay+enter);
+            var outEase=EaseFor(Setting(exitEase,current));var inEase=EaseFor(Setting(enterEase,destination));
+            AnimatePair((RectTransform)from.transform,(RectTransform)to.transform,exit,enter,delay,outEase,inEase);
+            outgoing=from.TweenFade(0,exit,outEase);
+            incoming=to.TweenFade(1,enter,inEase).SetDelay(delay);
             timer=VRCTween.DelayedCall(this,nameof(Finish),total);
+        }
+
+        private float Seconds(float[] values,int index,float fallback)
+            =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
+        private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
+        private VRCTweenEase EaseFor(int value)=>value==1?VRCTweenEase.InQuad:value==2?VRCTweenEase.OutQuad:value==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
+        private VRCTweenHandle Scale(RectTransform rect,Vector3 target,float time,float delay,VRCTweenEase ease)
+            =>rect.TweenScale(target,time,ease).SetDelay(delay);
+        private VRCTweenHandle Slide(RectTransform rect,Vector2 target,float time,float delay,VRCTweenEase ease)
+            =>VRCTween.TweenAnchorPos(rect,target,time,ease).SetDelay(delay);
+        private void AnimatePair(RectTransform from,RectTransform to,float exit,float enter,float delay,VRCTweenEase outEase,VRCTweenEase inEase)
+        {
+            outgoingRect=from;incomingRect=to;
+            outgoingEffect=Setting(exitEffect,current);incomingEffect=Setting(enterEffect,destination);
+            var offset=new Vector2(0,-16);
+            if((outgoingEffect&1)!=0)
+            {
+                outgoingBaseScale=from.localScale;
+                outgoingScale=Scale(from,outgoingBaseScale*.94f,exit,0,outEase);
+            }
+            if((incomingEffect&1)!=0)
+            {
+                incomingBaseScale=to.localScale;to.localScale=incomingBaseScale*.94f;
+                incomingScale=Scale(to,incomingBaseScale,enter,delay,inEase);
+            }
+            if((outgoingEffect&2)!=0)
+            {
+                outgoingBasePosition=from.anchoredPosition;
+                outgoingSlide=Slide(from,outgoingBasePosition+offset,exit,0,outEase);
+            }
+            if((incomingEffect&2)!=0)
+            {
+                incomingBasePosition=to.anchoredPosition;to.anchoredPosition=incomingBasePosition+offset;
+                incomingSlide=Slide(to,incomingBasePosition,enter,delay,inEase);
+            }
+        }
+        private void CancelPair()
+        {
+            Kill(outgoing);Kill(incoming);Kill(outgoingScale);Kill(incomingScale);Kill(outgoingSlide);Kill(incomingSlide);
+            if(outgoingRect!=null)
+            {
+                if((outgoingEffect&1)!=0)outgoingRect.localScale=outgoingBaseScale;
+                if((outgoingEffect&2)!=0)outgoingRect.anchoredPosition=outgoingBasePosition;
+            }
+            if(incomingRect!=null)
+            {
+                if((incomingEffect&1)!=0)incomingRect.localScale=incomingBaseScale;
+                if((incomingEffect&2)!=0)incomingRect.anchoredPosition=incomingBasePosition;
+            }
+            outgoingRect=null;incomingRect=null;outgoingEffect=incomingEffect=0;
         }
 
         // Called by VRCTween only while a transition is pending.
         public void Finish()
         {
             if(!moving)return;
-            Kill(outgoing);Kill(incoming);
+            CancelPair();
             current=destination;moving=false;
             ApplyStable();
         }

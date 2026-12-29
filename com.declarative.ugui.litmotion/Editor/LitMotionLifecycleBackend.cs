@@ -60,6 +60,8 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             var driver=p.Root.AddComponent<AuiLitPages>();
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
+            driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
+            driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.initialFocus=p.InitialFocus;
             for(int i=0;i<p.Pages.Length;i++)
                 foreach(var item in FocusItems(p.Pages[i].transform))

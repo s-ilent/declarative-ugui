@@ -30,8 +30,8 @@ namespace Armagan.AUI.Core
             foreach(var n in r.Doc.Nodes)
             {
                 var s=r.Styles[n.Index];if(s==null||!Uses(n,s))continue;
-                // Modal root effects use the same grammar, but are scheduled by ModalBaker.
-                if(n.Tag=="modal")continue;
+                // Modal and page root effects belong to their own presentation schedules.
+                if(n.Tag=="modal"||n.Tag=="page")continue;
                 bool valid=Read(s.Get("enter"),out var enter)&Read(s.Get("exit"),out var exit);
                 if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
                 foreach(var key in new[]{"stagger","enter-delay","exit-delay"})if(s.Has(key)&&(!AuiNum.TryParse(s.Get(key),out var v)||!Finite(v)))Error(r,n,key+" takes seconds between 0 and 10.");
@@ -52,7 +52,7 @@ namespace Armagan.AUI.Core
         {
             foreach(var n in r.Doc.Nodes)
             {
-                var s=r.Styles[n.Index]; if(s==null||n.Tag=="modal")continue;
+                var s=r.Styles[n.Index]; if(s==null||n.Tag=="modal"||n.Tag=="page")continue;
                 if(!Read(s.Get("enter"),out var enter)||!Read(s.Get("exit"),out var exit))continue;
                 if(enter.Property==null&&exit.Property==null)continue;
                 float ed=s.Number("enter-delay",0), xd=s.Number("exit-delay",0);
@@ -62,7 +62,7 @@ namespace Armagan.AUI.Core
                     foreach(var child in n.Parent.Children)
                     {
                         if(child==n)break;
-                        if(child.Tag=="modal")continue;
+                        if(child.Tag=="modal"||child.Tag=="page")continue;
                         var cs=r.Styles[child.Index];if(cs==null)continue;
                         if(Read(cs.Get("enter"),out var ce)&&ce.Property!=null)ed+=stagger;
                         if(Read(cs.Get("exit"),out var cx)&&cx.Property!=null)xd+=stagger;
@@ -71,6 +71,8 @@ namespace Armagan.AUI.Core
                 yield return new Track{Node=n,Enter=enter,Exit=exit,EnterDelay=ed,ExitDelay=xd};
             }
         }
+        // Shared presentation effect bits; the modal and page adapters use the same values.
+        public static int EffectIndex(string name)=>name=="fade-scale"?1:name=="fade-slide"?2:name=="fade-scale-slide"?3:0;
         // Shared polynomial easing for the Animator curve baker. Tween adapters use the matching presets.
         public static int EaseIndex(string name)=>name=="in-quad"?1:name=="out-quad"?2:name=="in-out-quad"?3:0;
         public static float Evaluate(int ease,float t)=>ease==1?t*t:ease==2?1-(1-t)*(1-t):ease==3?t<.5f?2*t*t:1-2*(1-t)*(1-t):t;

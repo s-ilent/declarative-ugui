@@ -12,7 +12,7 @@
     .nav-tab:pressed { background: #20394F; }
     .nav-tab:selected { background: #A6D4F5; }
     .viewport { grow: 1; background: #E6EEF6D9; }
-    .page { padding: 18; gap: 12; align: stretch; }
+    .page { padding: 18; gap: 12; align: stretch; enter: fade-slide 280ms out-quad; exit: fade 160ms in-quad; }
     .heading { height: 30; color: #FFFFFF; padding: 4 14; background: sprite(Section.png); }
     .body { font-size: 18; line-spacing: 3; }
     .hint { color: #527098; font-size: 13; }
@@ -28,7 +28,7 @@
       <pages id="chapters" class="viewport" default="controls" mode="crossfade" page-duration="0.28" clip="true">
         <page id="controls" class="page">
           <panel id="controlsBar" class="heading"><text id="controlsTitle">Basic operations</text></panel>
-          <text id="controlsCopy" class="body" rich="true" wrap="true" valign="top">&lt;b&gt;Select an item&lt;/b&gt; from the tab strip to navigate between chapters.&lt;br&gt;The page content fades while the title and navigation layout remain fixed.</text>
+          <text id="controlsCopy" class="body" rich="true" wrap="true" valign="top">&lt;b&gt;Select an item&lt;/b&gt; from the tab strip to navigate between chapters.&lt;br&gt;The new page slides and fades into place while the title and navigation layout remain fixed.</text>
           <spacer id="controlsSpace"/>
           <text id="controlsHint" class="hint">01 / 03  •  Guide controls</text>
         </page>

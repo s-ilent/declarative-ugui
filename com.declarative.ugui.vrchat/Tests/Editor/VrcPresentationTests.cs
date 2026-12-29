@@ -152,7 +152,7 @@ namespace Armagan.AUI.Tests
             string path=folder+"/Test.aui";
             try
             {
-                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""host"" style=""width: 360; height: 260; gap: 8; align: stretch""><tabs id=""nav"" for=""guide"" style=""flex-direction: row; height: 40""><tab id=""tab_b"" page=""b"">B</tab><tab id=""tab_a"" page=""a"">A</tab></tabs><pages id=""guide"" mode=""sequential"" default=""b"" page-duration=""0.2"" style=""height: 200""><page id=""a""><text id=""alpha"">Alpha</text></page><page id=""b""><text id=""beta"">Beta</text></page></pages></panel></view>");
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""host"" style=""width: 360; height: 260; gap: 8; align: stretch""><tabs id=""nav"" for=""guide"" style=""flex-direction: row; height: 40""><tab id=""tab_b"" page=""b"">B</tab><tab id=""tab_a"" page=""a"">A</tab></tabs><pages id=""guide"" mode=""sequential"" default=""b"" page-duration=""0.2"" clip=""true"" style=""height: 200""><page id=""a"" style=""enter: fade-scale-slide 220ms out-quad""><text id=""alpha"">Alpha</text></page><page id=""b"" style=""exit: fade 140ms in-quad""><text id=""beta"">Beta</text></page></pages></panel></view>");
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var program=AuiProgramAssets.Find("Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPages.cs");
                 Assert.IsTrue(AuiProgramAssets.HasProgram(program),"Prepare VRCTween runtime programs first.");
@@ -163,6 +163,10 @@ namespace Armagan.AUI.Tests
                 Assert.AreEqual(2,driver.pages.Length);Assert.AreEqual(2,driver.tabs.Length);
                 Assert.AreEqual(1,driver.defaultIndex);Assert.AreEqual(.2f,driver.duration,.001f);
                 Assert.IsTrue(driver.sequential);
+                CollectionAssert.AreEqual(new[]{3,0},driver.enterEffect);CollectionAssert.AreEqual(new[]{0,0},driver.exitEffect);
+                CollectionAssert.AreEqual(new[]{2,0},driver.enterEase);CollectionAssert.AreEqual(new[]{0,1},driver.exitEase);
+                Assert.AreEqual(.22f,driver.enterDuration[0],.001f);Assert.AreEqual(.1f,driver.enterDuration[1],.001f);
+                Assert.AreEqual(.1f,driver.exitDuration[0],.001f);Assert.AreEqual(.14f,driver.exitDuration[1],.001f);
                 Assert.IsTrue(driver.tabs[0].name.StartsWith("DUI|tab_a|"));
                 Assert.IsFalse(driver.pages[0].gameObject.activeSelf);
                 Assert.IsTrue(driver.pages[1].gameObject.activeSelf);

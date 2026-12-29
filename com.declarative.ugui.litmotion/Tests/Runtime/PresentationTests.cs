@@ -644,6 +644,47 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator ComposedPagesRestorePoseAndRespectSequentialTiming()
+        {
+            var root=new GameObject("Composed pages");root.SetActive(false);
+            var driver=root.AddComponent<AuiLitPages>();
+            driver.strip=new GameObject("Tabs",typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+            driver.strip.transform.SetParent(root.transform,false);
+            driver.pages=new CanvasGroup[2];driver.tabs=new Button[2];
+            for(int i=0;i<2;i++)
+            {
+                driver.pages[i]=new GameObject("Page "+i,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                driver.pages[i].transform.SetParent(root.transform,false);
+                driver.tabs[i]=new GameObject("Tab "+i,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                driver.tabs[i].transform.SetParent(driver.strip.transform,false);
+            }
+            var a=(RectTransform)driver.pages[0].transform;var b=(RectTransform)driver.pages[1].transform;
+            a.localScale=new Vector3(.8f,.9f,1);b.localScale=new Vector3(.7f,.8f,1);
+            a.anchoredPosition=new Vector2(10,20);b.anchoredPosition=new Vector2(30,40);
+            var sa=a.localScale;var sb=b.localScale;var pa=a.anchoredPosition;var pb=b.anchoredPosition;
+            driver.enterEffect=new[]{3,3};driver.exitEffect=new[]{3,3};
+            driver.enterDuration=new[]{.12f,.2f};driver.exitDuration=new[]{.2f,.12f};
+            driver.enterEase=new[]{2,2};driver.exitEase=new[]{1,1};
+            driver.sequential=true;driver.defaultIndex=0;
+            try
+            {
+                root.SetActive(true);driver.Request(1);
+                Assert.AreEqual(sb*.94f,b.localScale);Assert.AreEqual(pb+new Vector2(0,-16),b.anchoredPosition);
+                Assert.IsFalse(driver.strip.interactable);
+                yield return new WaitForSeconds(.08f);
+                Assert.AreEqual(0,driver.pages[1].alpha,.001f);Assert.IsFalse(driver.pages[0].interactable);
+                yield return new WaitForSeconds(.5f);
+                Assert.IsTrue(driver.pages[1].interactable);Assert.IsFalse(driver.pages[0].gameObject.activeSelf);
+                Assert.AreEqual(sa,a.localScale);Assert.AreEqual(sb,b.localScale);
+                Assert.AreEqual(pa,a.anchoredPosition);Assert.AreEqual(pb,b.anchoredPosition);
+                driver.Request(0);root.SetActive(false);
+                Assert.AreEqual(sa,a.localScale);Assert.AreEqual(sb,b.localScale);
+                Assert.AreEqual(pa,a.anchoredPosition);Assert.AreEqual(pb,b.anchoredPosition);
+                root.SetActive(true);Assert.IsTrue(driver.pages[0].interactable);Assert.IsFalse(driver.pages[1].gameObject.activeSelf);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator CrossfadePages(){yield return ExercisePages(false);}
         [UnityTest] public IEnumerator SequentialPages(){yield return ExercisePages(true);}
         private IEnumerator ExercisePages(bool sequential)

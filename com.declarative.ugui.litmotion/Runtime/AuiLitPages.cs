@@ -21,10 +21,16 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public int defaultIndex;
         [HideInInspector] public float duration=.24f;
         [HideInInspector] public bool sequential;
+        [HideInInspector] public float[] enterDuration,exitDuration;
+        [HideInInspector] public int[] enterEffect,exitEffect,enterEase,exitEase;
+        private RectTransform outgoingRect,incomingRect;
+        private Vector3 outgoingBaseScale,incomingBaseScale;
+        private Vector2 outgoingBasePosition,incomingBasePosition;
+        private int outgoingEffect,incomingEffect;
 
         private int current=-1, destination=-1;
         private bool moving;
-        private MotionHandle outgoing,incoming,timer;
+        private MotionHandle outgoing,incoming,timer,outgoingScale,incomingScale,outgoingSlide,incomingSlide;
 
         void OnEnable()
         {
@@ -44,7 +50,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         void OnDestroy(){Cancel();}
 
         bool Configured()=>strip!=null&&pages!=null&&tabs!=null&&(selector!=null||pages.Length==tabs.Length)&&defaultIndex>=0&&defaultIndex<pages.Length;
-        void Cancel(){timer.TryCancel();outgoing.TryCancel();incoming.TryCancel();}
+        void Cancel(){timer.TryCancel();CancelPair();}
 
         public void SelectPage(int index)
         {
@@ -69,17 +75,71 @@ namespace DeclarativeUGUI.LitMotionBackend
             }
             var from=pages[current];var to=pages[destination];
             to.alpha=0;to.gameObject.SetActive(true);
-            float total=Mathf.Max(.04f,duration), span=sequential?total*.5f:total;
-            outgoing=LMotion.Create(from.alpha,0f,span).Bind(from,(value,g)=>g.alpha=value);
-            incoming=LMotion.Create(0f,1f,span).WithDelay(sequential?span:0).Bind(to,(value,g)=>g.alpha=value);
+            float fallback=Mathf.Max(.04f,duration)*(sequential?.5f:1f);
+            float exit=Seconds(exitDuration,current,fallback),enter=Seconds(enterDuration,destination,fallback);
+            float delay=sequential?exit:0,total=Mathf.Max(exit,delay+enter);
+            var outEase=EaseFor(Setting(exitEase,current));var inEase=EaseFor(Setting(enterEase,destination));
+            AnimatePair((RectTransform)from.transform,(RectTransform)to.transform,exit,enter,delay,outEase,inEase);
+            outgoing=LMotion.Create(from.alpha,0f,exit).WithEase(outEase).Bind(from,(value,g)=>g.alpha=value);
+            incoming=LMotion.Create(0f,1f,enter).WithEase(inEase).WithDelay(delay).Bind(to,(value,g)=>g.alpha=value);
             timer=LMotion.Create(0f,1f,total).WithOnComplete(Finish).RunWithoutBinding();
+        }
+
+        private float Seconds(float[] values,int index,float fallback)
+            =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
+        private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
+        private Ease EaseFor(int value)=>value==1?Ease.InQuad:value==2?Ease.OutQuad:value==3?Ease.InOutQuad:Ease.Linear;
+        private MotionHandle Scale(RectTransform rect,Vector3 target,float time,float delay,Ease ease)
+            =>LMotion.Create(rect.localScale,target,time).WithEase(ease).WithDelay(delay).Bind(rect,(v,t)=>t.localScale=v);
+        private MotionHandle Slide(RectTransform rect,Vector2 target,float time,float delay,Ease ease)
+            =>LMotion.Create(rect.anchoredPosition,target,time).WithEase(ease).WithDelay(delay).Bind(rect,(v,t)=>t.anchoredPosition=v);
+        private void AnimatePair(RectTransform from,RectTransform to,float exit,float enter,float delay,Ease outEase,Ease inEase)
+        {
+            outgoingRect=from;incomingRect=to;
+            outgoingEffect=Setting(exitEffect,current);incomingEffect=Setting(enterEffect,destination);
+            var offset=new Vector2(0,-16);
+            if((outgoingEffect&1)!=0)
+            {
+                outgoingBaseScale=from.localScale;
+                outgoingScale=Scale(from,outgoingBaseScale*.94f,exit,0,outEase);
+            }
+            if((incomingEffect&1)!=0)
+            {
+                incomingBaseScale=to.localScale;to.localScale=incomingBaseScale*.94f;
+                incomingScale=Scale(to,incomingBaseScale,enter,delay,inEase);
+            }
+            if((outgoingEffect&2)!=0)
+            {
+                outgoingBasePosition=from.anchoredPosition;
+                outgoingSlide=Slide(from,outgoingBasePosition+offset,exit,0,outEase);
+            }
+            if((incomingEffect&2)!=0)
+            {
+                incomingBasePosition=to.anchoredPosition;to.anchoredPosition=incomingBasePosition+offset;
+                incomingSlide=Slide(to,incomingBasePosition,enter,delay,inEase);
+            }
+        }
+        private void CancelPair()
+        {
+            outgoing.TryCancel();incoming.TryCancel();outgoingScale.TryCancel();incomingScale.TryCancel();outgoingSlide.TryCancel();incomingSlide.TryCancel();
+            if(outgoingRect!=null)
+            {
+                if((outgoingEffect&1)!=0)outgoingRect.localScale=outgoingBaseScale;
+                if((outgoingEffect&2)!=0)outgoingRect.anchoredPosition=outgoingBasePosition;
+            }
+            if(incomingRect!=null)
+            {
+                if((incomingEffect&1)!=0)incomingRect.localScale=incomingBaseScale;
+                if((incomingEffect&2)!=0)incomingRect.anchoredPosition=incomingBasePosition;
+            }
+            outgoingRect=null;incomingRect=null;outgoingEffect=incomingEffect=0;
         }
 
         private void Finish()
         {
             if(!moving)return;
             // Snap the final pose regardless of scheduler ordering.
-            outgoing.TryCancel();incoming.TryCancel();
+            CancelPair();
             current=destination;moving=false;
             ApplyStable();RestoreFocus();
         }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEditor.Events;
@@ -109,11 +110,20 @@ namespace Armagan.AUI.Editor
             var driver=(AuiVrcPages)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcPages));
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
+            driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
+            driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("pages",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Pages.Length)
                 throw new InvalidOperationException("VRCTween program did not receive page targets; recompile the package Udon program.");
+            if(!ub.publicVariables.TryGetVariableValue("enterDuration",out object enterDuration)||!(enterDuration is float[] enters)||!enters.SequenceEqual(p.EnterDuration)||
+               !ub.publicVariables.TryGetVariableValue("exitDuration",out object exitDuration)||!(exitDuration is float[] exits)||!exits.SequenceEqual(p.ExitDuration)||
+               !ub.publicVariables.TryGetVariableValue("enterEffect",out object enterEffect)||!(enterEffect is int[] enterEffects)||!enterEffects.SequenceEqual(p.EnterEffect)||
+               !ub.publicVariables.TryGetVariableValue("exitEffect",out object exitEffect)||!(exitEffect is int[] exitEffects)||!exitEffects.SequenceEqual(p.ExitEffect)||
+               !ub.publicVariables.TryGetVariableValue("enterEase",out object enterEase)||!(enterEase is int[] enterEases)||!enterEases.SequenceEqual(p.EnterEase)||
+               !ub.publicVariables.TryGetVariableValue("exitEase",out object exitEase)||!(exitEase is int[] exitEases)||!exitEases.SequenceEqual(p.ExitEase))
+                throw new InvalidOperationException("VRCTween program did not receive page motion tables; recompile the package Udon program.");
             if(p.Selector!=null)
             {
                 if(!ub.publicVariables.TryGetVariableValue("selector",out object select)||!Equals(select,p.Selector))

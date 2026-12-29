@@ -5,7 +5,7 @@
     .tab { grow: 1; color: #DDEBFA; background: #294359; border-radius: 5; }
     .tab:disabled { background: #456D8B; }
     .viewport { grow: 1; background: #223649; border-radius: 8; }
-    .page { padding: 16; gap: 10; align: stretch; }
+    .page { padding: 16; gap: 10; align: stretch; enter: fade-scale-slide 220ms out-quad; exit: fade 140ms in-quad; }
     .title { font-size: 24; font-weight: 700; }
     .hint { color: #AFC7DC; font-size: 14; }
     .action { height: 40; background: #346D8C; color: #FFFFFF; border-radius: 5; }
@@ -23,7 +23,7 @@
       <tab id="audioTab" class="tab" page="audio">Audio</tab>
       <tab id="displayTab" class="tab" page="display">Display</tab>
     </tabs>
-    <pages id="sections" class="viewport" default="audio" page-duration="0.18">
+    <pages id="sections" class="viewport" default="audio" page-duration="0.18" clip="true">
       <page id="audio" class="page" initial-focus="preferences">
         <toggle id="normalise" checked="true" style="height: 36">Normalize playback level</toggle>
         <button id="preferences" class="action" open-modal="advanced">Output preferences</button>

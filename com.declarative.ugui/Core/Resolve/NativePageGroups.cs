@@ -13,6 +13,16 @@ namespace Armagan.AUI.Core
         {
             return AuiNum.TryParse(group.Node.Get("page-duration","0.24"),out var value)?value:.24f;
         }
+        // Preserve legacy total page-duration: sequential defaults to half per direction,
+        // crossfade defaults to the full duration. Explicit page effects override only their direction.
+        public static void Motion(AuiPageGroup group,AuiResolvedStyle style,bool enter,out float seconds,out int effect,out int ease)
+        {
+            seconds=Duration(group)*(group.Mode=="sequential"?.5f:1f);effect=0;ease=0;
+            string key=enter?"enter":"exit";
+            if(!style.Has(key)||!NativeLifecycle.Read(style.Get(key),out var transition,true)||transition.Property==null)return;
+            seconds=transition.Duration;effect=NativeLifecycle.EffectIndex(transition.Property);ease=NativeLifecycle.EaseIndex(transition.Ease);
+        }
+
         static void Error(AuiCompileResult r,AuiNode n,string message)
             =>r.Diagnostics.Error("DUI104",message,n.Line,n.Column,n.Tag.Length+1);
         static bool Within(AuiNode n,AuiNode host)
@@ -66,6 +76,18 @@ namespace Armagan.AUI.Core
                     if(!NativeModal.ValidInitialFocus(r,page))
                         Error(r,page,"initial-focus must name an enabled visible control within this page.");
                     var ps=r.Styles[page.Index];
+                    foreach(var key in new[]{"enter","exit"})
+                    {
+                        if(!ps.Has(key))continue;
+                        if(!NativeLifecycle.Read(ps.Get(key),out var transition,true)||transition.Property==null)
+                            Error(r,page,"Page "+key+" requires fade, fade-scale, fade-slide or fade-scale-slide with a positive lifecycle duration and supported easing.");
+                        else if((NativeLifecycle.EffectIndex(transition.Property)&2)!=0&&!NativeAuthoring.Flag(n,"clip"))
+                            Error(r,page,"Page slide motion requires clip=true on the pages viewport.");
+                    }
+                    if(ps.Has("stagger")||ps.Has("enter-delay")||ps.Has("exit-delay")||page.HasAttribute("motion-action"))
+                        Error(r,page,"Page roots own pair transitions; stagger, delays and view lifecycle actions are not supported.");
+                    if(NativeMotion.Properties(ps).Contains("opacity")||NativeMotion.Properties(ps).Contains("scale"))
+                        Error(r,page,"Page transitions own root opacity and scale; animate state changes on a child instead.");
                     if(new[]{"width","height","min-width","min-height","max-width","max-height","grow","shrink","position","anchor","left","right","top","bottom"}.Any(ps.Has))
                         Error(r,page,"A page fills the pages viewport. Style its own content layout, not its outer geometry.");
                 }
@@ -80,7 +102,7 @@ namespace Armagan.AUI.Core
                 foreach(var target in r.Doc.Nodes.Where(x=>Within(x,host)))
                 {
                     // Avoid two presentation systems writing the same page hierarchy.
-                    if(NativeLifecycle.Uses(target,r.Styles[target.Index]))
+                    if(!group.Pages.Contains(target)&&NativeLifecycle.Uses(target,r.Styles[target.Index]))
                         Error(r,target,"Place lifecycle motion outside the page-group host; page transitions own the host hierarchy.");
                 }
             }

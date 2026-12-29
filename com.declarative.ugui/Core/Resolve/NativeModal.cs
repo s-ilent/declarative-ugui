@@ -36,7 +36,7 @@ namespace Armagan.AUI.Core
             if(!NativeLifecycle.Read(style.Get(key),out var transition,true))return;
             if(transition.Property==null){seconds=0;return;}
             seconds=transition.Duration;
-            effect=transition.Property=="fade-scale"?1:transition.Property=="fade-slide"?2:transition.Property=="fade-scale-slide"?3:0;
+            effect=NativeLifecycle.EffectIndex(transition.Property);
             ease=NativeLifecycle.EaseIndex(transition.Ease);
         }
 
@@ -186,7 +186,7 @@ namespace Armagan.AUI.Core
                     Error(r,n,"Modal effects are immediate on accepted requests; delays, stagger and view lifecycle actions are not supported on modal roots.");
                 if(NativeMotion.Properties(s).Contains("opacity")||NativeMotion.Properties(s).Contains("scale"))
                     Error(r,n,"Modal presentation owns opacity and scale; animate state changes on a child instead.");
-                foreach(var target in r.Doc.Nodes.Where(x=>x!=n&&Within(x,n)))
+                foreach(var target in r.Doc.Nodes.Where(x=>x!=n&&x.Tag!="page"&&Within(x,n)))
                     if(NativeLifecycle.Uses(target,r.Styles[target.Index]))
                         Error(r,target,"Modal presentation owns this hierarchy; put lifecycle motion on the modal root or outside the dialog.");
             }
