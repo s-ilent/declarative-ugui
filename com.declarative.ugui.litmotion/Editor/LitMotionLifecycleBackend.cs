@@ -22,6 +22,9 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
             driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
+            driver.contextOpeners=p.TextTargets!=null?p.OpenButtons:Array.Empty<UnityEngine.UI.Button>();
+            driver.textTargets=p.TextTargets??Array.Empty<TMPro.TMP_Text>();
+            driver.textSources=p.TextSources??Array.Empty<TMPro.TMP_Text>();
             if(p.OpenButtons.Length==1)driver.focusTrigger=p.OpenButtons[0].gameObject;
             if(p.Cascade)
             {

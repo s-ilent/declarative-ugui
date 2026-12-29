@@ -30,6 +30,31 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void SharedDetailsImportsOneContextSurface()
+        {
+            string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/SharedDetails.aui.txt"),path,true);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentsInChildren<AuiLitModal>(true).Single();
+                Assert.AreEqual(2,driver.contextOpeners.Length);Assert.AreEqual(2,driver.textTargets.Length);
+                Assert.AreEqual(4,driver.textSources.Length);Assert.IsFalse(driver.dialog.gameObject.activeSelf);
+                Assert.IsTrue(driver.textSources[0].text.StartsWith("Near-field"));
+                Assert.IsTrue(driver.textSources[2].text.StartsWith("Headphone"));
+                Assert.IsTrue(driver.textTargets[0].name.StartsWith("DUI|detailName|"));
+                Assert.IsTrue(driver.contextOpeners[1].name.StartsWith("DUI|amplifierDetails|"));
+                Assert.AreEqual("OpenFrom",driver.contextOpeners[0].onClick.GetPersistentMethodName(0));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedAnchoredPopupImportsOneSurfaceWithDistinctTriggerEvents()
         {
             string folder="Assets/DUI-SharedPopup-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

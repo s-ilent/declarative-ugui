@@ -42,6 +42,9 @@ namespace Armagan.AUI.Editor
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
             driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
+            driver.contextOpeners=p.TextTargets!=null?p.OpenButtons:Array.Empty<UnityEngine.UI.Button>();
+            driver.textTargets=p.TextTargets??Array.Empty<TMPro.TMP_Text>();
+            driver.textSources=p.TextSources??Array.Empty<TMPro.TMP_Text>();
             // VRChat cascades are pointer/submit driven; do not bind movement to menu navigation.
             if(p.Cascade)
                 foreach(var item in p.Dialog.GetComponentsInChildren<UnityEngine.UI.Selectable>(true))
@@ -58,10 +61,22 @@ namespace Armagan.AUI.Editor
                 ||!ub.publicVariables.TryGetVariableValue("parentDialog",out object parent)||!Equals(parent,p.ParentDialog)
                 ||!ub.publicVariables.TryGetVariableValue("peerDialogs",out object peers)||!(peers is CanvasGroup[] peerGroups)||peerGroups.Length!=p.PeerDialogs.Length))
                 throw new InvalidOperationException("VRCTween program did not receive cascade targets; recompile the package Udon program.");
+            if(p.TextTargets!=null)
+            {
+                if(!ub.publicVariables.TryGetVariableValue("textTargets",out object targetTexts)||!(targetTexts is TMPro.TMP_Text[] targetArray)||targetArray.Length!=p.TextTargets.Length||
+                   !ub.publicVariables.TryGetVariableValue("textSources",out object sourceTexts)||!(sourceTexts is TMPro.TMP_Text[] sourceArray)||sourceArray.Length!=p.TextSources.Length||
+                   !ub.publicVariables.TryGetVariableValue("contextOpeners",out object openerButtons)||!(openerButtons is UnityEngine.UI.Button[] openerArray)||openerArray.Length!=p.OpenButtons.Length)
+                    throw new InvalidOperationException("VRCTween program did not receive contextual text references; recompile the package Udon program.");
+            }
             if(p.PopupAnchors!=null&&p.PopupAnchors.Length>1)
             {
                 if(!ub.publicVariables.TryGetVariableValue("popupAnchors",out object anchors)||!(anchors is RectTransform[] rects)||rects.Length!=p.PopupAnchors.Length)
                     throw new InvalidOperationException("VRCTween program did not receive shared popup anchors; recompile the package Udon program.");
+                for(int i=0;i<p.OpenButtons.Length;i++)
+                    UnityEventTools.AddStringPersistentListener(p.OpenButtons[i].onClick,ub.SendCustomEvent,"Open"+i);
+            }
+            else if(p.TextTargets!=null)
+            {
                 for(int i=0;i<p.OpenButtons.Length;i++)
                     UnityEventTools.AddStringPersistentListener(p.OpenButtons[i].onClick,ub.SendCustomEvent,"Open"+i);
             }

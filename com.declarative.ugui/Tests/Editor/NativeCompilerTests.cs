@@ -119,6 +119,17 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(Compile(cycle).Diagnostics.Items.Any(d=>d.Code=="DUI105"));
         }
 
+        [TestCase("heading detail","name description",false)]
+        [TestCase("heading detail","name",true)]
+        [TestCase("heading heading","name description",true)]
+        [TestCase("heading detail","name missing",true)]
+        [TestCase("heading detail","heading description",true)]
+        public void ContextualTextUsesExistingNativeNodes(string targets,string sources,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><text id=""name"">Item</text><text id=""description"">Description</text><button id=""open"" open-modal=""details"" modal-text-from=""SOURCES"">Details</button><modal id=""details"" enabled=""false"" modal-text-to=""TARGETS"" style=""anchor: center; width: 240; height: 180""><text id=""heading"">Heading</text><text id=""detail"">Detail</text><button id=""close"" close-modal=""details"">Close</button></modal></view>".Replace("SOURCES",sources).Replace("TARGETS",targets);
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+        }
+
         [TestCase(2,false)]
         [TestCase(8,false)]
         [TestCase(9,true)]

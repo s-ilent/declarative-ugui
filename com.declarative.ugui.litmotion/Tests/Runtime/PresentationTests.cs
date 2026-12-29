@@ -44,6 +44,46 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator SharedOverlaySnapshotsLivePlainTextOnlyOnAcceptedOpen()
+        {
+            var root=new GameObject("Context overlay",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            TMPro.TMP_Text Label(Transform parent,string value)
+            {
+                var g=new GameObject("Label",typeof(RectTransform),typeof(TMPro.TextMeshProUGUI));
+                g.transform.SetParent(parent,false);
+                var text=g.GetComponent<TMPro.TMP_Text>();text.text=value;return text;
+            }
+            var first=Part("First");var second=Part("Second");
+            var a=first.gameObject.AddComponent<Button>();var b=second.gameObject.AddComponent<Button>();
+            var titleA=Label(first.transform,"Monitor");var bodyA=Label(first.transform,"First description");
+            var titleB=Label(second.transform,"Amplifier");var bodyB=Label(second.transform,"Second description");
+            var d=root.AddComponent<AuiLitModal>();
+            d.dialog=Part("Details");d.backdrop=Part("Shield");
+            var heading=Label(d.dialog.transform,"Default");var copy=Label(d.dialog.transform,"Default");
+            d.contextOpeners=new[]{a,b};d.textTargets=new[]{heading,copy};
+            d.textSources=new[]{titleA,bodyA,titleB,bodyB};
+            d.underlying=new[]{first,second};d.underlyingInteractable=new[]{true,true};d.underlyingRaycasts=new[]{true,true};
+            d.duration=.04f;
+            try
+            {
+                root.SetActive(true);d.Open();Assert.IsFalse(d.dialog.gameObject.activeSelf);
+                titleA.text="<b>Updated</b>";
+                d.OpenFrom(a.gameObject);Assert.AreEqual("<b>Updated</b>",heading.text);Assert.IsFalse(heading.richText);
+                Assert.AreEqual("First description",copy.text);
+                d.OpenFrom(b.gameObject);Assert.AreEqual("First description",copy.text);
+                yield return new WaitForSeconds(.12f);d.Close();yield return new WaitForSeconds(.12f);
+                b.interactable=false;d.OpenFrom(b.gameObject);Assert.IsFalse(d.dialog.gameObject.activeSelf);
+                b.interactable=true;bodyB.text="Changed while closed";d.OpenFrom(b.gameObject);
+                Assert.AreEqual("Amplifier",heading.text);Assert.AreEqual("Changed while closed",copy.text);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator SharedPopupUsesActualOpenerWithoutChangingAnchorMidTransition()
         {
             var root=new GameObject("Shared popup",typeof(RectTransform));root.SetActive(false);

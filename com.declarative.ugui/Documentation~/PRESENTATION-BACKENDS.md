@@ -82,3 +82,21 @@ For a reusable fixed root surface, give multiple buttons the same `open-modal` I
 ### Shared contextual surfaces
 
 Several buttons can target the same anchored popup. Each opening action supplies the actual trigger rectangle; the shared surface is positioned and clamped relative to that trigger on every opening. LitMotion restores focus to the actual opener, and VRCTween uses bounded, parameterless indexed events (up to eight anchors per surface). No per-trigger copies of the menu, materials or animations are generated. Triggers from distinct modal branches remain invalid. An inactive or disabled opener cannot open the menu. Calls while the surface is moving or already open do not change its anchor. The existing single-anchor and manually placed overlay paths remain supported. This shares a surface and its authored contents; application-specific data binding remains separate.
+
+### Contextual text on shared overlays
+
+For native authoring without an application controller, a button can snapshot existing plain text into a reusable dialog or popup. Supply ordered element IDs with `modal-text-from` and `modal-text-to`:
+
+```xml
+<text id="itemName">Studio monitor</text>
+<text id="itemDescription">Near-field speaker</text>
+<button id="detailsButton" open-modal="details" modal-text-from="itemName itemDescription">Details</button>
+<modal id="details" enabled="false" modal-text-to="heading description"
+       style="anchor: center; width: 320; height: 200; background: #24364A">
+  <text id="heading">Item</text>
+  <text id="description" wrap="true">Description</text>
+  <button id="closeDetails" close-modal="details">Close</button>
+</modal>
+```
+
+Sources are existing text elements outside the target overlay; targets are distinct plain text elements inside it. Every opener supplies a complete ordered row. The accepted opening action reads current TMP text immediately before showing the overlay, so application changes to the source text are reflected on the next open. No data is copied on rejected or competing requests, no extra components or polling are required, and text is never interpreted as rich markup. Both tween adapters support this bounded mapping (one to eight fields and one to eight openers); Animator does not. This is a native presentation snapshot, not a replacement for AUI runtime bindings, repeat data or application state. Use the existing runtime's SetText and modal bindings for those cases.

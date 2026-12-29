@@ -19,6 +19,7 @@ namespace DeclarativeUGUI.Editor
         public CanvasGroup[] Underlying;
         public bool[] UnderlyingInteractable, UnderlyingRaycasts;
         public Button[] OpenButtons, CloseButtons;
+        public TMPro.TMP_Text[] TextTargets, TextSources;
         public bool StartOpen;
         public float Duration;
         public RectTransform PopupAnchor;
@@ -36,8 +37,8 @@ namespace DeclarativeUGUI.Editor
         {
             if(r.Info.Modals.Count==0)return;
             bool cascade=r.Info.Modals.Count>1;
-            if(backend==PresentationBackend.Animator&&(cascade||r.Info.Modals.Any(NativeModal.Anchored)))
-                throw new InvalidOperationException("Cascading or trigger-relative popups require VRCTween or LitMotion. Animator supports a single explicitly placed overlay.");
+            if(backend==PresentationBackend.Animator&&(cascade||r.Info.Modals.Any(m=>NativeModal.Anchored(m)||m.Node.HasAttribute("modal-text-to"))))
+                throw new InvalidOperationException("Cascading, trigger-relative or contextual text overlays require VRCTween or LitMotion. Animator supports a single explicitly placed overlay.");
             var root=objects[r.Doc.Root.Index];
             if(root.GetComponentsInChildren<CanvasGroup>(true).Any(g=>g.ignoreParentGroups))
                 throw new InvalidOperationException("Modal presentation requires descendant CanvasGroups to respect their parents.");
@@ -82,6 +83,15 @@ namespace DeclarativeUGUI.Editor
                     OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
                     CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
                 };
+                if(info.Node.HasAttribute("modal-text-to"))
+                {
+                    TMPro.TMP_Text Text(string id)=>objects[r.Doc.FindById(id).Index].GetComponent<TMPro.TMP_Text>();
+                    p.TextTargets=NativeModal.TextIds(info.Node,"modal-text-to").Select(Text).ToArray();
+                    p.TextSources=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id)
+                        .SelectMany(n=>NativeModal.TextIds(n,"modal-text-from")).Select(Text).ToArray();
+                    if(p.TextTargets.Any(t=>t==null)||p.TextSources.Any(t=>t==null))
+                        throw new InvalidOperationException("Contextual overlay text targets were not built: "+info.Id);
+                }
                 if(NativeModal.Anchored(info))
                 {
                     p.PopupAnchors=p.OpenButtons.Select(b=>(RectTransform)b.transform).ToArray();

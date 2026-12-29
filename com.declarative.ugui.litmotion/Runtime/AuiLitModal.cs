@@ -16,6 +16,8 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public float duration=.18f;
         [HideInInspector] public RectTransform popupAnchor;
         [HideInInspector] public RectTransform[] popupAnchors;
+        [HideInInspector] public Button[] contextOpeners;
+        [HideInInspector] public TMPro.TMP_Text[] textTargets,textSources;
         [HideInInspector] public int popupSide;
         [HideInInspector] public float popupGap;
         [HideInInspector] public bool cascade;
@@ -77,6 +79,15 @@ namespace DeclarativeUGUI.LitMotionBackend
                     if(!allowed||!ValidAnchor(anchor))return;
                 }
                 else if(anchor!=null&&!anchor.gameObject.activeInHierarchy)return;
+                if(textTargets!=null&&textTargets.Length>0)
+                {
+                    var actual=source!=null?source:focusTrigger;
+                    int row=-1;
+                    if(contextOpeners!=null)
+                        for(int i=0;i<contextOpeners.Length;i++)
+                            if(contextOpeners[i]!=null&&contextOpeners[i].gameObject==actual){row=i;break;}
+                    if(!ApplyContext(row))return;
+                }
                 PositionPopup(anchor);CaptureFocus(source);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
@@ -151,6 +162,25 @@ namespace DeclarativeUGUI.LitMotionBackend
         }
         // Called only when opening, after the native layout has settled.
         // Work in view-local units, not screen coordinates (also works on world canvases).
+        // Validate the entire row before mutating any targets. Read live TMP text,
+        // not an imported string snapshot; rejected opens cannot replace visible content.
+        private bool ApplyContext(int row)
+        {
+            if(contextOpeners==null||row<0||row>=contextOpeners.Length||textTargets==null||textSources==null)return false;
+            var opener=contextOpeners[row];
+            if(opener==null||!opener.isActiveAndEnabled||!opener.IsInteractable())return false;
+            int count=textTargets.Length;
+            if(textSources.Length!=contextOpeners.Length*count)return false;
+            int offset=row*count;
+            for(int i=0;i<count;i++)
+                if(textTargets[i]==null||textSources[offset+i]==null)return false;
+            for(int i=0;i<count;i++)
+            {
+                textTargets[i].richText=false;
+                textTargets[i].text=textSources[offset+i].text;
+            }
+            return true;
+        }
         private bool ValidAnchor(RectTransform anchor)
         {
             if(anchor==null||!anchor.gameObject.activeInHierarchy)return false;

@@ -18,6 +18,8 @@ namespace Armagan.AUI
         [HideInInspector] public float duration=.18f;
         [HideInInspector] public RectTransform popupAnchor;
         [HideInInspector] public RectTransform[] popupAnchors;
+        [HideInInspector] public Button[] contextOpeners;
+        [HideInInspector] public TMPro.TMP_Text[] textTargets,textSources;
         [HideInInspector] public int popupSide;
         [HideInInspector] public float popupGap;
         [HideInInspector] public bool cascade;
@@ -49,8 +51,8 @@ namespace Armagan.AUI
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
         private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);}
-        public void Open(){Request(true,popupAnchor);}
-        public void Close(){Request(false,null);}
+        public void Open(){Request(true,popupAnchor,contextOpeners!=null&&contextOpeners.Length==1?0:-1);}
+        public void Close(){Request(false,null,-1);}
         public void Open0(){OpenIndexed(0);}
         public void Open1(){OpenIndexed(1);}
         public void Open2(){OpenIndexed(2);}
@@ -61,11 +63,16 @@ namespace Armagan.AUI
         public void Open7(){OpenIndexed(7);}
         private void OpenIndexed(int index)
         {
-            if(popupAnchors==null||index<0||index>=popupAnchors.Length)return;
-            Request(true,popupAnchors[index]);
+            if(index<0)return;
+            bool contextual=textTargets!=null&&textTargets.Length>0;
+            if(contextual&&(contextOpeners==null||index>=contextOpeners.Length))return;
+            bool anchored=popupAnchors!=null&&popupAnchors.Length>0;
+            if(anchored&&index>=popupAnchors.Length)return;
+            if(!contextual&&!anchored)return;
+            Request(true,anchored?popupAnchors[index]:null,index);
         }
 
-        private void Request(bool show,RectTransform anchor)
+        private void Request(bool show,RectTransform anchor,int row)
         {
             if(!gameObject.activeInHierarchy||!enabled||!Configured()||moving)return;
             if(!initialized)Initialize();
@@ -80,6 +87,7 @@ namespace Armagan.AUI
                     if(control==null||!control.isActiveAndEnabled||!control.IsInteractable())return;
                 }
                 else if(anchor!=null&&!anchor.gameObject.activeInHierarchy)return;
+                if(textTargets!=null&&textTargets.Length>0&&!ApplyContext(row))return;
                 PositionPopup(anchor);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
@@ -105,6 +113,25 @@ namespace Armagan.AUI
             if(peerDialogs!=null)
                 for(int i=0;i<peerDialogs.Length;i++)
                     if(peerDialogs[i]!=null&&peerDialogs[i].gameObject.activeSelf)return false;
+            return true;
+        }
+        // Validate the entire row before mutating any targets. Read live TMP text,
+        // not an imported string snapshot; rejected opens cannot replace visible content.
+        private bool ApplyContext(int row)
+        {
+            if(contextOpeners==null||row<0||row>=contextOpeners.Length||textTargets==null||textSources==null)return false;
+            var opener=contextOpeners[row];
+            if(opener==null||!opener.isActiveAndEnabled||!opener.IsInteractable())return false;
+            int count=textTargets.Length;
+            if(textSources.Length!=contextOpeners.Length*count)return false;
+            int offset=row*count;
+            for(int i=0;i<count;i++)
+                if(textTargets[i]==null||textSources[offset+i]==null)return false;
+            for(int i=0;i<count;i++)
+            {
+                textTargets[i].richText=false;
+                textTargets[i].text=textSources[offset+i].text;
+            }
             return true;
         }
         // Called only when opening, after the native layout has settled.

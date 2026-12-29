@@ -8,6 +8,9 @@ namespace Armagan.AUI.Core
     public static class NativeModal
     {
         public const int MaxPopupOpeners=8; // Bounded parameterless event entry points in Udon.
+        // An ordered list of native text element IDs, not a new expression language.
+        public static string[] TextIds(AuiNode node,string attribute)
+            =>(node.Get(attribute)??"").Split(new[]{' ','\t','\r','\n'},System.StringSplitOptions.RemoveEmptyEntries);
         public static bool Popup(AuiModalInfo modal)=>modal.Node.Get("modal-presentation")=="popup";
         public static bool Anchored(AuiModalInfo modal)=>modal.Node.HasAttribute("popup-side");
         // Stable serialized order for both presentation adapters.
@@ -62,6 +65,33 @@ namespace Armagan.AUI.Core
                     Error(r,n,"modal-presentation must be dialog or popup.");
                 if(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0)
                     Error(r,n,"An overlay requires a positive fixed width and height.");
+                if(n.HasAttribute("modal-text-to"))
+                {
+                    var targets=TextIds(n,"modal-text-to");
+                    var openers=r.Doc.Nodes.Where(x=>x.Get("open-modal")==m.Id&&!Within(x,n)).ToArray();
+                    if(targets.Length<1||targets.Length>8||targets.Distinct().Count()!=targets.Length)
+                        Error(r,n,"modal-text-to requires one to eight distinct text IDs.");
+                    if(m.StartOpen||openers.Length<1||openers.Length>MaxPopupOpeners)
+                        Error(r,n,"A contextual text overlay must start closed and have one to eight openers.");
+                    foreach(var id in targets)
+                    {
+                        var target=r.Doc.FindById(id);
+                        if(target==null||target.Tag!="text"||!Within(target,n)||NativeAuthoring.Flag(target,"rich")||
+                           target.HasAttribute("keep"))
+                            Error(r,n,"modal-text-to must name plain, unpreserved text inside the target overlay: "+id);
+                    }
+                    foreach(var opener in openers)
+                    {
+                        var sources=TextIds(opener,"modal-text-from");
+                        if(sources.Length!=targets.Length)Error(r,opener,"modal-text-from must provide one source per modal-text-to target.");
+                        foreach(var id in sources)
+                        {
+                            var source=r.Doc.FindById(id);
+                            if(source==null||source.Tag!="text"||Within(source,n)||NativeAuthoring.Flag(source,"rich"))
+                                Error(r,opener,"modal-text-from must name plain text outside the target overlay: "+id);
+                        }
+                    }
+                }
                 if(n.HasAttribute("popup-gap")&&!Anchored(m))
                     Error(r,n,"popup-gap requires popup-side.");
                 if(Anchored(m))
@@ -100,6 +130,12 @@ namespace Armagan.AUI.Core
                 foreach(var target in r.Doc.Nodes.Where(x=>Within(x,n)))
                     if(NativeLifecycle.Uses(target,r.Styles[target.Index]))
                         Error(r,target,"Modal presentation owns this hierarchy; put lifecycle motion outside the dialog.");
+            }
+            foreach(var n in r.Doc.Nodes.Where(x=>x.HasAttribute("modal-text-from")))
+            {
+                var m=r.Info.Modals.FirstOrDefault(x=>x.Id==n.Get("open-modal"));
+                if(n.Tag!="button"||m==null||!m.Node.HasAttribute("modal-text-to"))
+                    Error(r,n,"modal-text-from requires an open-modal action targeting modal-text-to.");
             }
             foreach(var n in r.Doc.Nodes.Where(x=>x.HasAttribute("open-modal")||x.HasAttribute("close-modal")))
             {
