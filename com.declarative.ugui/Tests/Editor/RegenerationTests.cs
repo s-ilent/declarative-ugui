@@ -40,6 +40,50 @@ namespace DeclarativeUGUI.Tests
             canvasGo=new GameObject("Test Canvas",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster));
             var c=canvasGo.GetComponent<Canvas>();c.renderMode=RenderMode.WorldSpace;return c;
         }
+        [Test]
+        public void ReferencedRectTransformAssetsImportAsNestedControls()
+        {
+            var source=new GameObject("StatusChip",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Button));
+            try{Assert.NotNull(PrefabUtility.SaveAsPrefabAsset(source,folder+"/StatusChip.prefab"));}
+            finally{Object.DestroyImmediate(source);}
+            Write(@"<view name=""Test"" id=""root""><prefab id=""status"" src=""StatusChip.prefab"" style=""width: 54; height: 32""/></view>");
+            var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+            Assert.NotNull(Find(root,"status").GetComponentInChildren<Button>(true));
+            var sourcePath=folder+"/Component.aui";
+            File.WriteAllText(sourcePath,@"<view name=""Component"" id=""component"" width=""54"" height=""32""><button id=""control"">Ready</button></view>");
+            AssetDatabase.ImportAsset(sourcePath,ImportAssetOptions.ForceSynchronousImport);
+            var importer=(ViewImporter)AssetImporter.GetAtPath(sourcePath);
+            importer.output=ViewOutput.Component;importer.SaveAndReimport();
+            Assert.IsTrue(AssetDatabase.LoadAssetAtPath<GameObject>(sourcePath).transform is RectTransform);
+            Write(@"<view name=""Test"" id=""root""><prefab id=""status"" src=""Component.aui"" style=""width: 54; height: 32""/></view>");
+            root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+            Assert.NotNull(Find(root,"status").GetComponentInChildren<Button>(true));
+        }
+
+        [Test]
+        public void CombinedPresentationSampleImportsWithRealCanvasGroups()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            Assert.NotNull(package);
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            foreach(var file in Directory.GetFiles(source,"*.png"))
+            {
+                var dest=Path.Combine(folder,Path.GetFileName(file));
+                File.Copy(file,dest);
+                File.WriteAllText(dest+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file+".meta"),@"(?m)^guid: [a-f0-9]+$","guid: "+Guid.NewGuid().ToString("N")));
+            }
+            foreach(var file in Directory.GetFiles(source,"*.auis"))File.Copy(file,Path.Combine(folder,Path.GetFileName(file)));
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            path=folder+"/InteractiveGuide.aui";
+            Write(File.ReadAllText(Path.Combine(source,"InteractiveGuide.aui")));
+            var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+            var info=AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single();
+            Assert.IsFalse(info.hasErrors);
+            Assert.NotNull(Find(root,"controls_art").GetComponent<CanvasGroup>());
+            Assert.IsTrue(root.GetComponentsInChildren<CanvasGroup>(true).Length>1);
+            Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
+        }
+
         [TestCase("crossfade",.5f,.5f)]
         [TestCase("sequential",0f,0f)]
         public void NativePageGroupBakesInteractionGatedTransitions(string mode,float outgoing,float incoming)

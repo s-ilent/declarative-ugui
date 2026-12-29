@@ -13,7 +13,7 @@ namespace DeclarativeUGUI.Editor
 {
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
 
-    [ScriptedImporter(13,"aui", 100)]
+    [ScriptedImporter(14,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -56,8 +56,12 @@ namespace DeclarativeUGUI.Editor
                 foreach(var dep in AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont))
                 {
                     if(dep==ctx.assetPath)continue;
-                    if(dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase))ctx.DependsOnSourceAsset(dep);
-                    else ctx.DependsOnArtifact(dep);
+                    // Track source paths even when a reference is missing on first import.
+                    // Artifact dependencies additionally enforce imported-object ordering.
+                    ctx.DependsOnSourceAsset(dep);
+                    if(!dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(dep,AssetPathToGUIDOptions.OnlyExistingAssets)))
+                        ctx.DependsOnArtifact(dep);
                 }
                 foreach(var sprite in AuiChrome.Dependencies())ctx.DependsOnArtifact(sprite);
                 if(defaultFont!=null)ctx.DependsOnArtifact(AssetDatabase.GetAssetPath(defaultFont));

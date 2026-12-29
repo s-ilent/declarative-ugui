@@ -108,10 +108,23 @@ namespace DeclarativeUGUI.Editor
                 {
                     var prefab = Load<GameObject>(source,n.Get("src"));
                     string path = AssetPath(source,n.Get("src"));
-                    if (prefab == null || !(prefab.transform is RectTransform) || PrefabUtility.GetPrefabAssetType(prefab) == PrefabAssetType.NotAPrefab || path == source)
-                        Fail(r,n,"src must be a different RectTransform prefab asset: " + n.Get("src"));
+                    if (path == null)
+                        Fail(r,n,"Prefab src must resolve to an Assets/ or Packages/ path: " + n.Get("src"));
+                    else if (string.Equals(path,source,StringComparison.OrdinalIgnoreCase))
+                        Fail(r,n,"Prefab src cannot reference its own view: " + path);
+                    else if (prefab == null)
+                        Fail(r,n,"Prefab asset could not be loaded: " + path + ". Ensure the source is present and has imported successfully.");
+                    else if (!(prefab.transform is RectTransform) || prefab.transform.parent != null)
+                        Fail(r,n,"Prefab src must have a RectTransform root: " + path);
+                    // Imported GameObject assets (.aui included) may be reported as NotAPrefab
+                    // by PrefabUtility during a ScriptedImporter import. For these known
+                    // source types, a loaded main GameObject with a RectTransform is sufficient.
+                    else if (!path.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase) &&
+                             !path.EndsWith(".aui",StringComparison.OrdinalIgnoreCase) &&
+                             PrefabUtility.GetPrefabAssetType(prefab) == PrefabAssetType.NotAPrefab)
+                        Fail(r,n,"Prefab src is not a supported prefab asset: " + path);
                     else if (Array.IndexOf(AssetDatabase.GetDependencies(path,true), source) >= 0)
-                        Fail(r,n,"Nested prefab would introduce a dependency cycle.");
+                        Fail(r,n,"Nested prefab would introduce a dependency cycle: " + path);
                 }
                 if (n.HasAttribute("material") && Load<Material>(source,n.Get("material")) == null) Fail(r,n,"Material not found: " + n.Get("material"));
                 if (s.Background.Sprite != null && LoadBackgroundSprite(source,s.Background.Sprite) == null) Fail(r,n,"Background sprite not found: " + s.Background.Sprite);

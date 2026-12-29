@@ -37,7 +37,11 @@ namespace DeclarativeUGUI.Editor
             foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,objects,backend);
         }
 
-        static CanvasGroup Gate(GameObject go)=>go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>();
+        static CanvasGroup Gate(GameObject go)
+        {
+            var group=go.GetComponent<CanvasGroup>();
+            return group!=null?group:go.AddComponent<CanvasGroup>();
+        }
 
         static AnimationCurve Step(float start,float finish,float time)
         {

@@ -39,7 +39,10 @@ namespace DeclarativeUGUI.Editor
                         var go=objects[target.Index];var style=result.Styles[target.Index];
                         if(NativeMotion.Properties(style).Contains("opacity"))
                         {
-                            var group=go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>();group.alpha=style.Opacity;
+                            var group=go.GetComponent<CanvasGroup>();
+                            // Unity's missing-component sentinel compares equal to null but is not CLR null.
+                            if(group==null)group=go.AddComponent<CanvasGroup>();
+                            group.alpha=style.Opacity;
                         }
                         if(style.Has("scale")||NativeMotion.Properties(style).Contains("scale"))go.transform.localScale=Vector3.one*style.Scale;
                     }

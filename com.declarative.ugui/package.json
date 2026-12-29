@@ -1,7 +1,7 @@
 {
   "name": "com.declarative.ugui",
   "displayName": "Declarative uGUI",
-  "version": "0.1.0-preview.17",
+  "version": "0.1.0-preview.18",
   "unity": "2022.3",
   "description": "AUI compiler and native/baked uGUI ScriptedImporter. Optional original AUI UdonSharp runtime integration.",
   "dependencies": {

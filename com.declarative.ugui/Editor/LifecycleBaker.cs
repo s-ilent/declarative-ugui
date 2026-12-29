@@ -48,7 +48,11 @@ namespace DeclarativeUGUI.Editor
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
             var tracks=NativeLifecycle.Build(r).ToArray();if(tracks.Length==0)return;
-            CanvasGroup Group(GameObject go)=>go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>();
+            CanvasGroup Group(GameObject go)
+            {
+                var group=go.GetComponent<CanvasGroup>();
+                return group!=null?group:go.AddComponent<CanvasGroup>();
+            }
             var root=objects[r.Doc.Root.Index];var gate=Group(root);
             var plan=new LifecyclePlan{
                 Root=root,Gate=gate,GateAlpha=gate.alpha,

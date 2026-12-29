@@ -92,11 +92,25 @@ namespace DeclarativeUGUI.Editor
                         if(style.Has("scale"))obj.transform.localScale=Vector3.one*style.Scale;
                         if(props.Length!=0)
                         {
-                            var group=props.Contains("opacity")?(obj.GetComponent<CanvasGroup>()??obj.AddComponent<CanvasGroup>()):null;
+                            CanvasGroup group=null;
+                            if(props.Contains("opacity"))
+                            {
+                                group=obj.GetComponent<CanvasGroup>();
+                                if(group==null)group=obj.AddComponent<CanvasGroup>();
+                            }
                             var tr=props.Contains("scale")?obj.transform:null;
                             var image=props.Contains("background")?obj.GetComponent<Image>():null;
                             Graphic label=null;
-                            if(props.Contains("color"))label=obj.GetComponent<TextMeshProUGUI>()??obj.transform.Find("DUIPART|"+target.Id+"|label").GetComponent<TextMeshProUGUI>();
+                            if(props.Contains("color"))
+                            {
+                                label=obj.GetComponent<TextMeshProUGUI>();
+                                if(label==null)
+                                {
+                                    var part=obj.transform.Find("DUIPART|"+target.Id+"|label");
+                                    if(part!=null)label=part.GetComponent<TextMeshProUGUI>();
+                                }
+                                if(label==null)throw new InvalidOperationException("State motion text target has no generated label: "+target.Id);
+                            }
                             alphaTargets.Add(group);scaleTargets.Add(tr);tintTargets.Add(image);textTargets.Add(label);spriteTargets.Add(target.Tag!="image"?image:null);
                             var baseTint=image!=null?image.color:Color.white;var baseSprite=image!=null?image.sprite:null;
                             var baseText=style.Color("color",out var c)?ColorOf(c):Color.white;
