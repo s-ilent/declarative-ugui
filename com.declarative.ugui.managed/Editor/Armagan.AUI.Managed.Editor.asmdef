@@ -1,0 +1,16 @@
+{
+  "name": "Armagan.AUI.Managed.Editor",
+  "rootNamespace": "Armagan.AUI.Managed.Editor",
+  "references": [
+    "Armagan.AUI.Managed",
+    "Armagan.AUI.Core",
+    "Declarative.UGUI.Editor",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "Unity.VectorGraphics",
+    "Unity.VectorGraphics.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

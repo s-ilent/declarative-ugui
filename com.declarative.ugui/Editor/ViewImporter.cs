@@ -12,8 +12,9 @@ using Armagan.AUI.Core;
 namespace DeclarativeUGUI.Editor
 {
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
+    public enum AuiRuntimeIntegration { Auto = 0, VRChat = 1, Managed = 2 }
 
-    [ScriptedImporter(19,"aui", 100)]
+    [ScriptedImporter(20,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -26,6 +27,8 @@ namespace DeclarativeUGUI.Editor
         public TMP_FontAsset defaultFont;
         [Tooltip("Enable the original AUI runtime through an installed runtime integration.")]
         public bool auiRuntime;
+        [Tooltip("Auto preserves VRChat when both integrations are installed; otherwise uses Managed if available.")]
+        public AuiRuntimeIntegration runtimeIntegration;
         [Tooltip("Presentation backend for entrance/exit, animated button states, sprite sequences, page navigation, overlays and contextual tooltips.")]
         public PresentationBackend presentationBackend=PresentationBackend.Animator;
 
@@ -39,7 +42,7 @@ namespace DeclarativeUGUI.Editor
             try
             {
                 metadata.source=AuthoringCompiler.ReadSource(ctx.assetPath);
-                var runtime=auiRuntime ? ViewRuntimeBackend.Find() : null;
+                var runtime=auiRuntime ? ViewRuntimeBackend.Find(runtimeIntegration) : null;
                 if(auiRuntime && runtime==null) throw new InvalidOperationException("AUI runtime requested but no runtime integration is installed.");
                 if(runtime!=null)
                 {

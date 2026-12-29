@@ -36,8 +36,12 @@ namespace Armagan.AUI.Editor
         public static AuiSettings FindSettings()
         {
             string[] guids = AssetDatabase.FindAssets("t:AuiSettings");
-            if (guids.Length == 0) return null;
-            return AssetDatabase.LoadAssetAtPath<AuiSettings>(AssetDatabase.GUIDToAssetPath(guids[0]));
+            foreach (string guid in guids)
+            {
+                var settings = AssetDatabase.LoadAssetAtPath<AuiSettings>(AssetDatabase.GUIDToAssetPath(guid));
+                if (settings != null) return settings;
+            }
+            return null;
         }
 
         public static AuiSettings EnsureSettings()

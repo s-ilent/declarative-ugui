@@ -81,7 +81,7 @@ namespace Armagan.AUI.Editor
         }
         public static List<string> Pending()=>SessionState.GetString(QueueKey,"").Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
         static void Save(IEnumerable<string> p)=>SessionState.SetString(QueueKey,string.Join("\n",p.Distinct()));
-        internal static bool Eligible(string p)=>p!=null&&p.EndsWith(".aui",StringComparison.OrdinalIgnoreCase)&&(AssetImporter.GetAtPath(p) as ViewImporter)?.auiRuntime==true;
+        internal static bool Eligible(string p)=>p!=null&&p.EndsWith(".aui",StringComparison.OrdinalIgnoreCase)&&ViewRuntimeBackend.Uses(AssetImporter.GetAtPath(p) as ViewImporter,AuiRuntimeIntegration.VRChat);
         public static void Enqueue(string path)
         {
             if(!Eligible(path)||Failed(path))return;

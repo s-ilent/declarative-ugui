@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MPL-2.0
+using Armagan.AUI.Managed;
+
+namespace Armagan.AUI.Managed.Generated
+{
+    /// <summary>A synthetic catalogue with ten reusable slots. No object per data record.</summary>
+    public partial class ManagedVirtualListDemo : AuiView
+    {
+        private const int CatalogueSize = 10003;
+        private int _repeat = -1, _total = CatalogueSize, _selected = -1;
+
+        protected override void OnStart()
+        {
+            _repeat = RepeatIndexForElement(E_TRACKS);
+            Selection = "No track selected";
+            SetSize(CatalogueSize);
+        }
+
+        public void All() { SetSize(CatalogueSize); }
+        public void ShortList() { SetSize(3); }
+        public void EmptyList() { SetSize(0); }
+        public void First() { ScrollVirtualRepeatTo(_repeat,0); }
+        public void Last() { ScrollVirtualRepeatTo(_repeat,_total-1); }
+
+        private void SetSize(int total)
+        {
+            _total = total;
+            Summary = total + " tracks";
+            if (!SetVirtualRepeatCount(_repeat,total)) WindowLabel = "Virtual list unavailable";
+        }
+
+        protected override void OnVirtualRepeatWindowChanged(int repeat,int first,int count)
+        {
+            if (repeat == _repeat) Paint(first,count);
+        }
+
+        public void Pick(int row)
+        {
+            int data = RepeatDataIndex(_repeat,row);
+            if (data < 0) return;
+            _selected = data;
+            Selection = "Selected track " + (data+1);
+            Paint(RepeatDataIndex(_repeat,0),GetRepeatCount(_repeat));
+        }
+
+        private void Paint(int first,int count)
+        {
+            for(int row=0;row<count;row++)
+            {
+                int index=first+row;
+                SetTracksNumber(row,"#" + (index+1));
+                SetTracksTitle(row,"Track " + (index+1));
+                SetTracksState(row,index==_selected?"Selected":"");
+            }
+            WindowLabel = count==0?"Empty":(first+1)+"–"+(first+count)+" of "+_total;
+        }
+    }
+}

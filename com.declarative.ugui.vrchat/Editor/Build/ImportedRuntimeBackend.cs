@@ -254,7 +254,7 @@ namespace Armagan.AUI.Editor
                 var childPath=AuiEditorEnv.AssetPath(childSource);
                 if(childPath==ctx.assetPath) throw new InvalidOperationException("A view cannot nest itself: "+childPath);
                 var childImporter=AssetImporter.GetAtPath(childPath) as ViewImporter;
-                if(childImporter==null || !childImporter.auiRuntime || childImporter.output!=ViewOutput.Component)
+                if(childImporter==null || !childImporter.auiRuntime || childImporter.output!=ViewOutput.Component || !ViewRuntimeBackend.Uses(childImporter,AuiRuntimeIntegration.VRChat))
                     throw new InvalidOperationException("Nested view must enable AUI Runtime and Component output: "+childPath);
                 if(AssetDatabase.LoadAssetAtPath<GameObject>(childPath)==null)
                 {

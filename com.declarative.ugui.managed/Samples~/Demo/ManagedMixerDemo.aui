@@ -1,0 +1,33 @@
+<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="430" backend="native">
+  <link href="Showcase.auis"/>
+  <style>
+    view { align: stretch; show: none; }
+    .native-line { flex-direction: row; align: center; gap: 10; }
+    .native-value { grow: 1; }
+    .native-list { gap: 6; }
+    .native-item { height: 36; align: stretch; padding: 6 10; background: sprite(Rounded8) var(--card); }
+    .native-button { width: 110; height: 36; }
+  </style>
+  <text id="heading" class="title">Native runtime qualification</text>
+  <panel id="volumeLine" class="native-line">
+    <text class="native-value">Volume</text>
+    <slider id="volume" bind="{volume}" min="0" max="100" step="1" onchange="VolumeChanged" style="width: 190; height: 36"/>
+  </panel>
+  <panel class="native-line">
+    <toggle id="mute" bind="{mute}" onchange="MuteChanged">Mute</toggle>
+    <text id="banner" if="{mute}" class="native-value">Muted</text>
+    <spacer/>
+    <button id="ping" disabled="{mute}" class="native-button" onclick="Ping">Ping</button>
+  </panel>
+  <panel class="native-line">
+    <button id="add" onclick="Add" class="native-button">Add</button>
+    <button id="remove" onclick="Remove" class="native-button">Remove</button>
+    <text id="status" class="native-value" text="{status}"/>
+  </panel>
+  <scroll id="listViewport" scrollbar="auto" style="height: 96; align: stretch; padding: 4; background: var(--panel); radius: 8">
+    <repeat id="rows" max="4" class="native-list">
+      <panel id="row" class="native-item"><text text="{item.label}"/></panel>
+      <empty><text>No rows</text></empty>
+    </repeat>
+  </scroll>
+</view>

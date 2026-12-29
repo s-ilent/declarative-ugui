@@ -1,0 +1,11 @@
+# Managed runtime examples
+
+Install the core and managed packages, LitMotion and TMP Essential Resources. Import this sample into Assets using Package Manager. The .aui importers explicitly select Managed (no VRChat SDK or Udon programs required). The preparation queue writes the generated C# and materializes the author template only if no author file exists. If auto preparation is disabled, select the .aui and click Prepare AUI runtime. The preview button is available before the controller is compiled.
+
+Drag the imported GameObject main asset into a scene, face its Canvas with a camera and add an EventSystem with the input module appropriate for your project. Enter Play Mode.
+
+- ManagedMixerDemo: volume, mute, disabled Ping and variable repeat count.
+- ManagedLibraryDemo: six rows paging 1,003 albums, selection, shortlist and empty state.
+- ManagedVirtualListDemo: ten rows scrolling 10,003 tracks, jump to first/last and selection.
+
+The original AUI logic and styles are adapted from the VRChat demo, not rewritten. Neither the .aui importer nor the preparation queue creates scene references, generated prefab sidecars or Udon program assets. For localization in your own views, use AUI Managed/Rebuild Language Table explicitly in your scene. The shared managed runtime and these imported fixtures still need Unity compilation and Play Mode qualification.

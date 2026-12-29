@@ -65,10 +65,10 @@ Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	dd9597999a623ecddc03607160425d74281c0e71c5f76bfa574862207cf38e8c
 Editor/Typography.cs	-	new	MPL-2.0	94ff856b3ec320f6a7867fe330c7f39434901e718b09591594f2ad3c30de8402
 Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	944aa19e9d8902cf918d91a22635c8c2fd30d2edb4a7d73f63367afda933adf7
-Editor/ViewImporter.cs	-	new	MPL-2.0	3bafa02f22644c855250f5701d2781fb24b2edc4050a5f304b17e7a3022f4d63
-Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	774adebc898cb61b7d12223bbf334ea6b189d957ca6f7afbb90bf41b8e9ef422
+Editor/ViewImporter.cs	-	new	MPL-2.0	b47221b9a827baf7d879874f2c0aa89f4b6cc179611bb888b7eeca6e5b29a08c
+Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	66f5d7566da4b59dfdbcfe26db5b4b6ea9136ca9bf32675f8a2ffe025836c1e4
 Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
-Editor/ViewSourceInspector.cs	-	new	MPL-2.0	7cefe07f83aa38166a25d111ecbb2c94d1943cb8cd1a94053e0fc05b0ce226fb
+Editor/ViewSourceInspector.cs	-	new	MPL-2.0	01ad2b3b20cbf0989b35b01ba13d942312d4d054b2bfdac8fa93b40213526315
 Editor/WorldPrefabAuthoring.cs	-	new	MPL-2.0	ebed1f4459ba16810907bd1b18daed8498f92fc4b0b33b04992f526a946fb098
 LICENSE	AUI/LICENSE	verbatim	notice/license (see text)	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
 Licenses~/AUI-THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	notice/license (see text)	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed

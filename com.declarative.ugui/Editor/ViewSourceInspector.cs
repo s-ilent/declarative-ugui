@@ -25,6 +25,8 @@ namespace DeclarativeUGUI.Editor
             var rt=serializedObject.FindProperty("auiRuntime");
             EditorGUILayout.PropertyField(rt);
             bool runtimeEnabled=rt.boolValue;
+            var integration=serializedObject.FindProperty("runtimeIntegration");
+            if(runtimeEnabled)EditorGUILayout.PropertyField(integration,new GUIContent("Runtime integration"));
             if(runtimeEnabled&&mode.enumValueIndex==(int)ViewOutput.WorldCanvas)
             {
                 var canvasName=serializedObject.FindProperty("runtimeCanvasName");
@@ -42,12 +44,12 @@ namespace DeclarativeUGUI.Editor
             string path=((ViewImporter)target).assetPath;
             if(runtimeEnabled)
             {
-                var backend=ViewRuntimeBackend.Find();
+                var backend=ViewRuntimeBackend.Find((AuiRuntimeIntegration)integration.enumValueIndex);
                 if(backend==null)EditorGUILayout.HelpBox("Install the optional AUI runtime integration.",MessageType.Warning);
                 else
                 {
                     if(GUILayout.Button("Preview layout (no controller compilation)"))backend.Preview(path);
-                    if(GUILayout.Button("Prepare AUI runtime code and programs"))backend.Prepare(path);
+                    if(GUILayout.Button("Prepare AUI runtime"))backend.Prepare(path);
                     string status=backend.PreparationStatus(path);
                     if(!string.IsNullOrEmpty(status))EditorGUILayout.HelpBox(status,backend.PreparationFailed(path)?MessageType.Error:MessageType.Info);
                     if(!string.IsNullOrEmpty(status)&&!status.StartsWith("Ready")&&!backend.PreparationFailed(path))Repaint();

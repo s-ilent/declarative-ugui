@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { projectEditor } from "./project-editor.mjs";
 function projectSource(path,source){
+ if(path.startsWith("Editor/"))return projectEditor(path,source);
  const replace=(s,a,b)=>{if(s.split(a).length!==2)throw Error(path+": changed platform seam "+a.slice(0,120));return s.replace(a,b)};
  const cut=(s,a,b,v="")=>{let i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0)throw Error(path+": missing platform seam "+a);return s.slice(0,i)+v+s.slice(j)};
  let s=source.replace(/\r\n/g,"\n");
@@ -23,6 +25,8 @@ function projectSource(path,source){
    s=s.replace(/SendCustomEventDelayedSeconds\(nameof\((\w+)\), /g,"AuiManagedScheduler.Seconds(this, $1, ").replace(/SendCustomEventDelayedFrames\(nameof\((\w+)\), /g,"AuiManagedScheduler.Frames(this, $1, ");
   }
   if(path==="Runtime/AuiView.cs"){
+   s=replace(s,'GameObject.Find("AUI Language Service")','GameObject.Find("AUI Managed Language Service")');
+   s=replace(s,'GameObject.Find("AUI Input Panel")','GameObject.Find("AUI Managed Input Panel")');
    s=replace(s,"        private bool _tweensCached, _tweensOk;","        private readonly AuiManagedMotion _motion = new AuiManagedMotion();");
    s=replace(s,`        /// <summary>&lt;view attach&gt;: the sibling that moves this view's root with the player, null when the markup has no attach (BuilderVersion 21).</summary>
         [HideInInspector] public AuiAttach attach;
@@ -108,23 +112,118 @@ const paths = [
   "Runtime/AuiLanguageService.cs",
   "Runtime/AuiColorPicker.cs",
   "Tests/Editor/AuiLayoutParityTests.cs",
-  "Tests/Editor/AuiModalTests.cs"
+  "Tests/Editor/AuiModalTests.cs",
+  "Runtime/AuiSettings.cs",
+  "Editor/AuiEditorEnv.cs",
+  "Editor/Diagnostics/AuiLog.cs",
+  "Editor/Resolve/AuiTextMeasurer.cs",
+  "Editor/Build/AuiSourceWriter.cs",
+  "Editor/Build/AuiPrefabBuilder.cs",
+  "Editor/Build/ImportedRuntimeBackend.cs",
+  "Editor/Build/RuntimeBuildQueue.cs",
+  "Editor/Build/AuiLanguageTableBuilder.cs",
+  "Editor/Build/AuiBuildReport.cs",
+  "Editor/Preview/AuiPreview.cs",
+  "Editor/Preview/AuiPreviewRoot.cs",
+  "Editor/Preview/AuiPreviewWindow.cs",
+  "Editor/Importers/AuiIconImportSettings.cs"
 ];
+// Shared text assets and example controllers are projected too. The metadata is
+// package-local (different Unity GUIDs); source attribution follows the original file.
+paths.push(...[
+  "Icons/LICENSE-Lucide.txt",
+  "Icons/arrow-up-down.svg",
+  "Icons/bookmark-filled.svg",
+  "Icons/bookmark.svg",
+  "Icons/check.svg",
+  "Icons/chevron-down.svg",
+  "Icons/chevron-left.svg",
+  "Icons/chevron-right.svg",
+  "Icons/chevron-up.svg",
+  "Icons/chevrons-left.svg",
+  "Icons/chevrons-right.svg",
+  "Icons/circle-question-mark.svg",
+  "Icons/clock.svg",
+  "Icons/discord.svg",
+  "Icons/download.svg",
+  "Icons/external-link.svg",
+  "Icons/eye.svg",
+  "Icons/folder-open.svg",
+  "Icons/globe.svg",
+  "Icons/hard-drive.svg",
+  "Icons/headset.svg",
+  "Icons/heart-filled.svg",
+  "Icons/heart.svg",
+  "Icons/house.svg",
+  "Icons/info.svg",
+  "Icons/layout-grid.svg",
+  "Icons/library-big.svg",
+  "Icons/lock.svg",
+  "Icons/monitor.svg",
+  "Icons/pencil.svg",
+  "Icons/plus.svg",
+  "Icons/refresh-cw.svg",
+  "Icons/search.svg",
+  "Icons/shirt.svg",
+  "Icons/shopping-bag.svg",
+  "Icons/sliders-horizontal.svg",
+  "Icons/smartphone.svg",
+  "Icons/sparkles.svg",
+  "Icons/tag.svg",
+  "Icons/trash-2.svg",
+  "Icons/triangle-alert.svg",
+  "Icons/user.svg",
+  "Icons/users.svg",
+  "Icons/wand-sparkles.svg",
+  "Icons/x.svg",
+  "Icons/zap.svg",
+  "Runtime/Shaders/AuiCircleMask.shader",
+  "Samples~/Demo/ManagedLibraryDemo.aui",
+  "Samples~/Demo/ManagedLibraryDemo.cs.txt",
+  "Samples~/Demo/ManagedMixerDemo.aui",
+  "Samples~/Demo/ManagedMixerDemo.cs.txt",
+  "Samples~/Demo/ManagedVirtualListDemo.aui",
+  "Samples~/Demo/ManagedVirtualListDemo.cs.txt",
+  "Samples~/Demo/Showcase.auis",
+  "Theme/Default.auis",
+  "lang/en.json",
+  "lang/ja.json",
+  "lang/tr.json"
+]);
+const assets = new Set(["Icons/LICENSE-Lucide.txt","Icons/arrow-up-down.svg","Icons/bookmark-filled.svg","Icons/bookmark.svg","Icons/check.svg","Icons/chevron-down.svg","Icons/chevron-left.svg","Icons/chevron-right.svg","Icons/chevron-up.svg","Icons/chevrons-left.svg","Icons/chevrons-right.svg","Icons/circle-question-mark.svg","Icons/clock.svg","Icons/discord.svg","Icons/download.svg","Icons/external-link.svg","Icons/eye.svg","Icons/folder-open.svg","Icons/globe.svg","Icons/hard-drive.svg","Icons/headset.svg","Icons/heart-filled.svg","Icons/heart.svg","Icons/house.svg","Icons/info.svg","Icons/layout-grid.svg","Icons/library-big.svg","Icons/lock.svg","Icons/monitor.svg","Icons/pencil.svg","Icons/plus.svg","Icons/refresh-cw.svg","Icons/search.svg","Icons/shirt.svg","Icons/shopping-bag.svg","Icons/sliders-horizontal.svg","Icons/smartphone.svg","Icons/sparkles.svg","Icons/tag.svg","Icons/trash-2.svg","Icons/triangle-alert.svg","Icons/user.svg","Icons/users.svg","Icons/wand-sparkles.svg","Icons/x.svg","Icons/zap.svg","Runtime/Shaders/AuiCircleMask.shader","Samples~/Demo/ManagedLibraryDemo.aui","Samples~/Demo/ManagedLibraryDemo.cs.txt","Samples~/Demo/ManagedMixerDemo.aui","Samples~/Demo/ManagedMixerDemo.cs.txt","Samples~/Demo/ManagedVirtualListDemo.aui","Samples~/Demo/ManagedVirtualListDemo.cs.txt","Samples~/Demo/Showcase.auis","Theme/Default.auis","lang/en.json","lang/ja.json","lang/tr.json"]);
+const sampleNames = {"ManagedMixerDemo":"NativeRuntimeDemo","ManagedLibraryDemo":"NativeLibraryDemo","ManagedVirtualListDemo":"NativeVirtualListDemo"};
+function sourceRelative(relative) {
+    if (!relative.startsWith("Samples~/Demo/")) return relative;
+    let file = relative.slice("Samples~/Demo/".length);
+    for (const [managed, original] of Object.entries(sampleNames)) file = file.replace(managed, original);
+    return "Samples~/Demo/Views/Gallery/" + file;
+}
+function projectAsset(relative, source) {
+    if (relative === "Runtime/Shaders/AuiCircleMask.shader")
+        return source.replace('Shader "AUI/CircleMask"', 'Shader "AUI/Managed/CircleMask"');
+    if (relative.startsWith("Samples~/Demo/")) {
+        for (const [managed, original] of Object.entries(sampleNames)) source = source.replaceAll(original, managed);
+        if (relative.endsWith(".cs.txt")) source = source.replaceAll("Armagan.AUI", "Armagan.AUI.Managed");
+    }
+    return source;
+}
 const checking = process.argv.includes("--check");
 const mapFile = path.join(target, "Licenses~/SOURCE-MAP.tsv");
 const map = new Map(fs.readFileSync(mapFile, "utf8").replace(/\r\n/g, "\n").trimEnd().split("\n").map(line => [line.split("\t")[0], line]));
 const upstream = new Map(fs.readFileSync(path.join(canonical, "Licenses~/SOURCE-MAP.tsv"), "utf8").replace(/\r\n/g, "\n").trimEnd().split("\n").map(line => [line.split("\t")[0], line.split("\t")]));
 const dirty = [];
 for (const relative of paths) {
-    const output = projectSource(relative, fs.readFileSync(path.join(canonical, relative), "utf8"));
+    const sourcePath = sourceRelative(relative);
+    const source = fs.readFileSync(path.join(canonical, sourcePath), "utf8");
+    const output = assets.has(relative) ? projectAsset(relative, source) : projectSource(relative, source);
     const filename = path.join(target, relative);
     if (!fs.existsSync(filename) || fs.readFileSync(filename, "utf8").replace(/\r\n/g, "\n") !== output) {
         dirty.push(relative);
         if (!checking) { fs.mkdirSync(path.dirname(filename), {recursive:true}); fs.writeFileSync(filename, output); }
     }
-    const original = upstream.get(relative);
+    const original = upstream.get(sourcePath);
     if (!original) throw Error("Missing original attribution: " + relative);
-    const line = [relative, original[1], "modified", original[3], crypto.createHash("sha256").update(output).digest("hex")].join("\t");
+    const line = [relative, original[1], assets.has(relative) && output === source ? original[2] : "modified", original[3], crypto.createHash("sha256").update(output).digest("hex")].join("\t");
     if (map.get(relative) !== line) { dirty.push("attribution: " + relative); map.set(relative, line); }
 }
 if (dirty.length && checking) { console.error(dirty.join("\n")); process.exit(1); }

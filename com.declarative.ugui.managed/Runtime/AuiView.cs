@@ -268,12 +268,12 @@ namespace Armagan.AUI.Managed
             // lang and inputPanel null. Both live on well-known, always-active objects; Find once.
             if (lang == null)
             {
-                GameObject svc = GameObject.Find("AUI Language Service");
+                GameObject svc = GameObject.Find("AUI Managed Language Service");
                 if (svc != null) lang = svc.GetComponent<AuiLanguageService>();
             }
             if (inputPanel == null)
             {
-                GameObject ip = GameObject.Find("AUI Input Panel");
+                GameObject ip = GameObject.Find("AUI Managed Input Panel");
                 if (ip != null) inputPanel = ip.GetComponent<AuiInputPanel>();
             }
             if (lang != null)

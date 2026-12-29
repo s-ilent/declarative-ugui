@@ -13,7 +13,7 @@ Built on [AUI](https://github.com/TheArmagan/AUI) and [Horizon GUI](https://gith
 | [Declarative uGUI](com.declarative.ugui) | Native layout, static baked layout, ScriptedImporter, presentation and authoring tools |
 | [VRChat integration](com.declarative.ugui.vrchat) | Original AUI runtime and optional VRCTween presentation |
 | [LitMotion integration](com.declarative.ugui.litmotion) | Optional LitMotion presentation for ordinary Unity |
-| [Managed AUI runtime foundation](com.declarative.ugui.managed) | SDK-independent runtime and controller codegen; importer integration not enabled yet |
+| [Managed AUI runtime foundation](com.declarative.ugui.managed) | SDK-independent runtime, controller generation and .aui import integration (Unity qualification pending) |
 
 Install the base package through Unity Package Manager using the Git URL:
 

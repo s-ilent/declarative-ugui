@@ -4,7 +4,9 @@
     "Armagan.AUI.Managed",
     "Armagan.AUI.Core",
     "Unity.TextMeshPro",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "Armagan.AUI.Managed.Editor",
+    "Declarative.UGUI.Editor"
   ],
   "includePlatforms": [
     "Editor"
