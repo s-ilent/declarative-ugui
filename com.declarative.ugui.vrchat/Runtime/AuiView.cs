@@ -1148,7 +1148,7 @@ namespace Armagan.AUI
             {
                 int oe = first + i;
                 int sid = elemSignal[oe];
-                if (sid >= 0) SetSelected(sid, i == _selectValue[select]);
+                if (sid >= 0) SetSelected(sid, i < _selectShown[select] && i == _selectValue[select]);
             }
             if (selectOptionCount[select] <= 0) return;
             int chosen = first + _selectValue[select];

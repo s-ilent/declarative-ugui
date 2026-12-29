@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 39;
+        public const int BuilderVersion = 40;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -1708,6 +1708,13 @@ namespace Armagan.AUI.Editor
             pimg.type = Image.Type.Sliced;
             pimg.pixelsPerUnitMultiplier = 1f;
             pimg.color = bg.IsNone ? new Color(0.1f, 0.1f, 0.1f, 1f) : ToColor(bg.Color);
+            var popupStyle=AuiSdfStyle.Part(s,"popup");
+            if(popupStyle==null&&AuiSdfStyle.Uses(s))popupStyle=s;
+            if(popupStyle!=null)
+            {
+                c.Sdf.Paint(pimg,popupStyle);
+                c.Procedural[pe]=true;
+            }
             pimg.raycastTarget = true;
             c.Bg[pe] = pimg;
             c.Popups.Add(popup);
@@ -1736,7 +1743,11 @@ namespace Armagan.AUI.Editor
                 Wire(sbtn.onClick, ssig, "_Click");
             }
 
-            // options
+            // All rows, including reserved ones, share the select's immutable recipes.
+            var optionStyle=AuiSdfStyle.Part(s,"option");
+            var selectionStyle=AuiSdfStyle.Part(s,"selection");
+            bool partPointer=optionStyle!=null&&(optionStyle.HasState("hover")||optionStyle.HasState("pressed"))||
+                selectionStyle!=null&&(selectionStyle.HasState("hover")||selectionStyle.HasState("pressed"));
             float y = 4f;
             int built = 0;
             foreach (AuiNode o in n.Children)
@@ -1749,9 +1760,39 @@ namespace Armagan.AUI.Editor
                 // rowH, not this row's own measured height (see above).
                 Place(ort, new AuiRect(4f, y, popupRect.W - 8f, rowH), false, popupRect.W, popupRect.H);
                 Register(c, oe, ogo, ort, ort.anchoredPosition);
-                ApplyBackground(c, o, oe, ogo.transform, true);
+                if(optionStyle==null)ApplyBackground(c,o,oe,ogo.transform,true);
+                else
+                {
+                    var image=ogo.AddComponent<Image>();
+                    c.Sdf.Paint(image,optionStyle);
+                    image.raycastTarget=true;
+                    c.Bg[oe]=image;c.Procedural[oe]=true;
+                }
                 BuildClickableContent(c, o, oe, ogo, os, new AuiRect(0, 0, popupRect.W - 8f, rowH));
-                if (c.Signal[oe] >= 0) AddSignal(c, o, oe, ogo, os, true);
+                // Reserved rows must have a label even when their authored text is absent.
+                if(c.Text[oe]==null)
+                {
+                    var label=MakeLabel(c,ogo.transform,"Label",os,"",TextAlignmentOptions.Left,false,true);
+                    Stretch((RectTransform)label.transform,os.Padding.Left,0f,os.Padding.Right,0f);
+                    c.Text[oe]=label;
+                }
+                if(selectionStyle!=null)
+                {
+                    var mark=Child(ogo.transform,"Selection Mark");
+                    mark.anchorMin=mark.anchorMax=new Vector2(1f,.5f);
+                    mark.pivot=new Vector2(1f,.5f);
+                    mark.sizeDelta=new Vector2(14f,14f);
+                    mark.anchoredPosition=new Vector2(-os.Padding.Right,0f);
+                    var image=mark.gameObject.AddComponent<Image>();
+                    c.Sdf.Paint(image,selectionStyle);
+                    image.raycastTarget=false;
+                    image.enabled=built==0&&authored>0;
+                    c.SelectionMark[oe]=image;
+                    var labelRect=(RectTransform)c.Text[oe].transform;
+                    var offset=labelRect.offsetMax;
+                    offset.x-=20f;labelRect.offsetMax=offset;
+                }
+                if (c.Signal[oe] >= 0) AddSignal(c, o, oe, ogo, os, true, partPointer);
                 // A reserved row is placed like the rest (its y never moves) but starts
                 // inactive, so a select shows only the options it actually has until the view
                 // calls SetSelectOptionCount.
@@ -1892,7 +1933,7 @@ namespace Armagan.AUI.Editor
             UnityEventTools.AddStringPersistentListener(ev, ub.SendCustomEvent, method);
         }
 
-        private static void AddSignal(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s, bool clickable)
+        private static void AddSignal(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s, bool clickable, bool partPointer=false)
         {
             if (c.Preview) return;   // nothing to wire: no view, no Udon
             int id = c.Signal[e];
@@ -1922,7 +1963,7 @@ namespace Armagan.AUI.Editor
                 c.Buttons[e] = btn;
             }
 
-            bool pointer = s.HasState("hover") || s.HasState("pressed") ||
+            bool pointer = partPointer || s.HasState("hover") || s.HasState("pressed") ||
                            n.HasAttribute("onhover") || n.HasAttribute("onleave") || n.HasAttribute("onpress") || n.HasAttribute("onrelease");
             if (!pointer) return;
             var trigger = go.AddComponent<EventTrigger>();

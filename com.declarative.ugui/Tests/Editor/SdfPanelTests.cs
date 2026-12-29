@@ -182,6 +182,51 @@ namespace DeclarativeUGUI.Tests
                 Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
         }
 
+        [TestCase(AuiRuntimeTarget.Managed)]
+        [TestCase(AuiRuntimeTarget.Udon)]
+        public void RuntimeSelectRecipesProjectToOptionsIncludingReservedRows(AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""180"">
+<style>
+.pick { background: #123; border-radius: 5; popup-background: #234; popup-border-radius: 8;
+ option-background: linear-gradient(90deg, #234, #345); option-border-radius: 4;
+ selection-background: #9dc; selection-border-radius: 3;
+ transition: popup-background .12s linear, option-background .1s linear, selection-background .1s linear; }
+.pick:hover { popup-background: #ccc; option-background: #fff; }
+.pick:selected { option-background: #9dc; selection-background: #fff; }
+</style><select id=""pick"" class=""pick"" bind=""{choice}"" max=""3""><option id=""first"">One</option><option id=""second"">Two</option></select></view>";
+            var opts=new AuiCompileOptions{RuntimeTarget=target,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var owner=r.Doc.FindById("pick");
+            Assert.AreEqual(3,owner.Children.Count);
+            var themed=new AuiCompileOptions{RuntimeTarget=target,ReadFile=_=>null,
+                Theme=AuiStyleParser.Parse("select { background: sprite(Rounded8) #123; } select:hover { border: #abc; }","theme.auis",AuiStyleTier.Theme)};
+            var withTheme=AuiCompiler.Compile(fixture,"Test.aui",themed);
+            Assert.IsFalse(withTheme.HasErrors,string.Join("\n",withTheme.Diagnostics.Items));
+            Assert.IsNull(withTheme.Styles[withTheme.Doc.FindById("pick").Index].GetState("hover","border"));
+            Assert.IsTrue(AuiCompiler.Compile(fixture.Replace("popup-background: #ccc","border: #fff; popup-background: #ccc"),"Test.aui",opts).HasErrors);
+            CollectionAssert.Contains(r.Rules.DeclProp,AuiRuleTable.PROP_POPUP_BG);
+            Assert.AreEqual(11,AuiRuleTable.AnimIndex(AuiRuleTable.PROP_POPUP_BG));
+            foreach(var option in owner.Children)
+            {
+                int e=r.Map.Elem(option,0);
+                Assert.GreaterOrEqual(r.Map.SignalOf[e],0);
+                bool HasRule(int state,int prop)
+                {
+                    for(int i=0;i<r.Rules.RuleNode.Length;i++)
+                        if(r.Rules.RuleNode[i]==option.Index&&r.Rules.RuleState[i]==state)
+                            for(int j=r.Rules.RuleDeclStart[i];j<r.Rules.RuleDeclStart[i]+r.Rules.RuleDeclCount[i];j++)
+                                if(r.Rules.DeclProp[j]==prop)return true;
+                    return false;
+                }
+                Assert.IsTrue(HasRule(AuiRuleTable.STATE_NORMAL,AuiRuleTable.PROP_BG));
+                Assert.IsTrue(HasRule(AuiRuleTable.STATE_HOVER,AuiRuleTable.PROP_BG));
+                Assert.IsTrue(HasRule(AuiRuleTable.STATE_SELECTED,AuiRuleTable.PROP_MARK_BG));
+            }
+            Assert.IsTrue(AuiCompiler.Compile(fixture.Replace("option-background: #fff","option-background: linear-gradient(90deg, #fff, #000)"),"Test.aui",opts).HasErrors);
+        }
+
         [Test]
         public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
         {

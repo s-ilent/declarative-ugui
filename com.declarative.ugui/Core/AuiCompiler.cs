@@ -136,7 +136,7 @@ namespace Armagan.AUI.Core
 
             // ---- indices, layout, code
             r.Map = AuiIndexMap.Build(r.Doc, r.Info, r.Styles);
-            r.Rules = AuiRuleTable.Build(resolver, r.Doc, r.Map, r.Diagnostics);
+            r.Rules = AuiRuleTable.Build(resolver, r.Doc, r.Map, r.Diagnostics, r.Styles);
             var lctx = new AuiLayoutContext
             {
                 Measurer = opt.Measurer ?? new AuiApproxTextMeasurer(),

@@ -210,7 +210,7 @@ namespace Armagan.AUI.Core
                     if (AuiSdfStyle.IsPartDecoration(prop.Name))
                         list.Add(new AuiPropDef { Name = role + "-" + prop.Name, Kind = prop.Kind,
                             EnumValues = prop.EnumValues, Animatable = prop.Name == "background",
-                            BakeOnly = !(prop.Name=="background"&&(role=="fill"||role=="thumb"||role=="box"||role=="mark")), Doc = "Procedural " + role + " graphic: " + prop.Doc });
+                            BakeOnly = !(prop.Name=="background"&&(role=="fill"||role=="thumb"||role=="box"||role=="mark"||role=="popup")), Doc = "Procedural " + role + " graphic: " + prop.Doc });
             return list.ToArray();
         }
 

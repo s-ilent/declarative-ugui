@@ -498,6 +498,35 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void ProceduralDropdownPreservesNativeOverlayAndReservedRows()
+        {
+            var root=Load(SamplePath("ProceduralRuntimeDemo"));
+            var view=root.GetComponentInChildren<AuiView>(true);
+            int header=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="select#mode");
+            int select=Array.IndexOf(view.selectElem,header);
+            Assert.GreaterOrEqual(header,0);Assert.GreaterOrEqual(select,0);
+            int popup=view.selectPopupElem[select],first=view.selectOptionFirst[select];
+            Assert.IsTrue(view.elemProcedural[header]);Assert.IsTrue(view.elemProcedural[popup]);
+            Assert.AreNotSame(view.elemBg[header].material,view.elemBg[popup].material);
+            Assert.IsNull(view.elemBg[popup].sprite);
+            Assert.IsNotNull(view.elemObjects[popup].GetComponent<Canvas>());
+            Assert.IsNotNull(view.elemObjects[popup].GetComponent<GraphicRaycaster>());
+            Assert.AreEqual(4,view.selectOptionCount[select]);Assert.AreEqual(3,view.selectOptionShown[select]);
+            for(int i=0;i<4;i++)
+            {
+                int e=first+i;
+                Assert.IsTrue(view.elemProcedural[e]);Assert.IsNull(view.elemBg[e].sprite);
+                Assert.IsNotNull(view.elemButtons[e]);Assert.IsNotNull(view.elemText[e]);
+                Assert.IsNotNull(view.elemSelectionMark[e]);Assert.IsFalse(view.elemSelectionMark[e].raycastTarget);
+                Assert.AreEqual(i==0,view.elemSelectionMark[e].enabled);
+                Assert.AreSame(view.elemBg[first].material,view.elemBg[e].material);
+                Assert.AreSame(view.elemSelectionMark[first].material,view.elemSelectionMark[e].material);
+                Assert.AreEqual(i<3,view.elemObjects[e].activeSelf);
+                Assert.IsNotNull(view.elemObjects[e].GetComponent<UnityEngine.EventSystems.EventTrigger>());
+            }
+        }
+
+        [Test]
         public void AtmosphereVisualIterationsKeepControllerAndOptionReferences()
         {
             string path=SamplePath("AtmosphereControlsDemo");

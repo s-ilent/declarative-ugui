@@ -1,4 +1,4 @@
-<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="680" backend="native">
+<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="730" backend="native">
   <style>
     view { show: none; background: #141b27; padding: 18; gap: 10; align: stretch; }
     text { color: #e6eaf2; font-size: 17; }
@@ -36,6 +36,15 @@
     .check:pressed { box-background: #284153; }
     .check:selected { background: #263848; color: #e6eaf2; box-background: #284b61; mark-background: #ffffff; }
     .check:disabled { opacity: .55; box-background: #252e39; mark-background: #84929d; }
+    .pick { height: 40; background: linear-gradient(180deg, #2f4559, #18232f); border-radius: 6;
+      border: #657e91; border-width: 1; color: #e6eaf2; icon-color: #a5cbd9;
+      popup-background: #172532; popup-border-radius: 8; popup-border: #5e788d; popup-border-width: 1;
+      option-background: linear-gradient(90deg, #263a4b, #20303f); option-border-radius: 4;
+      selection-background: #91d5d2; selection-border-radius: 3;
+      transition: background .12s linear, popup-background .12s linear, option-background .1s linear, selection-background .1s linear; }
+    .pick:hover { background: #cfe9ff; option-background: #cadfea; }
+    .pick:pressed { option-background: #91aab9; }
+    .pick:selected { option-background: #b5d7de; selection-background: #e2f8f6; }
     .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
@@ -61,6 +70,11 @@
     <toggle id="monitor" class="check" bind="{monitoring}">Monitor</toggle>
     <toggle id="locked" class="check" bind="{locked}" disabled="true">Locked on</toggle>
   </panel>
+  <select id="mode" class="pick" bind="{mode}" max="4">
+    <option id="stereo" value="stereo">Stereo</option>
+    <option id="mono" value="mono">Mono</option>
+    <option id="direct" value="direct">Direct</option>
+  </select>
   <scroll id="scroll" class="scroll">
     <button id="item1" class="item">First entry</button>
     <button id="item2" class="item">Second entry</button>
