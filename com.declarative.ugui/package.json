@@ -16,7 +16,7 @@
     },
     {
       "displayName": "Layered presentation guide",
-      "description": "Layered skins, state and lifecycle animation, rich text, pages, dialogs, cascading menus, tooltips, sound cues and procedural styling; original sample artwork.",
+      "description": "Layered skins, state and lifecycle animation, rich text, pages, dialogs, cascading menus, tooltips, sound cues and procedural SDF styling and native controls; no baked guide chrome.",
       "path": "Samples~/Presentation"
     }
   ],

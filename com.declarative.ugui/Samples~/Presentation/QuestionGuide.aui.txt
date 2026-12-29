@@ -1,4 +1,4 @@
-<view name="QuestionGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+<view name="QuestionGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
   <link href="Guide.auis"/>
   <style>
     .qa-host { position: absolute; left: 63; top: 59; width: 524; height: 260; gap: 10; align: stretch; }
@@ -21,7 +21,7 @@
     .back:hover { background: #547DA0; }
   </style>
   <panel id="sheet" class="sheet">
-    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="watermark" class="watermark"/>
     <panel id="qaHost" class="qa-host">
       <text id="intro" class="intro">Choose a category, then select a question.</text>
       <select id="category" class="category" value="0">
@@ -53,7 +53,7 @@
       </pages>
     </panel>
   </panel>
-  <image id="titleArt" class="title-art" src="Title.png"/>
+  <panel id="titleArt" class="title-art"/>
   <text id="title" class="title">Questions and answers</text>
   <modal id="q0Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q0Heading" class="answer-heading"><text id="q0Q" class="mark">Q</text><text id="q0Title" class="question-label" wrap="true">How do I move between controls?</text></panel>

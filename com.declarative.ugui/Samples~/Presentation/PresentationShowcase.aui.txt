@@ -1,0 +1,93 @@
+<view name="PresentationShowcase" id="root" width="800" height="520" backend="native" style="padding: 24; gap: 14; align: stretch; background: linear-gradient(145deg, #122335, #304B62 55%, #152638); border-radius: 0; color: #E8F1F9">
+  <style>
+    .mast { height: 60; flex-direction: row; align: center; gap: 16; padding: 10 16; background: linear-gradient(115deg, #203B54, #426884); border-radius: 10; border: #769CB8; border-width: 1; }
+    .mast-copy { grow: 1; gap: 2; align: stretch; }
+    .title { font-size: 23; font-weight: 700; }
+    .eyebrow { font-size: 11; letter-spacing: 2; color: #B9D7EC; }
+    .tag { width: 100; height: 28; padding: 4; justify: center; background: #1A3248; border-radius: 14; border: #91B8CE; border-width: 1; }
+    .tag-text { font-size: 12; color: #AEE2DC; text-align: center; }
+    .hint { color: #BCD0E0; font-size: 13; }
+    .host { grow: 1; gap: 10; align: stretch; }
+    .tabs { height: 38; flex-direction: row; gap: 8; align: stretch; }
+    .tab { grow: 1; background: linear-gradient(180deg, #42627E, #2A435B); border-radius: 6; border: #718FA8; border-width: 1; color: #F0F6FB; transition: background .12s linear; }
+    .tab:hover { background: #D3EEFF; }
+    .tab:pressed { background: #92ADC4; }
+    .tab:selected { background: #A1E6D9; }
+    .tab:disabled { background: #A1E6D9; }
+    .viewport { grow: 1; background: #1D3042; border-radius: 10; border: #49657D; border-width: 1; }
+    .page { padding: 18; align: stretch; gap: 12; enter: fade-scale-slide 220ms out-quad; exit: fade 120ms in-quad; stagger: .035; }
+    .reveal { enter: fade 150ms out-quad; exit: fade 80ms in-quad; }
+    .row { flex-direction: row; align: center; gap: 12; height: 42; }
+    .caption { width: 120; color: #C5DBEC; font-size: 14; }
+    .level { grow: 1; height: 32; background: #0D1824; border-radius: 4; border: #526E87; border-width: 1; fill-background: linear-gradient(90deg, #448BA6, #9BDED4); fill-border-radius: 3; thumb-background: linear-gradient(180deg, #E8F5FA, #8AAFC6); thumb-border-radius: 9; }
+    .meter { grow: 1; height: 12; background: #0D1824; border-radius: 6; fill-background: linear-gradient(90deg, #4D98AE, #9BDED4); fill-border-radius: 6; }
+    .toggle { grow: 1; height: 36; color: #E4EEF5; box-background: #263D52; box-border-radius: 6; box-border: #7798B0; box-border-width: 1; mark-background: #9BDED4; mark-border-radius: 3; }
+    .mode { width: 200; height: 36; background: #2A435B; color: #E8F1F9; border-radius: 6; border: #7191AB; border-width: 1; popup-background: #1B2C3D; popup-border-radius: 6; option-background: #344D63; option-border-radius: 4; selection-background: #9BDED4; selection-border-radius: 4; }
+    .card { height: 72; flex-direction: row; align: center; gap: 12; padding: 10; background: linear-gradient(180deg, #344E65, #283D50); border-radius: 8; border: #54748E; border-width: 1; }
+    .copy { grow: 1; align: stretch; gap: 4; }
+    .name { font-size: 17; font-weight: 700; }
+    .description { font-size: 13; color: #BCD0E0; }
+    .action { height: 34; padding: 5 12; background: linear-gradient(180deg, #51799A, #36546F); border-radius: 6; border: #86ABC5; border-width: 1; color: #F3F8FC; transition: background .12s linear; }
+    .action:hover { background: #D9EFFF; }
+    .action:pressed { background: #9AB5CC; }
+    .action:selected { background: #B6F0E3; }
+    .dialog { anchor: center; width: 430; height: 260; padding: 18; gap: 12; align: stretch; background: linear-gradient(180deg, #314C65, #23394D); border-radius: 12; border: #83AAC3; border-width: 1; enter: fade-scale-slide 220ms out-quad; exit: fade 120ms in-quad; stagger: .045; }
+    .popup { width: 186; height: 144; padding: 10; gap: 6; align: stretch; background: #263E54; border-radius: 8; border: #83AAC3; border-width: 1; enter: fade-scale 140ms out-quad; exit: fade 100ms in-quad; }
+    .tip { width: 184; height: 58; padding: 8; align: stretch; background: #EFF7FC; border-radius: 6; border: #8BAFC9; border-width: 1; color: #1D3549; }
+    .list { grow: 1; min-height: 0; gap: 6; align: stretch; padding: 4; background: #162737; border-radius: 6; }
+    .entry { height: 34; }
+  </style>
+  <panel id="mast" class="mast">
+    <panel id="mastCopy" class="mast-copy"><text id="eyebrow" class="eyebrow">DECLARATIVE UGUI / PRESENTATION</text><text id="title" class="title">Listening station</text></panel>
+    <panel id="tag" class="tag"><text id="tagText" class="tag-text">PROCEDURAL</text></panel>
+  </panel>
+  <panel id="host" class="host">
+    <tabs id="nav" class="tabs" for="sections"><tab id="libraryTab" class="tab" page="library">Library</tab><tab id="mixerTab" class="tab" page="mixer">Mixer</tab><tab id="helpTab" class="tab" page="help">Help</tab></tabs>
+    <pages id="sections" class="viewport" default="library" mode="crossfade" clip="true">
+      <page id="library" class="page">
+        <text id="libraryTitle" class="title reveal">Output devices</text>
+        <panel id="deviceA" class="card reveal">
+          <panel id="copyA" class="copy"><text id="nameA" class="name">Near-field monitors</text><text id="descA" class="description" wrap="true">A pair of active speakers for desktop listening.</text></panel>
+          <button id="detailsA" class="action" style="width: 96" open-modal="details" modal-text-from="nameA descA" click-sound="GuideClick.wav">Details</button>
+        </panel>
+        <panel id="deviceB" class="card reveal">
+          <panel id="copyB" class="copy"><text id="nameB" class="name">Headphone amplifier</text><text id="descB" class="description" wrap="true">Compact amplifier with independent volume control.</text></panel>
+          <button id="detailsB" class="action" style="width: 96" open-modal="details" modal-text-from="nameB descB" click-sound="GuideClick.wav">Details</button>
+        </panel>
+        <text id="libraryHint" class="hint reveal" wrap="true">Both cards open the same responsive dialog with their current text. The dialog has its own contextual menu.</text>
+      </page>
+      <page id="mixer" class="page">
+        <text id="mixerTitle" class="title reveal">Signal controls</text>
+        <panel id="levelRow" class="row reveal"><text id="levelLabel" class="caption">Output level</text><slider id="volume" class="level" min="0" max="100" value="62" step="1"/></panel>
+        <panel id="bufferRow" class="row reveal"><text id="bufferLabel" class="caption">Buffer</text><progress id="buffer" class="meter" value=".74"/></panel>
+        <panel id="modeRow" class="row reveal"><toggle id="monitor" class="toggle" checked="true">Monitor output</toggle><select id="mode" class="mode" value="1"><option value="direct">Direct</option><option value="stereo">Stereo</option><option value="wide">Wide</option></select></panel>
+        <text id="mixerHint" class="hint reveal" wrap="true">The native control state persists when you switch pages. The buffer is an illustrative read-only value.</text>
+      </page>
+      <page id="help" class="page">
+        <text id="helpTitle" class="title reveal">Presentation notes</text>
+        <scroll id="notes" class="list">
+          <text id="note1" class="hint" wrap="true">Every surface is styled procedurally. Resize the Canvas to inspect the live geometry.</text>
+          <text id="note2" class="hint" wrap="true">Pages use independent entry and exit schedules. Descendants reveal in order.</text>
+          <text id="note3" class="hint" wrap="true">Open a device, then its options menu. Dismiss one overlay at a time.</text>
+          <text id="note4" class="hint" wrap="true">Close the guide's overlays and return to Mixer: native settings remain intact.</text>
+        </scroll>
+      </page>
+    </pages>
+  </panel>
+  <panel id="footerRow" class="row">
+    <text id="footer" class="hint" style="grow: 1">Native layout · SDF chrome · Retained controls</text>
+    <button id="tipOwner" class="action entry" style="width: 238" animate="true"><text id="tipCaption">Hover for presentation tip</text><panel id="tip" class="tip" tooltip-side="above" tooltip-gap="6" tooltip-delay=".35" tooltip-viewport="true"><text id="tipText" wrap="true" style="font-size: 13">Tooltips share the existing button state driver.</text></panel></button>
+  </panel>
+  <modal id="details" class="dialog" enabled="false" modal-fit="viewport" modal-margin="12" modal-dim=".48" modal-text-to="detailName detailDescription">
+    <text id="detailName" class="title reveal">Device details</text>
+    <text id="detailDescription" class="description reveal" wrap="true">Device description</text>
+    <spacer id="space"/>
+    <button id="options" class="action reveal" open-modal="optionsMenu" click-sound="GuideClick.wav">Options ›</button>
+    <button id="done" class="action reveal" close-modal="details" click-sound="GuideClick.wav">Done</button>
+  </modal>
+  <modal id="optionsMenu" class="popup" enabled="false" modal-presentation="popup" popup-side="right" popup-align="start" popup-gap="8" modal-fit="viewport" modal-margin="8">
+    <text id="optionsTitle" class="name">Options</text>
+    <button id="menuReturn" class="action" close-modal="optionsMenu" click-sound="GuideClick.wav">Return to details</button>
+    <button id="menuDone" class="action" close-modal="optionsMenu">Dismiss menu</button>
+  </modal>
+</view>

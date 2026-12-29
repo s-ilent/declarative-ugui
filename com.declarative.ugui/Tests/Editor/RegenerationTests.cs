@@ -66,12 +66,6 @@ namespace DeclarativeUGUI.Tests
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             Assert.NotNull(package);
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            foreach(var file in Directory.GetFiles(source,"*.png"))
-            {
-                var dest=Path.Combine(folder,Path.GetFileName(file));
-                File.Copy(file,dest);
-                File.WriteAllText(dest+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file+".meta"),@"(?m)^guid: [a-f0-9]+$","guid: "+Guid.NewGuid().ToString("N")));
-            }
             foreach(var file in Directory.GetFiles(source,"*.auis"))File.Copy(file,Path.Combine(folder,Path.GetFileName(file)));
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/InteractiveGuide.aui";
@@ -80,6 +74,7 @@ namespace DeclarativeUGUI.Tests
             var info=AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single();
             Assert.IsFalse(info.hasErrors);
             Assert.NotNull(Find(root,"controls_art").GetComponent<CanvasGroup>());
+            AssertProcedural(root,"sheet","titleArt","controls_art","controls_shine","controls_index");
             Assert.IsTrue(root.GetComponentsInChildren<CanvasGroup>(true).Length>1);
             Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
         }
@@ -238,15 +233,6 @@ namespace DeclarativeUGUI.Tests
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             Assert.NotNull(package);
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            foreach(var name in new[]{"Backdrop.png","Sheet.png","Section.png","Watermark.png","Title.png"})
-            {
-                File.Copy(Path.Combine(source,name),folder+"/"+name);
-                AssetDatabase.ImportAsset(folder+"/"+name,ImportAssetOptions.ForceSynchronousImport);
-                var importer=(TextureImporter)AssetImporter.GetAtPath(folder+"/"+name);
-                importer.textureType=TextureImporterType.Sprite;
-                importer.spriteImportMode=SpriteImportMode.Single;
-                importer.SaveAndReimport();
-            }
             path=folder+"/RichGuide.aui";
             Write(File.ReadAllText(Path.Combine(source,"RichGuide.aui")));
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -419,12 +405,6 @@ namespace DeclarativeUGUI.Tests
             // with the same sample already installed through Package Manager.
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            foreach(var file in Directory.GetFiles(source,"*.png"))
-            {
-                string dest=Path.Combine(folder,Path.GetFileName(file));File.Copy(file,dest);
-                string meta=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N"));
-                File.WriteAllText(dest+".meta",meta);
-            }
             File.Copy(Path.Combine(source,"Guide.auis"),folder+"/Guide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/BasicGuide.aui";Write(File.ReadAllText(Path.Combine(source,"BasicGuide.aui")));
@@ -442,11 +422,12 @@ namespace DeclarativeUGUI.Tests
             Assert.Less(Find(instance,"watermark").transform.GetSiblingIndex(),menu.GetSiblingIndex());
             var first=Find(instance,"controls").GetComponent<Button>();
             var image=first.GetComponent<Image>();
-            Assert.AreEqual(Selectable.Transition.SpriteSwap,first.transition);
+            Assert.AreEqual(Selectable.Transition.ColorTint,first.transition);
             Assert.IsTrue(image.raycastTarget);Assert.IsFalse(Find(instance,"controls_caption").GetComponent<Graphic>().raycastTarget);
-            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/MenuNormal.png"),image.sprite);
-            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/MenuHover.png"),first.spriteState.highlightedSprite);
-            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/MenuPressed.png"),first.spriteState.pressedSprite);
+            AssertProcedural(instance,"sheet","watermark","titleArt","controls","menu","sectionBar");
+            Assert.AreEqual(Color.white,first.colors.normalColor);
+            Assert.AreNotEqual(first.colors.normalColor,first.colors.highlightedColor);
+            Assert.AreNotEqual(first.colors.highlightedColor,first.colors.pressedColor);
             var back=Find(instance,"back").GetComponent<Button>();Assert.AreEqual(Selectable.Transition.ColorTint,back.transition);
             Assert.AreEqual(.12f,back.colors.fadeDuration,.001f);
             var nav=first.navigation;nav.mode=Navigation.Mode.None;first.navigation=nav;
@@ -455,9 +436,9 @@ namespace DeclarativeUGUI.Tests
             {
                 var e=new UnityEngine.EventSystems.PointerEventData(es.GetComponent<UnityEngine.EventSystems.EventSystem>());
                 e.button=UnityEngine.EventSystems.PointerEventData.InputButton.Left;
-                first.OnPointerEnter(e);Assert.AreEqual(first.spriteState.highlightedSprite,image.overrideSprite);
-                first.OnPointerDown(e);Assert.AreEqual(first.spriteState.pressedSprite,image.overrideSprite);
-                first.OnPointerUp(e);first.OnPointerExit(e);Assert.AreEqual(image.sprite,image.overrideSprite);
+                first.OnPointerEnter(e);Assert.AreEqual(first.colors.highlightedColor,image.canvasRenderer.GetColor());
+                first.OnPointerDown(e);Assert.AreEqual(first.colors.pressedColor,image.canvasRenderer.GetColor());
+                first.OnPointerUp(e);first.OnPointerExit(e);Assert.AreEqual(first.colors.normalColor,image.canvasRenderer.GetColor());
             }
             finally{Object.DestroyImmediate(es);}
             canvas.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,760);
@@ -469,11 +450,6 @@ namespace DeclarativeUGUI.Tests
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            foreach(var name in new[]{"Backdrop.png","Sheet.png","Title.png"}.Concat(Directory.GetFiles(source,"Category*.png").Select(Path.GetFileName)))
-            {
-                var dest=Path.Combine(folder,name);File.Copy(Path.Combine(source,name),dest);
-                File.WriteAllText(dest+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(source,name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));
-            }
             File.Copy(Path.Combine(source,"MotionGuide.auis"),folder+"/MotionGuide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/MotionGuide.aui";var markup=File.ReadAllText(Path.Combine(source,"MotionGuide.aui"));Write(markup);
@@ -487,24 +463,36 @@ namespace DeclarativeUGUI.Tests
             instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
             var go=Find(instance,"controls");var button=go.GetComponent<Button>();var animator=go.GetComponent<Animator>();
             var art=Find(instance,"controls_art");var shine=Find(instance,"controls_shine").GetComponent<CanvasGroup>();var caption=Find(instance,"controls_label").GetComponent<TextMeshProUGUI>();
-            var image=art.GetComponent<Image>();var normalSprite=AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/Category01_0.png");var hoverSprite=AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/Category01_1.png");
+            var image=art.GetComponent<Image>();
+            AssertProcedural(instance,"sheet","titleArt","controls_art","controls_shine","controls_index");
             Assert.AreEqual(Selectable.Transition.Animation,button.transition);
             Assert.AreEqual(5,animator.runtimeAnimatorController.animationClips.Length);
             Assert.IsTrue(go.GetComponent<Image>().raycastTarget);Assert.IsFalse(image.raycastTarget);Assert.IsFalse(caption.raycastTarget);
             Assert.IsFalse(Find(instance,"service").GetComponent<Button>().interactable);
             var clips=animator.runtimeAnimatorController.animationClips;
             var normal=clips.Single(c=>c.name.EndsWith("-normal"));var hover=clips.Single(c=>c.name.EndsWith("-hover"));var press=clips.Single(c=>c.name.EndsWith("-pressed"));
-            // The two authored 5 fps frames occupy 0.4 seconds. Sampling real imported clips
-            // verifies actual curve binding, not just the presence of an Animator component.
-            Assert.AreEqual(.4f,hover.length,.021f);Assert.IsTrue(AnimationUtility.GetAnimationClipSettings(hover).loopTime);
-            normal.SampleAnimation(go,0);Assert.AreEqual(normalSprite,image.sprite);Assert.AreEqual(0,shine.alpha,.001f);
-            hover.SampleAnimation(go,.25f);Assert.AreEqual(hoverSprite,image.sprite);Assert.AreEqual(.09f,shine.alpha,.001f);Assert.AreEqual(1.025f,art.transform.localScale.x,.001f);Assert.AreEqual(Color.white,caption.color);
-            press.SampleAnimation(go,0);Assert.AreEqual(normalSprite,image.sprite);Assert.AreEqual(.22f,shine.alpha,.001f);Assert.AreEqual(.97f,art.transform.localScale.x,.001f);
-            normal.SampleAnimation(go,0);Assert.AreEqual(normalSprite,image.sprite);Assert.AreEqual(0,shine.alpha,.001f);Assert.AreEqual(1,art.transform.localScale.x,.001f);
+            // Sample real generated clips and verify the authored procedural targets.
+            Assert.IsFalse(AnimationUtility.GetAnimationClipSettings(hover).loopTime);
+            Assert.IsTrue(clips.All(c=>AnimationUtility.GetObjectReferenceCurveBindings(c).All(b=>b.propertyName!="m_Sprite")));
+            normal.SampleAnimation(go,0);Assert.IsNull(image.sprite);Assert.AreEqual(0,shine.alpha,.001f);
+            hover.SampleAnimation(go,hover.length);Assert.IsNull(image.sprite);Assert.AreEqual(.09f,shine.alpha,.001f);Assert.AreEqual(1.025f,art.transform.localScale.x,.001f);Assert.AreEqual(Color.white,caption.color);
+            press.SampleAnimation(go,press.length);Assert.AreEqual(.22f,shine.alpha,.001f);Assert.AreEqual(.97f,art.transform.localScale.x,.001f);
+            normal.SampleAnimation(go,normal.length);Assert.AreEqual(0,shine.alpha,.001f);Assert.AreEqual(1,art.transform.localScale.x,.001f);
             // Stable subasset identifiers survive a markup edit elsewhere in the hierarchy.
             Write(markup.Replace("Quick reference manuals","Quick reference"));
             asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);var controller=Find(asset,"controls").GetComponent<Animator>().runtimeAnimatorController;
             Assert.AreEqual(controllerId,LocalId(controller));Assert.AreEqual(hoverId,LocalId(controller.animationClips.Single(c=>c.name.EndsWith("-hover"))));
+        }
+        [Test] public void SpriteSequenceAndSpriteSwapRemainIndependentOfProceduralGuide()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            foreach(var name in new[]{"Category01_0.png","Category01_1.png"})
+            {
+                var dest=Path.Combine(folder,name);File.Copy(Path.Combine(source,name),dest);
+                File.WriteAllText(dest+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(source,name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));
+            }
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             // An autonomous loop uses one clip, no trigger parameters or Button.
             path=folder+"/Loop.aui";
             Write(@"<view name=""Loop"" id=""root""><image id=""icon"" src=""Category01_0.png"" frames=""Category01_0.png;Category01_1.png"" frame-rate=""5""/></view>");
@@ -513,6 +501,12 @@ namespace DeclarativeUGUI.Tests
             var loopController=(UnityEditor.Animations.AnimatorController)loop.GetComponent<Animator>().runtimeAnimatorController;
             Assert.AreEqual(0,loopController.parameters.Length);Assert.AreEqual(1,loopController.animationClips.Length);
             Assert.IsTrue(AnimationUtility.GetAnimationClipSettings(loopController.animationClips[0]).loopTime);
+            path=folder+"/Swap.aui";
+            Write(@"<view name=""Swap"" id=""root""><style>.swap { background: sprite(Category01_0.png); height: 50; }.swap:hover { background: sprite(Category01_1.png); }</style><button id=""swap"" class=""swap"">Swap</button></view>");
+            var swap=Find(AssetDatabase.LoadAssetAtPath<GameObject>(path),"swap").GetComponent<Button>();
+            Assert.AreEqual(Selectable.Transition.SpriteSwap,swap.transition);
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/Category01_0.png"),swap.GetComponent<Image>().sprite);
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Sprite>(folder+"/Category01_1.png"),swap.spriteState.highlightedSprite);
         }
         [Test] public void NativeMotionSelectableTriggersEvaluateController()
         {
@@ -540,20 +534,42 @@ namespace DeclarativeUGUI.Tests
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            foreach(var file in Directory.GetFiles(source,"*.png"))File.Copy(file,Path.Combine(folder,Path.GetFileName(file)));
-            // Sprite importer settings must be retained; use fresh fixture GUIDs instead of package GUIDs.
-            foreach(var file in Directory.GetFiles(source,"*.png.meta"))
-            {
-                var meta=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file),@"(?m)^guid: [a-f0-9]+$","guid: "+Guid.NewGuid().ToString("N"));
-                File.WriteAllText(Path.Combine(folder,Path.GetFileName(file)),meta);
-            }
             File.Copy(Path.Combine(source,"ArrivalGuide.auis"),folder+"/ArrivalGuide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/ArrivalGuide.aui";Write(File.ReadAllText(Path.Combine(source,"ArrivalGuide.aui")));
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.IsNotNull(asset);
             Assert.AreEqual(1,asset.GetComponentsInChildren<Animator>(true).Length);
-            Assert.AreEqual(11,asset.GetComponentsInChildren<Button>(true).Count(b=>b.transition==Selectable.Transition.SpriteSwap));
+            Assert.AreEqual(12,asset.GetComponentsInChildren<Button>(true).Count(b=>b.transition==Selectable.Transition.ColorTint));
+            AssertProcedural(asset,"sheet","titleArt","controls","controls_index");
             Assert.AreEqual(12,asset.GetComponentsInChildren<Button>(true).Length);
+        }
+        static void AssertProcedural(GameObject root,params string[] ids)
+        {
+            foreach(var id in ids)
+            {
+                var image=Find(root,id).GetComponent<Image>();
+                Assert.NotNull(image,id);Assert.IsNull(image.sprite,id);
+                Assert.NotNull(image.material,id);
+                Assert.AreEqual(SdfPanelMaterials.ShaderPath,AssetDatabase.GetAssetPath(image.material.shader),id);
+            }
+        }
+        [TestCase("ContextGuide")]
+        [TestCase("ModalGuide")]
+        [TestCase("PopupGuide")]
+        [TestCase("TooltipGuide")]
+        [TestCase("PageGuide")]
+        public void GuideImportsWithoutRasterChrome(string name)
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            File.Copy(Path.Combine(source,"Guide.auis"),folder+"/Guide.auis");
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            path=folder+"/"+name+".aui";
+            Write(File.ReadAllText(Path.Combine(source,name+".aui")));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            AssertProcedural(asset,"sheet","titleArt");
+            Assert.IsEmpty(Directory.GetFiles(folder,"*.png"));
         }
         [Test] public void LifecycleClipsStaggerAndGateInputWithoutSidecars()
         {

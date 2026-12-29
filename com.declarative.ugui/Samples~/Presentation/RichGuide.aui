@@ -1,18 +1,18 @@
-<view name="RichGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+<view name="RichGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
   <style>
     view { color: #21334A; font-size: 16; }
-    .sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; padding: 22 34; gap: 14; align: stretch; background: sprite(Sheet.png); }
-    .watermark { position: absolute; left: 265; top: 0; width: 340; height: 340; }
-    .title-art { position: absolute; left: 30; top: 53; width: 594; height: 78; }
+    .sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; padding: 22 34; gap: 14; align: stretch; background: linear-gradient(180deg, #F4F8FC, #DCE8F0); border-radius: 12; border: #A5BFD3; border-width: 1; }
+    .watermark { position: absolute; left: 265; top: 0; width: 340; height: 340; background: #B5CCE322; border-radius: 190; border: #A7C1D955; border-width: 2; }
+    .title-art { position: absolute; left: 30; right: 30; top: 48; height: 60; background: linear-gradient(115deg, #1C354E, #436E8E 55%, #2E4C67); border-radius: 9; border: #86A8C1; border-width: 1; bevel: 0 1 2 #FFFFFF35; }
     .title { position: absolute; left: 55; top: 71; width: 510; height: 28; color: #FFFFFF; font-size: 19; font-weight: 700; }
     .body { font-size: 16; line-spacing: 3; }
-    .section { height: 30; background: sprite(Section.png); padding: 4 14; color: #FFFFFF; }
+    .section { height: 30; background: linear-gradient(180deg, #547A9D, #34536E); border-radius: 5; border: #7797B1; border-width: 1; padding: 4 14; color: #FFFFFF; }
     .footer { flex-direction: row; align: center; gap: 12; height: 30; }
-    .action { width: 92; height: 30; color: #FFFFFF; background: #334F70; }
+    .action { width: 92; height: 30; color: #FFFFFF; background: #334F70; border-radius: 5; }
     .action:hover { background: #547DA0; }
   </style>
   <panel id="sheet" class="sheet" clip="true">
-    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="watermark" class="watermark"/>
     <spacer id="titleSpace" size="36"/>
     <panel id="section" class="section"><text id="sectionTitle">Reading the guide</text></panel>
     <text id="intro" class="body" rich="true" wrap="true" valign="top">&lt;size=25&gt;&lt;b&gt;A guide to interface controls&lt;/b&gt;&lt;/size&gt;&lt;br&gt;Read the &lt;color=#2C6992&gt;highlighted terms&lt;/color&gt; for shortcuts and related information.</text>
@@ -25,6 +25,6 @@
       <button id="next" class="action">Next</button>
     </panel>
   </panel>
-  <image id="titleArt" class="title-art" src="Title.png"/>
+  <panel id="titleArt" class="title-art"/>
   <text id="title" class="title">Multimedia text guide</text>
 </view>

@@ -1,34 +1,34 @@
-<view name="InteractiveGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+<view name="InteractiveGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
   <component name="Category">
     <prop name="label" type="string"/>
-    <prop name="baseArt" type="string"/>
-    <prop name="hoverArt" type="string"/>
+    <prop name="number" type="string"/>
     <prop name="inactive" type="bool" default="false"/>
     <button id="tile" class="category" animate="true" clip="true" disabled="{inactive}">
-      <image id="art" class="category-art" src="{baseArt}" frames="{baseArt};{hoverArt}" frame-rate="5" frame-state="hover" state-owner="button"/>
+      <panel id="art" class="category-art" state-owner="button"/>
+      <panel id="index" class="category-index"><text id="number" class="category-index-text">{number}</text></panel>
       <panel id="shine" class="category-shine" state-owner="button"/>
       <text id="label" class="category-label" state-owner="button">{label}</text>
     </button>
   </component>
   <panel id="sheet" class="motion-sheet" clip="true">
-    <text id="intro" class="intro">Select a category to open the corresponding guide.</text>
+    <text id="intro" class="intro">Hover or focus a tile to explore its procedural state layers.</text>
     <panel id="categories" class="category-list">
       <panel id="columnA" class="category-column">
-        <Category id="controls" label="Basic controls" baseArt="Category01_0.png" hoverArt="Category01_1.png"/>
-        <Category id="login" label="Login" baseArt="Category02_0.png" hoverArt="Category02_1.png"/>
-        <Category id="menu" label="Main menu" baseArt="Category03_0.png" hoverArt="Category03_1.png"/>
-        <Category id="content" label="Content menu" baseArt="Category04_0.png" hoverArt="Category04_1.png"/>
+        <Category id="controls" label="Basic controls" number="01"/>
+        <Category id="login" label="Login" number="02"/>
+        <Category id="menu" label="Main menu" number="03"/>
+        <Category id="content" label="Content menu" number="04"/>
       </panel>
       <panel id="columnB" class="category-column">
-        <Category id="navigator" label="Navigator" baseArt="Category05_0.png" hoverArt="Category05_1.png"/>
-        <Category id="mail" label="Mail" baseArt="Category06_0.png" hoverArt="Category06_1.png"/>
-        <Category id="chat" label="Chat" baseArt="Category07_0.png" hoverArt="Category07_1.png"/>
-        <Category id="files" label="File manager" baseArt="Category08_0.png" hoverArt="Category08_1.png"/>
+        <Category id="navigator" label="Navigator" number="05"/>
+        <Category id="mail" label="Mail" number="06"/>
+        <Category id="chat" label="Chat" number="07"/>
+        <Category id="files" label="File manager" number="08"/>
       </panel>
       <panel id="columnC" class="category-column">
-        <Category id="manga" label="Comics" baseArt="Category09_0.png" hoverArt="Category09_1.png"/>
-        <Category id="service" label="Support" baseArt="Category10_0.png" hoverArt="Category10_1.png" inactive="true"/>
-        <Category id="history" label="History" baseArt="Category11_0.png" hoverArt="Category11_1.png"/>
+        <Category id="manga" label="Comics" number="09"/>
+        <Category id="service" label="Support" number="10" inactive="true"/>
+        <Category id="history" label="History" number="11"/>
       </panel>
     </panel>
     <panel id="footer" class="motion-footer">
@@ -36,6 +36,6 @@
       <text id="hint" class="hint">Hover a category, then close the guide.</text>
     </panel>
   </panel>
-  <image id="titleArt" class="motion-title-art" src="Title.png"/>
+  <panel id="titleArt" class="motion-title-art"/>
   <text id="title" class="motion-title">Quick reference manuals</text>
 </view>

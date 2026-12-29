@@ -1,26 +1,26 @@
 /* Shared sample skin in a 640 × 480 logical coordinate system. */
 view { color: #FFFFFF; font-size: 16; }
-.sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: sprite(Sheet.png); }
-.watermark { position: absolute; left: 260; top: -15; width: 380; height: 380; }
-.title-art { position: absolute; left: 30; top: 53; width: 594; height: 78; }
+.sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: linear-gradient(180deg, #F4F8FC, #DCE8F0); border-radius: 12; border: #A5BFD3; border-width: 1; }
+.watermark { position: absolute; left: 260; top: -15; width: 380; height: 380; background: #B5CCE322; border-radius: 190; border: #A7C1D955; border-width: 2; }
+.title-art { position: absolute; left: 30; right: 30; top: 48; height: 60; background: linear-gradient(115deg, #1C354E, #436E8E 55%, #2E4C67); border-radius: 9; border: #86A8C1; border-width: 1; bevel: 0 1 2 #FFFFFF35; }
 .title { position: absolute; left: 55; top: 71; width: 515; height: 28; font-size: 19; font-weight: 700; }
-.menu { position: absolute; left: 22; top: 76; width: 286; bottom: 34; padding: 12; gap: 6; background: #172B42E8; }
+.menu { position: absolute; left: 22; top: 76; width: 286; bottom: 34; padding: 12; gap: 4; background: #172B42; border-radius: 8; border: #567692; border-width: 1; }
 .menu-title { height: 22; font-size: 13; color: #D5E6FA; letter-spacing: 2; }
-.menu-item { height: 24; width: 254; flex-direction: row; align: center; padding: 0 10; gap: 9; background: sprite(MenuNormal.png); }
-.menu-item:hover { background: sprite(MenuHover.png); }
-.menu-item:pressed { background: sprite(MenuPressed.png); }
-.menu-item:selected { background: sprite(MenuHover.png); }
-.menu-item:disabled { background: sprite(MenuNormal.png); }
-.indicator { width: 6; height: 6; background: #DCF1FF; }
+.menu-item { height: 26; width: 254; flex-direction: row; align: center; padding: 0 10; gap: 9; background: linear-gradient(180deg, #436B8B, #2B4764); border-radius: 7; border: #7399B5; border-width: 1; }
+.menu-item:hover { background: #D6EDFF; }
+.menu-item:pressed { background: #9FB9D3; }
+.menu-item:selected { background: #D6EDFF; }
+.menu-item:disabled { background: #8A9AAB; }
+.indicator { width: 6; height: 6; background: #DCF1FF; border-radius: 3; }
 .menu-label { grow: 1; font-size: 14; color: #FFFFFF; }
 .menu-arrow { width: 14; font-size: 17; text-align: center; color: #E7F4FF; }
 .detail { position: absolute; left: 350; right: 24; top: 65; bottom: 45; gap: 14; }
-.section-bar { height: 26; padding: 3 14; background: sprite(Section.png); }
+.section-bar { height: 26; padding: 3 14; background: linear-gradient(180deg, #547A9D, #34536E); border-radius: 5; border: #7797B1; border-width: 1; }
 .section-title { font-size: 16; color: #FFFFFF; }
 .body { font-size: 16; color: #21334A; }
 .page-strip { height: 28; flex-direction: row; align: center; gap: 10; }
 .page-number { grow: 1; font-size: 12; color: #21334A; }
-.back-button { width: 90; height: 28; background: #334F70; font-size: 14; transition: background 120ms linear; }
+.back-button { width: 90; height: 28; background: #334F70; border-radius: 5; font-size: 14; transition: background 120ms linear; }
 .back-button:hover { background: #547DA0; }
 .back-button:pressed { background: #1E354F; }
 .back-button:disabled { background: #85919F; }

@@ -1,4 +1,4 @@
-<view name="BasicGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+<view name="BasicGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
   <link href="Guide.auis"/>
   <component name="MenuItem">
     <prop name="label" type="string"/>
@@ -9,7 +9,7 @@
     </button>
   </component>
   <panel id="sheet" class="sheet" clip="true">
-    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="watermark" class="watermark"/>
     <panel id="menu" class="menu">
       <text id="menuTitle" class="menu-title">TOPICS</text>
       <MenuItem id="controls" label="Controls"/>
@@ -35,6 +35,6 @@
     </panel>
     <text id="caption" class="footnote">Composition and interaction reference • native uGUI</text>
   </panel>
-  <image id="titleArt" class="title-art" src="Title.png"/>
+  <panel id="titleArt" class="title-art"/>
   <text id="title" class="title">Basic operations guide</text>
 </view>

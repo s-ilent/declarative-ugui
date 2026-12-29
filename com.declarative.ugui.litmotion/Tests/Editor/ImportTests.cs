@@ -30,6 +30,38 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void ConsolidatedShowcaseImportsWithoutRasterAssets()
+        {
+            string folder="Assets/DUI-Showcase-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+                File.Copy(Path.Combine(source,"GuideClick.wav"),folder+"/GuideClick.wav");
+                AssetDatabase.ImportAsset(folder+"/GuideClick.wav",ImportAssetOptions.ForceSynchronousImport);
+                File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                File.Copy(Path.Combine(source,"PresentationShowcase.aui.txt"),path,true);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+                var pages=root.GetComponentInChildren<AuiLitPages>(true);Assert.NotNull(pages);Assert.AreEqual(3,pages.pages.Length);
+                Assert.IsTrue(pages.contents.All(x=>x!=null&&x.scoped));
+                var modals=root.GetComponentsInChildren<AuiLitModal>(true);Assert.AreEqual(2,modals.Length);
+                var detail=modals.Single(m=>m.textTargets!=null&&m.textTargets.Length==2);
+                Assert.AreEqual(2,detail.contextOpeners.Length);Assert.IsTrue(detail.fitViewport);Assert.NotNull(detail.contents);
+                var child=modals.Single(m=>m.parentDialog==detail.dialog);
+                Assert.NotNull(child.popupAnchor);Assert.IsTrue(child.fitViewport);
+                Assert.IsNotNull(root.GetComponentInChildren<Slider>(true));Assert.IsNotNull(root.GetComponentInChildren<Toggle>(true));
+                Assert.IsNotNull(root.GetComponentInChildren<TMPro.TMP_Dropdown>(true));
+                Assert.IsNotNull(root.GetComponentInChildren<ScrollRect>(true));
+                Assert.IsEmpty(Directory.GetFiles(folder,"*.png"));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void FocusGuideImportsScopedRelaysAndPageHints()
         {
             string folder="Assets/DUI-FocusGuide-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
@@ -205,7 +237,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             {
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
                 var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-                foreach(var name in new[]{"Backdrop.png","Sheet.png","Watermark.png","Title.png","Guide.auis","GuideClick.wav"})
+                foreach(var name in new[]{"Guide.auis","GuideClick.wav"})
                 {
                     File.Copy(Path.Combine(source,name),folder+"/"+name);
                     File.WriteAllText(folder+"/"+name+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(source,name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));

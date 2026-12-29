@@ -1,17 +1,19 @@
 /* Animated tile sample: native layout and opt-in per-button Animator. */
 view { color: #FFFFFF; font-size: 16; }
-.motion-sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: sprite(Sheet.png); }
-.motion-title-art { position: absolute; left: 30; top: 44; width: 594; height: 78; }
+.motion-sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: linear-gradient(180deg, #F4F8FC, #DCE8F0); border-radius: 12; border: #A5BFD3; border-width: 1; }
+.motion-title-art { position: absolute; left: 30; right: 30; top: 48; height: 60; background: linear-gradient(115deg, #1C354E, #436E8E 55%, #2E4C67); border-radius: 9; border: #86A8C1; border-width: 1; bevel: 0 1 2 #FFFFFF35; }
 .motion-title { position: absolute; left: 55; top: 62; width: 510; height: 28; font-size: 19; font-weight: 700; }
 .intro { position: absolute; left: 34; right: 24; top: 56; height: 22; color: #21334A; font-size: 15; }
 .category-list { position: absolute; left: 32; right: 32; top: 88; height: 205; flex-direction: row; gap: 8; }
 .category-column { width: 160; min-width: 140; shrink: 1; grow: 1; gap: 3; }
 .category { height: 49; background: none; transition: all 120ms linear; }
-.category-art { anchor: fill; }
-.category-art:hover { scale: 1.025; }
-.category-art:pressed { scale: .97; }
+.category-art { anchor: fill; background: linear-gradient(180deg, #436B8B, #2B4764); border-radius: 7; border: #7399B5; border-width: 1; }
+.category-art:hover { scale: 1.025; background: #DDEFFF; }
+.category-art:pressed { scale: .97; background: #A0B9D2; }
 .category-art:disabled { opacity: .48; }
-.category-shine { anchor: fill; background: #BDEAFF; opacity: 0; }
+.category-shine { anchor: fill; background: #BDEAFF; border-radius: 7; opacity: 0; }
+.category-index { position: absolute; left: 8; top: 10; width: 30; height: 29; background: #182F46; border-radius: 6; border: #A1C3DC; border-width: 1; }
+.category-index-text { anchor: fill; color: #D9EDFF; font-size: 12; text-align: center; }
 .category-shine:hover { opacity: .09; }
 .category-shine:selected { opacity: .13; }
 .category-shine:pressed { opacity: .22; }
@@ -20,6 +22,6 @@ view { color: #FFFFFF; font-size: 16; }
 .category-label:pressed { color: #B6D5EC; }
 .category-label:disabled { color: #A7B9C9; }
 .motion-footer { position: absolute; left: 34; right: 24; bottom: 27; height: 34; flex-direction: row; align: center; gap: 14; }
-.back-motion { width: 94; height: 28; background: #334F70; font-size: 14; transition: background 120ms linear; }
+.back-motion { width: 94; height: 28; background: #334F70; border-radius: 5; font-size: 14; transition: background 120ms linear; }
 .back-motion:hover { background: #547DA0; }
 .hint { grow: 1; color: #21334A; font-size: 13; text-align: right; }

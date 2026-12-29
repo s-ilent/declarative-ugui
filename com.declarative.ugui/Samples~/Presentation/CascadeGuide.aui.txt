@@ -1,4 +1,4 @@
-<view name="CascadeGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+<view name="CascadeGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
   <link href="Guide.auis"/>
   <style>
     .topics { position: absolute; left: 22; top: 76; width: 202; bottom: 34; padding: 12; gap: 8; background: #172B42E8; }
@@ -19,7 +19,7 @@
     .popup-item:pressed { background: #20394F; }
   </style>
   <panel id="sheet" class="sheet">
-    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="watermark" class="watermark"/>
     <panel id="chapter" class="chapter">
       <tabs id="chapterTabs" class="tabs" for="chapters">
         <tab id="overviewTab" page="overview" class="tab">Overview</tab>
@@ -52,7 +52,7 @@
       <text id="topicsHint" style="font-size: 12; color: #D5E6FA" wrap="true">Choose a chapter or open related topics.</text>
     </panel>
   </panel>
-  <image id="titleArt" class="title-art" src="Title.png"/>
+  <panel id="titleArt" class="title-art"/>
   <text id="title" class="title">Reference and assistance</text>
   <modal id="related" modal-presentation="popup" popup-side="right" popup-gap="6" modal-duration="0.18" enabled="false" dismissable="true" class="popup"
          style="width: 174; height: 174">
