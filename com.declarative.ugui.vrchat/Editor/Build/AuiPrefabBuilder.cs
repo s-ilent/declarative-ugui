@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 26;
+        public const int BuilderVersion = 27;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -157,6 +157,19 @@ namespace Armagan.AUI.Editor
             c.N = r.Map.ElementCount;
             Alloc(c);
             BuildTree(c, null, root);
+            string path=AuiEditorEnv.AssetPath(r.FilePath);
+            var importer=AssetImporter.GetAtPath(path) as DeclarativeUGUI.Editor.ViewImporter;
+            if(importer!=null)
+            {
+                var typography=new DeclarativeUGUI.Editor.Typography(path,r,importer.defaultFont);
+                for(int e=0;e<c.Text.Length;e++)
+                {
+                    int ni=r.Rules.ElemNode[e];
+                    if(c.Text[e]==null||ni<0||ni>=r.Doc.Nodes.Count)continue;
+                    var n=r.Doc.Nodes[ni];var style=r.Styles[ni];
+                    if(AuiTextMeasurer.UsesTypography(n,style,importer.defaultFont))typography.Apply(c.Text[e],n,style);
+                }
+            }
             if(r.Doc.Root.Get("backend")=="native") ApplyNativeFlow(c);
         }
 
@@ -184,13 +197,26 @@ namespace Armagan.AUI.Editor
                     if(c.Text[e]!=null && ni>=0 && ni<r.Doc.Nodes.Count)
                     {
                         var node=r.Doc.Nodes[ni]; var style=r.Styles[ni];
-                        if(options.defaultFont!=null || node.HasAttribute("font-asset") || style.Has("font-family") || style.Has("font-material") || style.Has("font-style") || style.Has("letter-spacing") || style.Has("line-spacing"))
+                        if(AuiTextMeasurer.UsesTypography(node,style,options.defaultFont))
                             c.Typography.Apply(c.Text[e],node,style);
                     }
                 }
                 FillTables(c);
                 bool native=r.Doc.Root.Get("backend")=="native";
                 if(native) ApplyNativeFlow(c);
+                // Explicitly undersized baked rows need author action; report the real
+                // safe line height instead of suggesting arbitrary minimum heights.
+                if(!native)for(int e=0;e<c.Text.Length;e++)
+                {
+                    var t=c.Text[e];int ni=r.Rules.ElemNode[e];
+                    if(t==null||ni<0||ni>=r.Doc.Nodes.Count||t.enableWordWrapping||t.font==null||!t.gameObject.activeInHierarchy)continue;
+                    float need=AuiTextMeasurer.SafeLineHeight(t);
+                    if(t.rectTransform.rect.height+.01f<need)
+                    {
+                        var node=r.Doc.Nodes[ni];
+                        r.Diagnostics.Warning("DUI305","Label height "+t.rectTransform.rect.height.ToString("0.##")+" is below the font's safe line height "+need+"; remove a fixed height or increase the containing row height.",node.Line,node.Column,node.Tag.Length+1);
+                    }
+                }
                 if(!c.ComponentOutput) root.transform.localScale=Vector3.one*options.worldScale;
                 Finish(c,root);
                 if(!c.ComponentOutput)
@@ -320,7 +346,19 @@ namespace Armagan.AUI.Editor
                     ((RectTransform)go.transform).sizeDelta=new Vector2(pw,ph);
                     DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,pw,ph,pw,ph,0,0);
                 }
-                else DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,s.MinWidth.IsSet?s.MinWidth.Value:s.Number("shrink",0)==1?0:pw,s.MinHeight.IsSet?s.MinHeight.Value:s.Number("shrink",0)==1?0:ph,pw,ph,fw,fh);
+                else
+                {
+                    DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,s.MinWidth.IsSet?s.MinWidth.Value:s.Number("shrink",0)==1?0:pw,s.MinHeight.IsSet?s.MinHeight.Value:s.Number("shrink",0)==1?0:ph,pw,ph,fw,fh);
+                    // For native single-line labels the LayoutGroup must also allocate
+                    // a safe height; TMP's unrounded preferredHeight can be too short.
+                    var label=c.Text[e];
+                    if(n.Tag=="text"&&ph<0&&label!=null&&!label.enableWordWrapping&&label.font!=null)
+                    {
+                        float safe=AuiTextMeasurer.SafeLineHeight(label);
+                        le.minHeight=Mathf.Max(le.minHeight,safe);
+                        le.preferredHeight=Mathf.Max(safe,label.preferredHeight);
+                    }
+                }
             }
             if(c.View!=null)c.View.layoutEnabled=false;
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
@@ -1518,7 +1556,7 @@ namespace Armagan.AUI.Editor
             {
                 int oe = c.R.Map.Elem(o, row);
                 AuiResolvedStyle os = c.R.Styles[o.Index];
-                var ogo = new GameObject(Name(o), typeof(RectTransform));
+                var ogo = new GameObject(AuiAnalyzer.OptionObjectName(n,o,built), typeof(RectTransform));
                 ogo.transform.SetParent(popup.transform, false);
                 var ort = (RectTransform)ogo.transform;
                 // rowH, not this row's own measured height (see above).

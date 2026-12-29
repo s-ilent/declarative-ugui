@@ -39,7 +39,7 @@ namespace Armagan.AUI.Editor
                 if(custom)
                 {
                     // Use the same compile options, nested-view lookup, and language table as the original Unity host.
-                    using(var metrics=new PrefabAuthoring.TmpMetrics(path,first,font))
+                    using(var metrics=new AuiTextMeasurer(settings,path,first,font))
                         result=AuiEditorEnv.Compile(abs,settings,ws,onRead,metrics);
                 }
                 if(custom) new Typography(path,result,font).Validate();

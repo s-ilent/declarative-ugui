@@ -43,7 +43,7 @@ namespace Armagan.AUI.Core
             if (r.Info.Width <= 0 || r.Info.Height <= 0) Error(r, root, "DUI003", "View width and height must be positive.");
             foreach (var n in r.Doc.Nodes)
             {
-                if (string.IsNullOrEmpty(n.Id) || !Regex.IsMatch(n.Id, "^[A-Za-z_][A-Za-z0-9_-]*$")) Error(r, n, "DUI004", "Every emitted element needs a stable explicit id (letters, digits, underscores or hyphens).");
+                if ((n.Tag!="option"||n.Id!=null) && (string.IsNullOrEmpty(n.Id) || !Regex.IsMatch(n.Id, "^[A-Za-z_][A-Za-z0-9_-]*$"))) Error(r, n, "DUI004", "Every emitted element needs a stable explicit id (letters, digits, underscores or hyphens).");
                 if (!Tags.Contains(n.Tag) || (baked && (n.Tag == "scroll" || n.Tag == "prefab" || n.Tag == "slider" || n.Tag == "toggle" || n.Tag=="input" || n.Tag=="select" || n.Tag=="option"))) Error(r, n, "DUI005", "Element <" + n.Tag + "> is not supported by this backend.");
                 // Options are dropdown data, not generated GameObjects.
                 if(n.Tag=="option")

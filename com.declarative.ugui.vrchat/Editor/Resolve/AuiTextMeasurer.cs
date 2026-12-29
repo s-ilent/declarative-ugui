@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Armagan.AUI.Core;
+using DeclarativeUGUI.Editor;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -18,19 +19,33 @@ namespace Armagan.AUI.Editor
     /// A font rebake keeps the asset's identity (the baker copies over the existing asset), so
     /// the cache is cleared explicitly by <see cref="InvalidateCache"/>.
     /// </summary>
-    public sealed class AuiTextMeasurer : IAuiTextMeasurer
+    public sealed class AuiTextMeasurer : IAuiRichTextMeasurer
     {
         private readonly AuiFontSet _fonts;
+        private readonly Typography _typography;
+        private readonly TMP_FontAsset _defaultFont;
+        public bool MeasuresRichText => true;
         private readonly AuiApproxTextMeasurer _approx = new AuiApproxTextMeasurer();
         private static TextMeshProUGUI _probe;
         private static bool _warned;
         private static readonly Dictionary<string, Vector2> Cache = new Dictionary<string, Vector2>();
         private static int _hits, _misses;
 
-        public AuiTextMeasurer(AuiSettings settings)
+        public AuiTextMeasurer(AuiSettings settings, string path=null, AuiCompileResult first=null, TMP_FontAsset defaultFont=null)
         {
             _fonts = settings != null ? settings.fontSet : null;
+            _defaultFont=defaultFont;
+            if(first!=null)_typography=new Typography(path,first,defaultFont);
         }
+
+        internal static bool UsesTypography(AuiNode n,AuiResolvedStyle s,TMP_FontAsset font)
+            =>font!=null||n.HasAttribute("font-asset")||s.Has("font-family")||s.Has("font-material")||s.Has("font-style")||s.Has("letter-spacing")||s.Has("line-spacing");
+
+        public static float SafeLineHeight(TextMeshProUGUI tmp)
+            => Mathf.Ceil(tmp.GetPreferredValues("Mg",Mathf.Infinity,Mathf.Infinity).y+.5f);
+
+        public void Measure(AuiNode node,AuiResolvedStyle style,string text,float fontSize,int weight,float maxWidth,bool wrap,out float width,out float height)
+            => MeasureCore(node,style,text,fontSize,weight,maxWidth,wrap,out width,out height);
 
         [InitializeOnLoadMethod]
         private static void Hook()
@@ -64,47 +79,49 @@ namespace Armagan.AUI.Editor
         }
 
         public void Measure(string text, float fontSize, int weight, float maxWidth, bool wrap, out float width, out float height)
+            => MeasureCore(null,null,text,fontSize,weight,maxWidth,wrap,out width,out height);
+
+        private void MeasureCore(AuiNode node,AuiResolvedStyle style,string text,float fontSize,int weight,float maxWidth,bool wrap,out float width,out float height)
         {
-            TMP_FontAsset font = FontFor(_fonts, weight);
-            if (font == null)
-            {
-                if (!_warned) { AuiLog.Warn("no font available for measurement; using the character heuristic. Run AUI/Bake Fonts."); _warned = true; }
-                _approx.Measure(text, fontSize, weight, maxWidth, wrap, out width, out height);
-                return;
-            }
-            float mw = wrap && maxWidth > 0 ? Mathf.Round(maxWidth * 100f) / 100f : 0f;
-            string key = font.GetInstanceID() + "|" + fontSize.ToString("R") + "|" + (wrap ? "w" : "n") + mw.ToString("R") + "|" + (text ?? "");
-            Vector2 cached;
-            if (Cache.TryGetValue(key, out cached))
-            {
-                _hits++;
-                width = cached.x;
-                height = cached.y;
-                return;
-            }
-            _misses++;
+            TMP_FontAsset font=FontFor(_fonts,weight);
             try
             {
                 if (_probe == null)
                 {
-                    var go = new GameObject("AUI text probe", typeof(RectTransform), typeof(TextMeshProUGUI));
-                    go.hideFlags = HideFlags.HideAndDontSave;
-                    _probe = go.GetComponent<TextMeshProUGUI>();
-                    _probe.richText = false;
+                    var go=new GameObject("AUI text probe",typeof(RectTransform),typeof(TextMeshProUGUI));
+                    go.hideFlags=HideFlags.HideAndDontSave;_probe=go.GetComponent<TextMeshProUGUI>();
                 }
-                _probe.font = font;
-                _probe.fontSize = fontSize;
-                _probe.enableWordWrapping = wrap;
-                _probe.text = text ?? "";
-                Vector2 v = _probe.GetPreferredValues(text ?? "", wrap && maxWidth > 0 ? maxWidth : Mathf.Infinity, Mathf.Infinity);
-                width = v.x;
-                height = v.y;
-                Cache[key] = v;
+                // Match the original prefab's physical font face and label settings.
+                if(font==null&&_defaultFont==null&&_typography==null)
+                    throw new System.InvalidOperationException("No TMP font; import TMP Essential Resources.");
+                _probe.font=font;_probe.fontSharedMaterial=font!=null?font.material:null;
+                _probe.fontWeight=FontWeight.Regular;_probe.fontStyle=FontStyles.Normal;
+                _probe.fontSize=fontSize;_probe.enableAutoSizing=false;
+                _probe.characterSpacing=0;_probe.lineSpacing=style!=null&&style.LineHeight>0?(style.LineHeight-1f)*100f:0;
+                _probe.richText=node!=null&&node.Tag=="text"&&AuiAnalyzer.IsRichText(node);
+                _probe.margin=Vector4.zero;_probe.enableWordWrapping=wrap;
+                _probe.overflowMode=TextOverflowModes.Overflow;
+                if(_typography!=null&&node!=null&&UsesTypography(node,style,_defaultFont))_typography.Apply(_probe,node,style);
+                font=_probe.font;
+                if(font==null)throw new System.InvalidOperationException("No TMP font; import TMP Essential Resources.");
+                float mw=wrap&&maxWidth>0?maxWidth:0f;
+                // Do not quantize wrap widths or conflate different typography settings.
+                string key=font.GetInstanceID()+"|"+(_probe.fontSharedMaterial!=null?_probe.fontSharedMaterial.GetInstanceID():0)+"|"+
+                    fontSize.ToString("R")+"|"+_probe.fontWeight+"|"+_probe.fontStyle+"|"+_probe.characterSpacing.ToString("R")+"|"+
+                    _probe.lineSpacing.ToString("R")+"|"+_probe.richText+"|"+wrap+"|"+mw.ToString("R")+"|"+(text??"");
+                if(Cache.TryGetValue(key,out Vector2 cached)){_hits++;width=cached.x;height=cached.y;return;}
+                _misses++;
+                var value=_probe.GetPreferredValues(text??"",mw>0?mw:Mathf.Infinity,Mathf.Infinity);
+                // TMP ellipsis uses exact fractional glyph extents. Round up in layout
+                // units, independent of world scale; even an empty bound label reserves a line.
+                value.y=!wrap?Mathf.Max(SafeLineHeight(_probe),Mathf.Ceil(value.y+.5f)):Mathf.Ceil(value.y+.5f);
+                Cache[key]=value;width=value.x;height=value.y;
             }
-            catch (System.Exception e)
+            catch(System.Exception e)
             {
-                if (!_warned) { AuiLog.Warn("TMP measurement failed (" + e.Message + "); using the character heuristic."); _warned = true; }
-                _approx.Measure(text, fontSize, weight, maxWidth, wrap, out width, out height);
+                if(!_warned){AuiLog.Warn("TMP measurement failed ("+e.Message+"); using the character heuristic.");_warned=true;}
+                _approx.Measure(text,fontSize,weight,maxWidth,wrap,out width,out height);
+                height=Mathf.Ceil(height+1f);
             }
         }
 

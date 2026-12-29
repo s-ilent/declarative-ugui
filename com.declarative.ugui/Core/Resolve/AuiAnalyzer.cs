@@ -320,6 +320,19 @@ namespace Armagan.AUI.Core
             }
         }
 
+        // Scoped hierarchy identity, not an implicit public id or a generated binding.
+        // Value/key survives label edits, literal labels survive insertion and reordering.
+        // The popup's own parent scopes equal labels in distinct selects.
+        public static string OptionObjectName(AuiNode select,AuiNode option,int ordinal)
+        {
+            if(option.Id!=null)return "option#"+option.Id;
+            if(select.ReservedFrom>=0&&ordinal>=select.ReservedFrom)
+                return "option@reserved-"+(ordinal-select.ReservedFrom);
+            string key=option.Get("key"),value=option.Get("value");
+            string identity=value!=null?"value:"+value:key!=null?"key:"+key:"label:"+(option.Text??"");
+            return "option@"+AuiCompiler.Sha1(identity);
+        }
+
         private static void CollectSelects(AuiMarkupDocument doc, AuiViewInfo info, AuiDiagnosticBag d)
         {
             foreach (AuiNode n in doc.Nodes)
@@ -334,6 +347,13 @@ namespace Armagan.AUI.Core
                         continue;
                     }
                     s.Options.Add(c);
+                }
+                var optionNames=new HashSet<string>(System.StringComparer.Ordinal);
+                for(int i=0;i<s.Options.Count;i++)
+                {
+                    var o=s.Options[i];
+                    if(!optionNames.Add(OptionObjectName(n,o,i)))
+                        d.Error(AuiCodes.DuplicateId,"Duplicate option identity in this select; give ambiguous options distinct explicit ids.",o.Line,o.Column,7);
                 }
                 int max = s.Options.Count;
                 AuiAttribute ma = n.FindAttribute("max");

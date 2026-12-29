@@ -380,7 +380,7 @@ namespace Armagan.AUI
                 if (h <= 0f) continue;   // TMP not regenerated yet: keep the previous size and the dirty bit
                 if (maxW > 0 && w > maxW) w = maxW;
                 _rawW[e] = w + 2f;
-                _rawH[e] = h + 1f;
+                _rawH[e] = Mathf.Ceil(h + 1f);
                 _textDirty[e] = false;
             }
         }

@@ -310,7 +310,11 @@ namespace Armagan.AUI.Editor
             AuiCompileResult r;
             try
             {
-                r = AuiEditorEnv.Compile(ViewPath, settings, ws, p => files.Add(Path.GetFullPath(p)));
+                string path=AuiEditorEnv.AssetPath(ViewPath);
+                var importer=AssetImporter.GetAtPath(path) as DeclarativeUGUI.Editor.ViewImporter;
+                r=importer!=null&&importer.auiRuntime
+                    ? ImportedRuntimeBackend.Compile(path,importer,out settings,out ws,p=>files.Add(Path.GetFullPath(p)))
+                    : AuiEditorEnv.Compile(ViewPath, settings, ws, p => files.Add(Path.GetFullPath(p)));
             }
             catch (System.Exception e)
             {
