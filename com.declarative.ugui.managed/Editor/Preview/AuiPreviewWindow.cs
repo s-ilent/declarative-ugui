@@ -98,6 +98,17 @@ namespace Armagan.AUI.Managed.Editor
                 }
             }
 
+            if(AuiPreview.NativeSizeAvailable)
+            {
+                var size=AuiPreview.NativePreviewSize;
+                EditorGUILayout.LabelField("Native preview size (layout units)",EditorStyles.miniLabel);
+                float width=EditorGUILayout.DelayedFloatField("Width",size.x);
+                float height=EditorGUILayout.DelayedFloatField("Height",size.y);
+                if(width!=size.x||height!=size.y)AuiPreview.SetNativePreviewSize(new Vector2(width,height));
+                if(GUILayout.Button("Reset preview size"))AuiPreview.SetNativePreviewSize(Vector2.zero);
+                EditorGUILayout.LabelField("Preview only — no asset or generated C# changes.",EditorStyles.miniLabel);
+            }
+
             AuiLanguageTable table = _table;
             if (table != null && table.LanguageCount > 0)
             {

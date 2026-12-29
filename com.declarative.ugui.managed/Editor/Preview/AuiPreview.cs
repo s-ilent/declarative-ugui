@@ -54,6 +54,19 @@ namespace Armagan.AUI.Managed.Editor
         public static GameObject Root { get; private set; }
 
         private static readonly AuiPrefabBuilder.AuiPreviewOptions Options = new AuiPrefabBuilder.AuiPreviewOptions();
+
+        public static bool NativeSizeAvailable => Live&&LastResult?.Doc?.Root?.Get("backend")=="native";
+        public static Vector2 NativePreviewSize => Options.NativeSize.x>0&&Options.NativeSize.y>0
+            ? Options.NativeSize : LastResult?.Info!=null
+                ? new Vector2(LastResult.Info.Width,LastResult.Info.Height) : Vector2.zero;
+        public static void SetNativePreviewSize(Vector2 size)
+        {
+            if(!NativeSizeAvailable||!CanRun())return;
+            if(float.IsNaN(size.x)||float.IsNaN(size.y)||float.IsInfinity(size.x)||float.IsInfinity(size.y))return;
+            Options.NativeSize=size==Vector2.zero?Vector2.zero:new Vector2(Mathf.Clamp(size.x,64,4096),Mathf.Clamp(size.y,64,4096));
+            // No source write, compile, importer or controller preparation.
+            BuildNow();
+        }
         private static readonly List<FileSystemWatcher> Watchers = new List<FileSystemWatcher>();
         private static readonly ConcurrentQueue<KeyValuePair<string, WatcherChangeTypes>> Events = new ConcurrentQueue<KeyValuePair<string, WatcherChangeTypes>>();
         private static readonly Dictionary<string, double> PendingAt = new Dictionary<string, double>();
@@ -261,7 +274,7 @@ namespace Armagan.AUI.Managed.Editor
             string abs = Path.GetFullPath(auiPath);
             if (!File.Exists(abs)) { AuiLog.Error("preview: " + auiPath + " does not exist."); return; }
             Hook();
-            if (ViewPath != null && Norm(ViewPath) != Norm(abs)) { Teardown(); Options.Pages.Clear(); Options.OpenSelects.Clear(); Options.OpenModals.Clear(); SaveOptions(); }
+            if (ViewPath != null && Norm(ViewPath) != Norm(abs)) { Teardown(); Options.NativeSize=Vector2.zero; Options.Pages.Clear(); Options.OpenSelects.Clear(); Options.OpenModals.Clear(); SaveOptions(); }
             ViewPath = abs;
             Live = true;
             LastText.Clear();
@@ -329,7 +342,15 @@ namespace Armagan.AUI.Managed.Editor
             string diagText = string.Join("\n", LastDiagnostics.ConvertAll(d => d.ToString()));
             if (diagText != _lastDiagText) { _lastDiagText = diagText; AuiEditorEnv.Report(r); }
 
+            // Watch the entire nested component tree, including linked sheets in
+            // other directories. Collect once per source, not once per instance.
+            LastPageGroups.Clear();
+            LastSelects.Clear();
+            LastModals.Clear();
+            Collect(r, LastPageGroups, LastSelects, settings, ws, 0, files, new HashSet<string>());
+
             // Snapshot every source the compile read (views and sheets) so the next save can be diffed.
+            LastText.Clear();
             foreach (string f in files)
             {
                 string ext = Path.GetExtension(f).ToLowerInvariant();
@@ -338,11 +359,6 @@ namespace Armagan.AUI.Managed.Editor
                 if (t != null) LastText[Norm(f)] = t;
             }
             Watch(files, settings);
-            // What the window can switch, gathered once per compile (not per GUI frame).
-            LastPageGroups.Clear();
-            LastSelects.Clear();
-            LastModals.Clear();
-            Collect(r, LastPageGroups, LastSelects, settings, ws, 0);
             return true;
         }
 
@@ -351,7 +367,7 @@ namespace Armagan.AUI.Managed.Editor
         {
             AuiCompileResult r = LastResult;
             if (r == null || !CanRun()) return;
-            if (r.Doc == null || r.Doc.Root == null || r.Map == null || r.Layout == null)
+            if (r.HasErrors || r.Doc == null || r.Doc.Root == null || r.Map == null || r.Layout == null)
             {
                 // Nothing buildable: keep the last tree on screen; the window shows the errors.
                 LastBuilt = System.DateTime.Now;
@@ -360,7 +376,7 @@ namespace Armagan.AUI.Managed.Editor
             }
             var clock = System.Diagnostics.Stopwatch.StartNew();
             AuiSettings settings = AuiEditorEnv.FindSettings();
-            AuiWorkspace ws = AuiEditorEnv.Scan(settings);
+            AuiWorkspace ws = AuiEditorEnv.ScanFor(r.FilePath,settings);
             try
             {
                 GameObject root = EnsureRoot(r, settings);
@@ -499,7 +515,7 @@ namespace Armagan.AUI.Managed.Editor
             SceneView sv = SceneView.lastActiveSceneView;
             if (sv == null || Root == null || LastResult == null || LastResult.Info == null) return;
             var rt = (RectTransform)Root.transform;
-            Vector3 size = new Vector3(LastResult.Info.Width, LastResult.Info.Height, 10f);
+            Vector3 size = new Vector3(rt.rect.width, rt.rect.height, 10f);
             size.Scale(rt.lossyScale);
             sv.Frame(new Bounds(rt.position, size), false);
         }
@@ -787,9 +803,9 @@ namespace Armagan.AUI.Managed.Editor
         /// <summary>Every modal the preview can show open, as (view name, modal node).</summary>
         public static readonly List<KeyValuePair<string, AuiNode>> LastModals = new List<KeyValuePair<string, AuiNode>>();
 
-        private static void Collect(AuiCompileResult r, List<KeyValuePair<string, AuiPageGroup>> groups, List<KeyValuePair<string, AuiNode>> selects, AuiSettings settings, AuiWorkspace ws, int depth)
+        private static void Collect(AuiCompileResult r, List<KeyValuePair<string, AuiPageGroup>> groups, List<KeyValuePair<string, AuiNode>> selects, AuiSettings settings, AuiWorkspace ws, int depth, HashSet<string> files, HashSet<string> visited)
         {
-            if (r == null || r.Info == null || depth > 8) return;
+            if (r == null || r.Info == null || depth > 8 || !visited.Add(Norm(r.FilePath))) return;
             foreach (AuiPageGroup g in r.Info.PageGroups) if (g.Id != null) groups.Add(new KeyValuePair<string, AuiPageGroup>(r.ViewName, g));
             foreach (AuiSelectInfo s in r.Info.Selects) selects.Add(new KeyValuePair<string, AuiNode>(r.ViewName, s.Node));
             foreach (AuiModalInfo m in r.Info.Modals) LastModals.Add(new KeyValuePair<string, AuiNode>(r.ViewName, m.Node));
@@ -797,7 +813,16 @@ namespace Armagan.AUI.Managed.Editor
             {
                 string cp;
                 if (!ws.Views.TryGetValue(nv.ViewName, out cp)) continue;
-                Collect(AuiEditorEnv.Compile(Path.GetFullPath(cp), settings, ws, null), groups, selects, settings, ws, depth + 1);
+                if(visited.Contains(Norm(cp)))continue;
+                try
+                {
+                    Collect(AuiEditorEnv.Compile(Path.GetFullPath(cp), settings, ws, p=>files.Add(Path.GetFullPath(p))), groups, selects, settings, ws, depth + 1, files, visited);
+                }
+                catch(System.Exception ex)
+                {
+                    files.Add(Path.GetFullPath(cp));
+                    AuiLog.Warn("preview: could not read nested view "+cp+": "+ex.Message);
+                }
             }
         }
 

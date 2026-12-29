@@ -134,6 +134,8 @@ namespace Armagan.AUI.Editor
         {
             /// <summary>Language code for every baked text; null = the table's default.</summary>
             public string LangCode;
+            /// <summary>Native preview-only root dimensions. Zero uses the declaration.</summary>
+            public Vector2 NativeSize;
             /// <summary>"ViewName/groupId" -> page id to show instead of the group's default.</summary>
             public readonly Dictionary<string, string> Pages = new Dictionary<string, string>();
             /// <summary>"ViewName/nodeIndex" of every select whose popup is left open.</summary>
@@ -507,6 +509,8 @@ namespace Armagan.AUI.Editor
         {
             AuiCompileResult r = c.R;
             float W = r.Info.Width, H = r.Info.Height;
+            if(c.Preview&&!c.PreviewNested&&r.Doc.Root.Get("backend")=="native"&&c.Opt.NativeSize.x>0&&c.Opt.NativeSize.y>0)
+            { W=c.Opt.NativeSize.x; H=c.Opt.NativeSize.y; }
             GameObject root = reuse;
             if (root == null)
             {

@@ -12,7 +12,7 @@ Editor/Build/AuiInputPanelBuilder.cs	AUI/Editor/Build/AuiInputPanelBuilder.cs	ve
 Editor/Build/AuiIterationBenchmark.cs	-	new	MPL-2.0	cba92f9f560f7472294f2d61de215d039bdffddbaab85e83112d5efd83c46afc
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	verbatim	MPL-2.0	2c57e0d375820bb3d8fdc0d2ab2f41e7d4c9b43daf4bcfd90c2655959c628610
 Editor/Build/AuiMenu.cs	AUI/Editor/Build/AuiMenu.cs	modified	MPL-2.0	72efb003ec716f9197bdffdb5eabc28976c06d4b7f88a9bfb0c8a2092a5a30be
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	d616d1b92ee25132892c131c6f85516775d3866d52f11816d0b9a37a3ef8af18
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	5602b75ff5f2286d72b05114888b3eeb4dbe36946770959e37931c2c1ae82a23
 Editor/Build/AuiProgramAssets.cs	AUI/Editor/Build/AuiProgramAssets.cs	modified	MPL-2.0	84214bbe0076c9ceb57ef67e77ee75914284ca3a396b611a05aa5dc7ee89ea9d
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	6c95b303d2b92eaa4fe74d3f379818fdbe2a66cbec2769be48537b7fedb44744
 Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modified	MPL-2.0	dd820362d13edb974b6aabf59bc9ad72f838bc56978cd683b8c61824cd398869
@@ -24,9 +24,9 @@ Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	fe36c7e47c9a7a553e98d1f
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
 Editor/Fonts/AuiFontBaker.cs	AUI/Editor/Fonts/AuiFontBaker.cs	modified	MPL-2.0	18f90bccd65eb9412c548dffb9d3cabc67c0492d5d9928bd5e2f328faea9189b
 Editor/Importers/AuiIconImportSettings.cs	AUI/Editor/Importers/AuiIconImportSettings.cs	verbatim	MPL-2.0	4ce6fccf305e9344cda514b5bbdc2ee1990013ba20c3f88d5fede91693f58a4a
-Editor/Preview/AuiPreview.cs	AUI/Editor/Preview/AuiPreview.cs	modified	MPL-2.0	f673054e55bf8b001656d6320a5d054339ebfeb990b833b4b23d954453467e92
+Editor/Preview/AuiPreview.cs	AUI/Editor/Preview/AuiPreview.cs	modified	MPL-2.0	50baef69ca609360f6747ce3b38f0a1d333a7eaaa76b86fd0d4c51725a0909f0
 Editor/Preview/AuiPreviewRoot.cs	AUI/Editor/Preview/AuiPreviewRoot.cs	verbatim	MPL-2.0	6454fadbe46e6509ea6a039d007fb6e4c97d6676e3cb8a9506cc47d7e31a4600
-Editor/Preview/AuiPreviewWindow.cs	AUI/Editor/Preview/AuiPreviewWindow.cs	verbatim	MPL-2.0	d46f69056c33d77a32a27f2747036697341a1de34349fb32585793481f3b387c
+Editor/Preview/AuiPreviewWindow.cs	AUI/Editor/Preview/AuiPreviewWindow.cs	modified	MPL-2.0	e7bcb27a17d31ad6f29407c31219332fdeaaa524c0d2059014510a4da577ecca
 Editor/Resolve/AuiTextMeasurer.cs	AUI/Editor/Resolve/AuiTextMeasurer.cs	modified	MPL-2.0	e3e4c2890f1261e489dcf24662507737e4b2eac60b6f0bb29ff2d20324dd0ffa
 Fonts/src/LICENSE-Inter.txt	AUI/Fonts/src/LICENSE-Inter.txt	verbatim	MPL-2.0	262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a
 Fonts/src/LICENSE-NotoSansArabic.txt	AUI/Fonts/src/LICENSE-NotoSansArabic.txt	verbatim	MPL-2.0	a7a5a25eb188bf1cd96982030d53e23c33485c69b1044a562254226857ee13af
