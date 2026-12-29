@@ -34,6 +34,9 @@ namespace DeclarativeUGUI.Editor
         public int[] FrameOwner, FrameOffset, FrameCount, FrameState;
         public float[] FrameRate;
         public Sprite[] FrameBase, Frames;
+        public int[] TooltipRow, TooltipSide;
+        public float[] TooltipDelay, TooltipGap;
+        public bool[] TooltipViewport;
     }
     public abstract class ViewTweenMotionBackend
     {
@@ -52,7 +55,12 @@ namespace DeclarativeUGUI.Editor
         internal static readonly string[] States={"normal","hover","pressed","selected","disabled"};
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
-            if(backend==PresentationBackend.Animator){NativeMotionBaker.Bake(ctx,r,objects);return;}
+            if(backend==PresentationBackend.Animator)
+            {
+                if(r.Doc.Nodes.Any(NativeTooltip.Enhanced))
+                    throw new InvalidOperationException("Delayed or viewport-aware tooltips require LitMotion or VRCTween. Animator supports fixed immediate tooltips.");
+                NativeMotionBaker.Bake(ctx,r,objects);return;
+            }
             var owners=r.Doc.Nodes.Where(n=>NativeMotion.Button(n)||(NativeMotion.HasFrames(n)&&NativeMotion.Owner(n)==null)).ToArray();
             if(owners.Length==0)return;
             var adapter=ViewTweenMotionBackend.Find(backend);
@@ -78,6 +86,9 @@ namespace DeclarativeUGUI.Editor
                 var alphaTargets=new List<CanvasGroup>();var scaleTargets=new List<Transform>();var tintTargets=new List<Graphic>();var textTargets=new List<Graphic>();var spriteTargets=new List<Image>();
                 var alpha=new List<float>();var scale=new List<Vector3>();var tint=new List<Color>();var text=new List<Color>();var sprites=new List<Sprite>();
                 var frameImages=new List<Image>();var frameOwner=new List<int>();var frameOffset=new List<int>();var frameCount=new List<int>();var frameState=new List<int>();var frameRate=new List<float>();var frameBase=new List<Sprite>();var frames=new List<Sprite>();
+                var tooltipRow=Enumerable.Repeat(-1,owners.Length).ToArray();
+                var tooltipSide=new int[owners.Length];var tooltipDelay=new float[owners.Length];
+                var tooltipGap=new float[owners.Length];var tooltipViewport=new bool[owners.Length];
                 for(int oi=0;oi<owners.Length;oi++)
                 {
                     var n=owners[oi];var go=objects[n.Index];bool button=NativeMotion.Button(n);
@@ -110,6 +121,12 @@ namespace DeclarativeUGUI.Editor
                                     if(part!=null)label=part.GetComponent<TextMeshProUGUI>();
                                 }
                                 if(label==null)throw new InvalidOperationException("State motion text target has no generated label: "+target.Id);
+                            }
+                            if(NativeTooltip.Enhanced(target))
+                            {
+                                tooltipRow[oi]=alphaTargets.Count;tooltipSide[oi]=NativeTooltip.Side(target);
+                                tooltipDelay[oi]=NativeTooltip.Delay(target);tooltipGap[oi]=NativeTooltip.Gap(target);
+                                tooltipViewport[oi]=NativeTooltip.Viewport(target);
                             }
                             alphaTargets.Add(group);scaleTargets.Add(tr);tintTargets.Add(image);textTargets.Add(label);spriteTargets.Add(target.Tag!="image"&&!AuiSdfMorph.Uses(style)?image:null);
                             var baseTint=image!=null?image.color:Color.white;var baseSprite=image!=null?image.sprite:null;
@@ -144,6 +161,7 @@ namespace DeclarativeUGUI.Editor
                 }
                 first.Add(alphaTargets.Count);
                 var plan=new TweenMotionPlan{Root=objects[r.Doc.Root.Index],Buttons=buttons.ToArray(),Signals=signals.ToArray(),StateSprites=stateSprites,Duration=durations.ToArray(),FirstTarget=first.ToArray(),AlphaTargets=alphaTargets.ToArray(),ScaleTargets=scaleTargets.ToArray(),TintTargets=tintTargets.ToArray(),TextTargets=textTargets.ToArray(),SpriteTargets=spriteTargets.ToArray(),Alpha=alpha.ToArray(),Scale=scale.ToArray(),Tint=tint.ToArray(),Text=text.ToArray(),Sprites=sprites.ToArray(),FrameImages=frameImages.ToArray(),FrameOwner=frameOwner.ToArray(),FrameOffset=frameOffset.ToArray(),FrameCount=frameCount.ToArray(),FrameState=frameState.ToArray(),FrameRate=frameRate.ToArray(),FrameBase=frameBase.ToArray(),Frames=frames.ToArray()};
+                plan.TooltipRow=tooltipRow;plan.TooltipSide=tooltipSide;plan.TooltipDelay=tooltipDelay;plan.TooltipGap=tooltipGap;plan.TooltipViewport=tooltipViewport;
                 adapter.Bake(ctx,plan);
                 foreach(var item in assets)ctx.AddObjectToAsset(item.Key,item.Value);
             }
@@ -151,6 +169,24 @@ namespace DeclarativeUGUI.Editor
             {
                 foreach(var item in assets)if(item.Value!=null&&!EditorUtility.IsPersistent(item.Value))Object.DestroyImmediate(item.Value);
                 throw;
+            }
+        }
+        internal static void BakeSounds(string source,AuiCompileResult r,Dictionary<int,GameObject> objects)
+        {
+            var clips=new Dictionary<AudioClip,AudioSource>();
+            foreach(var n in r.Doc.Nodes.Where(n=>n.Tag=="button"&&n.HasAttribute("click-sound")))
+            {
+                var clip=AuthoringCompiler.Load<AudioClip>(source,n.Get("click-sound"));
+                if(clip==null)throw new InvalidOperationException("Click sound not found: "+n.Get("click-sound"));
+                if(!clips.TryGetValue(clip,out var audio))
+                {
+                    var go=new GameObject("DUIPART|"+n.Id+"|click-sound",typeof(RectTransform),typeof(LayoutElement),typeof(AudioSource));
+                    go.transform.SetParent(objects[r.Doc.Root.Index].transform,false);
+                    go.GetComponent<LayoutElement>().ignoreLayout=true;
+                    audio=go.GetComponent<AudioSource>();audio.clip=clip;audio.playOnAwake=false;audio.loop=false;audio.spatialBlend=0;
+                    clips.Add(clip,audio);
+                }
+                UnityEditor.Events.UnityEventTools.AddPersistentListener(objects[n.Index].GetComponent<Button>().onClick,audio.Play);
             }
         }
         static float Number(AuiResolvedStyle style,string state,string property,float fallback)

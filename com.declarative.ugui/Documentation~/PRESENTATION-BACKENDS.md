@@ -54,3 +54,23 @@ Multiple native overlays can be siblings at the view root. A single opening butt
 Only the active branch is visible. A child takes the parent's input gate while leaving its artwork visible; the child's own full-view transparent shield dismisses only that child. The page remains gated until the root menu closes. Opening a sibling after returning to its parent is supported. The tween drivers stay event-driven; no per-frame stack polling is added. Programmatic ancestor closes while a child owns the gate are ignored. LitMotion returns focus to the opener when focus is still owned by the overlay. VRCTween does not capture the player's movement inputs.
 
 `CascadeGuide.aui.txt` is the original-art, three-level contextual sample based on the structure of `help/basis/in01.pml`: Controls → Input devices → Keyboard, with Navigation as a sibling branch. Duplicate ContextGuide.aui, select LitMotion or VRCTween in its importer, then replace the duplicate's contents with the template. The text extension avoids a failed default Animator import in projects without optional tween packages. It retains shared chrome, chapter crossfades, procedural surfaces and a tooltip. The sample intentionally does not distribute PlayOnline art or reproduce its full menu data. Test the full chain in Unity and VRChat, including outside dismissal, reopening siblings, disabling/re-enabling the view, scaled world canvases and focus behavior. No rendering-cost or parity claims are made without these tests.
+
+## Delayed, viewport-aware contextual tooltips and sound cues
+
+The existing decorative tooltip panel accepts two optional attributes:
+
+```xml
+<panel id="hint" tooltip-side="right" tooltip-gap="8"
+       tooltip-delay="0.4" tooltip-viewport="true"
+       style="width: 180; height: 60">
+  <text id="copy">Contextual help</text>
+</panel>
+```
+
+`tooltip-delay` is seconds of uninterrupted hover (0–5, default 0). A selected/focused button reveals its tooltip immediately; pressing, leaving an unselected control, disabling its CanvasGroup or deactivating its view cancels a pending or visible tooltip. `tooltip-viewport="true"` measures the trigger and tooltip in view-local coordinates, flips when the opposite side has more room, clamps fitting rectangles, and keeps the tooltip aligned if the view or trigger moves while visible. It does not escape clip/scroll ancestors; the compiler continues to reject those placements. Oversized tooltips retain their dimensions. The original fixed tooltip remains the default for compatibility. Enhanced options require LitMotion or VRCTween; Animator retains fixed immediate tooltips.
+
+Both tween drivers consume the existing Selectable state signals and state-motion plan, with no additional pointer components or state dispatcher. Hover timing uses the existing scaled motion clock. Placement math runs only for visible enhanced tooltips, not for every state target. Measure its CPU cost with the existing benchmark; no Unity timing or rendering result is asserted.
+
+Optional `click-sound="GuideClick.wav"` on a native button resolves a project AudioClip via the usual relative/Assets/Packages asset path. The importer shares one non-looping, non-autoplay 2D AudioSource per distinct clip in the view and adds AudioSource.Play to the existing Button.onClick event after other presentation listeners. It does not replace callbacks, alter pointer handling or intercept movement. Use the same cue on submenu triggers and close actions if desired. This is an activation cue, not an automatic hover cue. The supplied short, synthesized GuideClick.wav is original sample audio.
+
+CascadeGuide.aui.txt now exercises both options. The local PML reconstruction script accepts `--cascade` to copy this template and its original sample audio alongside the reference chrome; select a tween backend before replacing the working .aui with the template. The source `help/in02.pml` uses separate hover actions to show contextual sheets; its final button uses a 200 ms appearance time. The enhanced tooltip is an authored extension of that pattern, not a claim that the original PML implements the same viewport algorithm or hover delay. The local assets must not be redistributed.

@@ -25,9 +25,13 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public int[] frameOwner,frameOffset,frameCount,frameState;
         [HideInInspector] public float[] frameRate;
         [HideInInspector] public Sprite[] frameBase,frames;
+        [HideInInspector] public int[] tooltipRow,tooltipSide;
+        [HideInInspector] public float[] tooltipDelay,tooltipGap;
+        [HideInInspector] public bool[] tooltipViewport;
+        private bool[] tooltipShown;
         void OnEnable(){Initialize();}
         void LateUpdate(){Refresh();}
-        void OnDisable(){Cancel();}
+        void OnDisable(){Cancel();ResetTooltips();}
         void OnDestroy(){Cancel();}
         private void Kill(MotionHandle h){h.TryCancel();}
         // One scan per view per frame. Native Selectable decides all input states;
@@ -46,6 +50,7 @@ namespace DeclarativeUGUI.LitMotionBackend
                 tints=new MotionHandle[alphaTargets.Length];textColors=new MotionHandle[alphaTargets.Length];
                 lastFrame=new int[frameImages.Length];
             }
+            tooltipShown=new bool[buttons.Length];ResetTooltips();
             for(int i=0;i<state.Length;i++)state[i]=-1;
             for(int i=0;i<lastFrame.Length;i++)lastFrame[i]=-2;
             // Defer initial state read until LateUpdate, after Selectable.OnEnable.
@@ -84,14 +89,19 @@ namespace DeclarativeUGUI.LitMotionBackend
             for(int owner=0;owner<state.Length;owner++)
             {
                 int next=ReadState(owner),old=state[owner];
-                if(next==old)continue;
-                state[owner]=next;epoch[owner]=now;
-                float seconds=old<0?0:duration[owner];
-                for(int i=firstTarget[owner];i<firstTarget[owner+1];i++)
+                int tip=TooltipRow(owner);
+                if(next!=old)
                 {
-                    CancelRow(i);
-                    if(next>=0)Apply(i,next,seconds);
+                    state[owner]=next;epoch[owner]=now;
+                    float seconds=old<0?0:duration[owner];
+                    for(int i=firstTarget[owner];i<firstTarget[owner+1];i++)
+                    {
+                        if(i==tip)continue;
+                        CancelRow(i);
+                        if(next>=0)Apply(i,next,seconds);
+                    }
                 }
+                if(tip>=0)UpdateTooltip(owner,tip,next,now);
             }
             // No tween or Animator is created for discrete image frames. Calculate
             // from the owner epoch to avoid cumulative drift after dropped frames.
@@ -107,6 +117,75 @@ namespace DeclarativeUGUI.LitMotionBackend
                 var sprite=frame<0?frameBase[i]:frames[frameOffset[i]+frame];
                 if(image.sprite!=sprite)image.sprite=sprite;
             }
+        }
+        private int TooltipRow(int owner)
+        {
+            return tooltipRow!=null&&owner<tooltipRow.Length?tooltipRow[owner]:-1;
+        }
+        private void ResetTooltips()
+        {
+            if(tooltipShown==null)return;
+            for(int owner=0;owner<tooltipShown.Length;owner++)
+            {
+                tooltipShown[owner]=false;
+                int row=TooltipRow(owner);
+                if(row>=0&&alphaTargets[row]!=null)alphaTargets[row].alpha=0;
+            }
+        }
+        private void UpdateTooltip(int owner,int row,int next,float now)
+        {
+            var group=alphaTargets[row];
+            if(group==null)return;
+            // Keyboard focus is immediate. Hover must be uninterrupted for its authored delay.
+            bool show=next==3||(next==1&&now-epoch[owner]>=tooltipDelay[owner]);
+            if(!show)
+            {
+                if(tooltipShown[owner]||group.alpha!=0){CancelRow(row);group.alpha=0;}
+                tooltipShown[owner]=false;
+                return;
+            }
+            if(tooltipViewport[owner])PositionTooltip(owner,(RectTransform)group.transform);
+            if(tooltipShown[owner])return;
+            tooltipShown[owner]=true;
+            CancelRow(row);
+            Apply(row,next,duration[owner]);
+        }
+        // Measure both rectangles in view-local coordinates. No screen projection or
+        // reparenting, so clipping/CanvasGroup ancestry and world-space scaling survive.
+        private Rect LocalBounds(RectTransform root,RectTransform target)
+        {
+            Rect r=target.rect;
+            Vector3 a=root.InverseTransformPoint(target.TransformPoint(new Vector3(r.xMin,r.yMin,0)));
+            Vector3 b=root.InverseTransformPoint(target.TransformPoint(new Vector3(r.xMin,r.yMax,0)));
+            Vector3 c=root.InverseTransformPoint(target.TransformPoint(new Vector3(r.xMax,r.yMin,0)));
+            Vector3 d=root.InverseTransformPoint(target.TransformPoint(new Vector3(r.xMax,r.yMax,0)));
+            return Rect.MinMaxRect(Mathf.Min(Mathf.Min(a.x,b.x),Mathf.Min(c.x,d.x)),
+                Mathf.Min(Mathf.Min(a.y,b.y),Mathf.Min(c.y,d.y)),
+                Mathf.Max(Mathf.Max(a.x,b.x),Mathf.Max(c.x,d.x)),
+                Mathf.Max(Mathf.Max(a.y,b.y),Mathf.Max(c.y,d.y)));
+        }
+        private void PositionTooltip(int owner,RectTransform tip)
+        {
+            var root=(RectTransform)transform;
+            var anchor=(RectTransform)buttons[owner].transform;
+            Rect a=LocalBounds(root,anchor),t=LocalBounds(root,tip),b=root.rect;
+            float w=t.width,h=t.height,g=tooltipGap[owner];
+            int side=tooltipSide[owner];
+            float below=a.yMin-b.yMin,above=b.yMax-a.yMax,left=a.xMin-b.xMin,right=b.xMax-a.xMax;
+            if(side==0&&below<h+g&&above>below)side=1;
+            else if(side==1&&above<h+g&&below>above)side=0;
+            else if(side==2&&left<w+g&&right>left)side=3;
+            else if(side==3&&right<w+g&&left>right)side=2;
+            float x=a.center.x,y=a.center.y;
+            if(side==0)y=a.yMin-g-h*.5f;
+            else if(side==1)y=a.yMax+g+h*.5f;
+            else if(side==2)x=a.xMin-g-w*.5f;
+            else x=a.xMax+g+w*.5f;
+            x=w<=b.width?Mathf.Clamp(x,b.xMin+w*.5f,b.xMax-w*.5f):b.xMin+w*.5f;
+            y=h<=b.height?Mathf.Clamp(y,b.yMin+h*.5f,b.yMax-h*.5f):b.yMax-h*.5f;
+            Vector2 delta=new Vector2(x-t.center.x,y-t.center.y);
+            if(delta.sqrMagnitude>.000001f)
+                tip.position+=root.TransformVector(new Vector3(delta.x,delta.y,0));
         }
         private void Apply(int i,int s,float seconds)
         {

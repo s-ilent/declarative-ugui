@@ -26,6 +26,9 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(8,NativeTooltip.Gap(tip));
         }
 
+        [TestCase("tooltip-gap=\"8\"","tooltip-gap=\"8\" tooltip-delay=\"-1\"")]
+        [TestCase("tooltip-gap=\"8\"","tooltip-gap=\"8\" tooltip-delay=\"6\"")]
+        [TestCase("tooltip-gap=\"8\"","tooltip-gap=\"8\" tooltip-viewport=\"auto\"")]
         [TestCase("animate=\"true\"","animate=\"false\"")]
         [TestCase("animate=\"true\"","animate=\"true\" clip=\"true\"")]
         [TestCase("tooltip-gap=\"8\"","tooltip-gap=\"-1\"")]
@@ -35,6 +38,16 @@ namespace DeclarativeUGUI.Tests
         {
             var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""SIDE"" tooltip-gap=""8"" style=""width: 180; height: 60; padding: 8; background: #E6EEF6""><text id=""message"" wrap=""true"">Context</text></panel></button></view>".Replace("SIDE","above").Replace(from,to));
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI106"));
+        }
+
+        [Test]
+        public void EnhancedTooltipAndClickSoundUseNativeAuthoring()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><button id=""owner"" animate=""true"" click-sound=""click.wav"" style=""width: 100; height: 40""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""right"" tooltip-delay=""0.35"" tooltip-viewport=""true"" style=""width: 180; height: 60""><text id=""message"">Context</text></panel></button></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var tip=r.Doc.FindById("tip");
+            Assert.IsTrue(NativeTooltip.Enhanced(tip));Assert.IsTrue(NativeTooltip.Viewport(tip));
+            Assert.AreEqual(.35f,NativeTooltip.Delay(tip),.001f);Assert.AreEqual(3,NativeTooltip.Side(tip));
         }
 
         [TestCase("below",0)]

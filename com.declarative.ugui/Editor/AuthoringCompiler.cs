@@ -61,7 +61,7 @@ namespace DeclarativeUGUI.Editor
             foreach (var n in r.Doc.Nodes)
             {
                 var s = r.Styles != null && n.Index < r.Styles.Length ? r.Styles[n.Index] : null;
-                foreach (var reference in new[] { n.Get("src"), n.Get("font-asset"), n.Get("material"), s?.Background.Material })
+                foreach (var reference in new[] { n.Get("src"), n.Get("font-asset"), n.Get("material"), n.Get("click-sound"), s?.Background.Material })
                 {
                     var asset = AssetPath(path,reference); if (asset != null && seen.Add(asset)) yield return asset;
                 }
@@ -126,6 +126,7 @@ namespace DeclarativeUGUI.Editor
                     else if (Array.IndexOf(AssetDatabase.GetDependencies(path,true), source) >= 0)
                         Fail(r,n,"Nested prefab would introduce a dependency cycle: " + path);
                 }
+                if(n.HasAttribute("click-sound")&&Load<AudioClip>(source,n.Get("click-sound"))==null) Fail(r,n,"Click sound not found: "+n.Get("click-sound"));
                 if (n.HasAttribute("material") && Load<Material>(source,n.Get("material")) == null) Fail(r,n,"Material not found: " + n.Get("material"));
                 if (s.Background.Sprite != null && LoadBackgroundSprite(source,s.Background.Sprite) == null) Fail(r,n,"Background sprite not found: " + s.Background.Sprite);
                 if (s.Background.Material != null && Load<Material>(source,s.Background.Material) == null) Fail(r,n,"Background material not found: " + s.Background.Material);

@@ -40,10 +40,10 @@
     </panel>
     <panel id="topics" class="topics">
       <text id="topicsTitle" class="menu-title">FIELD MANUAL</text>
-      <button id="controls" class="topic" open-modal="related">Controls &gt;</button>
+      <button id="controls" class="topic" open-modal="related" click-sound="GuideClick.wav">Controls &gt;</button>
       <button id="keyboard" class="topic" animate="true">
         <text id="keyboardLabel">Text entry</text>
-        <panel id="keyboardTip" class="tip" tooltip-side="right" tooltip-gap="8">
+        <panel id="keyboardTip" class="tip" tooltip-side="right" tooltip-gap="8" tooltip-delay="0.4" tooltip-viewport="true">
           <text id="keyboardCopy" style="font-size: 13" wrap="true">Keyboard shortcuts and character entry.</text>
         </panel>
       </button>
@@ -56,25 +56,25 @@
   <modal id="related" modal-presentation="popup" popup-side="right" popup-gap="6" modal-duration="0.18" enabled="false" dismissable="true" class="popup"
          style="width: 174; height: 174">
     <text id="relatedHeading" style="height: 22; font-weight: 700">Related topics</text>
-    <button id="device" class="popup-item" open-modal="devices">Input devices &gt;</button>
-    <button id="navigation" class="popup-item" open-modal="navigationMenu">Navigation &gt;</button>
-    <button id="dismiss" class="popup-item" close-modal="related">Back</button>
+    <button id="device" class="popup-item" open-modal="devices" click-sound="GuideClick.wav">Input devices &gt;</button>
+    <button id="navigation" class="popup-item" open-modal="navigationMenu" click-sound="GuideClick.wav">Navigation &gt;</button>
+    <button id="dismiss" class="popup-item" close-modal="related" click-sound="GuideClick.wav">Back</button>
   </modal>
   <modal id="devices" modal-presentation="popup" popup-side="right" popup-gap="6" enabled="false" class="popup" style="width: 174; height: 174">
     <text id="devicesHeading" style="height: 22; font-weight: 700">Input devices</text>
-    <button id="keyboardDetail" class="popup-item" open-modal="keyboardMenu">Keyboard &gt;</button>
-    <button id="controllerDetail" class="popup-item" close-modal="devices">Controller</button>
-    <button id="devicesBack" class="popup-item" close-modal="devices">Back</button>
+    <button id="keyboardDetail" class="popup-item" open-modal="keyboardMenu" click-sound="GuideClick.wav">Keyboard &gt;</button>
+    <button id="controllerDetail" class="popup-item" close-modal="devices" click-sound="GuideClick.wav">Controller</button>
+    <button id="devicesBack" class="popup-item" close-modal="devices" click-sound="GuideClick.wav">Back</button>
   </modal>
   <modal id="navigationMenu" modal-presentation="popup" popup-side="right" popup-gap="6" enabled="false" class="popup" style="width: 174; height: 130">
     <text id="navigationHeading" style="height: 22; font-weight: 700">Navigation</text>
-    <button id="pageDetail" class="popup-item" close-modal="navigationMenu">Page controls</button>
-    <button id="navigationBack" class="popup-item" close-modal="navigationMenu">Back</button>
+    <button id="pageDetail" class="popup-item" close-modal="navigationMenu" click-sound="GuideClick.wav">Page controls</button>
+    <button id="navigationBack" class="popup-item" close-modal="navigationMenu" click-sound="GuideClick.wav">Back</button>
   </modal>
   <modal id="keyboardMenu" modal-presentation="popup" popup-side="right" popup-gap="6" enabled="false" class="popup" style="width: 174; height: 174">
     <text id="keyboardHeading" style="height: 22; font-weight: 700">Keyboard</text>
-    <button id="normalKeys" class="popup-item" close-modal="keyboardMenu">Basic operation</button>
-    <button id="textKeys" class="popup-item" close-modal="keyboardMenu">Text entry</button>
-    <button id="keyboardBack" class="popup-item" close-modal="keyboardMenu">Back</button>
+    <button id="normalKeys" class="popup-item" close-modal="keyboardMenu" click-sound="GuideClick.wav">Basic operation</button>
+    <button id="textKeys" class="popup-item" close-modal="keyboardMenu" click-sound="GuideClick.wav">Text entry</button>
+    <button id="keyboardBack" class="popup-item" close-modal="keyboardMenu" click-sound="GuideClick.wav">Back</button>
   </modal>
 </view>

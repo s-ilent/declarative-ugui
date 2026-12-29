@@ -21,13 +21,15 @@ namespace Armagan.AUI.Editor
             var driver=(AuiVrcStateMotion)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcStateMotion));
             driver.buttons=p.Buttons;driver.signals=p.Signals;driver.stateSprites=p.StateSprites;driver.duration=p.Duration;driver.firstTarget=p.FirstTarget;
             driver.alphaTargets=p.AlphaTargets;driver.scaleTargets=p.ScaleTargets;driver.tintTargets=p.TintTargets;driver.textTargets=p.TextTargets;driver.spriteTargets=p.SpriteTargets;
+            driver.tooltipRow=p.TooltipRow;driver.tooltipSide=p.TooltipSide;driver.tooltipDelay=p.TooltipDelay;driver.tooltipGap=p.TooltipGap;driver.tooltipViewport=p.TooltipViewport;
             driver.alpha=p.Alpha;driver.scale=p.Scale;driver.tint=p.Tint;driver.text=p.Text;driver.sprites=p.Sprites;
             driver.frameImages=p.FrameImages;driver.frameOwner=p.FrameOwner;driver.frameOffset=p.FrameOffset;driver.frameCount=p.FrameCount;driver.frameState=p.FrameState;driver.frameRate=p.FrameRate;driver.frameBase=p.FrameBase;driver.frames=p.Frames;
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("buttons",out object value)||!(value is Button[] controls)||controls.Length!=p.Buttons.Length||
-                !ub.publicVariables.TryGetVariableValue("frames",out object frames)||!(frames is Sprite[] frameArray)||frameArray.Length!=p.Frames.Length)
+                !ub.publicVariables.TryGetVariableValue("frames",out object frames)||!(frames is Sprite[] frameArray)||frameArray.Length!=p.Frames.Length||
+                !ub.publicVariables.TryGetVariableValue("tooltipRow",out object tips)||!(tips is int[] tooltipRows)||tooltipRows.Length!=p.TooltipRow.Length)
                 throw new InvalidOperationException("VRCTween state program did not receive the imported motion plan. Recompile the package Udon program.");
         }
     }

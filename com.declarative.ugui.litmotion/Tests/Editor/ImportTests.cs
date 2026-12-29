@@ -99,6 +99,36 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void EnhancedTooltipAndSoundImportIntoExistingStateAndClickEvents()
+        {
+            string folder="Assets/DUI-EnhancedTip-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/GuideClick.wav"),folder+"/GuideClick.wav");
+                AssetDatabase.ImportAsset(folder+"/GuideClick.wav",ImportAssetOptions.ForceSynchronousImport);
+                const string plain=@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" click-sound=""GuideClick.wav"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""right"" tooltip-gap=""8"" style=""width: 180; height: 60""><text id=""message"">Context</text></panel></button><button id=""second"" click-sound=""GuideClick.wav"">Second</button></view>";
+                File.WriteAllText(path,plain);AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                File.WriteAllText(path,plain.Replace("tooltip-gap=\"8\"","tooltip-gap=\"8\" tooltip-delay=\"0.4\" tooltip-viewport=\"true\""));
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentInChildren<AuiLitStateMotion>(true);Assert.NotNull(driver);
+                Assert.AreEqual(0,driver.tooltipRow[0]);Assert.AreEqual(.4f,driver.tooltipDelay[0],.001f);
+                Assert.AreEqual(3,driver.tooltipSide[0]);Assert.IsTrue(driver.tooltipViewport[0]);
+                Assert.IsFalse(driver.alphaTargets[0].blocksRaycasts);
+                var audio=root.GetComponentsInChildren<AudioSource>(true).Single();
+                Assert.IsNotNull(audio.clip);Assert.IsFalse(audio.playOnAwake);Assert.IsFalse(audio.loop);
+                foreach(var b in root.GetComponentsInChildren<Button>(true))
+                {
+                    Assert.IsTrue(Enumerable.Range(0,b.onClick.GetPersistentEventCount()).Any(i=>b.onClick.GetPersistentTarget(i)==audio&&b.onClick.GetPersistentMethodName(i)=="Play"));
+                }
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void TooltipReusesExistingTweenStateDriver()
         {
             string folder="Assets/DUI-TipTest-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

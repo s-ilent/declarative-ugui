@@ -13,6 +13,10 @@ namespace Armagan.AUI.Core
     {
         public static bool IsTooltip(AuiNode n)=>n.HasAttribute("tooltip-side");
         public static float Gap(AuiNode n)=>AuiNum.TryParse(n.Get("tooltip-gap","6"),out var gap)?gap:6;
+        public static float Delay(AuiNode n)=>AuiNum.TryParse(n.Get("tooltip-delay","0"),out var delay)?delay:0;
+        public static bool Viewport(AuiNode n)=>n.Get("tooltip-viewport")=="true";
+        public static int Side(AuiNode n)=>System.Array.IndexOf(new[]{"below","above","left","right"},n.Get("tooltip-side"));
+        public static bool Enhanced(AuiNode n)=>IsTooltip(n)&&(Delay(n)>0||Viewport(n));
         static void Error(AuiCompileResult r,AuiNode n,string text)=>r.Diagnostics.Error("DUI106",text,n.Line,n.Column,n.Tag.Length+1);
         static bool Inside(AuiNode node,AuiNode ancestor)
         {
@@ -25,7 +29,7 @@ namespace Armagan.AUI.Core
             {
                 if(!IsTooltip(n))
                 {
-                    if(n.HasAttribute("tooltip-gap"))Error(r,n,"tooltip-gap requires tooltip-side.");
+                    if(n.HasAttribute("tooltip-gap")||n.HasAttribute("tooltip-delay")||n.HasAttribute("tooltip-viewport"))Error(r,n,"Tooltip options require tooltip-side.");
                     continue;
                 }
                 var s=r.Styles[n.Index];
@@ -37,6 +41,10 @@ namespace Armagan.AUI.Core
                     Error(r,n,"tooltip-side must be above, below, left or right.");
                 if(!AuiNum.TryParse(n.Get("tooltip-gap","6"),out var gap)||float.IsNaN(gap)||float.IsInfinity(gap)||gap<0||gap>128)
                     Error(r,n,"tooltip-gap must be between 0 and 128 layout units.");
+                if(!AuiNum.TryParse(n.Get("tooltip-delay","0"),out var delay)||float.IsNaN(delay)||float.IsInfinity(delay)||delay<0||delay>5)
+                    Error(r,n,"tooltip-delay must be between 0 and 5 seconds.");
+                if(n.HasAttribute("tooltip-viewport")&&n.Get("tooltip-viewport")!="true"&&n.Get("tooltip-viewport")!="false")
+                    Error(r,n,"tooltip-viewport must be true or false.");
                 if(parent.Children.Count(c=>IsTooltip(c))!=1||parent.Children.Last()!=n||parent.Children.Count<2)
                     Error(r,n,"Use exactly one tooltip as the last child of a composite button, after its visible caption/art.");
                 if(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0

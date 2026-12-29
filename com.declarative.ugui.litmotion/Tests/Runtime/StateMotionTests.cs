@@ -10,6 +10,54 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
 {
     public sealed class StateMotionTests
     {
+        [UnityTest] public IEnumerator DelayedTooltipCancelsAndFlipsOnScaledCanvas()
+        {
+            var root=new GameObject("Tooltip view",typeof(RectTransform),typeof(Canvas));root.SetActive(false);
+            var canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;
+            var rect=(RectTransform)root.transform;rect.sizeDelta=new Vector2(400,300);
+            rect.localScale=Vector3.one*.002f;rect.localRotation=Quaternion.Euler(0,35,0);
+            var es=new GameObject("Tooltip EventSystem",typeof(EventSystem));
+            var texture=new Texture2D(1,1);
+            var tokens=new Sprite[5];for(int i=1;i<5;i++)tokens[i]=Sprite.Create(texture,new Rect(0,0,1,1),Vector2.one*.5f);
+            Image Img(string name,Transform parent)
+            {var g=new GameObject(name,typeof(RectTransform),typeof(Image));g.transform.SetParent(parent,false);return g.GetComponent<Image>();}
+            var art=Img("Trigger",rect);art.rectTransform.sizeDelta=new Vector2(80,40);art.rectTransform.anchoredPosition=new Vector2(160,110);
+            var button=art.gameObject.AddComponent<Button>();var signal=Img("Signal",art.transform);
+            button.targetGraphic=signal;button.spriteState=new SpriteState{highlightedSprite=tokens[1],pressedSprite=tokens[2],selectedSprite=tokens[3],disabledSprite=tokens[4]};
+            button.transition=Selectable.Transition.SpriteSwap;
+            var tip=Img("Tooltip",art.transform);tip.rectTransform.sizeDelta=new Vector2(120,60);tip.raycastTarget=false;
+            var group=tip.gameObject.AddComponent<CanvasGroup>();group.alpha=0;group.blocksRaycasts=false;group.interactable=false;
+            var gate=root.AddComponent<CanvasGroup>();
+            var d=root.AddComponent<AuiLitStateMotion>();
+            d.buttons=new[]{button};d.signals=new[]{signal};d.stateSprites=tokens;d.duration=new[]{.04f};d.firstTarget=new[]{0,1};
+            d.alphaTargets=new[]{group};d.scaleTargets=new Transform[1];d.tintTargets=new Graphic[1];d.textTargets=new Graphic[1];d.spriteTargets=new Image[1];
+            d.alpha=new[]{0f,1f,0f,1f,0f};d.scale=new Vector3[5];d.tint=new Color[5];d.text=new Color[5];d.sprites=new Sprite[5];
+            d.frameImages=new Image[0];d.frameOwner=new int[0];d.frameOffset=new int[0];d.frameCount=new int[0];d.frameState=new int[0];d.frameRate=new float[0];d.frameBase=new Sprite[0];d.frames=new Sprite[0];
+            d.tooltipRow=new[]{0};d.tooltipSide=new[]{3};d.tooltipGap=new[]{8f};d.tooltipDelay=new[]{.25f};d.tooltipViewport=new[]{true};
+            try
+            {
+                root.SetActive(true);yield return null;
+                var e=new PointerEventData(es.GetComponent<EventSystem>());
+                button.OnPointerEnter(e);d.Refresh();Assert.AreEqual(0,group.alpha);
+                yield return new WaitForSeconds(.08f);
+                button.OnPointerExit(e);d.Refresh();yield return new WaitForSeconds(.32f);Assert.AreEqual(0,group.alpha);
+                button.OnPointerEnter(e);d.Refresh();yield return new WaitForSeconds(.35f);
+                Assert.AreEqual(1,group.alpha,.02f);
+                var center=rect.InverseTransformPoint(tip.rectTransform.TransformPoint(tip.rectTransform.rect.center));
+                Assert.AreEqual(52,center.x,.05f);Assert.AreEqual(110,center.y,.05f);
+                art.rectTransform.anchoredPosition=new Vector2(-160,-140);d.Refresh();
+                center=rect.InverseTransformPoint(tip.rectTransform.TransformPoint(tip.rectTransform.rect.center));
+                Assert.AreEqual(-52,center.x,.05f);Assert.AreEqual(-120,center.y,.05f);
+                gate.interactable=false;d.Refresh();Assert.AreEqual(0,group.alpha);
+                gate.interactable=true;button.OnPointerExit(e);d.Refresh();
+                button.OnSelect(new BaseEventData(es.GetComponent<EventSystem>()));d.Refresh();yield return new WaitForSeconds(.10f);
+                Assert.AreEqual(1,group.alpha,.02f);
+                root.SetActive(false);Assert.AreEqual(0,group.alpha);
+            }
+            finally
+            {Object.Destroy(root);Object.Destroy(es);foreach(var sprite in tokens)if(sprite!=null)Object.Destroy(sprite);Object.Destroy(texture);}
+        }
+
         [UnityTest] public IEnumerator NativeInputInterruptsTweensAndFramesRestore()
         {
             var root=new GameObject("State motion",typeof(RectTransform),typeof(Canvas));root.SetActive(false);

@@ -741,8 +741,14 @@ namespace Armagan.AUI.Core
                     break;
                 case "tooltip-side":
                 case "tooltip-gap":
+                case "tooltip-delay":
+                case "tooltip-viewport":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only tooltip presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
+                case "click-sound":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, "click-sound belongs to editor-only native presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 case "open-modal":
                 case "close-modal":

@@ -11,6 +11,7 @@ p.add_argument('--ang',required=True,type=Path)
 p.add_argument('--out',required=True,type=Path,help='A new directory inside the Unity project Assets directory')
 p.add_argument('--motion',action='store_true',help='Also reconstruct the animated category screen using original extracted frames')
 p.add_argument('--context',action='store_true',help='Include the contextual guide using the original shared help chrome')
+p.add_argument('--cascade',action='store_true',help='Include the three-level menu template and original sample audio')
 a=p.parse_args()
 source=Path(__file__).resolve().parents[2]/'Samples~'/'Presentation'
 assets={
@@ -40,7 +41,8 @@ with zipfile.ZipFile(a.png) as png,zipfile.ZipFile(a.ang) as ang:
     a.out.mkdir(parents=True,exist_ok=True)
     for name,data in resolved.items():(a.out/name).write_bytes(data)
 views=['BasicGuide.aui','Guide.auis']+(['MotionGuide.aui','MotionGuide.auis'] if a.motion else [])
-if a.context:views.append('ContextGuide.aui')
+if a.context or a.cascade:views.append('ContextGuide.aui')
+if a.cascade:views.extend(['CascadeGuide.aui.txt','GuideClick.wav'])
 for name in views:shutil.copyfile(source/name,a.out/name)
 for name in list(assets)+views:
     meta=source/(name+'.meta')
