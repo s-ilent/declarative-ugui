@@ -24,3 +24,25 @@ Use MotionGuide for a pure state workload and InteractiveGuide for the combined 
 In a graphics-enabled Unity 2022.3 project, reimport each sample using the selected backend. Verify normal/hover/pressed/selected/disabled appearance, repeated rapid hover/release, selection, programmatic Button.interactable and ancestor CanvasGroup gate changes, disabled/re-enabled views, mixed state and lifecycle animation, and base sprite restoration. Verify nested scroll drag remains functional (no EventTrigger). Run adapter import tests including native pointer signals and stable subasset IDs; run LitMotion runtime tests including interrupted tweens and timed sprite advancement. For VRChat prepare both Udon programs, check the backing heap arrays and test actual client UI; the SDK exposure of Image.overrideSprite and Selectable.IsInteractable has not been confirmed by a Udon compiler in this environment. Keep source dimensions and art constant.
 
 Profile idle views, one continuously hovered button, rapid movement between buttons, multiple active image sequences and simultaneous lifecycle transitions separately. Capture main thread, Udon script time, Canvas rebuilds, GPU and allocations; test 1/10/50 views and the same interaction schedule. Compare with Animator in the *same* client/player. The extra signal Image is zero-area/transparent/non-raycast/ignored by layout; it may still incur native UI bookkeeping. Measure whether avoiding idle Animators outweighs this and the state scan. No speedup is asserted.
+
+## Contextual popup placement
+
+The optional VRCTween and LitMotion modal adapters support a trigger-relative popup with one external opening button. For example:
+
+```xml
+<button id="relatedTopics" open-modal="related">Related topics</button>
+<modal id="related" modal-presentation="popup" popup-side="right" popup-gap="8"
+       enabled="false" dismissable="true" style="width: 210; height: 174">
+  <button id="done" close-modal="related">Back</button>
+</modal>
+```
+
+Choose below, above, left or right. The gap is in view-local layout units (0–128, default 6). Do not specify position, anchor, edges or flex sizing on an anchored popup. The driver measures the trigger's four corners in the view's coordinate system when opening, flips toward the opposite side if there is more room, and clamps the final fixed-size rectangle to the view. Oversized overlays retain authored size. The transparent backdrop intercepts outside clicks; the underlying groups remain gated until closing finishes. Animator still uses explicitly authored popup offsets. LitMotion also hands focus to the first navigable popup control when opening and restores the prior control when closing if another control has not claimed focus. VRCTween does not force selection or capture locomotion inputs.
+
+ContextGuide is an original-art composition based on the shared chrome and related-topic menu of BasicGuide. It includes retained chapter controls, crossfading pages, a tooltip and a contextual overlay. It uses the manual Animator-compatible offset. To test anchoring, first choose LitMotion or VRCTween on the importer, then add `popup-side="right" popup-gap="8"` to the modal and remove `position: absolute; left: 224; top: 142;` from its style. Test with both wide and narrow view dimensions, at normal and scaled/rotated world-canvas transforms. Reopen after resizing or moving the trigger. The checked-in placement and focus tests are regression fixtures, not evidence of a completed Unity or client run.
+
+### PlayOnline comparison
+
+The original help/basis/pm01.pml includes basis/in01.pml, uses the 640×480 shared chrome, and places a separate illustration, text and menu on layered sheets. The menu include explicitly defines a base menu, second-level multi-links and third-level multi-links. help/in02.pml separates the 198×49 animated icon artwork from the transparent clickable hit region, links mouseover to sprite sequence selection, and gives individual entries focus/cancel and tooltip instructions. help/basis/qa01.pml uses a dynamic select to switch scrollable question sheets, opens a separate answer sheet with inline question imagery, and restores the selected question's focus when dismissed.
+
+For a local comparison, run Tools~/pml-reference/make_pml_reference.py with the original PNG and ANG ZIPs and `--context` to create BasicGuide and ContextGuide copies using the original chrome/menu art. Keep that generated directory out of the public package. Existing public assets remain original artwork. ContextGuide exercises one overlay only: it is not a reconstruction of the full cascading menu tree. The benchmark still needs multi-level sibling overlays, cancellation and scoped directional focus, tooltip delay/viewport placement, dynamic Q&A binding, and optional sound events. Compare actual view screenshots, authoring size, interaction coverage, draw calls and CPU/GPU costs before making parity or performance claims.

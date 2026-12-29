@@ -21,6 +21,9 @@ namespace DeclarativeUGUI.Editor
         public Button[] OpenButtons, CloseButtons;
         public bool StartOpen;
         public float Duration;
+        public RectTransform PopupAnchor;
+        public int PopupSide;
+        public float PopupGap;
     }
 
     internal static class ModalBaker
@@ -29,6 +32,8 @@ namespace DeclarativeUGUI.Editor
         {
             if(r.Info.Modals.Count==0)return;
             var info=r.Info.Modals.Single();
+            if(NativeModal.Anchored(info)&&backend==PresentationBackend.Animator)
+                throw new InvalidOperationException("Trigger-relative popup placement requires VRCTween or LitMotion. Animator supports explicit popup offsets.");
             var root=objects[r.Doc.Root.Index];
             var dialog=objects[info.Node.Index];
             var image=dialog.GetComponent<Image>();
@@ -78,6 +83,15 @@ namespace DeclarativeUGUI.Editor
                 OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
                 CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
             };
+            if(NativeModal.Anchored(info))
+            {
+                p.PopupAnchor=(RectTransform)p.OpenButtons.Single().transform;
+                p.PopupSide=NativeModal.Side(info);p.PopupGap=NativeModal.Gap(info);
+                var rect=(RectTransform)dialog.transform;
+                rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
+                rect.sizeDelta=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
+                rect.anchoredPosition3D=Vector3.zero;
+            }
             SetInitial(p);
             if(backend==PresentationBackend.Animator){BakeAnimator(ctx,p,info.Id);return;}
             var adapter=ViewLifecycleBackend.Find(backend);

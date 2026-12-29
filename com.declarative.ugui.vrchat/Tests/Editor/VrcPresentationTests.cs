@@ -33,7 +33,8 @@ namespace Armagan.AUI.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
-        [Test] public void ImportsPopupWithNativeRaycastShieldAndNoAnimator()
+        [TestCase(false)]
+        [TestCase(true)] public void ImportsPopupWithNativeRaycastShieldAndNoAnimator(bool anchored)
         {
             string folder="Assets/DUI-OverlayTest-"+Guid.NewGuid().ToString("N");
             AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
@@ -46,6 +47,11 @@ namespace Armagan.AUI.Tests
                 Assert.IsTrue(AuiProgramAssets.HasProgram(program),"Prepare VRCTween runtime programs first.");
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);
                 settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                if(anchored)
+                {
+                    File.WriteAllText(path,File.ReadAllText(path).Replace("modal-presentation=\"popup\"","modal-presentation=\"popup\" popup-side=\"below\" popup-gap=\"8\"").Replace("position: absolute; right: 12; top: 64; ",""));
+                    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                }
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var driver=root.GetComponentInChildren<AuiVrcModal>(true);Assert.NotNull(driver);
                 Assert.NotNull(driver.dialog);Assert.NotNull(driver.backdrop);
@@ -54,11 +60,22 @@ namespace Armagan.AUI.Tests
                 Assert.AreEqual(0,driver.backdrop.GetComponent<Image>().color.a);
                 Assert.IsTrue(driver.backdrop.GetComponent<Image>().raycastTarget);
                 var open=root.GetComponentsInChildren<Button>(true).Single(b=>b.name.StartsWith("DUI|open|"));
+                if(anchored)
+                {
+                    Assert.AreEqual(open.transform,driver.popupAnchor);
+                    Assert.AreEqual(0,driver.popupSide);Assert.AreEqual(8,driver.popupGap);
+                }
+                else Assert.IsNull(driver.popupAnchor);
                 var ub=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
                 Assert.NotNull(ub);Assert.AreEqual(ub,open.onClick.GetPersistentTarget(0));
                 Assert.AreEqual("SendCustomEvent",open.onClick.GetPersistentMethodName(0));
                 Assert.IsTrue(ub.publicVariables.TryGetVariableValue("dialog",out object target));
                 Assert.AreEqual(driver.dialog,target);
+                if(anchored)
+                {
+                    Assert.IsTrue(ub.publicVariables.TryGetVariableValue("popupAnchor",out object anchor));
+                    Assert.AreEqual(driver.popupAnchor,anchor);
+                }
                 Assert.IsTrue(ub.publicVariables.TryGetVariableValue("underlying",out object groups));
                 Assert.AreEqual(1,((CanvasGroup[])groups).Length);
                 Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));

@@ -40,12 +40,15 @@ namespace Armagan.AUI.Editor
             driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
+            driver.popupAnchor=p.PopupAnchor;driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("underlying",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Underlying.Length
                 ||!ub.publicVariables.TryGetVariableValue("dialog",out object dialog)||!Equals(dialog,p.Dialog))
                 throw new InvalidOperationException("VRCTween program did not receive modal targets; recompile the package Udon program.");
+            if(p.PopupAnchor!=null&&(!ub.publicVariables.TryGetVariableValue("popupAnchor",out object anchor)||!Equals(anchor,p.PopupAnchor)))
+                throw new InvalidOperationException("VRCTween program did not receive the popup anchor; recompile the package Udon program.");
             foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Open));
             foreach(var button in p.CloseButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Close));
         }

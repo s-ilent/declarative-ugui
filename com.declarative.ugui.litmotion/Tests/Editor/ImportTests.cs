@@ -30,7 +30,8 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
-        [Test] public void ImportsPopupWithNativeRaycastShieldAndNoAnimator()
+        [TestCase(false)]
+        [TestCase(true)] public void ImportsPopupWithNativeRaycastShieldAndNoAnimator(bool anchored)
         {
             string folder="Assets/DUI-OverlayTest-"+Guid.NewGuid().ToString("N");
             AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
@@ -41,6 +42,11 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);
                 settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                if(anchored)
+                {
+                    File.WriteAllText(path,File.ReadAllText(path).Replace("modal-presentation=\"popup\"","modal-presentation=\"popup\" popup-side=\"below\" popup-gap=\"8\"").Replace("position: absolute; right: 12; top: 64; ",""));
+                    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                }
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var driver=root.GetComponentInChildren<AuiLitModal>(true);Assert.NotNull(driver);
                 Assert.NotNull(driver.dialog);Assert.NotNull(driver.backdrop);
@@ -49,6 +55,12 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
                 Assert.AreEqual(0,driver.backdrop.GetComponent<Image>().color.a);
                 Assert.IsTrue(driver.backdrop.GetComponent<Image>().raycastTarget);
                 var open=root.GetComponentsInChildren<Button>(true).Single(b=>b.name.StartsWith("DUI|open|"));
+                if(anchored)
+                {
+                    Assert.AreEqual(open.transform,driver.popupAnchor);
+                    Assert.AreEqual(0,driver.popupSide);Assert.AreEqual(8,driver.popupGap);
+                }
+                else Assert.IsNull(driver.popupAnchor);
                 Assert.AreEqual(driver,open.onClick.GetPersistentTarget(0));
                 Assert.AreEqual("Open",open.onClick.GetPersistentMethodName(0));
                 Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));

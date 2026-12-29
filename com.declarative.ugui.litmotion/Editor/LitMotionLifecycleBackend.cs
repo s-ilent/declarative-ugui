@@ -18,6 +18,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
+            driver.popupAnchor=p.PopupAnchor;driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
             foreach(var button in p.OpenButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Open);
             foreach(var button in p.CloseButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Close);
         }

@@ -4,11 +4,96 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace DeclarativeUGUI.LitMotionBackend.Tests
 {
     public sealed class PresentationTests
     {
+        [UnityTest] public IEnumerator PopupFlipsAndClampsInViewCoordinatesOnEveryOpen()
+        {
+            var root=new GameObject("Popup",typeof(RectTransform));root.SetActive(false);
+            var rect=(RectTransform)root.transform;rect.sizeDelta=new Vector2(400,300);
+            rect.localScale=new Vector3(.002f,.002f,.002f);rect.localRotation=Quaternion.Euler(0,35,0);
+            var driver=root.AddComponent<AuiLitModal>();
+            CanvasGroup Part(string name,Vector2 size)
+            {
+                var group=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                var rt=(RectTransform)group.transform;rt.SetParent(rect,false);
+                rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(.5f,.5f);rt.sizeDelta=size;
+                return group;
+            }
+            driver.dialog=Part("Menu",new Vector2(120,80));
+            driver.backdrop=Part("Shield",new Vector2(400,300));
+            var body=Part("Trigger",new Vector2(80,30));
+            driver.underlying=new[]{body};driver.underlyingInteractable=new[]{true};driver.underlyingRaycasts=new[]{true};
+            driver.popupAnchor=(RectTransform)body.transform;driver.popupGap=8;driver.duration=.04f;
+            var menu=(RectTransform)driver.dialog.transform;
+            try
+            {
+                root.SetActive(true);
+                // Below has insufficient space, so flip above and clamp the horizontal axis.
+                driver.popupSide=0;driver.popupAnchor.anchoredPosition=new Vector2(150,-115);
+                driver.Open();Assert.AreEqual(140,menu.anchoredPosition.x,.01f);Assert.AreEqual(-52,menu.anchoredPosition.y,.01f);
+                yield return new WaitForSeconds(.12f);driver.Close();yield return new WaitForSeconds(.12f);
+                // A moved trigger and resized view must be measured again, not reuse a cached offset.
+                rect.sizeDelta=new Vector2(300,240);
+                driver.popupAnchor.anchoredPosition=new Vector2(-100,80);
+                driver.popupSide=1;driver.Open();
+                Assert.AreEqual(-90,menu.anchoredPosition.x,.01f);Assert.AreEqual(17,menu.anchoredPosition.y,.01f);
+                yield return new WaitForSeconds(.12f);driver.Close();yield return new WaitForSeconds(.12f);
+                driver.popupSide=3;driver.popupAnchor.anchoredPosition=new Vector2(100,0);driver.Open();
+                Assert.AreEqual(-8,menu.anchoredPosition.x,.01f);Assert.AreEqual(0,menu.anchoredPosition.y,.01f);
+                yield return new WaitForSeconds(.12f);driver.Close();yield return new WaitForSeconds(.12f);
+                driver.popupSide=2;driver.popupAnchor.anchoredPosition=new Vector2(-100,0);driver.Open();
+                Assert.AreEqual(8,menu.anchoredPosition.x,.01f);
+            }
+            finally{Object.Destroy(root);}
+        }
+
+        [UnityTest] public IEnumerator AnchoredPopupRestoresFocusWithoutTakingUnrelatedSelection()
+        {
+            var previous=EventSystem.current;
+            var events=new GameObject("Popup focus event system",typeof(EventSystem));
+            EventSystem.current=events.GetComponent<EventSystem>();
+            var root=new GameObject("Popup focus",typeof(RectTransform));root.SetActive(false);
+            ((RectTransform)root.transform).sizeDelta=new Vector2(400,300);
+            var outside=new GameObject("Unrelated",typeof(RectTransform),typeof(Button));
+            var driver=root.AddComponent<AuiLitModal>();
+            CanvasGroup Part(string name)
+            {
+                var part=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                part.transform.SetParent(root.transform,false);
+                return part;
+            }
+            var body=Part("Body");
+            var trigger=body.gameObject.AddComponent<Button>();
+            driver.popupAnchor=(RectTransform)body.transform;
+            driver.dialog=Part("Menu");driver.backdrop=Part("Shield");
+            var item=new GameObject("Item",typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+            item.transform.SetParent(driver.dialog.transform,false);
+            driver.underlying=new[]{body};driver.underlyingInteractable=new[]{true};driver.underlyingRaycasts=new[]{true};
+            driver.duration=.04f;
+            try
+            {
+                root.SetActive(true);
+                EventSystem.current.SetSelectedGameObject(trigger.gameObject);
+                driver.Open();yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(item.gameObject,EventSystem.current.currentSelectedGameObject);
+                driver.Close();yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(trigger.gameObject,EventSystem.current.currentSelectedGameObject);
+                driver.Open();yield return new WaitForSeconds(.12f);
+                EventSystem.current.SetSelectedGameObject(outside);
+                driver.Close();yield return new WaitForSeconds(.12f);
+                Assert.AreEqual(outside,EventSystem.current.currentSelectedGameObject);
+            }
+            finally
+            {
+                Object.Destroy(root);Object.Destroy(outside);Object.Destroy(events);
+                if(previous!=null)EventSystem.current=previous;
+            }
+        }
+
         [UnityTest] public IEnumerator OverlayGatesInputAndRestoresAuthoredFlags()
         {
             var root=new GameObject("Overlay");root.SetActive(false);

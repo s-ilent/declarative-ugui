@@ -1,0 +1,63 @@
+<view name="ContextGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+  <link href="Guide.auis"/>
+  <style>
+    .topics { position: absolute; left: 22; top: 76; width: 202; bottom: 34; padding: 12; gap: 8; background: #172B42E8; }
+    .topic { height: 36; padding: 4 10; color: #FFFFFF; background: #334F70; border-radius: 4; transition: background 120ms linear; }
+    .topic:hover { background: #547DA0; }
+    .topic:pressed { background: #20394F; }
+    .chapter { position: absolute; left: 244; right: 24; top: 76; bottom: 34; gap: 10; align: stretch; }
+    .tabs { flex-direction: row; height: 32; gap: 6; }
+    .tab { grow: 1; color: #FFFFFF; background: #334F70; }
+    .tab:hover { background: #547DA0; }
+    .tab:disabled { background: #527DA8; }
+    .pages { grow: 1; background: #F0F5FBDD; border-radius: 6; border: 1 #7898B4; }
+    .page { padding: 14; gap: 12; align: stretch; }
+    .tip { width: 180; height: 62; padding: 8; background: #F2F7FA; border: 1 #6C8EAC; color: #21334A; }
+    .popup { background: #E6EEF6; border: 1 #6C8EAC; border-radius: 6; padding: 10; gap: 6; align: stretch; color: #21334A; }
+    .popup-item { height: 34; padding: 4 8; background: #334F70; color: #FFFFFF; border-radius: 3; }
+    .popup-item:hover { background: #547DA0; }
+    .popup-item:pressed { background: #20394F; }
+  </style>
+  <panel id="sheet" class="sheet">
+    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="chapter" class="chapter">
+      <tabs id="chapterTabs" class="tabs" for="chapters">
+        <tab id="overviewTab" page="overview" class="tab">Overview</tab>
+        <tab id="questionsTab" page="questions" class="tab">Questions</tab>
+      </tabs>
+      <pages id="chapters" class="pages" default="overview" mode="crossfade" page-duration="0.24" clip="true">
+        <page id="overview" class="page">
+          <panel id="overviewBar" class="section-bar"><text id="overviewTitle" class="section-title">Basic operations</text></panel>
+          <text id="overviewCopy" class="body" wrap="true">Related topics appear alongside the guide. The chapter and its controls stay in place while the overlay is open.</text>
+          <spacer id="overviewSpace"/>
+          <toggle id="retain" checked="true" style="height: 30; color: #21334A">Show guidance</toggle>
+        </page>
+        <page id="questions" class="page">
+          <panel id="questionBar" class="section-bar"><text id="questionsTitle" class="section-title">Questions and answers</text></panel>
+          <text id="questionsCopy" class="body" rich="true" wrap="true">&lt;b&gt;How do I find related topics?&lt;/b&gt;&lt;br&gt;Open Controls in the left-hand menu. Click outside the menu to return here.</text>
+        </page>
+      </pages>
+    </panel>
+    <panel id="topics" class="topics">
+      <text id="topicsTitle" class="menu-title">FIELD MANUAL</text>
+      <button id="controls" class="topic" open-modal="related">Controls &gt;</button>
+      <button id="keyboard" class="topic" animate="true">
+        <text id="keyboardLabel">Text entry</text>
+        <panel id="keyboardTip" class="tip" tooltip-side="right" tooltip-gap="8">
+          <text id="keyboardCopy" style="font-size: 13" wrap="true">Keyboard shortcuts and character entry.</text>
+        </panel>
+      </button>
+      <spacer id="topicsSpace"/>
+      <text id="topicsHint" style="font-size: 12; color: #D5E6FA" wrap="true">Choose a chapter or open related topics.</text>
+    </panel>
+  </panel>
+  <image id="titleArt" class="title-art" src="Title.png"/>
+  <text id="title" class="title">Reference and assistance</text>
+  <modal id="related" modal-presentation="popup" modal-duration="0.18" enabled="false" dismissable="true" class="popup"
+         style="position: absolute; left: 224; top: 142; width: 210; height: 174">
+    <text id="relatedHeading" style="height: 22; font-weight: 700">Related topics</text>
+    <button id="device" class="popup-item" close-modal="related">Input devices</button>
+    <button id="navigation" class="popup-item" close-modal="related">Directional controls</button>
+    <button id="dismiss" class="popup-item" close-modal="related">Back</button>
+  </modal>
+</view>

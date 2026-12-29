@@ -15,6 +15,9 @@ namespace Armagan.AUI
         [HideInInspector] public bool[] underlyingInteractable,underlyingRaycasts;
         [HideInInspector] public bool startOpen;
         [HideInInspector] public float duration=.18f;
+        [HideInInspector] public RectTransform popupAnchor;
+        [HideInInspector] public int popupSide;
+        [HideInInspector] public float popupGap;
 
         private bool initialized,opened,moving,destination,started;
         private VRCTweenHandle dialogFade,backdropFade,timer;
@@ -47,6 +50,7 @@ namespace Armagan.AUI
             if(!gameObject.activeInHierarchy||!enabled||!Configured()||moving)return;
             if(!initialized)Initialize();
             if(show==opened)return;
+            if(show)PositionPopup();
             destination=show;moving=true;
             GateUnderlying(false);
             dialog.interactable=false;backdrop.interactable=false;
@@ -62,6 +66,42 @@ namespace Armagan.AUI
             if(!moving)return;
             Kill(dialogFade);Kill(backdropFade);
             opened=destination;moving=false;ApplyStable();
+        }
+        // Called only when opening, after the native layout has settled.
+        // Work in view-local units, not screen coordinates (also works on world canvases).
+        private void PositionPopup()
+        {
+            if(popupAnchor==null)return;
+            var root=(RectTransform)transform;
+            var menu=(RectTransform)dialog.transform;
+            Rect a=popupAnchor.rect,b=root.rect;
+            Vector3 c0=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMin,a.yMin,0)));
+            Vector3 c1=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMin,a.yMax,0)));
+            Vector3 c2=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMax,a.yMin,0)));
+            Vector3 c3=root.InverseTransformPoint(popupAnchor.TransformPoint(new Vector3(a.xMax,a.yMax,0)));
+            float left=Mathf.Min(Mathf.Min(c0.x,c1.x),Mathf.Min(c2.x,c3.x));
+            float right=Mathf.Max(Mathf.Max(c0.x,c1.x),Mathf.Max(c2.x,c3.x));
+            float bottom=Mathf.Min(Mathf.Min(c0.y,c1.y),Mathf.Min(c2.y,c3.y));
+            float top=Mathf.Max(Mathf.Max(c0.y,c1.y),Mathf.Max(c2.y,c3.y));
+            float w=menu.rect.width,h=menu.rect.height,g=popupGap;
+            int side=popupSide;
+            float below=bottom-b.yMin,above=b.yMax-top;
+            float toLeft=left-b.xMin,toRight=b.xMax-right;
+            // Prefer the requested side. Flip only if it does not fit and the opposite has more room.
+            if(side==0&&below<h+g&&above>below)side=1;
+            else if(side==1&&above<h+g&&below>above)side=0;
+            else if(side==2&&toLeft<w+g&&toRight>toLeft)side=3;
+            else if(side==3&&toRight<w+g&&toLeft>toRight)side=2;
+            float x=(left+right)*.5f,y=(bottom+top)*.5f;
+            if(side==0)y=bottom-g-h*.5f;
+            else if(side==1)y=top+g+h*.5f;
+            else if(side==2)x=left-g-w*.5f;
+            else x=right+g+w*.5f;
+            // Keep the complete rectangle in view when it fits. Oversized menus retain their
+            // authored size and align to the left/top edge rather than being stretched.
+            x=w<=b.width?Mathf.Clamp(x,b.xMin+w*.5f,b.xMax-w*.5f):b.xMin+w*.5f;
+            y=h<=b.height?Mathf.Clamp(y,b.yMin+h*.5f,b.yMax-h*.5f):b.yMax-h*.5f;
+            menu.anchoredPosition=new Vector2(x-b.center.x,y-b.center.y);
         }
         private void GateUnderlying(bool allow)
         {

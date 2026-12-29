@@ -8,6 +8,10 @@ namespace Armagan.AUI.Core
     public static class NativeModal
     {
         public static bool Popup(AuiModalInfo modal)=>modal.Node.Get("modal-presentation")=="popup";
+        public static bool Anchored(AuiModalInfo modal)=>modal.Node.HasAttribute("popup-side");
+        // Stable serialized order for both presentation adapters.
+        public static int Side(AuiModalInfo modal)=>System.Array.IndexOf(new[]{"below","above","left","right"},modal.Node.Get("popup-side"));
+        public static float Gap(AuiModalInfo modal)=>AuiNum.TryParse(modal.Node.Get("popup-gap","6"),out var v)?v:6;
         public static float Duration(AuiModalInfo modal)
             => AuiNum.TryParse(modal.Node.Get("modal-duration","0.18"),out var value)?value:.18f;
 
@@ -33,7 +37,23 @@ namespace Armagan.AUI.Core
                     Error(r,n,"modal-presentation must be dialog or popup.");
                 if(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0)
                     Error(r,n,"An overlay requires a positive fixed width and height.");
-                if(Popup(m))
+                if(n.HasAttribute("popup-gap")&&!Anchored(m))
+                    Error(r,n,"popup-gap requires popup-side.");
+                if(Anchored(m))
+                {
+                    if(!Popup(m)||Side(m)<0)
+                        Error(r,n,"popup-side requires modal-presentation=popup and below, above, left or right.");
+                    if(!AuiNum.TryParse(n.Get("popup-gap","6"),out var gap)||float.IsNaN(gap)||float.IsInfinity(gap)||gap<0||gap>128)
+                        Error(r,n,"popup-gap must be a number between 0 and 128.");
+                    if(m.StartOpen)Error(r,n,"An anchored popup must start closed (enabled=false).");
+                    if(s.IsAbsolute||s.Anchor!="none"||s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet||s.Has("grow")||s.Has("shrink")||s.MinWidth.IsSet||s.MaxWidth.IsSet||s.MinHeight.IsSet||s.MaxHeight.IsSet)
+                        Error(r,n,"Anchored popup owns placement; specify only fixed width and height, not anchor, position, edges or flex constraints.");
+                    var openers=r.Doc.Nodes.Where(x=>x.Get("open-modal")==m.Id&&!Within(x,n)).ToArray();
+                    if(openers.Length!=1)Error(r,n,"An anchored popup needs exactly one open-modal button.");
+                    // Use the existing native overlay path, not a second layout engine.
+                    s.Values["anchor"]="center";
+                }
+                else if(Popup(m))
                 {
                     if(!s.IsAbsolute&&s.Anchor=="none"||s.Anchor=="fill")
                         Error(r,n,"A popup needs explicit absolute positioning or a non-fill anchor.");

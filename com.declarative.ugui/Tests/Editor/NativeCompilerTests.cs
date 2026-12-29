@@ -37,6 +37,32 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI106"));
         }
 
+        [TestCase("below",0)]
+        [TestCase("above",1)]
+        [TestCase("left",2)]
+        [TestCase("right",3)]
+        [TestCase("auto",-1)]
+        public void TriggerRelativePopupHasValidatedSide(string side,int index)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""help"">Open</button><modal id=""help"" modal-presentation=""popup"" popup-side=""SIDE"" popup-gap=""8"" enabled=""false"" style=""width: 120; height: 80""><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace("SIDE",side));
+            if(index<0){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI105"));return;}
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var m=r.Info.Modals.Single();
+            Assert.IsTrue(NativeModal.Anchored(m));Assert.AreEqual(index,NativeModal.Side(m));
+            Assert.AreEqual(8,NativeModal.Gap(m));Assert.AreEqual("center",r.Styles[m.Node.Index].Anchor);
+        }
+
+        [TestCase("enabled=\"false\"","enabled=\"true\"")]
+        [TestCase("popup-gap=\"8\"","popup-gap=\"-1\"")]
+        [TestCase("width: 120","position: absolute; width: 120")]
+        [TestCase("popup-side=\"below\"","")]
+        [TestCase("modal-presentation=\"popup\"","modal-presentation=\"dialog\"")]
+        public void TriggerRelativePopupRejectsConflictingPlacement(string from,string to)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""help"">Open</button><modal id=""help"" modal-presentation=""popup"" popup-side=""below"" popup-gap=""8"" enabled=""false"" style=""width: 120; height: 80""><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace(from,to));
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI105"));
+        }
+
         [TestCase("dialog","anchor: center")]
         [TestCase("popup","position: absolute; right: 12; top: 64")]
         public void NativeOverlaysReuseModalModel(string mode,string geometry)
