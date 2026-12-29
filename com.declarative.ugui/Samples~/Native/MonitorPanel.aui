@@ -16,7 +16,7 @@
     </panel>
   </panel>
   <scroll id="controls" class="monitor-controls" scrollbar="auto">
-    <text id="gainLabel">Gain</text>
+    <text id="gainLabel" style="margin: 0 4">Gain</text>
     <slider id="gain" class="gain" min="0" max="100" step="1" value="65"/>
     <toggle id="mute" class="mute-toggle" checked="false">Mute</toggle>
   </scroll>

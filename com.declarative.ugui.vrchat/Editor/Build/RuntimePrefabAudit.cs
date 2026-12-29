@@ -153,8 +153,12 @@ namespace Armagan.AUI.Editor
                 var item=objects[e];
                 var outer=slot.GetComponent<LayoutElement>();
                 var inner=item!=null?item.GetComponent<LayoutElement>():null;
+                var group=slot.GetComponent<HorizontalLayoutGroup>();
+                bool delegated=outer!=null&&inner!=null&&!inner.ignoreLayout&&group!=null&&
+                    outer.minWidth<0&&outer.minHeight<0&&outer.preferredWidth<0&&outer.preferredHeight<0&&
+                    outer.flexibleWidth<0&&outer.flexibleHeight<0&&group.childControlWidth&&group.childControlHeight;
                 if(!used.Add(slot)||item==null||item.transform.parent!=slot.transform||
-                    outer==null||outer.ignoreLayout||inner==null||!inner.ignoreLayout||
+                    outer==null||outer.ignoreLayout||inner==null||(!inner.ignoreLayout&&!delegated)||
                     slot.activeSelf!=item.activeSelf||slot.GetComponent<Graphic>()!=null)
                     errors.Add(prefix+"Invalid native flow slot at element "+e);
             }

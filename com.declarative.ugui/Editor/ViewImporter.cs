@@ -14,7 +14,7 @@ namespace DeclarativeUGUI.Editor
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
     public enum AuiRuntimeIntegration { Auto = 0, VRChat = 1, Managed = 2 }
 
-    [ScriptedImporter(38,"aui", 100)]
+    [ScriptedImporter(39,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -56,9 +56,10 @@ namespace DeclarativeUGUI.Editor
                 {
                 var r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source);
                 // Register dependencies even on failure so missing/repaired inputs trigger another import.
-                foreach(var dep in AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont))
+                metadata.dependencies=AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont)
+                    .Where(dep=>dep!=ctx.assetPath).OrderBy(dep=>dep,StringComparer.Ordinal).ToArray();
+                foreach(var dep in metadata.dependencies)
                 {
-                    if(dep==ctx.assetPath)continue;
                     // Track source paths even when a reference is missing on first import.
                     // Artifact dependencies additionally enforce imported-object ordering.
                     ctx.DependsOnSourceAsset(dep);

@@ -70,7 +70,6 @@ namespace DeclarativeUGUI.Editor
             if(runtimeEnabled)
             {
                 EditorGUILayout.LabelField("Imported phase",source.preparationPhase??"Not prepared");
-                EditorGUILayout.LabelField("Last import",source.importMilliseconds+" ms");
                 if(!string.IsNullOrEmpty(source.controllerSignature))EditorGUILayout.SelectableLabel(source.controllerSignature,EditorStyles.miniLabel,GUILayout.Height(16));
                 if(diagnostics.Any(d=>d.code=="DUI304"))
                     EditorGUILayout.HelpBox("Preparation pending, not a compiler error. Preview remains available.",MessageType.Info);
@@ -80,16 +79,18 @@ namespace DeclarativeUGUI.Editor
                     foreach(var item in source.bindings??Array.Empty<string>())EditorGUILayout.LabelField(item);
                     foreach(var item in source.handlers??Array.Empty<string>())EditorGUILayout.LabelField(item);
                 }
-                showDeps=EditorGUILayout.Foldout(showDeps,"Dependencies",true);
-                if(showDeps)foreach(var dep in source.dependencies??Array.Empty<string>())
+            }
+            EditorGUILayout.LabelField("Last import",source.importMilliseconds+" ms");
+            var dependencies=source.dependencies??Array.Empty<string>();
+            showDeps=EditorGUILayout.Foldout(showDeps,$"Dependencies ({dependencies.Length})",true);
+            if(showDeps)foreach(var dep in dependencies)
+            {
+                var asset=AssetDatabase.LoadMainAssetAtPath(dep);
+                if(asset!=null)
                 {
-                    var asset=AssetDatabase.LoadMainAssetAtPath(dep);
-                    if(asset!=null)
-                    {
-                        if(GUILayout.Button(dep,EditorStyles.linkLabel))EditorGUIUtility.PingObject(asset);
-                    }
-                    else EditorGUILayout.LabelField(dep+" (not imported)",EditorStyles.wordWrappedMiniLabel);
+                    if(GUILayout.Button(dep,EditorStyles.linkLabel))EditorGUIUtility.PingObject(asset);
                 }
+                else EditorGUILayout.LabelField(dep+" (not imported)",EditorStyles.wordWrappedMiniLabel);
             }
             if(diagnostics.Length==0)EditorGUILayout.LabelField("No diagnostics.",EditorStyles.miniLabel);
             else

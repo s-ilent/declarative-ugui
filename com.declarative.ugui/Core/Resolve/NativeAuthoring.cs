@@ -179,6 +179,20 @@ namespace Armagan.AUI.Core
         // a percentage of its allocated cross axis using ordinary anchors.
         // It is not a general flexbox solver: no main-axis percentages, grids,
         // structural roots, or independently animated/parked slot geometry.
+        // A single-child native group forwards intrinsic measurements with
+        // integral RectOffset margins. Percentage slots still need anchors.
+        public static bool UsesIntrinsicMarginSlot(AuiResolvedStyle s,AuiResolvedStyle parent)
+        {
+            if(!HasMargin(s)||s.Width.IsPercent||s.Height.IsPercent)return false;
+            var m=s.Margin;
+            if(m.Left<0||m.Right<0||m.Top<0||m.Bottom<0||
+                m.Left!=Math.Round(m.Left)||m.Right!=Math.Round(m.Right)||
+                m.Top!=Math.Round(m.Top)||m.Bottom!=Math.Round(m.Bottom))return false;
+            var main=parent.IsRow?s.Width:s.Height;
+            var cross=parent.IsRow?s.Height:s.Width;
+            return !Fixed(main)||(!Fixed(cross)&&parent.Align!="stretch");
+        }
+
         public static void ValidateFlowSlot(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
         {
             var host=n.Parent;
@@ -197,8 +211,9 @@ namespace Armagan.AUI.Core
                 Error(r,n,"DUI028","Native margins must be nonnegative.");
             var main=parent.IsRow?s.Width:s.Height;
             var cross=parent.IsRow?s.Height:s.Width;
-            if(!Fixed(main)||main.Value<=0)
-                Error(r,n,"DUI028","Native flow slots require a positive fixed main-axis basis. Main-axis percentages require baked layout.");
+            bool intrinsic=UsesIntrinsicMarginSlot(s,parent);
+            if(main.IsPercent||Fixed(main)&&main.Value<=0||!Fixed(main)&&!intrinsic)
+                Error(r,n,"DUI028","Native flow slots need a positive fixed main-axis basis or integral margins with intrinsic sizing. Main-axis percentages require baked layout.");
             if(cross.IsPercent)
             {
                 if(cross.Value<=0||cross.Value>100||
@@ -215,8 +230,8 @@ namespace Armagan.AUI.Core
                     if(!allocated)Error(r,n,"DUI028","A percentage needs an allocated parent cross axis (fixed size, stretch, or growth).");
                 }
             }
-            else if(!Fixed(cross)&&parent.Align!="stretch")
-                Error(r,n,"DUI028","Native margins need a fixed cross size or stretch alignment.");
+            else if(!Fixed(cross)&&parent.Align!="stretch"&&!intrinsic)
+                Error(r,n,"DUI028","Fractional native margins need a fixed cross size or stretch alignment; use integral margins for intrinsic cross sizing.");
         }
         static bool HasEdges(AuiResolvedStyle s)=>s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet;
         static bool Concrete(AuiLength length)=>length.IsSet&&!length.IsAuto;

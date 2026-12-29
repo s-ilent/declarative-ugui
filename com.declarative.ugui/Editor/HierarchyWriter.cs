@@ -381,11 +381,12 @@ namespace DeclarativeUGUI.Editor
                 {
                     var rect=(RectTransform)child.transform;
                     var item=Ensure<LayoutElement>(child);var slotItem=Ensure<LayoutElement>(slot);
-                    // Keep recursive layout control connected through the transparent slot.
-                    // The anchored child is ignored by this empty native group.
-                    var slotGroup=Ensure<HorizontalLayoutGroup>(slot);Dirty(slotGroup);
+                    // This group forwards intrinsic sizing or connects recursive
+                    // layout for an anchored child. Record before switching modes.
+                    var slotGroup=Ensure<HorizontalLayoutGroup>(slot);
                     Record(rect);
                     HorizonLayout.FlowSlot(rect,item,slotItem,style,s);
+                    Dirty(slotGroup);
                     Record(slot);slot.SetActive(child.activeSelf);
                     Dirty(slot);Dirty(rect);Dirty(item);Dirty(slotItem);
                     ordered.Add(slot.transform);

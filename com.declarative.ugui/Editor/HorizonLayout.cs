@@ -132,6 +132,31 @@ namespace DeclarativeUGUI.Editor
         public static void FlowSlot(RectTransform rect,LayoutElement item,LayoutElement slot,AuiResolvedStyle s,AuiResolvedStyle parent)
         {
             var margin=s.Margin;
+            // Both writers already emit this group to keep nested layout passes
+            // connected. Delegate intrinsic measurements instead of freezing them.
+            var group=slot.GetComponent<HorizontalLayoutGroup>();
+            if(group!=null)
+            {
+                Flow(group,parent);
+                group.padding=new RectOffset();
+                group.spacing=0;
+                group.childAlignment=TextAnchor.UpperLeft;
+            }
+            if(NativeAuthoring.UsesIntrinsicMarginSlot(s,parent))
+            {
+                if(group==null)throw new System.InvalidOperationException("Intrinsic margin slot requires a native layout group.");
+                group.padding=new RectOffset((int)margin.Left,(int)margin.Right,(int)margin.Top,(int)margin.Bottom);
+                // Negative LayoutElement values defer to the layout group,
+                // which measures the actual child on every native layout pass.
+                SetLayoutSize(slot,-1,-1,-1,-1,-1,-1);
+                item.ignoreLayout=false;
+                rect.anchorMin=rect.anchorMax=new Vector2(0,1);
+                rect.pivot=new Vector2(.5f,.5f);
+                rect.localRotation=Quaternion.identity;rect.localScale=Vector3.one;
+                var p=rect.anchoredPosition3D;p.z=0;rect.anchoredPosition3D=p;
+                LayoutRebuilder.MarkLayoutForRebuild((RectTransform)slot.transform);
+                return;
+            }
             float minW=Mathf.Max(0,item.minWidth)+margin.Horizontal;
             float minH=Mathf.Max(0,item.minHeight)+margin.Vertical;
             float prefW=Mathf.Max(0,item.preferredWidth)+margin.Horizontal;

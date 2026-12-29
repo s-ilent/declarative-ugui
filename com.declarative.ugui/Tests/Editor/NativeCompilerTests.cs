@@ -24,6 +24,53 @@ namespace DeclarativeUGUI.Tests
                 markup.Replace("width: 75%","width: 75%; min-width: 20")})
                 Assert.IsTrue(Compile(invalid).HasErrors,invalid);
         }
+        [Test]
+        public void IntegralMarginSlotDelegatesLiveIntrinsicSizingAndResetsToAnchors()
+        {
+            const string markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"" style=""flex-direction: row; align: center""><text id=""label"" style=""margin: 2 8 6 12"">Signal</text></view>";
+            var compiled=Compile(markup);
+            Assert.IsFalse(compiled.HasErrors,string.Join("\n",compiled.Diagnostics.Items));
+            Assert.IsTrue(Compile(markup.Replace("margin: 2 8 6 12","margin: 2.5 8 6 12")).HasErrors);
+            var parent=compiled.Styles[compiled.Doc.Root.Index];
+            var style=compiled.Styles[compiled.Doc.FindById("label").Index];
+            Assert.IsTrue(NativeAuthoring.UsesIntrinsicMarginSlot(style,parent));
+            var root=new UnityEngine.GameObject("Root",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.HorizontalLayoutGroup));
+            try
+            {
+                var rect=(UnityEngine.RectTransform)root.transform;
+                rect.sizeDelta=new UnityEngine.Vector2(400,300);
+                DeclarativeUGUI.Editor.HorizonLayout.Flow(root.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>(),parent);
+                var slot=new UnityEngine.GameObject("Slot",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement),typeof(UnityEngine.UI.HorizontalLayoutGroup));
+                slot.transform.SetParent(rect,false);
+                var item=new UnityEngine.GameObject("Item",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement));
+                item.transform.SetParent(slot.transform,false);
+                var child=(UnityEngine.RectTransform)item.transform;
+                var outer=slot.GetComponent<UnityEngine.UI.LayoutElement>();
+                var inner=item.GetComponent<UnityEngine.UI.LayoutElement>();
+                DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(inner,20,20,60,20,0,0);
+                DeclarativeUGUI.Editor.HorizonLayout.FlowSlot(child,inner,outer,style,parent);
+                Assert.IsFalse(inner.ignoreLayout);
+                foreach(float preferred in new[]{60f,120f})
+                {
+                    inner.preferredWidth=preferred;
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                    Assert.AreEqual(preferred+20,((UnityEngine.RectTransform)slot.transform).rect.width,.01f);
+                    Assert.AreEqual(preferred,child.rect.width,.01f);
+                    Assert.AreEqual(28,((UnityEngine.RectTransform)slot.transform).rect.height,.01f);
+                }
+                var fixedResult=Compile(markup.Replace("margin: 2 8 6 12","width: 80; height: 20; margin: 2 8 6 12"));
+                Assert.IsFalse(fixedResult.HasErrors);
+                var fixedStyle=fixedResult.Styles[fixedResult.Doc.FindById("label").Index];
+                DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(inner,80,20,80,20,0,0);
+                DeclarativeUGUI.Editor.HorizonLayout.FlowSlot(child,inner,outer,fixedStyle,parent);
+                Assert.IsTrue(inner.ignoreLayout);
+                Assert.AreEqual(0,slot.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().padding.horizontal);
+                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                Assert.AreEqual(80,child.rect.width,.01f);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [TestCase(false,"start")]
         [TestCase(false,"center")]
         [TestCase(false,"end")]

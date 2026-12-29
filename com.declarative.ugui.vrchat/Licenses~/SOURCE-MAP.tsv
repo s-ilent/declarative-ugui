@@ -18,7 +18,7 @@ Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL
 Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modified	MPL-2.0	dd820362d13edb974b6aabf59bc9ad72f838bc56978cd683b8c61824cd398869
 Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	a30b85c0f22ea0575156b47ce500cb9561d04b87276bd90905298caee7013ee1
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	d42c3deadf8608a10a122fd18075ce5f7dc0359b9473214a125b7b06a80e43a4
-Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	5600462376e62dd17beffbe54a47ec3f0bafccbe905e8b851b5f23e3fe89d03c
+Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	84fc1528b75d3aeb347a872724993869d53c0923782688212f9b5217e3af8799
 Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	b063c836e960dc5dc7d9a9782062c7feae4ea3121a8933f3df3e2bf989d46641
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	fe36c7e47c9a7a553e98d1ff19035807ebc0b8e8a9b6b2bf09ff3b7cee9163f1
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
@@ -137,7 +137,7 @@ Samples~/Demo/Views/Gallery/NativeAudioRack.aui	-	new	MPL-2.0	8ab4d6163362a18d4e
 Samples~/Demo/Views/Gallery/NativeAudioRack.aui.meta	-	new	MPL-2.0	649ec9d41f680843f884dc2b3b8559b34ea56321539d71b5baab571a556d345e
 Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt	-	new	MPL-2.0	3d8d30fcf7a7a8750ec8ecd4751513da1aa0233ab3278333579369f31aa62cc8
 Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt.meta	-	new	MPL-2.0	2d142568a2a65ee273bad5d519470df11de42365b153836e35050ee887270cd2
-Samples~/Demo/Views/Gallery/NativeChannelStrip.aui	-	new	MPL-2.0	a0d894dac004baadd4fe0b7aae2da4e0dfe4976f78f978d011d72e27ad23a799
+Samples~/Demo/Views/Gallery/NativeChannelStrip.aui	-	new	MPL-2.0	08dfe01c519fd47d82d60396fe24fbb9a81bfdf5dcdc4e63add15ef0353ba0a8
 Samples~/Demo/Views/Gallery/NativeChannelStrip.aui.meta	-	new	MPL-2.0	ac909d3277c2057f263e584370b44fbdd17ebe696bef4bf2ae232842255a327f
 Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt	-	new	MPL-2.0	a4c168dd3ddd2c6fde523d925f64d83dcb1368444c27c8f532dcf29f68e81519
 Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt.meta	-	new	MPL-2.0	53a05b1c6b08323104a22d11cfde387594cb30025158d632552705864530b42d
