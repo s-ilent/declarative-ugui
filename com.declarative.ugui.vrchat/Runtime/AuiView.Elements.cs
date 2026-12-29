@@ -128,6 +128,7 @@ namespace Armagan.AUI
         /// <summary>Background sprite by name (any sprite() the sheets mention, plus &lt;view sprites="..."&gt;); the colour stays.</summary>
         public void SetBackground(int elem, string spriteName)
         {
+            if(IsProcedural(elem))return;
             if (!_started) { _auiStashI = elem; _auiStashS = spriteName; _AuiStart(); elem = _auiStashI; spriteName = _auiStashS; }
             if (elemBg == null || elem < 0 || elem >= elemBg.Length || elemBg[elem] == null) return;
             int rf = RefId(spriteName);
@@ -138,6 +139,7 @@ namespace Armagan.AUI
         /// <summary>Background material by name (any material()/shader() the sheets mention, plus &lt;view materials="..."&gt;); null name clears it.</summary>
         public void SetMaterial(int elem, string materialName)
         {
+            if(IsProcedural(elem))return;
             if (!_started) { _auiStashI = elem; _auiStashS = materialName; _AuiStart(); elem = _auiStashI; materialName = _auiStashS; }
             if (elemBg == null || elem < 0 || elem >= elemBg.Length || elemBg[elem] == null) return;
             if (string.IsNullOrEmpty(materialName)) { elemBg[elem].material = null; return; }

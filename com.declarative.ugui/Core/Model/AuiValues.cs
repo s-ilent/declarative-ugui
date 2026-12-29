@@ -176,6 +176,7 @@ namespace Armagan.AUI.Core
         /// <summary>A shader by name; the builder creates one Material asset per shader under Assets/AUI/Generated/Materials.</summary>
         public string Shader;
         public AuiColor Color;
+        public AuiSdfGradient Gradient;
         public bool IsSet;
 
         public bool HasMaterial
@@ -190,6 +191,8 @@ namespace Armagan.AUI.Core
             s = s.Trim();
             bg.IsSet = true;
             if (s == "none") { bg.IsNone = true; return true; }
+            if(s.StartsWith("linear-gradient(",System.StringComparison.Ordinal))
+                return AuiSdfStyle.TryGradient(s,out bg.Gradient,out bg.Color);
             bool any = false;
             while (true)
             {

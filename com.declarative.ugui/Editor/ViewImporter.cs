@@ -13,7 +13,7 @@ namespace DeclarativeUGUI.Editor
 {
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
 
-    [ScriptedImporter(15,"aui", 100)]
+    [ScriptedImporter(16,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -72,7 +72,7 @@ namespace DeclarativeUGUI.Editor
                 metadata.hasErrors=r.HasErrors;
                 if(!r.HasErrors)
                 {
-                    var writer=new HierarchyWriter(ctx.assetPath,r,false,defaultFont);
+                    var writer=new HierarchyWriter(ctx.assetPath,r,false,defaultFont,importContext:ctx);
                     root=new GameObject(writer.RootObjectName,typeof(RectTransform));
                     writer.Apply(root,null,true);
                     TweenMotionBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);

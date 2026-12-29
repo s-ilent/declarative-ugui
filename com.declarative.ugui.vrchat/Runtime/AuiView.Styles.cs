@@ -572,11 +572,13 @@ namespace Armagan.AUI
             }
             if (prop == PROP_SPRITE)
             {
+                if(IsProcedural(e))return false;
                 if (elemBg[e] != null && rf >= 0 && declSprite != null && rf < declSprite.Length && declSprite[rf] != null) elemBg[e].sprite = declSprite[rf];
                 return false;
             }
             if (prop == PROP_MATERIAL)
             {
+                if(IsProcedural(e))return false;
                 if (elemBg[e] != null && declMaterial != null && rf >= 0 && rf < declMaterial.Length) elemBg[e].material = declMaterial[rf];
                 else if (elemBg[e] != null) elemBg[e].material = null;
                 return false;

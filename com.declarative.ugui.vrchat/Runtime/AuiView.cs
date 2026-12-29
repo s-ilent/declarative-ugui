@@ -64,6 +64,8 @@ namespace Armagan.AUI
         [HideInInspector] public RectTransform[] elemRects;
         [HideInInspector] public CanvasGroup[] elemGroups;
         [HideInInspector] public Image[] elemBg;
+        [HideInInspector] public bool[] elemProcedural;
+        private bool IsProcedural(int elem)=>elemProcedural!=null&&elem>=0&&elem<elemProcedural.Length&&elemProcedural[elem];
         [HideInInspector] public Image[] elemBorder;
         [HideInInspector] public Image[] elemIcon;
         [HideInInspector] public TextMeshProUGUI[] elemText;

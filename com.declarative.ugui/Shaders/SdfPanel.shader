@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: MPL-2.0
+// Adapted from supplied SilentUISDF.shader, SilentUISDF 1.shader and UISDF.shader.
+// Rounded box and diagonal curve math: Inigo Quilez, as credited in the supplied
+// sources. Revised geometry, curve normalization, antialiasing and composition.
+Shader "Declarative uGUI/SDF Panel"
+{
+    Properties
+    {
+        [PerRendererData] _MainTex ("UI texture (white quad)", 2D) = "white" {}
+        _Color ("Tint", Color) = (1,1,1,1)
+        _Radii ("TL TR BR BL", Vector) = (0,0,0,0)
+        [Enum(Circular,0,Parabolic,1,Cubic,2)] _CornerType ("Curve", Float) = 0
+        _Softness ("Additional edge softness", Float) = 0
+        _Fill ("Fill", Color) = (1,1,1,1)
+        _StopCount ("Gradient stops", Float) = 0
+        _Stop0 ("Stop 0", Color) = (1,1,1,1)
+        _Stop1 ("Stop 1", Color) = (1,1,1,1)
+        _Stop2 ("Stop 2", Color) = (1,1,1,1)
+        _Stop3 ("Stop 3", Color) = (1,1,1,1)
+        _Stops ("Positions", Vector) = (0,1,1,1)
+        _GradientDir ("Direction", Vector) = (0,-1,0,0)
+        _HSVShift ("HSV shift", Vector) = (0,0,0,0)
+        _HSVDir ("HSV direction", Vector) = (0,-1,0,0)
+        _Border1Color ("Inset border 1", Color) = (0,0,0,0)
+        _Border2Color ("Inset border 2", Color) = (0,0,0,0)
+        _BorderWidths ("Widths", Vector) = (0,0,0,0)
+        _Shadow1Color ("Inset shadow 1", Color) = (0,0,0,0)
+        _Shadow1 ("X Y Blur", Vector) = (0,0,0,0)
+        _Shadow2Color ("Inset shadow 2", Color) = (0,0,0,0)
+        _Shadow2 ("X Y Blur", Vector) = (0,0,0,0)
+        _HighlightColor ("Bevel", Color) = (0,0,0,0)
+        _Highlight ("X Y Blur", Vector) = (0,0,0,0)
+        _RadialColor ("Radial overlay", Color) = (0,0,0,0)
+        _Radial ("Center XY, radii XY", Vector) = (.5,.5,.5,.5)
+        _RadialSoftness ("Radial softness", Range(0,1)) = .5
+        _ColorAffectInner ("Tint decorations", Range(0,1)) = 0
+        _OuterColor ("Exterior shadow", Color) = (0,0,0,0)
+        _Outer ("X Y Blur", Vector) = (0,0,0,0)
+        [HideInInspector] _ShadowOnly ("Expanded shadow quad", Float) = 0
+        [HideInInspector] _ShadowPadding ("Padding", Float) = 0
+        [HideInInspector] _StencilComp ("Stencil comparison", Float) = 8
+        [HideInInspector] _Stencil ("Stencil ID", Float) = 0
+        [HideInInspector] _StencilOp ("Stencil operation", Float) = 0
+        [HideInInspector] _StencilWriteMask ("Stencil write mask", Float) = 255
+        [HideInInspector] _StencilReadMask ("Stencil read mask", Float) = 255
+        [HideInInspector] _ColorMask ("Color mask", Float) = 15
+        [Toggle(UNITY_UI_ALPHACLIP)] _UseUIAlphaClip ("Use alpha clip", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" "PreviewType"="Plane" "CanUseSpriteAtlas"="False" }
+        Stencil { Ref [_Stencil] Comp [_StencilComp] Pass [_StencilOp] ReadMask [_StencilReadMask] WriteMask [_StencilWriteMask] }
+        Cull Off Lighting Off ZWrite Off ZTest [unity_GUIZTestMode]
+        Blend One OneMinusSrcAlpha
+        ColorMask [_ColorMask]
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
+            #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
+            #include "UnityCG.cginc"
+            #include "UnityUI.cginc"
+
+            struct Attributes
+            {
+                float4 vertex : POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct Varyings
+            {
+                float4 vertex : SV_POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+                float3 local : TEXCOORD1;
+                #ifdef UNITY_UI_CLIP_RECT
+                float4 mask : TEXCOORD2;
+                #endif
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+            float4 _Color,_ClipRect,_Radii,_Fill,_Stops,_Stop0,_Stop1,_Stop2,_Stop3;
+            float4 _GradientDir,_HSVDir,_HSVShift,_BorderWidths;
+            float4 _Border1Color,_Border2Color,_Shadow1Color,_Shadow2Color,_HighlightColor;
+            float4 _Shadow1,_Shadow2,_Highlight,_Radial,_RadialColor,_Outer,_OuterColor;
+            float _CornerType,_Softness,_StopCount,_RadialSoftness,_ColorAffectInner;
+            float _ShadowOnly,_ShadowPadding,_UIMaskSoftnessX,_UIMaskSoftnessY;
+
+            Varyings vert(Attributes v)
+            {
+                Varyings o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_OUTPUT(Varyings,o);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.vertex=UnityObjectToClipPos(v.vertex);
+                o.local=v.vertex.xyz;o.uv=v.uv;o.color=v.color*_Color;
+                #ifdef UNITY_UI_CLIP_RECT
+                float4 rect=clamp(_ClipRect,-2e10,2e10);
+                float2 pixelSize=o.vertex.w/max(abs(mul((float2x2)UNITY_MATRIX_P,_ScreenParams.xy)),1e-5);
+                o.mask=float4(v.vertex.xy*2-rect.xy-rect.zw,
+                    .25/(.25*float2(_UIMaskSoftnessX,_UIMaskSoftnessY)+abs(pixelSize)));
+                #endif
+                return o;
+            }
+
+            // Sprite-less Image UV0 spans its current quad. Invert its projected
+            // UV Jacobian against UI mesh positions: no per-size material/behaviour.
+            float2 QuadSize(float3 p,float2 uv)
+            {
+                float2 a=ddx(uv), b=ddy(uv);
+                float3 x=ddx(p),y=ddy(p);
+                float scale=max(max(abs(a.x),abs(a.y)),max(abs(b.x),abs(b.y)));
+                scale=max(scale,1e-12);a/=scale;b/=scale;
+                float det=a.x*b.y-a.y*b.x;
+                if(abs(det)<1e-7)return 0;
+                float inv=1.0/(det*scale);
+                return float2(length((x*b.y-y*a.y)*inv),length((y*a.x-x*b.x)*inv));
+            }
+            float Curve(float t) { return _CornerType<1.5?.5*(1-t*t):(t*t*(t-3)+2)/3; }
+            float Slope(float t) { return _CornerType<1.5?-t:t*(t-2); }
+
+            // Diagonal coordinates scale by sqrt(2)/r. Convert the bounded
+            // nearest-point distance back with r/sqrt(2), not sqrt(2)*r.
+            float Distance(float2 p,float2 b,float4 radii)
+            {
+                float r=p.y>=0?(p.x<0?radii.x:radii.y):(p.x>=0?radii.z:radii.w);
+                r=clamp(r,0,min(b.x,b.y));
+                float2 q=abs(p)-b+r;
+                float circle=length(max(q,0))+min(max(q.x,q.y),0)-r;
+                UNITY_BRANCH if(_CornerType<.5||r<1e-5||max(q.x,q.y)<=0)return circle;
+                float2 z=float2(abs(q.x-q.y),q.x+q.y-r)/r;
+                float lo=0,hi=1;
+                [unroll] for(int k=0;k<8;k++)
+                {
+                    float t=(lo+hi)*.5;
+                    float f=(z.x-t)+(z.y-Curve(t))*Slope(t);
+                    if(f>0)lo=t;else hi=t;
+                }
+                float2 a=float2(lo,Curve(lo)),v=float2(hi,Curve(hi))-a,d=z-a;
+                float len=length(d-v*saturate(dot(d,v)/max(dot(v,v),1e-10)))*r*.70710678;
+                // The adjacent edges end at q=(r,0) and q=(0,r).
+                // Include them in the distance; choose the sign from the closed shape.
+                float side=min(length(float2(q.x-r,max(q.y,0))),length(float2(max(q.x,0),q.y-r)));
+                bool outside=max(q.x,q.y)>r || (min(q.x,q.y)>0 && z.y>=Curve(saturate(z.x)));
+                return min(len,side)*(outside?1:-1);
+            }
+            float Coverage(float d,float aa){return saturate(.5-d/max(aa,1e-5));}
+            float4 Premul(float4 c){return float4(c.rgb*c.a,c.a);}
+            float4 Over(float4 under,float4 over){return over+under*(1-over.a);}
+            float4 Layer(float4 under,float4 color,float coverage,float3 tint)
+            {
+                color.rgb*=tint;color.a*=saturate(coverage);return Over(under,Premul(color));
+            }
+            float GradientT(float2 p,float2 b,float2 dir)
+            {return saturate(.5+.5*dot(p,dir)/max(dot(b,abs(dir)),1e-5));}
+            float4 Stops(float t)
+            {
+                float4 a=lerp(Premul(_Stop0),Premul(_Stop1),saturate((t-_Stops.x)/max(_Stops.y-_Stops.x,1e-5)));
+                if(_StopCount>2.5)a=lerp(a,Premul(_Stop2),saturate((t-_Stops.y)/max(_Stops.z-_Stops.y,1e-5)));
+                if(_StopCount>3.5)a=lerp(a,Premul(_Stop3),saturate((t-_Stops.z)/max(_Stops.w-_Stops.z,1e-5)));
+                return a;
+            }
+            // HSV conversion adapted from supplied shader sources.
+            float3 RGBToHSV(float3 c)
+            {
+                float4 K=float4(0,-1.0/3,2.0/3,-1);
+                float4 p=lerp(float4(c.bg,K.wz),float4(c.gb,K.xy),step(c.b,c.g));
+                float4 q=lerp(float4(p.xyw,c.r),float4(c.r,p.yzx),step(p.x,c.r));
+                float d=q.x-min(q.w,q.y),e=1e-10;
+                return float3(abs(q.z+(q.w-q.y)/(6*d+e)),d/(q.x+e),q.x);
+            }
+            float3 HSVToRGB(float3 c)
+            {
+                float3 p=abs(frac(c.xxx+float3(1,2.0/3,1.0/3))*6-3);
+                return c.z*lerp(1,saturate(p-1),c.y);
+            }
+            float4 Inset(float4 under,float4 color,float4 settings,float2 p,float2 b,float aa,float3 tint)
+            {
+                UNITY_BRANCH if(color.a>0)
+                {
+                    float d=Distance(p-settings.xy,b,_Radii);
+                    float blur=max(settings.z,aa*.5);
+                    under=Layer(under,color,smoothstep(-blur,blur,d),tint);
+                }
+                return under;
+            }
+            float4 frag(Varyings i):SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float2 size=QuadSize(i.local,i.uv),b=max(size*.5-_ShadowPadding,0);
+                float2 p=(i.uv-.5)*size;
+                float d=Distance(p,b,_Radii);
+                float aa=max(fwidth(d),max(_Softness,1e-5)),shape=Coverage(d,aa);
+                float4 c=0;
+                UNITY_BRANCH if(_ShadowOnly>.5)
+                {
+                    float sd=Distance(p-_Outer.xy,b,_Radii);
+                    float blur=max(_Outer.z,aa*.5);
+                    c=Premul(float4(_OuterColor.rgb,_OuterColor.a*(1-smoothstep(-blur,blur,sd))*(1-shape)));
+                }
+                else
+                {
+                    c=Premul(_Fill);
+                    UNITY_BRANCH if(_StopCount>1.5)c=Stops(GradientT(p,b,_GradientDir.xy));
+                    c.rgb*=i.color.rgb;
+                    UNITY_BRANCH if(any(abs(_HSVShift.xyz)>1e-6))
+                    {
+                        float3 hsv=RGBToHSV(c.rgb/max(c.a,1e-5));
+                        hsv+=_HSVShift.xyz*GradientT(p,b,_HSVDir.xy);
+                        c.rgb=HSVToRGB(float3(frac(hsv.x),saturate(hsv.y),saturate(hsv.z)))*c.a;
+                    }
+                    float3 tint=lerp(1,i.color.rgb,_ColorAffectInner);
+                    UNITY_BRANCH if(_RadialColor.a>0)
+                    {
+                        float radius=length((i.uv-_Radial.xy)/max(_Radial.zw,1e-5));
+                        c=Layer(c,_RadialColor,1-smoothstep(min(_RadialSoftness,.999),1,radius),tint);
+                    }
+                    c=Inset(c,_Shadow2Color,_Shadow2,p,b,aa,tint);
+                    c=Inset(c,_HighlightColor,_Highlight,p,b,aa,tint);
+                    c=Inset(c,_Shadow1Color,_Shadow1,p,b,aa,tint);
+                    UNITY_BRANCH if((_BorderWidths.x>0&&_Border1Color.a>0)||(_BorderWidths.y>0&&_Border2Color.a>0))
+                    {
+                        float a=_BorderWidths.x>0?saturate(.5+(d+_BorderWidths.x)/aa):0;
+                        float z=_BorderWidths.y>0?saturate(.5+(d+_BorderWidths.x+_BorderWidths.y)/aa):a;
+                        float4 bands=Premul(float4(_Border1Color.rgb*tint,_Border1Color.a))*a+
+                            Premul(float4(_Border2Color.rgb*tint,_Border2Color.a))*max(0,z-a);
+                        c=Over(c,bands);
+                    }
+                    c*=shape;
+                }
+                // Premultiplied output: the vertex/CanvasGroup alpha affects all layers once.
+                c*=i.color.a*(min(b.x,b.y)>1e-5?1:0);
+                #ifdef UNITY_UI_CLIP_RECT
+                float2 m=saturate((_ClipRect.zw-_ClipRect.xy-abs(i.mask.xy))*i.mask.zw);
+                c*=m.x*m.y;
+                #endif
+                #ifdef UNITY_UI_ALPHACLIP
+                clip(c.a-.001);
+                #endif
+                return c;
+            }
+            ENDCG
+        }
+    }
+}

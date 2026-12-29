@@ -76,7 +76,7 @@ namespace Armagan.AUI.Editor
             // A matching generated signature alone does not identify an older inherited
             // runtime layout after a package upgrade. Check the newly required base field too.
             if (program == null || symbols==null || !symbols.Contains("auiControllerSignature") ||
-                !symbols.Contains("selectOptionIdentity")) return false;
+                !symbols.Contains("selectOptionIdentity") || !symbols.Contains("elemProcedural")) return false;
             uint address = program.SymbolTable.GetAddressFromSymbol("auiControllerSignature");
             return program.Heap.GetHeapVariable(address) is string value && value == signature;
         }

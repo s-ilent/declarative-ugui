@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using Armagan.AUI.Core;
+using UnityEditor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Rendering;
+
+namespace DeclarativeUGUI.Editor
+{
+    /// <summary>Normalized material subassets per import. Dimensions and vertex tint
+    /// never enter the recipe key. No project writes or per-element behaviours.</summary>
+    public sealed class SdfPanelMaterials
+    {
+        public const string ShaderPath="Packages/com.declarative.ugui/Shaders/SdfPanel.shader";
+        readonly string path;
+        readonly AssetImportContext context;
+        readonly bool preview;
+        readonly Dictionary<string,Material> cache=new Dictionary<string,Material>(StringComparer.Ordinal);
+        static readonly Dictionary<string,Material> previewCache=new Dictionary<string,Material>(StringComparer.Ordinal);
+        public SdfPanelMaterials(string path,AssetImportContext context=null,bool preview=false)
+        {this.path=path;this.context=context;this.preview=preview;}
+
+        public static void ClearPreview()
+        {
+            foreach(var m in previewCache.Values)if(m!=null)UnityEngine.Object.DestroyImmediate(m);
+            previewCache.Clear();
+        }
+        [InitializeOnLoadMethod]
+        static void Hook()
+        {
+            AssemblyReloadEvents.beforeAssemblyReload+=ClearPreview;
+            EditorApplication.quitting+=ClearPreview;
+        }
+        static Color C(AuiColor c)=>new Color(c.R,c.G,c.B,c.A);
+        static Vector4 Dir(float degrees)
+        {
+            float a=(degrees%360)*Mathf.Deg2Rad;
+            return new Vector4(Mathf.Sin(a),Mathf.Cos(a),0,0);
+        }
+        static string F(float x)=>x.ToString("R",CultureInfo.InvariantCulture);
+        sealed class Config
+        {
+            public readonly Dictionary<string,float> Floats=new Dictionary<string,float>();
+            public readonly Dictionary<string,Vector4> Vectors=new Dictionary<string,Vector4>();
+            public readonly Dictionary<string,Color> Colors=new Dictionary<string,Color>();
+            public string Key(string source)
+            {
+                var text=new StringBuilder(source);
+                foreach(var f in Floats.OrderBy(x=>x.Key,StringComparer.Ordinal))text.Append(f.Key).Append('=').Append(F(f.Value)).Append(';');
+                foreach(var v in Vectors.OrderBy(x=>x.Key,StringComparer.Ordinal))
+                    text.Append(v.Key).Append('=').Append(F(v.Value.x)).Append(',').Append(F(v.Value.y)).Append(',').Append(F(v.Value.z)).Append(',').Append(F(v.Value.w)).Append(';');
+                foreach(var c in Colors.OrderBy(x=>x.Key,StringComparer.Ordinal))
+                    text.Append(c.Key).Append('=').Append(F(c.Value.r)).Append(',').Append(F(c.Value.g)).Append(',').Append(F(c.Value.b)).Append(',').Append(F(c.Value.a)).Append(';');
+                return "sdf-"+AuiCompiler.Sha1(text.ToString());
+            }
+            public void Apply(Material m)
+            {
+                foreach(var f in Floats)m.SetFloat(f.Key,f.Value);
+                foreach(var v in Vectors)m.SetVector(v.Key,v.Value);
+                foreach(var c in Colors)m.SetColor(c.Key,c.Value);
+            }
+            public void Override(AuiResolvedStyle s,Shader shader)
+            {
+                if(!s.Has("shader-properties")||!AuiSdfStyle.TryOverrides(s.Get("shader-properties"),out var list))return;
+                foreach(var entry in list)
+                {
+                    int i=shader.FindPropertyIndex(entry.Name);
+                    if(i<0)throw new InvalidOperationException("Shader '"+shader.name+"' has no property "+entry.Name);
+                    var type=shader.GetPropertyType(i);
+                    if(entry.Kind=="float"&&(type==ShaderPropertyType.Float||type==ShaderPropertyType.Range))Floats[entry.Name]=entry.Values[0];
+                    else if(entry.Kind=="color"&&type==ShaderPropertyType.Color)Colors[entry.Name]=C(entry.Color);
+                    else if(entry.Kind=="vector"&&type==ShaderPropertyType.Vector)
+                        Vectors[entry.Name]=new Vector4(entry.Values[0],entry.Values[1],entry.Values[2],entry.Values[3]);
+                    else throw new InvalidOperationException("Wrong override type for "+entry.Name+" on "+shader.name);
+                }
+            }
+        }
+
+        static Shader PanelShader()
+        {
+            var shader=AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            if(shader==null)throw new InvalidOperationException("Procedural shader missing: "+ShaderPath);
+            return shader;
+        }
+        Material Get(Config config,Shader shader,Material original=null)
+        {
+            string source=ShaderPath;
+            if(original!=null)
+            {
+                if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original,out string guid,out long id))
+                    throw new InvalidOperationException("Shader overrides need a persistent material asset.");
+                source=guid+":"+id.ToString(CultureInfo.InvariantCulture);
+            }
+            string key=config.Key(source);
+            var store=preview?previewCache:cache;
+            if(store.TryGetValue(key,out var found)&&found!=null)return found;
+            if(context==null&&!preview)
+            {
+                var existing=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().FirstOrDefault(m=>m.name==key);
+                if(existing==null)throw new InvalidOperationException("Import the .aui before regenerating procedural materials in the scene.");
+                store[key]=existing;return existing;
+            }
+            var material=original==null?new Material(shader):new Material(original);
+            material.name=key;config.Apply(material);
+            if(context!=null)
+            {
+                context.DependsOnArtifact(original==null?ShaderPath:AssetDatabase.GetAssetPath(original));
+                context.AddObjectToAsset(key,material);
+            }
+            else material.hideFlags=HideFlags.HideAndDontSave;
+            store[key]=material;return material;
+        }
+        static void Shadow(Config c,string name,AuiSdfShadow s)
+        {
+            c.Colors[name+"Color"]=C(s.Color);
+            c.Vectors[name]=new Vector4(s.X,-s.Y,s.Blur,0); // CSS Y down
+        }
+        static Config Shape(AuiResolvedStyle s)
+        {
+            var c=new Config();
+            var radii=new Vector4(s.Radius,s.Radius,s.Radius,s.Radius);
+            if(s.Has("border-radius")&&AuiSdfStyle.TryRadii(s.Get("border-radius"),out var box))
+                radii=new Vector4(box.Top,box.Right,box.Bottom,box.Left);
+            c.Vectors["_Radii"]=radii;
+            c.Floats["_CornerType"]=s.Get("corner-curve")=="parabolic"?1:s.Get("corner-curve")=="cubic"?2:0;
+            return c;
+        }
+        public void Paint(Image image,AuiResolvedStyle s)
+        {
+            var c=Shape(s);var bg=s.Background;
+            if(bg.Gradient!=null)
+            {
+                var g=bg.Gradient;c.Floats["_StopCount"]=g.Colors.Count;
+                c.Vectors["_GradientDir"]=Dir(g.Angle);
+                var positions=Vector4.one;
+                for(int i=0;i<g.Colors.Count;i++){positions[i]=g.Positions[i];c.Colors["_Stop"+i]=C(g.Colors[i]);}
+                c.Vectors["_Stops"]=positions;
+            }
+            if(s.Has("hsv-gradient")&&AuiSdfStyle.TryHsv(s.Get("hsv-gradient"),out var hsv))
+            {
+                c.Vectors["_HSVDir"]=Dir(hsv[0]);c.Vectors["_HSVShift"]=new Vector4(hsv[1],hsv[2],hsv[3],0);
+            }
+            if(s.Color("border",out var border))c.Colors["_Border1Color"]=C(border);
+            if(s.Color("border2-color",out var second))c.Colors["_Border2Color"]=C(second);
+            c.Vectors["_BorderWidths"]=new Vector4(s.Length("border-width").Resolve(0,s.Has("border")?1:0),
+                s.Length("border2-width").Resolve(0,s.Has("border2-color")?1:0),0,0);
+            if(s.Has("box-shadow")&&AuiSdfStyle.TryShadows(s.Get("box-shadow"),out var shadows))
+            {
+                int i=0;foreach(var shadow in shadows)if(shadow.Inset)Shadow(c,"_Shadow"+(++i),shadow);
+            }
+            if(s.Has("bevel")&&AuiSdfStyle.TryShadow(s.Get("bevel"),false,out var bevel))Shadow(c,"_Highlight",bevel);
+            if(s.Has("radial-overlay")&&AuiSdfStyle.TryRadial(s.Get("radial-overlay"),out var radial,out var color))
+            {
+                c.Colors["_RadialColor"]=C(color);c.Vectors["_Radial"]=new Vector4(radial[0],1-radial[1],radial[2],radial[3]);
+                c.Floats["_RadialSoftness"]=radial[4];
+            }
+            var shader=PanelShader();c.Override(s,shader);
+            image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
+            image.color=C(bg.Color);image.material=Get(c,shader);
+        }
+        public void ApplyCustomOverrides(Image image,AuiResolvedStyle s)
+        {
+            if(!s.Has("shader-properties")||!AuiSdfStyle.TryOverrides(s.Get("shader-properties"),out var list)||list.Count==0)return;
+            var original=image.material;
+            if(original==null||!EditorUtility.IsPersistent(original))throw new InvalidOperationException("Shader overrides require an explicit persistent material.");
+            var c=new Config();c.Override(s,original.shader);image.material=Get(c,original.shader,original);
+        }
+        public static bool Outer(AuiResolvedStyle s,out AuiSdfShadow shadow)
+        {
+            shadow=new AuiSdfShadow();
+            if(!s.Has("box-shadow")||!AuiSdfStyle.TryShadows(s.Get("box-shadow"),out var shadows))return false;
+            foreach(var sh in shadows)if(!sh.Inset&&sh.Color.A>0){shadow=sh;return true;}
+            return false;
+        }
+        // Expanded, non-raycasting child draws only the exterior contour.
+        public void PaintOuter(Image image,AuiResolvedStyle s,AuiSdfShadow shadow)
+        {
+            var c=Shape(s);Shadow(c,"_Outer",shadow);
+            float pad=Mathf.Max(Mathf.Abs(shadow.X),Mathf.Abs(shadow.Y))+shadow.Blur+2;
+            c.Floats["_ShadowOnly"]=1;c.Floats["_ShadowPadding"]=pad;
+            var rect=image.rectTransform;
+            rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.pivot=new Vector2(.5f,.5f);
+            rect.offsetMin=-Vector2.one*pad;rect.offsetMax=Vector2.one*pad;
+            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+            image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
+            image.color=Color.white;image.raycastTarget=false;image.material=Get(c,PanelShader());
+        }
+    }
+}

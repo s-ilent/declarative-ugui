@@ -1,0 +1,44 @@
+<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="500" backend="native">
+  <style>
+    view { show: none; background: #141b27; padding: 18; gap: 10; align: stretch; }
+    text { color: #e6eaf2; font-size: 17; }
+    .title { font-size: 24; color: #d2c39b; }
+    .row { flex-direction: row; align: center; gap: 12; }
+    .flat { background: #41536b; height: 40; border-radius: 0; }
+    .rounded { background: #426786; border-radius: 5 18 6 12; height: 50; hsv-gradient: 180 0 0 -.13; }
+    .bevel { height: 54; border-radius: 12; corner-curve: cubic;
+      background: linear-gradient(180deg, #85704c 0%, #30291e 50%, #15171c 100%);
+      border: #d7c18a; border-width: 1.5; border2-color: #504832; border2-width: 2;
+      box-shadow: inset 0 3 6 #00000088, inset 0 -2 5 #00000066, 0 4 7 #00000088;
+      bevel: 0 2 3 #fff0c866; radial-overlay: .25 .2 .8 .6 .15 #ffffff22;
+      shader-properties: float(_ColorAffectInner, .2);
+      transition: background .12s linear;
+    }
+    .bevel:hover { background: #ffedbf; }
+    .bevel:pressed { background: #b5a489; }
+    .glass { height: 46; border-radius: 15; corner-curve: parabolic;
+      background: linear-gradient(180deg, #a2d8ef55, #294861bb);
+      border: #bfd9e9aa; border-width: 1; bevel: 0 2 3 #ffffff44; }
+    .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
+    .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
+  </style>
+  <text id="title" class="title" text="{status}"/>
+  <panel id="row1" class="row">
+    <button id="flat" class="flat" style="width: 126">Flat</button>
+    <button id="rounded" class="rounded" style="grow: 1">Asymmetric corners</button>
+  </panel>
+  <panel id="row2" class="row">
+    <button id="small" onclick="Confirm" class="bevel" style="width: 166">Confirm</button>
+    <button id="wide" onclick="SelectDuty" class="bevel" style="grow: 1">Duty selection</button>
+  </panel>
+  <panel id="glass" class="glass" style="padding: 8; justify: center">
+    <text id="glassLabel">Translucent / parabolic</text>
+  </panel>
+  <scroll id="scroll" class="scroll">
+    <button id="item1" class="item">First entry</button>
+    <button id="item2" class="item">Second entry</button>
+    <button id="item3" class="item">Third entry</button>
+    <button id="item4" class="item">Fourth entry</button>
+    <button id="item5" class="item">Fifth entry</button>
+  </scroll>
+</view>

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+using Armagan.AUI;
+
+namespace Armagan.AUI.Generated
+{
+    public partial class ProceduralRuntimeDemo : AuiView
+    {
+        protected override void OnStart() { Status = "Procedural surfaces"; }
+        public void Confirm() { Status = "Confirmed"; }
+        public void SelectDuty() { Status = "Duty selection"; }
+    }
+}

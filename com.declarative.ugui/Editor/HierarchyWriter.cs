@@ -23,16 +23,18 @@ namespace DeclarativeUGUI.Editor
         readonly string path, guid;
         readonly bool undo, baked;
         readonly Typography typography;
+        readonly SdfPanelMaterials sdf;
         internal readonly Dictionary<int,GameObject> BuiltNodes=new Dictionary<int,GameObject>();
         readonly Dictionary<string, GameObject> existing = new Dictionary<string, GameObject>(StringComparer.Ordinal);
         readonly Dictionary<string, AuiNode> desired = new Dictionary<string, AuiNode>(StringComparer.Ordinal);
         readonly List<GameObject> obsolete = new List<GameObject>();
-        public HierarchyWriter(string path, AuiCompileResult result, bool undo, TMP_FontAsset defaultFont = null, string sourceGuid = null)
+        public HierarchyWriter(string path, AuiCompileResult result, bool undo, TMP_FontAsset defaultFont = null, string sourceGuid = null, UnityEditor.AssetImporters.AssetImportContext importContext = null)
         {
             if (result.HasErrors) throw new InvalidOperationException("Cannot emit a view with diagnostics.");
             this.path = path; this.result = result; this.undo = undo;
             guid = sourceGuid ?? AssetDatabase.AssetPathToGUID(path);
             typography = new Typography(path,result,defaultFont);
+            sdf=new SdfPanelMaterials(path,importContext);
             if (string.IsNullOrEmpty(guid)) throw new InvalidOperationException("Source must be an imported Unity asset.");
             baked = result.Doc.Root.Get("backend") == "baked";
             foreach (var n in result.Doc.Nodes) desired.Add(n.Id,n);
@@ -338,7 +340,10 @@ namespace DeclarativeUGUI.Editor
             }
             Order(childParent,ordered);
             if (visual && n.Tag!="text" && n.Tag!="spacer" && n.Tag!="prefab" && n.Tag!="image" && n.Tag!="rawimage" && n.Tag!="slider")
+            {
                 Border(go,n,s);
+                OuterShadow(go,n,s);
+            }
         }
         void BuildSlider(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool control)
         {
@@ -473,7 +478,8 @@ namespace DeclarativeUGUI.Editor
         }
         void Border(GameObject go,AuiNode n,AuiResolvedStyle s)
         {
-            bool visible=s.Color("border",out var color)&&!color.IsTransparent;
+            AuiColor color=AuiColor.Transparent;
+            bool visible=!AuiSdfStyle.Uses(s)&&s.Color("border",out color)&&!color.IsTransparent;
             var part=FindPart(go,PartName(n,"border"));
             if(part==null&&!visible)return;
             part=part??Part(go,n,"border");
@@ -484,6 +490,23 @@ namespace DeclarativeUGUI.Editor
             img.type=Image.Type.Sliced; img.color=ColorOf(color); img.raycastTarget=false;
             // Border is chrome, above the element's content but never a flow item.
             rect.SetAsLastSibling(); Dirty(rect); Dirty(part); Dirty(le); Dirty(img);
+        }
+        void OuterShadow(GameObject go,AuiNode n,AuiResolvedStyle s)
+        {
+            var part=FindPart(go,PartName(n,"sdf-shadow"));
+            AuiSdfShadow shadow=default;
+            bool visible=AuiSdfStyle.Uses(s)&&SdfPanelMaterials.Outer(s,out shadow);
+            if(!visible)
+            {
+                if(part!=null){Record(part);part.SetActive(false);Dirty(part);}
+                return;
+            }
+            part=part??Part(go,n,"sdf-shadow");
+            Record(part);part.SetActive(true);
+            var rect=(RectTransform)part.transform;Record(rect);
+            var le=Ensure<LayoutElement>(part);Record(le);le.ignoreLayout=true;
+            var img=Ensure<Image>(part);Record(img);sdf.PaintOuter(img,s,shadow);
+            rect.SetAsFirstSibling();Dirty(part);Dirty(rect);Dirty(le);Dirty(img);
         }
         void BakeRect(AuiNode n,RectTransform r)
         {
@@ -605,7 +628,10 @@ namespace DeclarativeUGUI.Editor
             image.color=!bg.IsNone?ColorOf(bg.Color):n.Tag=="image"?Color.white:NativeAuthoring.IsButton(n)&&!bg.IsSet?new Color(.25f,.29f,.35f,1):Color.clear;
             if(n.Tag!="image" && bg.Sprite==null && s.Radius>0)image.sprite=AuiChrome.Rounded(s.Radius,false);
             image.type=n.Get("mode")=="sliced"||image.sprite!=null && image.sprite.border.sqrMagnitude>0 && (bg.Sprite!=null || n.Tag!="image")?Image.Type.Sliced:Image.Type.Simple;
-            image.preserveAspect=n.Get("mode")=="fit"; Dirty(image); return image;
+            image.preserveAspect=n.Get("mode")=="fit";
+            if(AuiSdfStyle.Uses(s))sdf.Paint(image,s);
+            else sdf.ApplyCustomOverrides(image,s);
+            Dirty(image); return image;
         }
         void ApplyButtonStates(Button button,Image image,AuiResolvedStyle s)
         {

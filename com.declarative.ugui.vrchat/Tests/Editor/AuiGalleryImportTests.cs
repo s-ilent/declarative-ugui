@@ -47,6 +47,7 @@ namespace Armagan.AUI.Tests
         [TestCase("NativeLibraryDemo")]
         [TestCase("NativeVirtualListDemo")]
         [TestCase("AtmosphereControlsDemo")]
+        [TestCase("ProceduralRuntimeDemo")]
         public void WorldSampleHasCompiledProgramsAndConnectedHierarchy(string name)
         {
             var root = Load(SamplePath(name));
@@ -423,6 +424,23 @@ namespace Armagan.AUI.Tests
                 EditorSceneManager.ClosePreviewScene(scene);
                 RenderTexture.ReleaseTemporary(target);
             }
+        }
+
+        [Test]
+        public void ProceduralRuntimeUsesOriginalImagesAndPreservesSharedMaterial()
+        {
+            var root=Load(SamplePath("ProceduralRuntimeDemo"));
+            var view=root.GetComponentInChildren<AuiView>(true);
+            int small=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="button#small");
+            int wide=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="button#wide");
+            Assert.GreaterOrEqual(small,0);Assert.GreaterOrEqual(wide,0);
+            Assert.IsTrue(view.elemProcedural[small]);Assert.IsTrue(view.elemProcedural[wide]);
+            Assert.AreSame(view.elemBg[small].material,view.elemBg[wide].material);
+            Assert.IsNull(view.elemBg[small].sprite);
+            Assert.IsNotNull(view.elemObjects[small].GetComponent<Button>());
+            var material=view.elemBg[small].material;
+            view.SetMaterial(small,"");view.SetBackground(small,"Rounded8");
+            Assert.AreSame(material,view.elemBg[small].material);Assert.IsNull(view.elemBg[small].sprite);
         }
 
         [Test]

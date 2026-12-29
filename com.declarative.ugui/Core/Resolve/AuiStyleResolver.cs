@@ -317,6 +317,11 @@ namespace Armagan.AUI.Core
         private bool Validate(AuiPropDef def, string v, AuiDeclaration decl, AuiDiagnosticBag d, string file)
         {
             string err = null;
+            if(!AuiSdfStyle.Valid(def.Name,v))
+            {
+                Report(decl,d,AuiCodes.BadStyleValue,"Bad procedural style '"+def.Name+"': "+v,file);
+                return false;
+            }
             switch (def.Kind)
             {
                 case AuiPropKind.Length:
@@ -357,7 +362,7 @@ namespace Armagan.AUI.Core
                             : "expected a color (#RRGGBB, #RRGGBBAA, rgba(), transparent)";
                     break;
                 }
-                case AuiPropKind.Background: { AuiBackground b; if (!AuiBackground.TryParse(v, out b)) err = "expected none | color | sprite(Name) color | material(Name) color | shader(Name) color"; break; }
+                case AuiPropKind.Background: { AuiBackground b; if (!AuiBackground.TryParse(v, out b)) err = "expected none | color | sprite(Name) color | material(Name) color | shader(Name) color | linear-gradient(angledeg, color stop%, ...)"; break; }
                 case AuiPropKind.FontWeight: if (AuiNum.ParseWeight(v) == 0) err = "expected regular | medium | semibold | bold | 400..700"; break;
                 case AuiPropKind.Font:
                 {

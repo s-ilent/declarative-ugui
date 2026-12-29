@@ -9,3 +9,5 @@ The repository is the canonical source for all tracks. Work from current main. P
 - The .aui asset is imported directly as a GameObject. No generated prefab sidecars or scene references in importer assets.
 - Keep source, docs and examples human-maintainable. Use normal Unity metadata and package manifests. Never include private conversations, personal hardware, credentials or local personal paths in repository content or commit messages.
 - Update the appropriate source attribution map for changed and added files. Keep versions in package manifests. Test actual import and interactions where available; distinguish static checks from Unity execution.
+
+Procedural styling track: owns SdfPanel.shader, AuiSdfStyle, SdfPanelMaterials and procedural samples. Coordinate cascade/importer/runtime changes with existing native and presentation tracks; do not introduce a parallel state machine.

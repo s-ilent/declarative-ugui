@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 29;
+        public const int BuilderVersion = 30;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -87,6 +87,8 @@ namespace Armagan.AUI.Editor
             public RectTransform[] Rects;
             public CanvasGroup[] Groups;
             public Image[] Bg, Border, Icon;
+            public bool[] Procedural;
+            public DeclarativeUGUI.Editor.SdfPanelMaterials Sdf;
             public TextMeshProUGUI[] Text;
             public Button[] Buttons;
             public Slider[] Sliders;
@@ -147,6 +149,7 @@ namespace Armagan.AUI.Editor
         /// </summary>
         public static void BuildPreview(AuiCompileResult r, AuiSettings settings, AuiWorkspace ws, AuiPreviewOptions opt, GameObject root)
         {
+            DeclarativeUGUI.Editor.SdfPanelMaterials.ClearPreview();
             BuildPreviewTree(r, settings, ws, opt ?? new AuiPreviewOptions(), root, false, 0);
         }
 
@@ -442,6 +445,8 @@ namespace Armagan.AUI.Editor
             c.Rects = new RectTransform[n];
             c.Groups = new CanvasGroup[n];
             c.Bg = new Image[n];
+            c.Procedural=new bool[n];
+            c.Sdf=new DeclarativeUGUI.Editor.SdfPanelMaterials(AuiEditorEnv.AssetPath(c.R.FilePath),c.ImportContext,c.Preview);
             c.Border = new Image[n];
             c.Icon = new Image[n];
             c.Text = new TextMeshProUGUI[n];
@@ -923,6 +928,21 @@ namespace Armagan.AUI.Editor
             if (s == null) s = c.R.Styles[n.Index];
             AuiBackground bg = s.Background;
             bool needsRaycast = raycast || c.Signal[e] >= 0;
+            var shapeStyle=c.R.Styles[n.Index];
+            if(AuiSdfStyle.Uses(shapeStyle))
+            {
+                var image=t.gameObject.AddComponent<Image>();
+                c.Sdf.Paint(image,shapeStyle);image.color=bg.IsNone?Color.clear:ToColor(bg.Color);image.raycastTarget=needsRaycast;
+                c.Bg[e]=image;c.Procedural[e]=true;
+                if(DeclarativeUGUI.Editor.SdfPanelMaterials.Outer(shapeStyle,out var shadow))
+                {
+                    var rect=Child(t,"SDF shadow");
+                    var le=rect.gameObject.AddComponent<LayoutElement>();le.ignoreLayout=true;
+                    c.Sdf.PaintOuter(rect.gameObject.AddComponent<Image>(),shapeStyle,shadow);
+                    rect.SetAsFirstSibling();
+                }
+                return;
+            }
             if (!bg.IsNone || needsRaycast)
             {
                 var img = t.gameObject.AddComponent<Image>();
@@ -1790,7 +1810,7 @@ namespace Armagan.AUI.Editor
         {
             AuiView v = c.View;
             AuiCompileResult r = c.R;
-            v.elemObjects = c.Objects; v.elemRects = c.Rects; v.elemGroups = c.Groups; v.elemBg = c.Bg; v.elemBorder = c.Border;
+            v.elemObjects = c.Objects; v.elemRects = c.Rects; v.elemGroups = c.Groups; v.elemBg = c.Bg; v.elemBorder = c.Border; v.elemProcedural=c.Procedural;
             v.elemIcon = c.Icon; v.elemText = c.Text; v.elemButtons = c.Buttons; v.elemSliders = c.Sliders; v.elemRaw = c.Raw; v.elemRawMat = c.RawMat; v.elemColorPickers = c.ColorPickers; v.elemBasePos = c.BasePos;
             v.elemSignal = c.Signal; v.elemKey = c.Key; v.elemKind = c.Kind;
             v.sigElem = c.SigElem; v.signals = c.Signals;
@@ -2055,7 +2075,7 @@ namespace Armagan.AUI.Editor
             HashSet<string> exports = AuiProgramAssets.ExportedSymbols(program);
             if (exports != null)
             {
-                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "selectOptionIdentity", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "repeatVirtualScroll", "repeatVirtualBefore", "repeatVirtualAfter", "repeatVirtualPitch", "repeatVirtualGap", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
+                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemProcedural", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "selectOptionIdentity", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "repeatVirtualScroll", "repeatVirtualBefore", "repeatVirtualAfter", "repeatVirtualPitch", "repeatVirtualGap", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
                     if (!exports.Contains(must)) throw new System.InvalidOperationException(AuiCodes.ExportMissing + " " + c.R.ViewName + ": '" + must + "' is not an exported symbol; a cross-behaviour write to it would be a silent no-op.");
             }
         }
