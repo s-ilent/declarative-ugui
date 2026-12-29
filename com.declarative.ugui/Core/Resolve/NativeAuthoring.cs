@@ -15,7 +15,7 @@ namespace Armagan.AUI.Core
         public static bool Fixed(AuiLength l) => l.IsSet && !l.IsAuto && !l.IsPercent;
         public static bool Flag(AuiNode n, string attr) => n.HasAttribute(attr) && n.Get(attr) != "false";
         public static bool Keep(AuiNode n, string group) => Array.IndexOf((n.Get("keep") ?? "").Split(new[] {' ', ','}, StringSplitOptions.RemoveEmptyEntries), group) >= 0;
-        // Native support for the existing AUI anchor: fill. Other absolute geometry stays on the solver.
+        // The simple fill fast path also serves page roots; other overlays use native anchors.
         public static bool FillOverlay(AuiNode n, AuiResolvedStyle s, AuiResolvedStyle parent)
         {
             return n.Parent != null && (n.Parent.Tag == "panel" || n.Parent.Tag == "div" || n.Parent.Tag == "view") &&
@@ -129,7 +129,7 @@ namespace Armagan.AUI.Core
                 if (s.Has("shrink") && (baked || (s.Number("shrink", 0) != 0 && s.Number("shrink", 0) != 1))) Error(r,n,"DUI013","shrink is native-only and accepts 0 or 1.");
                 if (baked) continue;
                 foreach (var key in new[] { "width", "height", "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
-                    if (s.Length(key).IsPercent || ((key != "width" && key != "height") && s.Length(key).IsAuto)) Error(r,n,"DUI014", "Native " + key + " must be an absolute number" + (key == "width" || key == "height" ? " or auto." : "."));
+                    if ((s.Length(key).IsPercent && !((s.IsAbsolute||s.Anchor!="none")&&(key=="width"||key=="height"))) || ((key != "width" && key != "height") && s.Length(key).IsAuto)) Error(r,n,"DUI014", "Native flow " + key + " must be an absolute number" + (key == "width" || key == "height" ? " or auto; percentages require an overlay or baked layout." : "."));
                 var pad = s.Padding;
                 if (pad.Top != Math.Round(pad.Top) || pad.Right != Math.Round(pad.Right) || pad.Bottom != Math.Round(pad.Bottom) || pad.Left != Math.Round(pad.Left)) Error(r,n,"DUI015","Native RectOffset padding requires integral units.");
                 if (s.Justify == "space-between") Error(r,n,"DUI016","Native groups cannot distribute space-between; use growing spacers.");
@@ -167,16 +167,26 @@ namespace Armagan.AUI.Core
             NativeModal.Validate(r,baked);
         }
         static bool HasEdges(AuiResolvedStyle s)=>s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet;
-        static void ValidateOverlay(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
+        static bool Concrete(AuiLength length)=>length.IsSet&&!length.IsAuto;
+
+        // Both native authoring and the optional runtime lower the same supported
+        // subset of AUI absolute geometry to RectTransform anchors.
+        public static void ValidateOverlay(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
         {
-            if(n.Parent.Tag=="scroll") Error(r,n,"DUI023","Place scroll decorations inside a content panel, not directly inside scroll.");
-            foreach(var edge in new[]{s.Left,s.Right,s.Top,s.Bottom}) if(edge.IsSet&&!Fixed(edge)) Error(r,n,"DUI023","Native overlay offsets must be absolute numbers.");
-            if(s.Width.IsPercent||s.Height.IsPercent) Error(r,n,"DUI023","Native overlay percentages are not supported; use opposing edges or baked layout.");
+            if(n.Parent==null||n.Parent.Tag=="scroll") Error(r,n,"DUI023","Place overlays inside a content panel, not at the root or directly inside scroll.");
+            foreach(var edge in new[]{s.Left,s.Right,s.Top,s.Bottom})
+                if(edge.IsSet&&edge.IsAuto) Error(r,n,"DUI023","Native overlay offsets must be absolute numbers or percentages, not auto.");
             if(s.Grow!=0||s.Has("shrink")||s.MinWidth.IsSet||s.MaxWidth.IsSet||s.MinHeight.IsSet||s.MaxHeight.IsSet)
                 Error(r,n,"DUI023","Overlay geometry cannot use flex or min/max constraints.");
             bool fill=s.Anchor=="fill";
-            if(!Fixed(s.Width)&&!(fill||Fixed(s.Left)&&Fixed(s.Right))) Error(r,n,"DUI023","Overlay width requires a fixed width or opposing edges / anchor: fill.");
-            if(!Fixed(s.Height)&&!(fill||Fixed(s.Top)&&Fixed(s.Bottom))) Error(r,n,"DUI023","Overlay height requires a fixed height or opposing edges / anchor: fill.");
+            if(!Concrete(s.Width)&&!(fill||Concrete(s.Left)&&Concrete(s.Right))) Error(r,n,"DUI023","Overlay width requires a number, percentage, opposing edges or anchor: fill.");
+            if(!Concrete(s.Height)&&!(fill||Concrete(s.Top)&&Concrete(s.Bottom))) Error(r,n,"DUI023","Overlay height requires a number, percentage, opposing edges or anchor: fill.");
+            if((Concrete(s.Width)&&s.Width.Value<=0)||(Concrete(s.Height)&&s.Height.Value<=0))
+                Error(r,n,"DUI023","Explicit overlay sizes must be positive.");
+            if(!Concrete(s.Width)&&s.Left.IsPercent&&s.Right.IsPercent&&s.Left.Value+s.Right.Value>=100)
+                Error(r,n,"DUI023","Opposing percentage edges must leave positive overlay width.");
+            if(!Concrete(s.Height)&&s.Top.IsPercent&&s.Bottom.IsPercent&&s.Top.Value+s.Bottom.Value>=100)
+                Error(r,n,"DUI023","Opposing percentage edges must leave positive overlay height.");
         }
         // Native Selectable supports exactly one transition mode. Reuse the upstream
         // resolved state dictionaries; reject changes that cannot be represented faithfully.

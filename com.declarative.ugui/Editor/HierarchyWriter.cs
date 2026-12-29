@@ -623,28 +623,10 @@ namespace DeclarativeUGUI.Editor
         }
         void PlaceOverlay(AuiNode n,GameObject go,AuiResolvedStyle s)
         {
-            var le=Ensure<LayoutElement>(go);le.ignoreLayout=true;Dirty(le);
+            var le=Ensure<LayoutElement>(go);Record(le);
             var rect=(RectTransform)go.transform;Record(rect);
-            var p=result.Styles[n.Parent.Index].Padding;
-            bool fill=s.Anchor=="fill";
-            // Both axes are calculated in top-left content coordinates. Convert Y to Unity's bottom-up anchors.
-            OverlayAxis(s.Width,s.Left,s.Right,p.Left,p.Right,fill,s.Anchor=="top"||s.Anchor=="bottom"||s.Anchor=="center",s.Anchor=="right",out float ax0,out float ax1,out float x0,out float x1);
-            OverlayAxis(s.Height,s.Top,s.Bottom,p.Top,p.Bottom,fill,s.Anchor=="left"||s.Anchor=="right"||s.Anchor=="center",s.Anchor=="bottom",out float ay0,out float ay1,out float y0,out float y1);
-            rect.anchorMin=new Vector2(ax0,1-ay1);rect.anchorMax=new Vector2(ax1,1-ay0);
-            rect.pivot=new Vector2(.5f,.5f);rect.offsetMin=new Vector2(x0,-y1);rect.offsetMax=new Vector2(x1,-y0);
-            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
-            var pos=rect.anchoredPosition3D;pos.z=0;rect.anchoredPosition3D=pos;Dirty(rect);
-        }
-        static void OverlayAxis(AuiLength size,AuiLength start,AuiLength end,float padStart,float padEnd,bool fill,bool center,bool atEnd,out float a0,out float a1,out float o0,out float o1)
-        {
-            bool hasStart=fill||NativeAuthoring.Fixed(start),hasEnd=fill||NativeAuthoring.Fixed(end);
-            float l=padStart+(NativeAuthoring.Fixed(start)?start.Value:0),r=padEnd+(NativeAuthoring.Fixed(end)?end.Value:0);
-            if(!NativeAuthoring.Fixed(size)){a0=0;a1=1;o0=l;o1=-r;return;}
-            float w=size.Value;
-            if(hasStart){a0=a1=0;o0=l;o1=l+w;}
-            else if(hasEnd||atEnd){a0=a1=1;o1=-r;o0=o1-w;}
-            else if(center){a0=a1=.5f;float mid=(padStart-padEnd)*.5f;o0=mid-w*.5f;o1=mid+w*.5f;}
-            else{a0=a1=0;o0=padStart;o1=padStart+w;}
+            HorizonLayout.Overlay(rect,le,s,result.Styles[n.Parent.Index]);
+            Dirty(le);Dirty(rect);
         }
         void Size(AuiNode n,GameObject go,AuiResolvedStyle s)
         {

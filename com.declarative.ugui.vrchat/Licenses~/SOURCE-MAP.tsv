@@ -12,11 +12,11 @@ Editor/Build/AuiInputPanelBuilder.cs	AUI/Editor/Build/AuiInputPanelBuilder.cs	ve
 Editor/Build/AuiIterationBenchmark.cs	-	new	MPL-2.0	cba92f9f560f7472294f2d61de215d039bdffddbaab85e83112d5efd83c46afc
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	verbatim	MPL-2.0	2c57e0d375820bb3d8fdc0d2ab2f41e7d4c9b43daf4bcfd90c2655959c628610
 Editor/Build/AuiMenu.cs	AUI/Editor/Build/AuiMenu.cs	modified	MPL-2.0	72efb003ec716f9197bdffdb5eabc28976c06d4b7f88a9bfb0c8a2092a5a30be
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	5602b75ff5f2286d72b05114888b3eeb4dbe36946770959e37931c2c1ae82a23
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	329c3ae0f1ee57b1012fe22d8d67402caa98026ab5b3e042f7b28eae70c99d63
 Editor/Build/AuiProgramAssets.cs	AUI/Editor/Build/AuiProgramAssets.cs	modified	MPL-2.0	84214bbe0076c9ceb57ef67e77ee75914284ca3a396b611a05aa5dc7ee89ea9d
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	6c95b303d2b92eaa4fe74d3f379818fdbe2a66cbec2769be48537b7fedb44744
 Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modified	MPL-2.0	dd820362d13edb974b6aabf59bc9ad72f838bc56978cd683b8c61824cd398869
-Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	73874b7d01ef9aa048c1b1f76609ff70862ac6435e01d6c039b38e3201c2afd1
+Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	26e10526f82c7bf1648963b67da990ec553f68b074fdd388262b450cee5b086a
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	d42c3deadf8608a10a122fd18075ce5f7dc0359b9473214a125b7b06a80e43a4
 Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	d43cc27a0d87bb785c349e2687e18b72365e2a040c8dd12be5fdf1eb9f5653b3
 Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	e706306c2578568924286870c44a2581cbcaf2a45fda760ded69981bb96570cc
@@ -137,7 +137,7 @@ Samples~/Demo/Views/Gallery/NativeAudioRack.aui	-	new	MPL-2.0	c19b2c16dd54ca0ec3
 Samples~/Demo/Views/Gallery/NativeAudioRack.aui.meta	-	new	MPL-2.0	649ec9d41f680843f884dc2b3b8559b34ea56321539d71b5baab571a556d345e
 Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt	-	new	MPL-2.0	3d8d30fcf7a7a8750ec8ecd4751513da1aa0233ab3278333579369f31aa62cc8
 Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt.meta	-	new	MPL-2.0	2d142568a2a65ee273bad5d519470df11de42365b153836e35050ee887270cd2
-Samples~/Demo/Views/Gallery/NativeChannelStrip.aui	-	new	MPL-2.0	ec0a112537f651a718b3795e20032be135772fc87ec1a23e3438a8952b5ea02d
+Samples~/Demo/Views/Gallery/NativeChannelStrip.aui	-	new	MPL-2.0	c87390d4151d451a4279deca0ae709133e44a76e304d6c3ec768a7a9361052b0
 Samples~/Demo/Views/Gallery/NativeChannelStrip.aui.meta	-	new	MPL-2.0	ac909d3277c2057f263e584370b44fbdd17ebe696bef4bf2ae232842255a327f
 Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt	-	new	MPL-2.0	a4c168dd3ddd2c6fde523d925f64d83dcb1368444c27c8f532dcf29f68e81519
 Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt.meta	-	new	MPL-2.0	53a05b1c6b08323104a22d11cfde387594cb30025158d632552705864530b42d

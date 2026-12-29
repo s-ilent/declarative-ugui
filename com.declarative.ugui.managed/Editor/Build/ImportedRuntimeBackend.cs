@@ -99,8 +99,20 @@ namespace Armagan.AUI.Managed.Editor
             // move them to the last sibling. Their RectTransforms are not layout-driven.
             bool page=n.Tag=="page", modal=n.Tag=="modal";
             bool edges=s.Top.IsSet||s.Right.IsSet||s.Bottom.IsSet||s.Left.IsSet;
-            if(!modal&&!page&&(s.IsAbsolute||(s.Anchor!="none"&&!NativeAuthoring.FillOverlay(n,s,n.Parent==null?null:r.Styles[n.Parent.Index]))))
-                Error(r,n,"DUI302","Use backend=\"baked\" for unsupported absolute positioning.");
+            bool overlay=!modal&&!page&&(s.IsAbsolute||s.Anchor!="none");
+            if(overlay)
+            {
+                // These hosts have their own chrome, repeat, popup or template geometry.
+                // Keep ordinary panel overlays independent of those special owners.
+                string host=n.Parent?.Tag;
+                if(host!="view"&&host!="panel"&&host!="div"&&host!="page"&&host!="modal")
+                    Error(r,n,"DUI302","Native overlays require a view, panel, div, page or modal parent.");
+                else if(n.Tag=="repeat"||n.Tag=="template"||n.Tag=="empty"||n.Tag=="option"||n.Tag=="tab")
+                    Error(r,n,"DUI302","Place this structural element in a normal flow panel, not an overlay.");
+                else NativeAuthoring.ValidateOverlay(r,n,s);
+            }
+            else if(!modal&&!page&&edges)
+                Error(r,n,"DUI302","Edges require position:absolute or an anchor.");
             if(page&&(s.IsAbsolute||(s.Anchor!="fill"&&s.Anchor!="none")||edges||s.Width.IsSet||s.Height.IsSet||s.MinWidth.IsSet||s.MinHeight.IsSet||s.Grow!=0||s.Has("shrink")))
                 Error(r,n,"DUI302","Native page roots fill their pages content box; set sizes and growth on the pages group or its flow children.");
             if(n.Tag=="pages"&&(s.Wrap||s.IsAbsolute||s.Anchor!="none"))
@@ -132,8 +144,8 @@ namespace Armagan.AUI.Managed.Editor
                         Error(r,n,"DUI302","Fixed nested dimensions must match "+child.ViewName+" ("+child.ChildInfo.Width+" x "+child.ChildInfo.Height+").");
                 }
             }
-            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||s.Width.IsPercent||s.Height.IsPercent||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
-                Error(r,n,"DUI302","Native runtime flow does not implement margins, percentage sizing, max constraints or space-between; use the baked solver.");
+            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent))||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
+                Error(r,n,"DUI302","Native runtime flow does not implement margins, in-flow percentage sizing, max constraints or space-between; use an anchored overlay for percentages or the baked solver.");
             if(parked)
             {
                 // Template subtrees are prebuilt, never instantiated at runtime. Keep the
@@ -158,13 +170,16 @@ namespace Armagan.AUI.Managed.Editor
                 if(!s.IsRow||s.Align!="start"||s.Justify!="start"||n.Children.Count==0) Error(r,n,"DUI302","Native wrapping requires an aligned row of uniform fixed-size cells.");
                 else
                 {
-                    var first=r.Styles[n.Children[0].Index];
+                    AuiResolvedStyle first=null;
                     foreach(var child in n.Children)
                     {
                         var cs=r.Styles[child.Index];
+                        if(cs.IsAbsolute||cs.Anchor!="none")continue;
+                        if(first==null)first=cs;
                         if(!NativeAuthoring.Fixed(cs.Width)||!NativeAuthoring.Fixed(cs.Height)||cs.Width.Value<=0||cs.Height.Value<=0||cs.Width.Value!=first.Width.Value||cs.Height.Value!=first.Height.Value||cs.Grow!=0)
                             Error(r,child,"DUI302","Native grid cells must be uniform and fixed-size.");
                     }
+                    if(first==null)Error(r,n,"DUI302","Native grid requires at least one in-flow cell.");
                 }
             }
             if(s.Has("offset")||s.Has("transition")&&s.Get("transition").Contains("offset"))

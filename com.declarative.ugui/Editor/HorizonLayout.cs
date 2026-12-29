@@ -31,6 +31,53 @@ namespace DeclarativeUGUI.Editor
             rect.offsetMin = new Vector2(padding.Left, padding.Bottom);
             rect.offsetMax = new Vector2(-padding.Right, -padding.Top);
         }
+        // AUI LayoutAbsolute's fixed/percentage edge and size precedence, expressed
+        // as an affine function of the parent's content size. Unity then updates it
+        // on resize using anchors alone; there is no runtime solver or component.
+        public static void Overlay(RectTransform rect, LayoutElement layout, AuiResolvedStyle style, AuiResolvedStyle parent)
+        {
+            layout.ignoreLayout=true;
+            var p=parent.Padding;
+            bool fill=style.Anchor=="fill";
+            Axis(style.Width,style.Left,style.Right,p.Left,p.Right,fill,
+                style.Anchor=="top"||style.Anchor=="bottom"||style.Anchor=="center",style.Anchor=="right",
+                out float ax0,out float ax1,out float x0,out float x1);
+            Axis(style.Height,style.Top,style.Bottom,p.Top,p.Bottom,fill,
+                style.Anchor=="left"||style.Anchor=="right"||style.Anchor=="center",style.Anchor=="bottom",
+                out float ay0,out float ay1,out float y0,out float y1);
+            rect.anchorMin=new Vector2(ax0,1-ay1);
+            rect.anchorMax=new Vector2(ax1,1-ay0);
+            rect.pivot=new Vector2(.5f,.5f);
+            rect.offsetMin=new Vector2(x0,-y1);
+            rect.offsetMax=new Vector2(x1,-y0);
+            rect.localScale=Vector3.one;
+            rect.localRotation=Quaternion.identity;
+            var pos=rect.anchoredPosition3D;pos.z=0;rect.anchoredPosition3D=pos;
+        }
+
+        // A pair (fraction, units) denotes fraction * contentSize + units.
+        static Vector2 Affine(AuiLength length)
+        {
+            if(!length.IsSet||length.IsAuto)return Vector2.zero;
+            return length.IsPercent?new Vector2(length.Value/100f,0):new Vector2(0,length.Value);
+        }
+
+        static void Axis(AuiLength size,AuiLength start,AuiLength end,float padStart,float padEnd,
+            bool fill,bool center,bool atEnd,out float a0,out float a1,out float o0,out float o1)
+        {
+            var whole=new Vector2(1,0);
+            bool hasStart=fill||start.IsSet&&!start.IsAuto,hasEnd=fill||end.IsSet&&!end.IsAuto;
+            var l=Affine(start);var r=Affine(end);
+            var span=size.IsSet&&!size.IsAuto?Affine(size):whole-l-r;
+            Vector2 first=hasStart?l:hasEnd||atEnd?whole-r-span:center?(whole-span)*.5f:Vector2.zero;
+            Vector2 last=first+span;
+            // Convert from content coordinates to parent coordinates, accounting for
+            // asymmetric padding even for percentage sizes and centered anchors.
+            a0=first.x;a1=last.x;
+            o0=padStart+first.y-first.x*(padStart+padEnd);
+            o1=padStart+last.y-last.x*(padStart+padEnd);
+        }
+
         public static void SetLayoutSize(LayoutElement le, float minW, float minH, float prefW, float prefH, float flexW, float flexH)
         {
             le.ignoreLayout = false;

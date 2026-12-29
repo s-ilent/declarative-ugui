@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 35;
+        public const int BuilderVersion = 36;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -285,8 +285,13 @@ namespace Armagan.AUI.Managed.Editor
                             Ensure<LayoutElement>(child.gameObject).ignoreLayout=true;
                     if(s.Wrap)
                     {
-                        if(n.Children.Count==0) continue;
-                        var cell=r.Styles[n.Children[0].Index];
+                        AuiResolvedStyle cell=null;
+                        foreach(var child in n.Children)
+                        {
+                            var candidate=r.Styles[child.Index];
+                            if(!candidate.IsAbsolute&&candidate.Anchor=="none"){cell=candidate;break;}
+                        }
+                        if(cell==null)continue;
                         DeclarativeUGUI.Editor.HorizonLayout.Grid(Ensure<GridLayoutGroup>(host),s,new Vector2(cell.Width.Value,cell.Height.Value));
                     }
                     else
@@ -319,9 +324,12 @@ namespace Armagan.AUI.Managed.Editor
                     rect.anchoredPosition=new Vector2((p.Left-p.Right)*.5f,(p.Bottom-p.Top)*.5f);
                     continue;
                 }
-                if(s.Anchor=="fill")
+                if(s.IsAbsolute||s.Anchor!="none")
                 {
-                    DeclarativeUGUI.Editor.HorizonLayout.FillOverlay((RectTransform)go.transform,le,parent);
+                    var rect=(RectTransform)go.transform;
+                    if(NativeAuthoring.FillOverlay(n,s,parent))
+                        DeclarativeUGUI.Editor.HorizonLayout.FillOverlay(rect,le,parent);
+                    else DeclarativeUGUI.Editor.HorizonLayout.Overlay(rect,le,s,parent);
                     continue;
                 }
                 var w=s.Width; var h=s.Height;

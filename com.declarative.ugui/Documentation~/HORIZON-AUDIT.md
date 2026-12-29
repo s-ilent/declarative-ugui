@@ -56,3 +56,10 @@ Compared the actual package against the manifest pins: [AUI 6f56079 layout solve
 Native children (Component output, same runtime integration) may now omit size, grow/shrink, specify minimums, or use different fixed dimensions at their usage site. Their own declaration supplies preferred dimensions. Auto-size controls also retain cross-axis stretch after intrinsic measurement. Baked and parked children remain fixed-size; invalid combinations receive a source diagnostic. Child declaration/backend contributes to the bake hash but not generated C#.
 
 General percent sizing, margins, max constraints, variable-sized wrapping and runtime geometry rules remain diagnosed native limitations. Horizon grid/pooling and channel systems overlap existing AUI repeats, templates and pages; no duplicate runtime is introduced. This is a source audit and implementation, not Unity qualification.
+
+
+## Native anchored overlays
+
+Reused the existing native HierarchyWriter overlay placement and the pinned AUI LayoutAbsolute edge precedence, moving the geometry to HorizonLayout for both importer paths. The native runtime now accepts ordinary fixed-size, edge-pinned, centered and percentage overlays within view/panel/div/page/modal hosts. Percentages refer to the parent content box, not the outer rect: asymmetric padding is incorporated into each anchor offset. RectTransforms and ignoreLayout express the geometry without a runtime behaviour. Grid overlays no longer supply or participate in the uniform cell size.
+
+NativeChannelStrip now demonstrates a binding-driven meter with an independent 75% reference mark. Resize NativeAudioRack in preview and check that both meters and their markers move together. The authoring-only backend uses the identical affine anchor lowering. Percentages in ordinary flow, intrinsic-only absolute sizing, arbitrary min/max constraints and dynamic geometry still require the baked solver; authors must leave enough space for opposing fixed offsets at their intended minimum canvas size. No Unity execution in this pass.
