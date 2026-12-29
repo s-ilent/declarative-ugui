@@ -733,6 +733,13 @@ namespace Armagan.AUI.Core
                     else if (a.Value != "false" && (ctx.AuthoringOnly || info.Doc.Root.Get("backend") != "native"))
                         d.Error(AuiCodes.BadAttributeValue, "virtual repeats require the native AUI runtime backend.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "open-modal":
+                case "close-modal":
+                case "modal-duration":
+                case "modal-presentation":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only overlay presentation; use original runtime modal methods and styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "page-duration":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, "page-duration belongs to editor-only page groups; use original runtime page styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);

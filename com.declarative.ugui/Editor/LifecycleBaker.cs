@@ -33,6 +33,8 @@ namespace DeclarativeUGUI.Editor
         public abstract void Bake(AssetImportContext ctx,LifecyclePlan plan);
         public virtual void BakePages(AssetImportContext ctx,PageGroupPlan plan)
             =>throw new InvalidOperationException("The installed "+Kind+" adapter does not support page navigation. Update the adapter package.");
+        public virtual void BakeModal(AssetImportContext ctx,ModalPlan plan)
+            =>throw new InvalidOperationException("The installed "+Kind+" adapter does not support modal presentation. Update the adapter package.");
         public virtual void Prepare(string path) { }
         public virtual bool NeedsPreparation => false;
         public static ViewLifecycleBackend Find(PresentationBackend kind)

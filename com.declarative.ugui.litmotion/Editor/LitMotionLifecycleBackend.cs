@@ -12,6 +12,15 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
     public sealed class LitMotionLifecycleBackend : ViewLifecycleBackend
     {
         public override PresentationBackend Kind => PresentationBackend.LitMotion;
+        public override void BakeModal(AssetImportContext ctx,ModalPlan p)
+        {
+            var driver=p.Root.AddComponent<AuiLitModal>();
+            driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
+            driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
+            driver.startOpen=p.StartOpen;driver.duration=p.Duration;
+            foreach(var button in p.OpenButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Open);
+            foreach(var button in p.CloseButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Close);
+        }
         public override void BakePages(AssetImportContext ctx,PageGroupPlan p)
         {
             var driver=p.Root.AddComponent<AuiLitPages>();

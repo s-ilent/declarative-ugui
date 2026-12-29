@@ -8,6 +8,27 @@ namespace DeclarativeUGUI.Tests
     public sealed class NativeCompilerTests
     {
         static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+        [TestCase("dialog","anchor: center")]
+        [TestCase("popup","position: absolute; right: 12; top: 64")]
+        public void NativeOverlaysReuseModalModel(string mode,string geometry)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""body"" style=""height: 80""><button id=""open"" open-modal=""help"">Open</button></panel><modal id=""help"" enabled=""false"" dismissable=""true"" modal-duration=""0.2"" modal-presentation=""MODE"" style=""GEOMETRY; width: 240; height: 160; padding: 8; background: #334F70""><text id=""message"">Help</text><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace("MODE",mode).Replace("GEOMETRY",geometry));
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var modal=r.Info.Modals.Single();
+            Assert.AreEqual("help",modal.Id);
+            Assert.AreEqual(mode=="popup",NativeModal.Popup(modal));
+            Assert.IsFalse(modal.StartOpen);Assert.IsTrue(modal.Dismissable);
+            Assert.AreEqual(.2f,NativeModal.Duration(modal),.001f);
+        }
+
+        [Test]
+        public void OverlayRejectsUnknownActionAndUnpositionedPopup()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""body"" style=""height: 80""><button id=""open"" open-modal=""help"">Open</button></panel><modal id=""help"" enabled=""false"" dismissable=""true"" modal-duration=""0.2"" modal-presentation=""MODE"" style=""GEOMETRY; width: 240; height: 160; padding: 8; background: #334F70""><text id=""message"">Help</text><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace("MODE","popup").Replace("GEOMETRY","gap: 4").Replace("open-modal=\"help\"","open-modal=\"missing\""));
+            Assert.IsTrue(r.HasErrors);
+            Assert.GreaterOrEqual(r.Diagnostics.Items.Count(d=>d.Code=="DUI105"),2);
+        }
+
         [TestCase("crossfade")]
         [TestCase("sequential")]
         public void PageGroupsUseUpstreamMembershipAndDefault(string mode)

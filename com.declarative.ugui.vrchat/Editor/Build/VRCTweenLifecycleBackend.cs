@@ -15,6 +15,7 @@ namespace Armagan.AUI.Editor
         public override PresentationBackend Kind => PresentationBackend.VRCTween;
         static string ScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPresentation.cs";
         static string PagesScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPages.cs";
+        static string ModalScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcModal.cs";
         public override bool NeedsPreparation => true;
         public override void Prepare(string path)
         {
@@ -22,10 +23,31 @@ namespace Armagan.AUI.Editor
             string stateScript="Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcStateMotion.cs";
             AuiProgramAssets.Ensure(stateScript);
             AuiProgramAssets.Ensure(PagesScriptPath);
+            AuiProgramAssets.Ensure(ModalScriptPath);
             UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions());
             AuiProgramAssets.ForgetPrograms();
-            if(!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(stateScript))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(PagesScriptPath)))throw new InvalidOperationException("UdonSharp compilation did not produce the VRCTween program. Check the Unity Console.");
+            if(!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(stateScript))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(PagesScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ModalScriptPath)))throw new InvalidOperationException("UdonSharp compilation did not produce the VRCTween program. Check the Unity Console.");
             PrefabAuthoring.Reimport(path);
+        }
+        public override void BakeModal(AssetImportContext ctx,ModalPlan p)
+        {
+            string source=ModalScriptPath;
+            ctx.DependsOnArtifact(Path.ChangeExtension(source,".asset"));
+            var program=AuiProgramAssets.Find(source);
+            if(program==null||!AuiProgramAssets.HasProgram(program))
+                throw new InvalidOperationException("VRCTween modal program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
+            var driver=(AuiVrcModal)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcModal));
+            driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
+            driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
+            driver.startOpen=p.StartOpen;driver.duration=p.Duration;
+            AuiProgramAssets.ApplySyncMode(driver);
+            UdonSharpEditorUtility.CopyProxyToUdon(driver);
+            var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+            if(ub==null||!ub.publicVariables.TryGetVariableValue("underlying",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Underlying.Length
+                ||!ub.publicVariables.TryGetVariableValue("dialog",out object dialog)||!Equals(dialog,p.Dialog))
+                throw new InvalidOperationException("VRCTween program did not receive modal targets; recompile the package Udon program.");
+            foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Open));
+            foreach(var button in p.CloseButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Close));
         }
         public override void BakePages(AssetImportContext ctx,PageGroupPlan p)
         {

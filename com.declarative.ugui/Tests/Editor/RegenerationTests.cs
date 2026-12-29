@@ -84,6 +84,51 @@ namespace DeclarativeUGUI.Tests
             Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
         }
 
+        [TestCase("dialog","anchor: center",.6f)]
+        [TestCase("popup","position: absolute; right: 12; top: 64",0f)]
+        public void NativeOverlayImportsRealRaycastShieldAndFades(string mode,string geometry,float dim)
+        {
+            Write(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""body"" style=""height: 80""><button id=""open"" open-modal=""help"">Open</button></panel><modal id=""help"" enabled=""false"" dismissable=""true"" modal-duration=""0.2"" modal-presentation=""MODE"" style=""GEOMETRY; width: 240; height: 160; padding: 8; background: #334F70""><text id=""message"">Help</text><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace("MODE",mode).Replace("GEOMETRY",geometry));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var dialog=Find(instance,"help").GetComponent<CanvasGroup>();
+            var body=Find(instance,"body").GetComponent<CanvasGroup>();
+            var root=dialog.transform.parent.gameObject;
+            var shield=root.transform.Find("DUIPART|help|backdrop").GetComponent<CanvasGroup>();
+            var open=Find(instance,"open").GetComponent<Button>();
+            var close=Find(instance,"close").GetComponent<Button>();
+            var animator=root.GetComponent<Animator>();Assert.NotNull(animator);
+            Assert.AreEqual(animator,open.onClick.GetPersistentTarget(0));
+            Assert.AreEqual(animator,close.onClick.GetPersistentTarget(0));
+            Assert.AreEqual(animator,shield.GetComponent<Button>().onClick.GetPersistentTarget(0));
+            Assert.AreEqual(dim,shield.GetComponent<Image>().color.a,.001f);
+            Assert.IsTrue(shield.GetComponent<Image>().raycastTarget);
+            Assert.IsTrue(dialog.GetComponent<Image>().raycastTarget);
+            Assert.AreEqual(root.transform.childCount-1,dialog.transform.GetSiblingIndex());
+            Assert.IsTrue(dialog.GetComponent<LayoutElement>().ignoreLayout);
+            var rect=(RectTransform)dialog.transform;
+            Assert.AreEqual(new Vector2(240,160),rect.sizeDelta);
+            Assert.AreEqual(mode=="popup"?new Vector2(1,1):new Vector2(.5f,.5f),rect.anchorMin);
+            Assert.IsFalse(dialog.gameObject.activeSelf);Assert.IsFalse(shield.gameObject.activeSelf);
+            Assert.IsTrue(body.interactable);Assert.IsTrue(body.blocksRaycasts);
+            var clips=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().ToArray();
+            var opening=clips.Single(c=>c.name=="modal-help-clip-opening");
+            var closing=clips.Single(c=>c.name=="modal-help-clip-closing");
+            opening.SampleAnimation(root,.1f);
+            Assert.IsTrue(dialog.gameObject.activeSelf);Assert.IsTrue(shield.gameObject.activeSelf);
+            Assert.AreEqual(.5f,dialog.alpha,.02f);
+            Assert.IsFalse(dialog.interactable);Assert.IsTrue(shield.blocksRaycasts);
+            Assert.IsFalse(body.interactable);Assert.IsFalse(body.blocksRaycasts);
+            opening.SampleAnimation(root,opening.length);
+            Assert.IsTrue(dialog.interactable);Assert.IsTrue(shield.interactable);
+            closing.SampleAnimation(root,.1f);
+            Assert.IsTrue(shield.blocksRaycasts);Assert.IsFalse(body.blocksRaycasts);
+            closing.SampleAnimation(root,closing.length);
+            Assert.IsFalse(dialog.gameObject.activeSelf);Assert.IsFalse(shield.gameObject.activeSelf);
+            Assert.IsTrue(body.interactable);Assert.IsTrue(body.blocksRaycasts);
+            Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
+        }
+
         [TestCase("crossfade",.5f,.5f)]
         [TestCase("sequential",0f,0f)]
         public void NativePageGroupBakesInteractionGatedTransitions(string mode,float outgoing,float incoming)

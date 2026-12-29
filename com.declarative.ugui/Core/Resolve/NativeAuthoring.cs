@@ -8,7 +8,7 @@ namespace Armagan.AUI.Core
 {
     public static class NativeAuthoring
     {
-        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab" };
+        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab", "modal" };
         static readonly HashSet<string> Common = new HashSet<string> { "id", "class", "style", "hidden", "keep", "font-asset", "material", "clip", "motion-action" };
         static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border" };
         static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
@@ -25,7 +25,7 @@ namespace Armagan.AUI.Core
         }
         public static bool IsButton(AuiNode n) => n.Tag=="button" || n.Tag=="tab";
         public static bool HasLabel(AuiNode n) => n.Tag=="text" || IsButton(n) || n.Tag=="toggle" || n.Tag=="input" || n.Tag=="select";
-        public static bool Container(AuiNode n) => n.Tag == "view" || n.Tag == "panel" || n.Tag == "div" || n.Tag == "scroll" || IsButton(n) || n.Tag == "toggle" || n.Tag=="tabs" || n.Tag=="pages" || n.Tag=="page";
+        public static bool Container(AuiNode n) => n.Tag == "view" || n.Tag == "panel" || n.Tag == "div" || n.Tag == "scroll" || IsButton(n) || n.Tag == "toggle" || n.Tag=="tabs" || n.Tag=="pages" || n.Tag=="page" || n.Tag=="modal";
         public static void Validate(AuiCompileResult r)
         {
             var root = r.Doc.Root;
@@ -65,6 +65,7 @@ namespace Armagan.AUI.Core
                 {
                     bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
                         (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich" || a.Name == "sprite-asset" || a.Name == "valign")) ||
+                        (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration")) || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || (n.Tag=="slider" && (a.Name=="min" || a.Name=="max" || a.Name=="step" || a.Name=="value")) || (n.Tag == "spacer" && a.Name == "size") ||
                         ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode");
@@ -160,6 +161,7 @@ namespace Armagan.AUI.Core
             NativeMotion.ValidateOwners(r);
             NativeLifecycle.Validate(r);
             NativePageGroups.Validate(r,baked);
+            NativeModal.Validate(r,baked);
         }
         static bool HasEdges(AuiResolvedStyle s)=>s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet;
         static void ValidateOverlay(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)

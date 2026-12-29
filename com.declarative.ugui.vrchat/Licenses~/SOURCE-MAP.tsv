@@ -19,7 +19,7 @@ Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modifi
 Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	ef367128f27bea1c8a83ac2379ef0a6f7a1aeeffc2a93e901aaf78a644bd66f8
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	2a94821169ea6d4b0a9e8d01392dc6f249dd7f42d64614a4d05bc3e58089f841
 Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	dcb12e0854bf3eacc285c1e79d832b74729b9699a77023beb763a010fe114253
-Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	ee705fdea6def13819082dab27a07aba8e29f7e80ab1ed603a180fb03fca08a5
+Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	9d9dd1d7e4f671b0293e6227f8b367de782c6f5b176c58b648a12faf8ba1077a
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	c9251cda23c3d38540490e7d2f9f371a5473948b2bdcbeb297edc4b6a3c954d1
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
 Editor/Fonts/AuiFontBaker.cs	AUI/Editor/Fonts/AuiFontBaker.cs	modified	MPL-2.0	18f90bccd65eb9412c548dffb9d3cabc67c0492d5d9928bd5e2f328faea9189b
@@ -102,6 +102,8 @@ Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	verbatim	MPL-2.0	53cf9db
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	verbatim	MPL-2.0	353046f3e5c863136ba13ceaf3bc49e804e845486abe594e75ef98563bb3d6fd
 Runtime/AuiView.asset	AUI/Runtime/AuiView.asset	verbatim	MPL-2.0	32698b6a8ecb926d68c2ad40c1bf5cd2155051f9d660a9804d947d0821f142c3
 Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	f90c0b24ad519328e1bbacb8e3ae912240efd85a5f67b604d1918c70d428e20a
+Runtime/AuiVrcModal.asset	-	new	MPL-2.0	f4eb15fefc08f143799d525a5954cc9a8751e0a558e53b0a5e48abe41d1967f8
+Runtime/AuiVrcModal.cs	-	new	MPL-2.0	d844c247fdebf93a056a8ef758b9d39542e112b75b67558dc06eb467a7678916
 Runtime/AuiVrcPages.asset	-	new	MPL-2.0	aacabc6a58de5b53d1efa08a5323a1dcaab232f164eb227fea7e3a8dcc75ab83
 Runtime/AuiVrcPages.cs	-	new	MPL-2.0	a574dd732b3e072d2a05bb9cbe90872388af93b231d1f4acc37ee137ce2442b0
 Runtime/AuiVrcPresentation.asset	-	new	MPL-2.0	40682dcbdda1a87de64faba3d2381c24dfd1fe37dd10fc182b72f77b81962461
@@ -161,7 +163,7 @@ Tests/Editor/AuiAttachTests.cs	AUI/Tests/Editor/AuiAttachTests.cs	verbatim	MPL-2
 Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	fe06e6e88c4bb22de53ecf4f98c5abbcebf750a1c63d3e7ae0c1d31bdf203910
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	verbatim	MPL-2.0	6ccea221f8f4e35b9987888d9fbb17e8d066a17c8a41623e6af92920a93764df
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	verbatim	MPL-2.0	0efe4208520a6033e2a92b3bddba569bef72f7cb3524ba5359c6bc060db87bd5
-Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	879699341c20d884847aa8dd6c95c010e5f11bf4b6af658f1e0a49ebcab4eada
+Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	3a5db934016fe4d66ba2f61a00e22186ec9e65fc966efa636552f1632a1b8a90
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 UpstreamReference~/Editor/Build/AuiBuildQueue.cs	AUI/Editor/Build/AuiBuildQueue.cs	verbatim	MPL-2.0	011d473a5b6881fd7d8cbe9199e47289da8ba0604ff52a8cb97bb7a6805f85c3
 UpstreamReference~/Editor/Build/AuiBuildStatusWindow.cs	AUI/Editor/Build/AuiBuildStatusWindow.cs	verbatim	MPL-2.0	d143f676fc9e4bbbab6e395ab319a6deff32739efd3ae616f184103881eaa5ac
@@ -171,4 +173,4 @@ UpstreamReference~/Editor/Model/AuiViewAsset.cs	AUI/Editor/Model/AuiViewAsset.cs
 lang/en.json	AUI/lang/en.json	verbatim	MPL-2.0	c58a7ed03c8c2ddf82805476f88926dcfe63b3a83e72d09f0ab4fff3d1122954
 lang/ja.json	AUI/lang/ja.json	verbatim	MPL-2.0	1735a6622c8e3aea56ab11ea85c3886cfe4cad8a90af6a169edc67c56b5d81d6
 lang/tr.json	AUI/lang/tr.json	verbatim	MPL-2.0	f8b96911924073ba166457f5d745062d19af6faffa7f518393b28dd31824ae24
-package.json	AUI/package.json	modified	MPL-2.0	8b0b0e74036813b3d03ce532e322553b8e2d8a46011f8b0d1f4fd3942e89a04f
+package.json	AUI/package.json	modified	MPL-2.0	4b712efe59fbeedafa09b2e71d140f678cd779ea2897f251a6992e75a73dcc10

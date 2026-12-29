@@ -9,6 +9,42 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
 {
     public sealed class PresentationTests
     {
+        [UnityTest] public IEnumerator OverlayGatesInputAndRestoresAuthoredFlags()
+        {
+            var root=new GameObject("Overlay");root.SetActive(false);
+            var driver=root.AddComponent<AuiLitModal>();
+            CanvasGroup Part(string name)
+            {
+                var group=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                group.transform.SetParent(root.transform,false);return group;
+            }
+            driver.dialog=Part("Dialog");driver.backdrop=Part("Shield");
+            var body=Part("Body");var disabled=Part("Disabled");
+            driver.underlying=new[]{body,disabled};
+            driver.underlyingInteractable=new[]{true,false};
+            driver.underlyingRaycasts=new[]{true,false};
+            driver.duration=.2f;
+            try
+            {
+                root.SetActive(true);
+                Assert.IsFalse(driver.dialog.gameObject.activeSelf);
+                Assert.IsFalse(disabled.interactable);Assert.IsFalse(disabled.blocksRaycasts);
+                driver.Open();driver.Close(); // Ignore conflicting requests during a fade.
+                Assert.IsTrue(driver.dialog.gameObject.activeSelf);
+                Assert.IsFalse(driver.dialog.interactable);Assert.IsTrue(driver.backdrop.blocksRaycasts);
+                Assert.IsFalse(body.interactable);Assert.IsFalse(body.blocksRaycasts);
+                yield return new WaitForSeconds(.3f);
+                Assert.AreEqual(1,driver.dialog.alpha,.001f);Assert.IsTrue(driver.dialog.interactable);
+                driver.Close();
+                Assert.IsTrue(driver.backdrop.blocksRaycasts);Assert.IsFalse(body.interactable);
+                root.SetActive(false);yield return new WaitForSeconds(.3f);root.SetActive(true);
+                Assert.IsFalse(driver.dialog.gameObject.activeSelf);Assert.IsFalse(driver.backdrop.gameObject.activeSelf);
+                Assert.IsTrue(body.interactable);Assert.IsTrue(body.blocksRaycasts);
+                Assert.IsFalse(disabled.interactable);Assert.IsFalse(disabled.blocksRaycasts);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator CrossfadePages(){yield return ExercisePages(false);}
         [UnityTest] public IEnumerator SequentialPages(){yield return ExercisePages(true);}
         private IEnumerator ExercisePages(bool sequential)

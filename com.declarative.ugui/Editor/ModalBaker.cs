@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using Armagan.AUI.Core;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.AssetImporters;
+using UnityEditor.Events;
+
+namespace DeclarativeUGUI.Editor
+{
+    public sealed class ModalPlan
+    {
+        public GameObject Root;
+        public CanvasGroup Dialog, Backdrop;
+        public CanvasGroup[] Underlying;
+        public bool[] UnderlyingInteractable, UnderlyingRaycasts;
+        public Button[] OpenButtons, CloseButtons;
+        public bool StartOpen;
+        public float Duration;
+    }
+
+    internal static class ModalBaker
+    {
+        internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
+        {
+            if(r.Info.Modals.Count==0)return;
+            var info=r.Info.Modals.Single();
+            var root=objects[r.Doc.Root.Index];
+            var dialog=objects[info.Node.Index];
+            var image=dialog.GetComponent<Image>();
+            if(image==null)throw new InvalidOperationException("Modal dialog requires an Image.");
+            image.raycastTarget=true;
+
+            // Modal roots are siblings of the normal content, not part of the flow.
+            // Keep authored object paths intact for state and lifecycle animation.
+            // Preserve the anchor/offset geometry already produced by HierarchyWriter.
+            var dialogLayout=dialog.GetComponent<LayoutElement>();
+            if(dialogLayout==null)dialogLayout=dialog.AddComponent<LayoutElement>();
+            dialogLayout.ignoreLayout=true;
+
+            // A nested CanvasGroup that ignores its parents could bypass a modal.
+            if(root.GetComponentsInChildren<CanvasGroup>(true).Any(g=>g.ignoreParentGroups))
+                throw new InvalidOperationException("Modal presentation requires descendant CanvasGroups to respect their parents.");
+
+            CanvasGroup Gate(GameObject go)
+            {
+                var group=go.GetComponent<CanvasGroup>();
+                return group!=null?group:go.AddComponent<CanvasGroup>();
+            }
+            var underlying=Enumerable.Range(0,root.transform.childCount).Select(i=>root.transform.GetChild(i).gameObject)
+                .Where(go=>go!=dialog).Select(Gate).ToArray();
+
+            var backdrop=new GameObject("DUIPART|"+info.Id+"|backdrop",typeof(RectTransform),typeof(LayoutElement),typeof(Image),typeof(CanvasGroup));
+            backdrop.transform.SetParent(root.transform,false);
+            var br=(RectTransform)backdrop.transform;
+            HorizonLayout.Stretch(br);br.offsetMin=br.offsetMax=Vector2.zero;
+            backdrop.GetComponent<LayoutElement>().ignoreLayout=true;
+            var dim=backdrop.GetComponent<Image>();
+            dim.color=new Color(0,0,0,NativeModal.Popup(info)?0f:.6f);dim.raycastTarget=true;
+            var close=r.Doc.Nodes.Where(n=>n.Get("close-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToList();
+            if(info.Dismissable)
+            {
+                var button=backdrop.AddComponent<Button>();
+                button.targetGraphic=dim;button.transition=Selectable.Transition.None;
+                var nav=button.navigation;nav.mode=Navigation.Mode.None;button.navigation=nav;
+                close.Add(button);
+            }
+            backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();
+            var p=new ModalPlan
+            {
+                Root=root, Dialog=Gate(dialog), Backdrop=Gate(backdrop), Underlying=underlying,
+                UnderlyingInteractable=underlying.Select(g=>g.interactable).ToArray(),
+                UnderlyingRaycasts=underlying.Select(g=>g.blocksRaycasts).ToArray(),
+                OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
+                CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
+            };
+            SetInitial(p);
+            if(backend==PresentationBackend.Animator){BakeAnimator(ctx,p,info.Id);return;}
+            var adapter=ViewLifecycleBackend.Find(backend);
+            if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
+            adapter.BakeModal(ctx,p);
+        }
+
+        static void SetInitial(ModalPlan p)
+        {
+            foreach(var group in new[]{p.Dialog,p.Backdrop})
+            {
+                group.alpha=p.StartOpen?1:0;
+                group.interactable=p.StartOpen;group.blocksRaycasts=p.StartOpen;
+                group.gameObject.SetActive(p.StartOpen);
+            }
+            for(int i=0;i<p.Underlying.Length;i++)
+            {
+                p.Underlying[i].interactable=!p.StartOpen&&p.UnderlyingInteractable[i];
+                p.Underlying[i].blocksRaycasts=!p.StartOpen&&p.UnderlyingRaycasts[i];
+            }
+        }
+
+        static AnimationCurve Step(float start,float end,float duration)
+        {
+            var c=new AnimationCurve(new Keyframe(0,start),new Keyframe(duration,end));
+            for(int i=0;i<c.length;i++)
+            {
+                AnimationUtility.SetKeyLeftTangentMode(c,i,AnimationUtility.TangentMode.Constant);
+                AnimationUtility.SetKeyRightTangentMode(c,i,AnimationUtility.TangentMode.Constant);
+            }
+            return c;
+        }
+
+        static void BakeAnimator(AssetImportContext ctx,ModalPlan p,string id)
+        {
+            string prefix="modal-"+id+"-";
+            T Add<T>(string name,T obj) where T:UnityEngine.Object
+            {obj.name=prefix+name;ctx.AddObjectToAsset(obj.name,obj);return obj;}
+            void Bind(AnimationClip c,Component target,Type type,string property,AnimationCurve curve)
+                =>AnimationUtility.SetEditorCurve(c,EditorCurveBinding.FloatCurve(AnimationUtility.CalculateTransformPath(target.transform,p.Root.transform),type,property),curve);
+            AnimationClip Clip(bool from,bool to)
+            {
+                bool moving=from!=to;
+                float time=moving?p.Duration:1f/60;
+                var c=new AnimationClip{frameRate=60};
+                foreach(var group in new[]{p.Dialog,p.Backdrop})
+                {
+                    Bind(c,group,typeof(GameObject),"m_IsActive",Step(from||to?1:0,to?1:0,time));
+                    Bind(c,group,typeof(CanvasGroup),"m_Alpha",LifecycleBaker.Curve(from?1:0,to?1:0,0,time,0,time));
+                    Bind(c,group,typeof(CanvasGroup),"m_Interactable",Step(!moving&&to?1:0,to?1:0,time));
+                    Bind(c,group,typeof(CanvasGroup),"m_BlocksRaycasts",Step(from||to?1:0,to?1:0,time));
+                }
+                for(int i=0;i<p.Underlying.Length;i++)
+                {
+                    var g=p.Underlying[i];
+                    Bind(c,g,typeof(CanvasGroup),"m_Interactable",Step(!moving&&!to&&p.UnderlyingInteractable[i]?1:0,!to&&p.UnderlyingInteractable[i]?1:0,time));
+                    Bind(c,g,typeof(CanvasGroup),"m_BlocksRaycasts",Step(!moving&&!to&&p.UnderlyingRaycasts[i]?1:0,!to&&p.UnderlyingRaycasts[i]?1:0,time));
+                }
+                return c;
+            }
+            AnimatorState State(string name,bool from,bool to)
+                =>Add("state-"+name,new AnimatorState{motion=Add("clip-"+name,Clip(from,to)),writeDefaultValues=false});
+            var closed=State("closed",false,false);var opening=State("opening",false,true);
+            var opened=State("opened",true,true);var closing=State("closing",true,false);
+            string openTrigger="ModalOpen_"+id, closeTrigger="ModalClose_"+id;
+            AnimatorStateTransition Trigger(string name,string parameter,AnimatorState destination)
+            {
+                var t=Add(name,new AnimatorStateTransition{destinationState=destination,hasExitTime=false,hasFixedDuration=true,duration=0});
+                t.AddCondition(AnimatorConditionMode.If,0,parameter);return t;
+            }
+            AnimatorStateTransition Finish(string name,AnimatorState destination)
+                =>Add(name,new AnimatorStateTransition{destinationState=destination,hasExitTime=true,exitTime=1,hasFixedDuration=true,duration=0});
+            closed.transitions=new[]{Trigger("open",openTrigger,opening),Trigger("already-closed",closeTrigger,closed)};
+            opened.transitions=new[]{Trigger("close",closeTrigger,closing),Trigger("already-open",openTrigger,opened)};
+            opening.transitions=new[]{Finish("finish-open",opened)};
+            closing.transitions=new[]{Finish("finish-close",closed)};
+            var machine=Add("machine",new AnimatorStateMachine());
+            var states=new[]{closed,opening,opened,closing};
+            machine.states=states.Select((state,i)=>new ChildAnimatorState{state=state,position=new Vector3(220+i*180,100,0)}).ToArray();
+            machine.defaultState=p.StartOpen?opened:closed;
+            var animator=p.Root.GetComponent<Animator>();
+            AnimatorController controller;
+            if(animator==null)
+            {
+                controller=Add("controller",new AnimatorController());
+                animator=p.Root.AddComponent<Animator>();animator.runtimeAnimatorController=controller;
+                animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.UnscaledTime;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            }
+            else
+            {
+                // Lifecycle owns the existing root Animator; add a disjoint layer.
+                controller=animator.runtimeAnimatorController as AnimatorController;
+                if(controller==null)throw new InvalidOperationException("Cannot add modal presentation to an external Animator controller.");
+            }
+            controller.parameters=(controller.parameters??Array.Empty<AnimatorControllerParameter>()).Concat(new[]{
+                new AnimatorControllerParameter{name=openTrigger,type=AnimatorControllerParameterType.Trigger},
+                new AnimatorControllerParameter{name=closeTrigger,type=AnimatorControllerParameterType.Trigger}
+            }).ToArray();
+            controller.layers=(controller.layers??Array.Empty<AnimatorControllerLayer>()).Concat(new[]{
+                new AnimatorControllerLayer{name=prefix+"visibility",stateMachine=machine,defaultWeight=1,blendingMode=AnimatorLayerBlendingMode.Override}
+            }).ToArray();
+            foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,animator.SetTrigger,openTrigger);
+            foreach(var button in p.CloseButtons)UnityEventTools.AddStringPersistentListener(button.onClick,animator.SetTrigger,closeTrigger);
+        }
+    }
+}

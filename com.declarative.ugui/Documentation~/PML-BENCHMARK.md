@@ -66,3 +66,7 @@ Reopened the supplied `help/in02.pml`. All eleven category sheets specify an arr
 ## Tween chapter navigation (preview.17)
 
 PageGuide now uses the selected presentation backend for chapter fades as well as any other lifecycle/state effects. VRCTween and LitMotion replace the pairwise Animator clips with one event-driven driver per page group, two fades and one completion handle while moving. No driver polls at idle. Both adapters retain the page objects, gate input and settle on the destination if disabled mid-transition. Compare actual idle and transition cost in the target Unity/VRChat environment before choosing a backend.
+
+## Overlay benchmarks
+
+ModalGuide and PopupGuide reuse the existing presentation artwork and AUI modal model, with dimmed dialog and transparent outside-click shield variants respectively. Both retain underlying controls and use the selected presentation backend. The popup placement is explicitly authored relative to the view; this is not a complete PML cascading-menu engine. Verify rendering and interaction in Unity before claiming presentation parity.

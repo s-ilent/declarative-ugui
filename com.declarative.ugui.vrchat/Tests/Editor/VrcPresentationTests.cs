@@ -33,6 +33,41 @@ namespace Armagan.AUI.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void ImportsPopupWithNativeRaycastShieldAndNoAnimator()
+        {
+            string folder="Assets/DUI-OverlayTest-"+Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""body"" style=""height: 80""><button id=""open"" open-modal=""help"">Open</button></panel><modal id=""help"" modal-presentation=""popup"" enabled=""false"" dismissable=""true"" modal-duration=""0.2"" style=""position: absolute; right: 12; top: 64; width: 240; height: 160; padding: 8; background: #334F70""><text id=""message"">Help</text><button id=""close"" close-modal=""help"">Close</button></modal></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var program=AuiProgramAssets.Find("Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcModal.cs");
+                Assert.IsTrue(AuiProgramAssets.HasProgram(program),"Prepare VRCTween runtime programs first.");
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);
+                settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentInChildren<AuiVrcModal>(true);Assert.NotNull(driver);
+                Assert.NotNull(driver.dialog);Assert.NotNull(driver.backdrop);
+                Assert.AreEqual(1,driver.underlying.Length);Assert.AreEqual(.2f,driver.duration,.001f);
+                Assert.IsFalse(driver.dialog.gameObject.activeSelf);Assert.IsFalse(driver.backdrop.gameObject.activeSelf);
+                Assert.AreEqual(0,driver.backdrop.GetComponent<Image>().color.a);
+                Assert.IsTrue(driver.backdrop.GetComponent<Image>().raycastTarget);
+                var open=root.GetComponentsInChildren<Button>(true).Single(b=>b.name.StartsWith("DUI|open|"));
+                var ub=UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+                Assert.NotNull(ub);Assert.AreEqual(ub,open.onClick.GetPersistentTarget(0));
+                Assert.AreEqual("SendCustomEvent",open.onClick.GetPersistentMethodName(0));
+                Assert.IsTrue(ub.publicVariables.TryGetVariableValue("dialog",out object target));
+                Assert.AreEqual(driver.dialog,target);
+                Assert.IsTrue(ub.publicVariables.TryGetVariableValue("underlying",out object groups));
+                Assert.AreEqual(1,((CanvasGroup[])groups).Length);
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+                Assert.IsEmpty(AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>());
+                Assert.IsEmpty(Directory.GetFiles(folder,"*.prefab"));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void ImportsPageNavigationWithoutAnimatorOrAnimationClips()
         {
             string folder="Assets/DUI-PagesTest-"+Guid.NewGuid().ToString("N");

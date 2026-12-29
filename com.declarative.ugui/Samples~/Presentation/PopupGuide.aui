@@ -1,0 +1,34 @@
+<view name="PopupGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+  <style>
+    view { color: #21334A; font-size: 16; }
+    .sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; padding: 86 34 24 34; gap: 16; align: stretch; background: sprite(Sheet.png); }
+    .title-art { position: absolute; left: 30; top: 53; width: 594; height: 78; }
+    .title { position: absolute; left: 55; top: 71; width: 510; height: 28; color: #FFFFFF; font-size: 19; font-weight: 700; }
+    .bar { flex-direction: row; height: 36; gap: 10; align: center; }
+    .action { height: 34; padding: 4 12; color: #FFFFFF; background: #334F70; }
+    .action:hover { background: #547DA0; }
+    .action:pressed { background: #20394F; }
+    .overlay { background: #E6EEF6; border: 1 #6C8EAC; padding: 12; gap: 10; align: stretch; }
+    .heading { height: 30; padding: 4 12; color: #FFFFFF; background: sprite(Section.png); }
+    .muted { color: #527098; font-size: 13; }
+  </style>
+  <panel id="sheet" class="sheet">
+    <panel id="toolbar" class="bar">
+      <text id="section" style="grow: 1; font-size: 20; font-weight: 700">Guide settings</text>
+      <button id="open" class="action" open-modal="overlay" style="width: 150">Options</button>
+    </panel>
+    <text id="body" wrap="true">Open the options menu to inspect additional controls. The original interface remains in place.</text>
+    <toggle id="music" checked="true" style="height: 32">Music enabled</toggle>
+    <spacer id="space"/>
+    <text id="hint" class="muted">Presentation benchmark • Native uGUI</text>
+  </panel>
+  <image id="titleArt" class="title-art" src="Title.png"/>
+  <text id="title" class="title">Context menu</text>
+  <modal id="overlay" modal-presentation="popup" modal-duration="0.2" enabled="false" dismissable="true" class="overlay"
+         style="position: absolute; top: 186; right: 34; width: 230; height: 198">
+    <panel id="heading" class="heading"><text id="caption">Options</text></panel>
+    <button id="details" close-modal="overlay" class="action">Details</button>
+    <button id="preferences" close-modal="overlay" class="action">Preferences</button>
+    <button id="close" close-modal="overlay" class="action">Cancel</button>
+  </modal>
+</view>

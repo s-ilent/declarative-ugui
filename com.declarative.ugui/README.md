@@ -242,3 +242,24 @@ Select VRCTween or LitMotion in the importer to use the corresponding page drive
 Each tween group creates two fade handles and one completion handle only during a transition. Requests for the current page, invalid indices and requests while moving are ignored. The outgoing and incoming pages remain active during the fade; all other pages are inactive. The tab strip and page interactions remain gated until completion. Disabling a group mid-transition cancels its handles and settles on the requested destination, preserving its controls and selected page when enabled again. Tween timing follows the existing libraries' default scheduling, not Animator's explicitly unscaled update mode.
 
 Use PageGuide.aui with each backend to compare the same composition; expect zero page Animators or clips with the tween adapters. No timing or CPU improvement is claimed until profiled in Unity and VRChat.
+
+
+## Native dialogs and popup menus
+
+Use AUI's existing modal element and a declarative button action in a native (editor-only) view:
+
+```xml
+<button id="open" open-modal="options">Options</button>
+<modal id="options" modal-presentation="popup" modal-duration="0.2"
+       enabled="false" dismissable="true"
+       style="position: absolute; right: 16; top: 56; width: 240; height: 180; padding: 12; background: #334F70">
+    <button id="details" close-modal="options">Details</button>
+    <button id="cancel" close-modal="options">Cancel</button>
+</modal>
+```
+
+For a dimmed dialog, omit `modal-presentation` (default `dialog`) and use `anchor: center` with fixed width and height instead of absolute offsets. A popup has a transparent, full-view outside-click shield. Both modes disable interaction with content beneath the overlay throughout opening, open and closing states. `enabled` sets initial visibility, and `dismissable` controls outside-click dismissal. Non-dismissable overlays need an explicit close action. The generated dialog and shield appear at the end of the view hierarchy and are inactive when closed. The controls retain their state across open/close cycles.
+
+Animator, VRCTween and LitMotion use the same authoring model. The Animator backend generates four states and clips inside the imported asset; the tween adapters use an event-driven driver, two fades and a completion timer, with no idle polling. The optional VRChat adapter's Prepare VRCTween runtime program action includes the new modal program. This is local UI behaviour, not networked state. Requests during a tween transition are ignored; disabling a tween-driven view settles the destination.
+
+The first native overlay profile supports one direct-child modal per view. Popups use authored view-relative anchors/offsets (not pointer tracking, automatic trigger placement or viewport flipping); the shield captures outside clicks only within the view. No nested menus, modal stacks or explicit keyboard focus restoration yet. Editor-only modal action attributes are not available in the original AUI runtime, whose existing modal API is unchanged. Do not combine independent lifecycle animations inside the overlay with its visibility tracks. No generated prefab sidecars. Try ModalGuide.aui and PopupGuide.aui in the presentation samples.
