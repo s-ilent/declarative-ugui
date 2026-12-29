@@ -28,8 +28,12 @@ namespace Armagan.AUI.Editor
                 var ub = UdonSharpEditorUtility.GetBackingUdonBehaviour(view);
                 if (ub == null || ub.programSource == null)
                 { errors.Add(prefix + "No backing Udon program."); continue; }
-                if (!AuiProgramAssets.HasProgram(ub.programSource as UdonSharpProgramAsset))
+                var program=ub.programSource as UdonSharpProgramAsset;
+                if (!AuiProgramAssets.HasProgram(program))
                     errors.Add(prefix + "Backing program is not compiled.");
+                var signature=view.GetType().GetField("AuiControllerSourceSignature");
+                if(signature!=null&&signature.IsLiteral&&!AuiProgramAssets.MatchesController(program,signature.GetRawConstantValue() as string))
+                    errors.Add(prefix+"DUI303: Compiled program signature differs from the loaded controller. Prepare the .aui again.");
                 var objects = Read(ub, "elemObjects") as GameObject[];
                 var signals = Read(ub, "signals") as Array;
                 var elemSignal = Read(ub, "elemSignal") as int[];

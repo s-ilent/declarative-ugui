@@ -19,7 +19,7 @@ namespace Armagan.AUI.Editor
     /// A font rebake keeps the asset's identity (the baker copies over the existing asset), so
     /// the cache is cleared explicitly by <see cref="InvalidateCache"/>.
     /// </summary>
-    public sealed class AuiTextMeasurer : IAuiRichTextMeasurer
+    public sealed class AuiTextMeasurer : IAuiRichTextMeasurer, System.IDisposable
     {
         private readonly AuiFontSet _fonts;
         private readonly Typography _typography;
@@ -41,8 +41,9 @@ namespace Armagan.AUI.Editor
         internal static bool UsesTypography(AuiNode n,AuiResolvedStyle s,TMP_FontAsset font)
             =>font!=null||n.HasAttribute("font-asset")||s.Has("font-family")||s.Has("font-material")||s.Has("font-style")||s.Has("letter-spacing")||s.Has("line-spacing");
 
-        public static float SafeLineHeight(TextMeshProUGUI tmp)
-            => Mathf.Ceil(tmp.GetPreferredValues("Mg",Mathf.Infinity,Mathf.Infinity).y+.5f);
+        public static float SafeLineHeight(TextMeshProUGUI tmp,string text=null)
+            => Mathf.Ceil(Mathf.Max(tmp.GetPreferredValues("Mg",Mathf.Infinity,Mathf.Infinity).y,
+                tmp.GetPreferredValues(text??tmp.text??"",Mathf.Infinity,Mathf.Infinity).y)+.5f);
 
         public void Measure(AuiNode node,AuiResolvedStyle style,string text,float fontSize,int weight,float maxWidth,bool wrap,out float width,out float height)
             => MeasureCore(node,style,text,fontSize,weight,maxWidth,wrap,out width,out height);
@@ -114,7 +115,7 @@ namespace Armagan.AUI.Editor
                 var value=_probe.GetPreferredValues(text??"",mw>0?mw:Mathf.Infinity,Mathf.Infinity);
                 // TMP ellipsis uses exact fractional glyph extents. Round up in layout
                 // units, independent of world scale; even an empty bound label reserves a line.
-                value.y=!wrap?Mathf.Max(SafeLineHeight(_probe),Mathf.Ceil(value.y+.5f)):Mathf.Ceil(value.y+.5f);
+                value.y=!wrap?Mathf.Max(SafeLineHeight(_probe,text??""),Mathf.Ceil(value.y+.5f)):Mathf.Ceil(value.y+.5f);
                 Cache[key]=value;width=value.x;height=value.y;
             }
             catch(System.Exception e)

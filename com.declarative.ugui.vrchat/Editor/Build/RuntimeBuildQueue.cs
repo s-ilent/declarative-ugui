@@ -15,6 +15,8 @@ namespace Armagan.AUI.Editor
         const string QueueKey="DUI.AuiRuntime.PrepareQueue";
         static bool draining;
         static bool discoverOnLoad=true;
+        static double nextDrainAt;
+        const long AssemblyWaitTicks=15*TimeSpan.TicksPerSecond;
         const string Prefix="DUI.AuiRuntime.";
         const string ManualKey=Prefix+"ManualRequest";
         static ViewSource Metadata(string p)=>AssetDatabase.LoadAllAssetsAtPath(p).OfType<ViewSource>().FirstOrDefault();
@@ -38,6 +40,7 @@ namespace Armagan.AUI.Editor
             if(Pending().Contains(p))return; // preserve an in-flight request
             SessionState.EraseString(Key(p,"Failed"));
             SessionState.EraseString(Key(p,"Start"));
+            SessionState.EraseString(Key(p,"AssemblyWait"));
             SessionState.SetBool(Key(p,"WroteSource"),false);
             Enqueue(p);
         }
@@ -61,7 +64,7 @@ namespace Armagan.AUI.Editor
                     Discover(path);
                 }
             }
-            if(Pending().Count>0)DrainNow();
+            if(Pending().Count>0){if(EditorApplication.timeSinceStartup>=nextDrainAt)DrainNow();}
             else SessionState.SetBool(ManualKey,false);
         }
         public static List<string> Pending()=>SessionState.GetString(QueueKey,"").Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
@@ -122,21 +125,44 @@ namespace Armagan.AUI.Editor
                 if(wrote)
                 {
                     // SessionState survives script reload. Only changed source is written by the upstream writer.
-                    foreach(var pair in ready)SetStatus(pair.Key,"Waiting for Unity C# compilation / reload");
+                    foreach(var pair in ready)
+                    {
+                        SetStatus(pair.Key,"Waiting for Unity C# compilation / reload");
+                        SessionState.SetString(Key(pair.Key,"AssemblyWait"),DateTime.UtcNow.Ticks.ToString());
+                    }
                     Save(Pending().Concat(ready.Select(x=>x.Key)));
+                    nextDrainAt=EditorApplication.timeSinceStartup+.5;
                     AssetDatabase.Refresh();return;
                 }
                 if(ready.Count==0)return;
                 // A reload may have occurred, or Unity may have rejected the C# source.
                 // Do not compile Udon against the previous loaded controller.
+                bool waitForAssembly=false,requestCompilation=false;
                 foreach(var pair in ready.ToArray())
                 {
                     string cs=ImportedRuntimeBackend.ScriptPath(pair.Key,pair.Value);
-                    if(!ImportedRuntimeBackend.LoadedControllerMatches(cs,ImportedRuntimeBackend.ControllerSignature(pair.Value)))
+                    if(ImportedRuntimeBackend.LoadedControllerMatches(cs,ImportedRuntimeBackend.ControllerSignature(pair.Value)))continue;
+                    // A matching source file can still be waiting for Unity to load its assembly.
+                    // Request compilation only once, then allow bounded reload/resume.
+                    if(!long.TryParse(SessionState.GetString(Key(pair.Key,"AssemblyWait"),""),out long since))
+                    {
+                        SessionState.SetString(Key(pair.Key,"AssemblyWait"),DateTime.UtcNow.Ticks.ToString());
+                        requestCompilation=true;waitForAssembly=true;
+                    }
+                    else if(DateTime.UtcNow.Ticks-since<AssemblyWaitTicks)waitForAssembly=true;
+                    else
                     {
                         Fail(pair.Key,"The C# assembly does not contain the generated controller signature. Resolve C# compilation errors.");
-                        ready.Remove(pair);
+                        ready.Remove(pair);continue;
                     }
+                    SetStatus(pair.Key,"Waiting for Unity C# compilation / reload");
+                }
+                if(waitForAssembly)
+                {
+                    Save(Pending().Concat(ready.Select(x=>x.Key)));
+                    nextDrainAt=EditorApplication.timeSinceStartup+.5;
+                    if(requestCompilation)UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation();
+                    return;
                 }
                 if(ready.Count==0)return;
                 bool compile=AuiProgramAssets.EnsurePackageRuntime();
@@ -189,7 +215,7 @@ namespace Armagan.AUI.Editor
                         ?(DateTime.UtcNow.Ticks-start)/TimeSpan.TicksPerMillisecond:timer.ElapsedMilliseconds;
                     string report="Ready — source "+(changed?"written":"unchanged")+"; analysis "+SessionState.GetString(Key(pair.Key,"AnalyzeMs"),"?")+" ms; Udon "+(compile?udonMs+" ms (batch)":"skipped")+"; import "+timer.ElapsedMilliseconds+" ms; request "+elapsed+" ms.";
                     SetStatus(pair.Key,report); AuiLog.Info(pair.Key+": "+report);
-                    SessionState.EraseString(Key(pair.Key,"Start"));SessionState.SetBool(Key(pair.Key,"WroteSource"),false);
+                    SessionState.EraseString(Key(pair.Key,"Start"));SessionState.EraseString(Key(pair.Key,"AssemblyWait"));SessionState.SetBool(Key(pair.Key,"WroteSource"),false);
                 }
                 foreach(var pair in ready)try{Build(pair);}catch(Exception e){if(!Failed(pair.Key))Fail(pair.Key,e.Message);}
                 if(builtPaths.Count>0)

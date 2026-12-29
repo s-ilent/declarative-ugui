@@ -2,7 +2,7 @@ package_path	upstream_path	status	license	sha256
 AGENT_QUICKSTART.md	-	new	MPL-2.0	242449bee20eebb8a779aec6e1f167c188bdfaff11dd973b057f73d7b8d267bd
 Core/Armagan.AUI.Core.asmdef	AUI/Core/Armagan.AUI.Core.asmdef	verbatim	MPL-2.0	0a42f1904df732ee2dcefe8ef095cc8be22d42afa3f5352fc4b3b7cb25dc7f90
 Core/AuiCompiler.cs	AUI/Core/AuiCompiler.cs	modified	MPL-2.0	bab1105d50b154ef64bdd81ec65ee026b3f47cfc72256c11dc7cc9dff124d37a
-Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	modified	MPL-2.0	dabb2afcf4f598d8375f5426ac756e82ca92e76ca19ac0eb9ad2da3cf6a30ad6
+Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	modified	MPL-2.0	ab5e975b39e9bd0b93b6e439dce80be90481281f3552a8673dcd6614f1b6138d
 Core/Diagnostics/AuiCodes.cs	AUI/Core/Diagnostics/AuiCodes.cs	verbatim	MPL-2.0	4667b2806a6620da4b26c04a72b5762243d9f799efe01639209db3fd80debf9e
 Core/Diagnostics/AuiDiagnostic.cs	AUI/Core/Diagnostics/AuiDiagnostic.cs	verbatim	MPL-2.0	67ca38fb52729f3756396eddc12cdff7286aa39f520fca19c07f58fdec4dae6d
 Core/Diagnostics/AuiWorkspace.cs	AUI/Core/Diagnostics/AuiWorkspace.cs	verbatim	MPL-2.0	9d140a8de9b24ca28f1cf248ac362ca8ec54cf287b8281266f2b349578b82e96

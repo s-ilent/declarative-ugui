@@ -33,6 +33,7 @@ namespace Armagan.AUI.Core
         {
             "Lang", "InputPanel", "Content", "ContentGroup", "ContentRect", "ParentView", "Show", "Hide", "Toggle",
             "IsVisible", "Escape", "Emit", "Start", "Update", "Name", "Enabled", "GameObject", "Transform",
+            "AuiControllerSignature", "AuiControllerSourceSignature",
             // A binding {attach} becomes a property Attach, which C# allows next to the field `attach`
             // but makes every read of it ambiguous to the person writing the view; the setters are plain collisions.
             "Attach", "SetAttach", "GetAttach", "SetAttachCorner", "SetAttachDistance", "SetAttachOffset",

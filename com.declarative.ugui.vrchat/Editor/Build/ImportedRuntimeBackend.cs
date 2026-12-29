@@ -64,6 +64,8 @@ namespace Armagan.AUI.Editor
                     if(layout=="native") ValidateNative(result,n);
                 }
             }
+            if(importer!=null&&importer.defaultFont==null&&AuiTextMeasurer.FontFor(settings!=null?settings.fontSet:null,400)==null)
+                result.Diagnostics.Warning("DUI305","Default TMP font is unavailable. Import TMP Essential Resources or assign a default font; fallback metrics cannot qualify text rendering.",1,1,1);
             result.Diagnostics.Items.RemoveAll(d=>d.Code==AuiCodes.LiteralTextInTranslatedView||d.Code==AuiCodes.UnusedClass);
             return result;
         }
