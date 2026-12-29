@@ -23,7 +23,7 @@ namespace Armagan.AUI.Core
             for(var p=node.Parent;p!=null;p=p.Parent)if(p==ancestor)return true;
             return false;
         }
-        public static void Resolve(AuiCompileResult r,bool baked)
+        public static void Resolve(AuiCompileResult r,bool baked,bool runtime=false)
         {
             foreach(var n in r.Doc.Nodes)
             {
@@ -35,8 +35,9 @@ namespace Armagan.AUI.Core
                 var s=r.Styles[n.Index];
                 if(s==null)continue;
                 var parent=n.Parent;
-                if(baked||!(n.Tag=="panel"||n.Tag=="div")||parent==null||!NativeMotion.Button(parent))
-                {Error(r,n,"A tooltip must be a panel or div directly inside a native button with animate=true.");continue;}
+                if((baked&&!runtime)||!(n.Tag=="panel"||n.Tag=="div")||parent==null||
+                    (runtime?parent.Tag!="button":!NativeMotion.Button(parent)))
+                {Error(r,n,runtime?"A runtime tooltip must be a panel or div directly inside a button.":"A tooltip must be a panel or div directly inside a native button with animate=true.");continue;}
                 if(!new[]{"above","below","left","right"}.Contains(n.Get("tooltip-side")))
                     Error(r,n,"tooltip-side must be above, below, left or right.");
                 if(!AuiNum.TryParse(n.Get("tooltip-gap","6"),out var gap)||float.IsNaN(gap)||float.IsInfinity(gap)||gap<0||gap>128)
@@ -51,7 +52,8 @@ namespace Armagan.AUI.Core
                     ||s.IsOutOfFlow||s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet
                     ||s.Has("grow")||s.Has("shrink")||s.MinWidth.IsSet||s.MaxWidth.IsSet||s.MinHeight.IsSet||s.MaxHeight.IsSet)
                     Error(r,n,"Tooltip requires fixed positive width and height; placement is owned by tooltip-side.");
-                if(s.Has("opacity")||s.HasStateRules||n.HasAttribute("hidden")||n.HasAttribute("keep")||NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,s))
+                if(s.Has("opacity")||s.HasStateRules||n.HasAttribute("hidden")||n.HasAttribute("keep")||n.HasAttribute("if")||
+                    (runtime&&s.Bound.Count>0)||NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,s))
                     Error(r,n,"Tooltip visibility and state motion are generated; do not author independent opacity, state rules or lifecycle.");
                 for(var a=parent;a!=null;a=a.Parent)
                     if(a.Tag=="scroll"||NativeAuthoring.Flag(a,"clip"))
@@ -60,12 +62,21 @@ namespace Armagan.AUI.Core
                 {
                     var cs=r.Styles[child.Index];
                     if(!new[]{"panel","div","text","image","rawimage","spacer"}.Contains(child.Tag)||NativeMotion.UsesMotion(child)
-                        ||cs==null||NativeLifecycle.Uses(child,cs)||cs.HasStateRules||IsTooltip(child))
+                        ||cs==null||NativeLifecycle.Uses(child,cs)||cs.HasStateRules||IsTooltip(child)||
+                        child.Attributes.Any(a=>a.Name.StartsWith("on",System.StringComparison.Ordinal)))
                         Error(r,child,"Tooltip content must be decorative and cannot own independent motion.");
                 }
                 // Both native layout and the existing animation bakers now see an out-of-flow
                 // state target. The writer supplies the exact relative anchors.
                 s.Values["position"]="absolute";
+                if(runtime)
+                {
+                    // The root is out of flow. Its actual relative anchors are
+                    // baked by the shared tooltip placement helper.
+                    s.Values["left"]="0";
+                    s.Values["top"]="0";
+                    continue;
+                }
                 s.Values["opacity"]="0";
                 foreach(var state in new[]{"hover","selected"})
                     s.States[state]=new Dictionary<string,string>{{"opacity","1"}};

@@ -134,6 +134,7 @@ namespace Armagan.AUI.Core
                 return r;
             }
 
+            NativeTooltip.Resolve(r,r.Doc.Root.Get("backend")!="native",true);
             // ---- indices, layout, code
             r.Map = AuiIndexMap.Build(r.Doc, r.Info, r.Styles);
             r.Rules = AuiRuleTable.Build(resolver, r.Doc, r.Map, r.Diagnostics, r.Styles);

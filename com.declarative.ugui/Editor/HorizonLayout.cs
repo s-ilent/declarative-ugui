@@ -78,6 +78,24 @@ namespace DeclarativeUGUI.Editor
             o1=padStart+last.y-last.x*(padStart+padEnd);
         }
 
+        // Shared anchor placement for the editor and the original runtime.
+        public static void Tooltip(RectTransform rect,LayoutElement layout,AuiNode n,AuiResolvedStyle s)
+        {
+            layout.ignoreLayout=true;
+            float gap=NativeTooltip.Gap(n);
+            Vector2 anchor,pivot,offset;
+            switch(n.Get("tooltip-side"))
+            {
+                case "above":anchor=new Vector2(.5f,1);pivot=new Vector2(.5f,0);offset=new Vector2(0,gap);break;
+                case "left":anchor=new Vector2(0,.5f);pivot=new Vector2(1,.5f);offset=new Vector2(-gap,0);break;
+                case "right":anchor=new Vector2(1,.5f);pivot=new Vector2(0,.5f);offset=new Vector2(gap,0);break;
+                default:anchor=new Vector2(.5f,0);pivot=new Vector2(.5f,1);offset=new Vector2(0,-gap);break;
+            }
+            rect.anchorMin=rect.anchorMax=anchor;rect.pivot=pivot;
+            rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);rect.anchoredPosition3D=new Vector3(offset.x,offset.y,0);
+            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+        }
+
         public static void SetLayoutSize(LayoutElement le, float minW, float minH, float prefW, float prefH, float flexW, float flexH)
         {
             le.ignoreLayout = false;

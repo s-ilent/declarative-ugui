@@ -744,8 +744,7 @@ namespace Armagan.AUI.Core
                 case "tooltip-gap":
                 case "tooltip-delay":
                 case "tooltip-viewport":
-                    if (!ctx.AuthoringOnly)
-                        d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only tooltip presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    // NativeTooltip.Resolve validates both authoring and runtime profiles.
                     break;
                 case "click-sound":
                     if (!ctx.AuthoringOnly)

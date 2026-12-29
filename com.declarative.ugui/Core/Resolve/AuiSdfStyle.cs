@@ -35,7 +35,7 @@ namespace Armagan.AUI.Core
         };
         public static bool Uses(AuiResolvedStyle s)=>s!=null&&(s.Background.Gradient!=null||Properties.Any(s.Has)||AuiSdfMorph.Uses(s));
         public static bool Supports(AuiNode n)=>n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||
-            n.Tag=="button"||n.Tag=="tab"||n.Tag=="page"||n.Tag=="scroll"||IsNativeControl(n);
+            n.Tag=="button"||n.Tag=="tab"||n.Tag=="tabs"||n.Tag=="pages"||n.Tag=="page"||n.Tag=="scroll"||IsNativeControl(n);
         public static bool IsNativeControl(AuiNode n)=>n.Tag=="slider"||n.Tag=="toggle"||
             n.Tag=="select"||n.Tag=="input"||n.Tag=="progress";
 

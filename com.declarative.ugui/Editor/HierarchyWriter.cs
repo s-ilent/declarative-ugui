@@ -276,7 +276,8 @@ namespace DeclarativeUGUI.Editor
                 if (NativeAuthoring.IsButton(n))
                 {
                     var button=Ensure<Button>(go);
-                    if (control) { button.targetGraphic=image; button.interactable=!NativeAuthoring.Flag(n,"disabled"); if(visual&&!NativeMotion.Button(n)&&(s.HasStateRules||s.Has("transition"))) ApplyButtonStates(button,image,s); Dirty(button); }
+                    if (control) { button.targetGraphic=image; button.interactable=!NativeAuthoring.Flag(n,"disabled"); Dirty(button); }
+                    if(visual&&!NativeMotion.Button(n)) ApplyButtonStates(button,image,s,pageTab:n.Tag=="tab");
                     // The Button's root owns its hit region and onClick; visual children
                     // are decorative (non-raycasting) unless explicitly interactive.
                     if(n.Children.Count!=0)
@@ -381,7 +382,7 @@ namespace DeclarativeUGUI.Editor
                 slider.SetValueWithoutNotify(value);
                 slider.interactable=!NativeAuthoring.Flag(n,"disabled"); Dirty(slider);
             }
-            if(visual&&control)ApplyControlStates(slider,hi,AuiSdfStyle.Part(s,"thumb"),s,"thumb-background");
+            if(visual||control)ApplyControlStates(slider,hi,AuiSdfStyle.Part(s,"thumb"),s,"thumb-background");
         }
         void BuildProgress(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool control)
         {
@@ -441,7 +442,7 @@ namespace DeclarativeUGUI.Editor
                 Dirty(row);Dirty(size);Dirty(bi);Dirty(rect);Dirty(mi);Dirty(toggle);
             }
             if(control){toggle.SetIsOnWithoutNotify(n.Get("checked","false")=="true");toggle.interactable=!NativeAuthoring.Flag(n,"disabled");Dirty(toggle);}
-            if(visual&&control)ApplyControlStates(toggle,bi,AuiSdfStyle.Part(s,"box"),s,"box-background");
+            if(visual||control)ApplyControlStates(toggle,bi,AuiSdfStyle.Part(s,"box"),s,"box-background");
             if(toggle.graphic==mi)mi.canvasRenderer.SetAlpha(toggle.isOn?1f:0f);
         }
         // Lower AUI input/select to SDK-free TMP controls. Original AUI runtime retains
@@ -482,7 +483,7 @@ namespace DeclarativeUGUI.Editor
                 input.interactable=!NativeAuthoring.Flag(n,"disabled");input.SetTextWithoutNotify(n.Get("value",""));Dirty(input);
             }
             else if(text){tmp.text=input.text;Dirty(tmp);}
-            if(visual&&control)ApplyControlStates(input,bg,s,s,"background");
+            if(visual||control)ApplyControlStates(input,bg,s,s,"background");
         }
         void BuildSelect(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool text,bool control)
         {
@@ -517,6 +518,9 @@ namespace DeclarativeUGUI.Editor
             {
                 panel.material=null;row.material=null;mark.material=null;
                 row.sprite=null;row.overrideSprite=null;row.type=Image.Type.Simple;
+                // Reset a removed procedural recipe to ordinary sprite chrome.
+                foreach(var image in new[]{panel,row,mark})
+                {image.material=null;image.overrideSprite=null;image.preserveAspect=false;image.canvasRenderer.SetColor(Color.white);}
                 panel.sprite=AuiChrome.Rounded(4,false);panel.type=Image.Type.Sliced;panel.color=new Color(.12f,.17f,.22f,1);panel.raycastTarget=true;
                 row.color=new Color(.22f,.3f,.36f,1);row.raycastTarget=true;
                 mark.sprite=AuiChrome.Rounded(4,false);mark.type=Image.Type.Sliced;
@@ -534,7 +538,7 @@ namespace DeclarativeUGUI.Editor
                 dropdown.SetValueWithoutNotify(int.Parse(n.Get("value","0"),System.Globalization.CultureInfo.InvariantCulture));
                 dropdown.interactable=!NativeAuthoring.Flag(n,"disabled");
             }
-            if(visual&&control)
+            if(visual||control)
             {
                 ApplyControlStates(dropdown,bg,s,s,"background");
                 ApplyControlStates(toggle,row,AuiSdfStyle.Part(s,"option"),s,"option-background");
@@ -609,18 +613,7 @@ namespace DeclarativeUGUI.Editor
         {
             var le=Ensure<LayoutElement>(go);le.ignoreLayout=true;Dirty(le);
             var rect=(RectTransform)go.transform;Record(rect);
-            float gap=NativeTooltip.Gap(n);
-            Vector2 anchor,pivot,offset;
-            switch(n.Get("tooltip-side"))
-            {
-                case "above":anchor=new Vector2(.5f,1);pivot=new Vector2(.5f,0);offset=new Vector2(0,gap);break;
-                case "left":anchor=new Vector2(0,.5f);pivot=new Vector2(1,.5f);offset=new Vector2(-gap,0);break;
-                case "right":anchor=new Vector2(1,.5f);pivot=new Vector2(0,.5f);offset=new Vector2(gap,0);break;
-                default:anchor=new Vector2(.5f,0);pivot=new Vector2(.5f,1);offset=new Vector2(0,-gap);break;
-            }
-            rect.anchorMin=rect.anchorMax=anchor;rect.pivot=pivot;
-            rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);rect.anchoredPosition3D=new Vector3(offset.x,offset.y,0);
-            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;Dirty(rect);
+            HorizonLayout.Tooltip(rect,le,n,s);Dirty(rect);
         }
         void PlaceOverlay(AuiNode n,GameObject go,AuiResolvedStyle s)
         {
@@ -703,14 +696,22 @@ namespace DeclarativeUGUI.Editor
             else sdf.ApplyCustomOverrides(image,s);
             Dirty(image); return image;
         }
-        void ApplyButtonStates(Selectable button,Image image,AuiResolvedStyle s,AuiResolvedStyle owner=null,string property="background")
+        void ApplyButtonStates(Selectable button,Image image,AuiResolvedStyle s,AuiResolvedStyle owner=null,string property="background",bool pageTab=false)
         {
-            if(!s.HasStateRules){if(s.Get("transition")=="none") {button.transition=Selectable.Transition.None;image.canvasRenderer.SetColor(Color.white);}return;}
+            if(!s.HasStateRules)
+            {
+                button.transition=Selectable.Transition.None;
+                image.canvasRenderer.SetColor(Color.white);
+                Dirty(image);Dirty(button);return;
+            }
             AuiBackground State(string name)
             {
                 var value=s.GetState(name,"background");
                 return AuiBackground.TryParse(value,out var bg)?bg:s.Background;
             }
+            // Existing page navigation disables the current tab. Use the
+            // selected skin for that gate, preserving legacy disabled-only tabs.
+            string disabledState=pageTab&&s.HasState("selected")?"selected":"disabled";
             if(NativeAuthoring.SpriteStates(s))
             {
                 button.transition=Selectable.Transition.SpriteSwap;
@@ -719,7 +720,7 @@ namespace DeclarativeUGUI.Editor
                 sprites.highlightedSprite=AuthoringCompiler.LoadBackgroundSprite(path,State("hover").Sprite);
                 sprites.pressedSprite=AuthoringCompiler.LoadBackgroundSprite(path,State("pressed").Sprite);
                 sprites.selectedSprite=AuthoringCompiler.LoadBackgroundSprite(path,State("selected").Sprite);
-                sprites.disabledSprite=AuthoringCompiler.LoadBackgroundSprite(path,State("disabled").Sprite);
+                sprites.disabledSprite=AuthoringCompiler.LoadBackgroundSprite(path,State(disabledState).Sprite);
                 button.spriteState=sprites;
             }
             else
@@ -730,7 +731,7 @@ namespace DeclarativeUGUI.Editor
                 image.color=Color.white;
                 var colors=new ColorBlock { colorMultiplier=1,normalColor=ColorOf(s.Background.Color),
                     highlightedColor=ColorOf(State("hover").Color),pressedColor=ColorOf(State("pressed").Color),
-                    selectedColor=ColorOf(State("selected").Color),disabledColor=ColorOf(State("disabled").Color),
+                    selectedColor=ColorOf(State("selected").Color),disabledColor=ColorOf(State(disabledState).Color),
                     fadeDuration=(owner??s).TransitionFor(property,out float duration,out _)?duration:0 };
                 button.colors=colors;
                 image.canvasRenderer.SetColor(button.IsInteractable()?colors.normalColor:colors.disabledColor);
