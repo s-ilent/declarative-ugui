@@ -169,6 +169,9 @@ namespace Armagan.AUI.Core
         public AuiNode Node;
         public string ViewName;
         public string FieldName;
+        /// <summary>The analyzed child declaration used for the typed component contract.</summary>
+        public AuiViewInfo ChildInfo;
+        public bool NativeLayout => ChildInfo?.Doc?.Root?.Get("backend") == "native";
     }
 
     public sealed class AuiSelectInfo

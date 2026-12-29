@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 34;
+        public const int BuilderVersion = 35;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -104,6 +104,7 @@ namespace Armagan.AUI.Managed.Editor
             public AuiSignal[] Signals;
             public int[] SigElem;
             public AuiView[] ChildView;
+            public readonly List<GameObject> NativeNested = new List<GameObject>();
             public List<AuiNestedView> Nested = new List<AuiNestedView>();
             public Dictionary<AuiNestedView, AuiView> NestedInstances = new Dictionary<AuiNestedView, AuiView>();
             public Transform Content;
@@ -332,8 +333,11 @@ namespace Armagan.AUI.Managed.Editor
                 }
                 if(n.Parent.Tag=="repeat"&&Flag(n.Parent,"virtual")&&n.Tag!="empty")
                     pw=-1; // virtual rows follow the live scroll content width, not the baked button width
-                float fw=parent.IsRow?s.Grow:(parent.Align=="stretch"&&pw<0?1:0);
-                float fh=!parent.IsRow?s.Grow:(parent.Align=="stretch"&&ph<0?1:0);
+                // An intrinsic preferred size does not make an auto axis fixed.
+                bool stretchW=!parent.IsRow&&parent.Align=="stretch"&&(!w.IsSet||w.IsAuto);
+                bool stretchH=parent.IsRow&&parent.Align=="stretch"&&(!h.IsSet||h.IsAuto);
+                float fw=parent.IsRow?s.Grow:(stretchW?1:0);
+                float fh=!parent.IsRow?s.Grow:(stretchH?1:0);
                 if(n.Tag=="pages")
                 {
                     // No LayoutGroup on a pages host: its overlapping page children are
@@ -342,18 +346,26 @@ namespace Armagan.AUI.Managed.Editor
                     if(pw<0&&fw<=0)pw=r.Layout[ni].IntrinsicW;
                     if(ph<0&&fh<=0)ph=r.Layout[ni].IntrinsicH;
                 }
+                bool responsiveChild=n.IsComponentTag&&!parked&&c.NativeNested.Contains(go);
                 if(n.IsComponentTag)
                 {
-                    // Nested baked solvers are initialized with the child's declared
-                    // dimensions. Do not let the parent silently resize those dimensions.
+                    // The wrapper has no intrinsic layout provider. Use the existing AUI
+                    // measurement of the child's declaration for its preferred size.
                     if(pw<0)pw=r.Layout[ni].IntrinsicW;
                     if(ph<0)ph=r.Layout[ni].IntrinsicH;
+                }
+                if(n.IsComponentTag&&!responsiveChild)
+                {
+                    // Baked solvers and parked slots still own their original size.
                     ((RectTransform)go.transform).sizeDelta=new Vector2(pw,ph);
                     DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,pw,ph,pw,ph,0,0);
                 }
                 else
                 {
-                    DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,s.MinWidth.IsSet?s.MinWidth.Value:s.Number("shrink",0)==1?0:pw,s.MinHeight.IsSet?s.MinHeight.Value:s.Number("shrink",0)==1?0:ph,pw,ph,fw,fh);
+                    bool shrink=s.Number("shrink",0)==1;
+                    float minW=s.MinWidth.IsSet?s.MinWidth.Value:stretchW||shrink?0:pw;
+                    float minH=s.MinHeight.IsSet?s.MinHeight.Value:stretchH||shrink?0:ph;
+                    DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,minW,minH,pw,ph,fw,fh);
                     // For native single-line labels the LayoutGroup must also allocate
                     // a safe height; TMP's unrounded preferredHeight can be too short.
                     var label=c.Text[e];
@@ -371,6 +383,15 @@ namespace Armagan.AUI.Managed.Editor
                 ConfigureVirtualRepeats(c);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
+            // Component wrappers separate layout roots. Rebuild their content
+            // after the parent allocates their rectangles, rather than freezing
+            // the child's geometry to its declaration.
+            foreach(var nested in c.NativeNested)
+            {
+                var childContent=nested.transform.Find("Content") as RectTransform;
+                if(childContent!=null&&childContent.gameObject.activeInHierarchy)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(childContent);
+            }
             for(int e=0;e<c.Rects.Length;e++) if(c.Rects[e]!=null)c.BasePos[e]=c.Rects[e].anchoredPosition;
             if(c.View!=null)
                 for(int i=0;i<r.Info.Selects.Count;i++) c.View._AuiPlaceNativeSelect(i);
@@ -1633,15 +1654,24 @@ namespace Armagan.AUI.Managed.Editor
             string prefabPath = AuiEditorEnv.AssetPath(cp);
             var prefab = prefabPath != null ? AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) : null;
             if (prefab == null || !(prefab.transform is RectTransform)) throw new System.InvalidOperationException("Nested view "+n.Tag+" requires imported Component output at "+prefabPath);
+            var importedChild=prefab.GetComponent<AuiView>();
+            bool nativeChild=importedChild!=null&&!importedChild.layoutEnabled;
             if(c.R.Doc.Root.Get("backend")=="native")
             {
-                var style=c.R.Styles[n.Index];var size=((RectTransform)prefab.transform).rect.size;
-                float expectedW=style.Width.IsSet?style.Width.Value:c.R.Layout[n.Index].IntrinsicW;
-                float expectedH=style.Height.IsSet?style.Height.Value:c.R.Layout[n.Index].IntrinsicH;
-                if(Mathf.Abs(size.x-expectedW)>.01f||Mathf.Abs(size.y-expectedH)>.01f)
-                    throw new System.InvalidOperationException("Native nested view "+n.Tag+" must use its declared component dimensions ("+size.x+" x "+size.y+").");
+                if(nv.ChildInfo!=null&&nv.NativeLayout!=nativeChild)
+                    throw new System.InvalidOperationException("Nested view "+n.Tag+" has a stale layout backend. Prepare "+prefabPath+" before importing its host.");
+                var rep=c.R.Info.RepeatContaining(n);
+                if(!nativeChild||(rep!=null&&rep.IsTemplate))
+                {
+                    var style=c.R.Styles[n.Index];var size=((RectTransform)prefab.transform).rect.size;
+                    float expectedW=style.Width.IsSet?style.Width.Value:c.R.Layout[n.Index].IntrinsicW;
+                    float expectedH=style.Height.IsSet?style.Height.Value:c.R.Layout[n.Index].IntrinsicH;
+                    if(Mathf.Abs(size.x-expectedW)>.01f||Mathf.Abs(size.y-expectedH)>.01f)
+                        throw new System.InvalidOperationException("Fixed nested view "+n.Tag+" must use its declared component dimensions ("+size.x+" x "+size.y+").");
+                }
             }
             var inst = Object.Instantiate(prefab, parent, false);
+            if(nativeChild)c.NativeNested.Add(inst);
             inst.name = Name(n);
             var rt = (RectTransform)inst.transform;
             AuiLayoutNode ln = c.R.Layout[n.Index];
@@ -1682,7 +1712,10 @@ namespace Armagan.AUI.Managed.Editor
             {
                 AuiCompileResult cr = AuiEditorEnv.Compile(Path.GetFullPath(childPath), c.Settings, c.Ws, null);
                 if (cr.Doc != null && cr.Doc.Root != null && cr.Map != null && cr.Layout != null)
+                {
+                    if(cr.Doc.Root.Get("backend")=="native")c.NativeNested.Add(go);
                     BuildPreviewTree(cr, c.Settings, c.Ws, c.Opt, go, true, c.Depth + 1);
+                }
             }
             AuiLayoutNode ln = c.R.Layout[n.Index];
             AuiLayoutNode pl = c.R.Layout[n.Parent.Index];

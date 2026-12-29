@@ -431,6 +431,7 @@ namespace Armagan.AUI.Core
                     d.Error(AuiCodes.ElementNotAllowedHere, "A nested view cannot be a repeat template in this version (use a <slot> or <template>).", n.Line, n.Column, n.Tag.Length + 1);
                 info.NestedViews.Add(nv);
                 AuiViewInfo child = ctx.ChildInfo != null ? ctx.ChildInfo(n.Tag) : null;
+                nv.ChildInfo = child;
                 // A NESTED VIEW HAS NO CANVAS OF ITS OWN TO MOVE: the builder strips it, so its attach is
                 // dropped. Said here because the symptom otherwise is a wrist panel that silently sits
                 // wherever its host put it.

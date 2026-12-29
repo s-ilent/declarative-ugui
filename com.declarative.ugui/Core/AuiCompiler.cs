@@ -230,6 +230,16 @@ namespace Armagan.AUI.Core
                 if (ln.LangW != null) foreach (float f in ln.LangW) sb.Append(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
                 if (ln.LangH != null) foreach (float f in ln.LangH) sb.Append(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
             }
+            // The child declaration determines the native layout element, even when
+            // the generated controller and initial rectangle have not changed.
+            foreach (AuiNestedView child in r.Info.NestedViews)
+            {
+                if (child.ChildInfo == null) continue;
+                sb.Append("#child-layout:").Append(child.Node.Index).Append(':')
+                    .Append(child.NativeLayout ? "native" : "baked").Append(':')
+                    .Append(AuiNum.Fmt(child.ChildInfo.Width)).Append(':')
+                    .Append(AuiNum.Fmt(child.ChildInfo.Height));
+            }
             AppendRules(sb, r.Rules);
             foreach (AuiResolvedStyle s in r.Styles)
             {

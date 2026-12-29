@@ -47,3 +47,12 @@ SettingsPanel.aui exercises two native text controls and a five-option dropdown 
 ## Integrated runtime follow-up: large lists
 
 The optional AUI runtime now offers fixed-capacity paging and opt-in fixed-height continuous virtualization over the original repeat table, generated item setters and row signals. Virtual repeats use the existing native ScrollRect and two LayoutElement spacers to represent off-window rows. This is an AUI extension, not an import of Horizon's parallel grid runtime; the controller owns data identity and binds the current window. See NativeLibraryDemo and NativeVirtualListDemo in the optional Demo sample. The virtual implementation deliberately limits viewport/row geometry and physical extent; no variable-height virtualization or measured performance claim is made.
+
+
+## Responsive nested component milestone
+
+Compared the actual package against the manifest pins: [AUI 6f56079 layout solver](https://github.com/TheArmagan/AUI/blob/6f5607989f43731e590625022d8177a52391fd71/Core/Resolve/AuiLayoutSolver.cs) measures nested view declarations and distributes growth and shrinkage; [Horizon 62df6c2 compiler](https://github.com/Ibirtem/Horizon-GUI/blob/62df6c2478b0804788a4d6fc4565d0a501cbde7e/Editor/Parsing/HorizonCompiler.cs) maps width, height and flex-grow to LayoutElement. The native hybrid previously discarded the host's flex allocation at every nested component boundary. Native children already use stretched content and ordinary Unity layout groups; reuse those and HorizonLayout.SetLayoutSize instead of introducing another solver.
+
+Native children (Component output, same runtime integration) may now omit size, grow/shrink, specify minimums, or use different fixed dimensions at their usage site. Their own declaration supplies preferred dimensions. Auto-size controls also retain cross-axis stretch after intrinsic measurement. Baked and parked children remain fixed-size; invalid combinations receive a source diagnostic. Child declaration/backend contributes to the bake hash but not generated C#.
+
+General percent sizing, margins, max constraints, variable-sized wrapping and runtime geometry rules remain diagnosed native limitations. Horizon grid/pooling and channel systems overlap existing AUI repeats, templates and pages; no duplicate runtime is introduced. This is a source audit and implementation, not Unity qualification.

@@ -108,13 +108,32 @@ namespace Armagan.AUI.Managed.Editor
             if(modal&&(s.Anchor!="center"||edges||!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0||s.Grow!=0||s.Has("shrink")||
                 (s.MinWidth.IsSet&&s.MinWidth.Value>s.Width.Value)||(s.MinHeight.IsSet&&s.MinHeight.Value>s.Height.Value)))
                 Error(r,n,"DUI302","Native modals require anchor:center and positive fixed width/height, without edge or flex overrides.");
-            bool slotRoot=n.IsComponentTag&&n.Parent!=null&&n.Parent.Tag=="template"&&n.Parent.HasAttribute("slot")&&!s.Width.IsSet&&!s.Height.IsSet;
-            if(n.IsComponentTag&&((!slotRoot&&(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0))||s.Grow!=0||s.Number("shrink",0)!=0||s.Anchor!="none"||s.IsAbsolute))
-                Error(r,n,"DUI302","Native nested views need fixed width/height matching their component's declared dimensions; use the baked solver for responsive nested runtime resizing.");
-            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||s.Width.IsPercent||s.Height.IsPercent||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
-                Error(r,n,"DUI302","Native runtime flow does not implement margins, percentage sizing, max constraints or space-between; use the baked solver.");
             bool parked=false;
             for(var p=n.Parent;p!=null;p=p.Parent) if(p.Tag=="template"){parked=true;break;}
+            if(n.IsComponentTag)
+            {
+                var child=r.Info.NestedViews.FirstOrDefault(x=>x.Node==n);
+                bool responsive=child!=null&&child.NativeLayout&&!parked;
+                bool slotRoot=parked&&n.Parent!=null&&n.Parent.Tag=="template"&&n.Parent.HasAttribute("slot")&&!s.Width.IsSet&&!s.Height.IsSet;
+                if(s.Anchor!="none"||s.IsAbsolute||edges)
+                    Error(r,n,"DUI302","Nested runtime views participate in normal flow; put an overlay in a containing panel.");
+                if(responsive)
+                {
+                    if((NativeAuthoring.Fixed(s.Width)&&s.Width.Value<=0)||(NativeAuthoring.Fixed(s.Height)&&s.Height.Value<=0))
+                        Error(r,n,"DUI302","Native component dimensions must be positive, or auto.");
+                }
+                else
+                {
+                    bool fixedSize=NativeAuthoring.Fixed(s.Width)&&NativeAuthoring.Fixed(s.Height)&&s.Width.Value>0&&s.Height.Value>0;
+                    if((!slotRoot&&!fixedSize)||s.Grow!=0||s.Number("shrink",0)!=0)
+                        Error(r,n,"DUI302","Baked or parked nested views need fixed declared dimensions. Set backend=\"native\" on a non-parked child to allow auto size, grow and shrink.");
+                    else if(!slotRoot&&child?.ChildInfo!=null&&fixedSize&&
+                        (Math.Abs(s.Width.Value-child.ChildInfo.Width)>.01f||Math.Abs(s.Height.Value-child.ChildInfo.Height)>.01f))
+                        Error(r,n,"DUI302","Fixed nested dimensions must match "+child.ViewName+" ("+child.ChildInfo.Width+" x "+child.ChildInfo.Height+").");
+                }
+            }
+            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||s.Width.IsPercent||s.Height.IsPercent||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
+                Error(r,n,"DUI302","Native runtime flow does not implement margins, percentage sizing, max constraints or space-between; use the baked solver.");
             if(parked)
             {
                 // Template subtrees are prebuilt, never instantiated at runtime. Keep the
