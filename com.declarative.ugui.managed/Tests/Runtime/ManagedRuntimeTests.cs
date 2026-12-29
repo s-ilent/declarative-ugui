@@ -10,7 +10,7 @@ namespace Armagan.AUI.Managed.Tests
 {
     public class ManagedRuntimeTests
     {
-        private static AuiView CreateView()
+        private static AuiView CreateView(System.Action<AuiView> prepare=null)
         {
             var root = new GameObject("Managed view", typeof(RectTransform), typeof(Canvas));
             var content = new GameObject("Content", typeof(RectTransform), typeof(CanvasGroup));
@@ -36,6 +36,7 @@ namespace Armagan.AUI.Managed.Tests
             view.signals = new[] { signal };
             toggle.GetComponent<Button>().onClick.AddListener(signal._Click);
             view.showKind = AuiView.TRANS_FADE_SCALE; view.showDur = .06f; view.hideDur = .06f;
+            prepare?.Invoke(view);
             view.EnsureStarted();
             return view;
         }
@@ -88,6 +89,41 @@ namespace Armagan.AUI.Managed.Tests
                 view.SetEnabledElem(1,true);
                 view.elemButtons[1].onClick.Invoke();
                 Assert.IsFalse(view.GetToggle(1));Assert.IsFalse(mark.enabled);
+                yield return null;
+            }
+            finally { Object.Destroy(view.gameObject); }
+        }
+
+        [UnityTest]
+        public IEnumerator ProceduralStateCascadeUsesLastMatchingDeclarationAndRestoresBaseline()
+        {
+            var view=CreateView(v=>
+            {
+                v.elemProcedural=new[]{false,true};
+                v.elemTag=new[]{-1,0};v.elemNode=new[]{0,1};
+                v.elemSubtreeEnd=new[]{2,2};v.elemClass0=new int[2];v.elemClass1=new int[2];
+                v.inheritedProps=new int[0];
+                // Normal, two selected declarations, disabled, and a legacy hover border.
+                v.ruleTag=new[]{0,0,0,0,0};v.ruleClass=new[]{-1,-1,-1,-1,-1};v.ruleNode=new[]{-1,-1,-1,-1,-1};
+                v.ruleState=new[]{AuiView.STATE_NORMAL,AuiView.STATE_SELECTED,AuiView.STATE_SELECTED,AuiView.STATE_DISABLED,AuiView.STATE_HOVER};
+                v.ruleDeclStart=new[]{0,1,2,3,4};v.ruleDeclCount=new[]{1,1,1,1,1};
+                v.declProp=new[]{AuiView.PROP_BG,AuiView.PROP_BG,AuiView.PROP_BG,AuiView.PROP_BG,AuiView.PROP_BORDER};
+                v.declRef=new[]{-1,-1,-1,-1,-1};
+                v.declValue=new[]{(Vector4)Color.red,(Vector4)Color.green,(Vector4)Color.blue,(Vector4)Color.gray,(Vector4)Color.white};
+                v.bucketStart=new[]{0};v.bucketCount=new[]{5};v.bucketRules=new[]{0,1,2,3,4};
+            });
+            try
+            {
+                var image=view.elemBg[1];
+                Assert.AreEqual(Color.red,image.color);
+                view.SetToggle(1,true);
+                Assert.AreEqual(Color.blue,image.color,"Last matching state declaration wins.");
+                view.SetEnabledElem(1,false);
+                Assert.AreEqual(Color.gray,image.color);
+                view.SetEnabledElem(1,true);
+                Assert.AreEqual(Color.blue,image.color,"Disabled must not forget selection.");
+                view.SetToggle(1,false);
+                Assert.AreEqual(Color.red,image.color,"No state leaves the normal tint.");
                 yield return null;
             }
             finally { Object.Destroy(view.gameObject); }

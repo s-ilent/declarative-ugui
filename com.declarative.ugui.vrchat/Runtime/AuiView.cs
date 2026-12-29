@@ -1257,9 +1257,20 @@ namespace Armagan.AUI
             {
                 int oe = first + i;
                 int sid = elemSignal[oe];
-                if (sid >= 0) SetSelected(sid, i < _selectShown[select] && i == _selectValue[select]);
+                bool selected=i<_selectShown[select]&&i==_selectValue[select];
+                if(sid>=0)
+                {
+                    // Relabeling or growing a select must not restart every row's tint tween.
+                    if(_selected[sid]!=selected)SetSelected(sid,selected);
+                    else if(elemSelectionMark!=null&&oe<elemSelectionMark.Length&&elemSelectionMark[oe]!=null&&
+                        elemSelectionMark[oe].enabled!=selected)elemSelectionMark[oe].enabled=selected;
+                }
             }
-            if (selectOptionCount[select] <= 0) return;
+            if(_selectShown[select]<=0)
+            {
+                if(elemText[header]!=null)elemText[header].text="";
+                return;
+            }
             int chosen = first + _selectValue[select];
             if (elemText[header] != null && elemText[chosen] != null) elemText[header].text = elemText[chosen].text;
         }
@@ -1286,6 +1297,7 @@ namespace Armagan.AUI
                 if (elemObjects[first + i] != null) elemObjects[first + i].SetActive(i < count);
             _selectShown[select] = count;
             if (_selectValue[select] >= count) SetSelect(select, count - 1);
+            else RenderSelect(select); // Restore the first mark/label when an empty select grows.
 
             // Grow or shrink the popup to the rows that are actually showing. The rows never
             // move (each is baked at its own y), so only the well behind them changes, and it
@@ -1378,7 +1390,7 @@ namespace Armagan.AUI
             for (int s = 0; s < selectElem.Length; s++)
             {
                 int first = selectOptionFirst[s];
-                if (optionElem < first || optionElem >= first + selectOptionCount[s]) continue;
+                if (optionElem < first || optionElem >= first + _selectShown[s]) continue;
                 _selectValue[s] = optionElem - first;
                 RenderSelect(s);
                 CloseSelect();

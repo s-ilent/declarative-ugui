@@ -46,6 +46,7 @@ namespace Armagan.AUI.Editor
                     buttons == null || buttons.Length != objects.Length || sliders == null || sliders.Length != objects.Length ||
                     children == null || children.Length != objects.Length)
                 { errors.Add(prefix + "Serialized signal, child or control table is missing or mismatched."); continue; }
+                InspectProcedural(ub,objects,sliders,errors,prefix);
                 // Check the actual Udon heap, not just the editor proxy, for native parking.
                 if (Read(ub, "layoutEnabled") is bool baked && !baked &&
                     Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
@@ -135,6 +136,53 @@ namespace Armagan.AUI.Editor
                 }
             }
             return errors;
+        }
+
+        private static void InspectProcedural(UdonBehaviour ub,GameObject[] objects,Slider[] sliders,List<string> errors,string prefix)
+        {
+            int count=objects.Length;
+            var procedural=Read(ub,"elemProcedural") as bool[];
+            var parts=Read(ub,"elemSliderParts") as int[];
+            var background=Read(ub,"elemBg") as Image[];
+            var boxes=Read(ub,"elemToggleBox") as Image[];
+            var marks=Read(ub,"elemSelectionMark") as Image[];
+            if(procedural==null||parts==null||background==null||boxes==null||marks==null||
+                procedural.Length!=count||parts.Length!=count||background.Length!=count||
+                boxes.Length!=count||marks.Length!=count)
+            {
+                errors.Add(prefix+"Missing or mismatched procedural graphic tables; rebuild the view.");
+                return;
+            }
+            for(int e=0;e<count;e++)
+            {
+                if(procedural[e])Check(background[e],e,"background",true,false);
+                if((parts[e]&1)!=0)Check(Part(sliders[e],false),e,"fill",true,true);
+                if((parts[e]&2)!=0)Check(Part(sliders[e],true),e,"thumb",true,false);
+                if(boxes[e]!=null)Check(boxes[e],e,"checkbox",false,true);
+                if(marks[e]!=null)Check(marks[e],e,"selection mark",false,true);
+            }
+            void Check(Image graphic,int e,string role,bool requireSdf,bool nonRaycasting)
+            {
+                if(graphic==null||objects[e]==null||!graphic.transform.IsChildOf(objects[e].transform))
+                {
+                    errors.Add(prefix+"Missing or misrouted "+role+" graphic for element "+e);
+                    return;
+                }
+                bool sdf=graphic.material!=null&&graphic.material.shader!=null&&
+                    graphic.material.shader.name=="Declarative uGUI/SDF Panel";
+                if(requireSdf&&!sdf)errors.Add(prefix+"Missing SDF material on "+role+" of element "+e);
+                if(sdf&&(graphic.sprite!=null||graphic.overrideSprite!=null||graphic.type!=Image.Type.Simple||graphic.preserveAspect))
+                    errors.Add(prefix+"SDF "+role+" requires a full sprite-less quad at element "+e);
+                if(nonRaycasting&&graphic.raycastTarget)
+                    errors.Add(prefix+"Decorative "+role+" intercepts pointer events at element "+e);
+            }
+        }
+
+        private static Image Part(Slider slider,bool thumb)
+        {
+            if(slider==null)return null;
+            var rect=thumb?slider.handleRect:slider.fillRect;
+            return rect!=null?rect.GetComponent<Image>():null;
         }
 
         private static object Read(UdonBehaviour behaviour, string name)

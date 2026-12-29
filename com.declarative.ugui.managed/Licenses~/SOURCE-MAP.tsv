@@ -75,9 +75,9 @@ Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	e8ae6b7
 Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	4ee8c7dd7af77ccba2d7b97975d8edfe9a73365ef7839d2cfbbf0ab381a0a277
 Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	9dd7556b301efc9427ed05654f532ec3174aa5eec387c553c4c21d04c2deff15
 Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	e88293300d3518684de5f0ad91e6584249090bcc4e7716774a2613bfcac78aea
-Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	7d32dcc33759c1f772e5a5c4e6c594d446cb8a5866051635c99bfcb138d34531
+Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	827d26c4a7e371edf4b3887d3d7d66bb3919f365e8c7744e8cd4a76abd887715
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	d19b63d94a2c3b27f967c7c9965e2b3bd9a309ee8508fc9dfc6e5083550b82ad
-Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	2841213f29ff6ab8d983305d0f13e7d5c48d960098b636e4a0012681fb4b7040
+Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	3756a11d8be7acb7d537f2a3bbdce26868cd591c554b596252aa48ef85e50268
 Runtime/Shaders/AuiCircleMask.shader	AUI/Runtime/Shaders/AuiCircleMask.shader	modified	MPL-2.0	5c93c9ebeb04aa245973a3c58bbd32bcbb9792bdc5b306a4ca8927efb820eafd
 Samples~/Demo/ManagedAudioRack.aui	-	modified	MPL-2.0	164baedff3f8167cb2694127b3cf6096dc44f3c6d6375b7dd91c1c31786ccef7
 Samples~/Demo/ManagedAudioRack.aui.meta	-	new	MPL-2.0	740ec5209b7e371c0f40919527ee052454c9adf492faaa0383aedbeb548bb06b
@@ -100,7 +100,7 @@ Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	mo
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	8d192701030e8f61c587febb7eb43cf7f5feeebaa112a87eaa062c7217ea4742
 Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	cec0b45b21a136deb427858f109983aef79eeaef4bef9c38ebfd485abdd14b45
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
-Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	c53ede479af25c9a38b8b920116cdc995fb3df0dd39c99e300757e2c82d12cdc
+Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	1b8d140c7cf274ebf8ec442cba16a98475a44833b3887d8c3aa5d464e4dd1d95
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tools~/project-editor.mjs	-	new	MPL-2.0	c7bb931e2dc0a31bdb892945fe4f710cecb14c3488f0f1abe737cfc8a42b4472
 Tools~/sync-runtime.mjs	-	new	MPL-2.0	72286bfd467f9236f4473ef56b2ffcb756c7ce14d0e8ebb1ffb8b4c4c75ccddb

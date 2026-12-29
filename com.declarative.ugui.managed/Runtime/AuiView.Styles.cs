@@ -79,7 +79,7 @@ namespace Armagan.AUI.Managed
         private int[] _stateRuleCount;
         private int[] _api0, _api1, _removed0, _removed1, _dyn0, _dyn1, _eff0, _eff1;
         private bool[] _cssHidden;
-        private bool[] _touched;            // scratch, PROP_COUNT
+        private int[] _stateWinner;         // scratch, PROP_COUNT: -2 untouched, -1 baseline, >=0 declaration
         private Vector4[] _oldVal;          // scratch, PROP_COUNT
         private int[] _oldRef;
         private bool[] _oldSet;
@@ -111,7 +111,7 @@ namespace Armagan.AUI.Managed
             _dyn0 = new int[n * slots]; _dyn1 = new int[n * slots];
             _eff0 = new int[n]; _eff1 = new int[n];
             _cssHidden = new bool[n];
-            _touched = new bool[PROP_COUNT];
+            _stateWinner = new int[PROP_COUNT];
             _oldVal = new Vector4[PROP_COUNT]; _oldRef = new int[PROP_COUNT]; _oldSet = new bool[PROP_COUNT];
             for (int e = 0; e < n; e++) { _eff0[e] = elemClass0[e]; _eff1[e] = elemClass1[e]; }
             _fontSize = new float[n];
@@ -448,6 +448,7 @@ namespace Armagan.AUI.Managed
                 {
                     int c = _stateRuleCount[e];
                     if (c < MaxStateRules) { _stateRules[e * MaxStateRules + c] = r; _stateRuleCount[e] = c + 1; }
+                    else WarnOnce("state-rule-limit-"+e,"Element "+e+" exceeds the runtime state rule limit ("+MaxStateRules+"). Later state rules were skipped.");
                     continue;
                 }
                 int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
@@ -747,8 +748,22 @@ namespace Armagan.AUI.Managed
         {
             if (!_stylesReady) return false;
             int c = _stateRuleCount[e];
-            for (int i = 0; i < c; i++) if (ruleState[_stateRules[e * MaxStateRules + i]] == state) return true;
+            for (int i = 0; i < c; i++)
+            {
+                int r=_stateRules[e*MaxStateRules+i];
+                if(ruleState[r]!=state)continue;
+                int ds=ruleDeclStart[r],dc=ruleDeclCount[r];
+                for(int k=ds;k<ds+dc;k++)
+                    if(!IsIgnoredStateProperty(e,declProp[k]))return true;
+            }
             return false;
+        }
+
+        // The compiler omits the legacy theme's border from procedural field styles,
+        // but the shared rule table still contains it for conventional fields.
+        private bool IsIgnoredStateProperty(int e,int prop)
+        {
+            return IsProcedural(e)&&(prop==PROP_BORDER||prop==PROP_SPRITE||prop==PROP_MATERIAL);
         }
 
         /// <summary>Any state rule of the element mentions offset (its base position must retarget after a layout move).</summary>
@@ -766,43 +781,42 @@ namespace Armagan.AUI.Managed
             return false;
         }
 
-        /// <summary>Apply the element's current pointer state: baseline every property any state touches, then the state's declarations.</summary>
+        /// <summary>Resolve the final declaration for each touched channel, then apply it once.
+        /// Restoring the normal baseline before every matching rule used to create and kill
+        /// multiple tweens per property on a single pointer event.</summary>
         protected void ApplyState(int id)
         {
             if (!_stylesReady || id < 0 || id >= _signalCount) return;
             int e = sigElem[id];
-            int state = ResolveState(id);
-            bool anim = Tweens();
             int c = _stateRuleCount[e];
             if (c == 0) return;
-            for (int p = 0; p < PROP_COUNT; p++) _touched[p] = false;
+            int state = ResolveState(id);
+            bool anim = !_instantResolve && Tweens();
+            for (int p = 0; p < PROP_COUNT; p++) _stateWinner[p] = -2;
             for (int i = 0; i < c; i++)
             {
                 int r = _stateRules[e * MaxStateRules + i];
                 int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
-                for (int k = ds; k < ds + dc; k++) _touched[declProp[k]] = true;
+                bool matches=ruleState[r]==state;
+                for (int k = ds; k < ds + dc; k++)
+                {
+                    int prop=declProp[k];
+                    if(IsIgnoredStateProperty(e,prop))continue;
+                    if(matches)_stateWinner[prop]=k;
+                    else if(_stateWinner[prop]==-2)_stateWinner[prop]=-1;
+                }
             }
             int b = e * PROP_COUNT;
             for (int p = 0; p < PROP_COUNT; p++)
             {
-                if (!_touched[p]) continue;
-                float dur = 0f; int ease = 0;
-                if (anim) TransitionFor(e, p, ref dur, ref ease);
-                bool set = _resolvedSet[b + p];
-                ApplyValue(e, p, set ? _resolved[b + p] : DefaultValue(e, p), set ? _resolvedRef[b + p] : -1, dur, ease, set);
-            }
-            if (state == STATE_NORMAL) return;
-            for (int i = 0; i < c; i++)
-            {
-                int r = _stateRules[e * MaxStateRules + i];
-                if (ruleState[r] != state) continue;
-                int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
-                for (int k = ds; k < ds + dc; k++)
-                {
-                    float dur = 0f; int ease = 0;
-                    if (anim) TransitionFor(e, declProp[k], ref dur, ref ease);
-                    ApplyValue(e, declProp[k], declValue[k], declRef[k], dur, ease, true);
-                }
+                int winner=_stateWinner[p];
+                if(winner==-2)continue;
+                float dur=0f;int ease=0;
+                if(anim)TransitionFor(e,p,ref dur,ref ease);
+                bool set=winner>=0||_resolvedSet[b+p];
+                Vector4 value=winner>=0?declValue[winner]:set?_resolved[b+p]:DefaultValue(e,p);
+                int rf=winner>=0?declRef[winner]:set?_resolvedRef[b+p]:-1;
+                ApplyValue(e,p,value,rf,dur,ease,set);
             }
         }
 
