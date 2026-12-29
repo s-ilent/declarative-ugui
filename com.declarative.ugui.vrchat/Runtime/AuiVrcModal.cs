@@ -18,6 +18,10 @@ namespace Armagan.AUI
         [HideInInspector] public RectTransform popupAnchor;
         [HideInInspector] public int popupSide;
         [HideInInspector] public float popupGap;
+        [HideInInspector] public bool cascade;
+        [HideInInspector] public CanvasGroup parentDialog;
+        [HideInInspector] public CanvasGroup[] peerDialogs;
+        private bool gateHeld;
 
         private bool initialized,opened,moving,destination,started;
         private VRCTweenHandle dialogFade,backdropFade,timer;
@@ -27,7 +31,8 @@ namespace Armagan.AUI
         void OnDisable()
         {
             Cancel();
-            if(moving)opened=destination;
+            if(cascade)opened=false;
+            else if(moving)opened=destination;
             moving=false;
             if(initialized&&Configured())ApplyStable();
         }
@@ -50,7 +55,12 @@ namespace Armagan.AUI
             if(!gameObject.activeInHierarchy||!enabled||!Configured()||moving)return;
             if(!initialized)Initialize();
             if(show==opened)return;
-            if(show)PositionPopup();
+            if(cascade&&(show?!CanOpen():!dialog.interactable))return;
+            if(show)
+            {
+                PositionPopup();
+                if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
+            }
             destination=show;moving=true;
             GateUnderlying(false);
             dialog.interactable=false;backdrop.interactable=false;
@@ -66,6 +76,15 @@ namespace Armagan.AUI
             if(!moving)return;
             Kill(dialogFade);Kill(backdropFade);
             opened=destination;moving=false;ApplyStable();
+        }
+        private bool CanOpen()
+        {
+            if(parentDialog!=null&&(!parentDialog.gameObject.activeInHierarchy||!parentDialog.interactable))return false;
+            if(popupAnchor!=null&&!popupAnchor.gameObject.activeInHierarchy)return false;
+            if(peerDialogs!=null)
+                for(int i=0;i<peerDialogs.Length;i++)
+                    if(peerDialogs[i]!=null&&peerDialogs[i].gameObject.activeSelf)return false;
+            return true;
         }
         // Called only when opening, after the native layout has settled.
         // Work in view-local units, not screen coordinates (also works on world canvases).
@@ -105,6 +124,26 @@ namespace Armagan.AUI
         }
         private void GateUnderlying(bool allow)
         {
+            if(cascade)
+            {
+                if(allow)
+                {
+                    if(!gateHeld)return;
+                    gateHeld=false;
+                    if(parentDialog!=null&&!parentDialog.gameObject.activeSelf)return;
+                }
+                else
+                {
+                    if(gateHeld)return;
+                    gateHeld=true;
+                    for(int i=0;i<underlying.Length;i++)
+                    {
+                        if(underlying[i]==null)continue;
+                        underlyingInteractable[i]=underlying[i].interactable;
+                        underlyingRaycasts[i]=underlying[i].blocksRaycasts;
+                    }
+                }
+            }
             for(int i=0;i<underlying.Length;i++)
             {
                 if(underlying[i]==null)continue;

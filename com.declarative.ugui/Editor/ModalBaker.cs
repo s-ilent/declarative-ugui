@@ -24,6 +24,9 @@ namespace DeclarativeUGUI.Editor
         public RectTransform PopupAnchor;
         public int PopupSide;
         public float PopupGap;
+        public bool Cascade;
+        public CanvasGroup ParentDialog;
+        public CanvasGroup[] PeerDialogs;
     }
 
     internal static class ModalBaker
@@ -31,23 +34,10 @@ namespace DeclarativeUGUI.Editor
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
             if(r.Info.Modals.Count==0)return;
-            var info=r.Info.Modals.Single();
-            if(NativeModal.Anchored(info)&&backend==PresentationBackend.Animator)
-                throw new InvalidOperationException("Trigger-relative popup placement requires VRCTween or LitMotion. Animator supports explicit popup offsets.");
+            bool cascade=r.Info.Modals.Count>1;
+            if(backend==PresentationBackend.Animator&&(cascade||r.Info.Modals.Any(NativeModal.Anchored)))
+                throw new InvalidOperationException("Cascading or trigger-relative popups require VRCTween or LitMotion. Animator supports a single explicitly placed overlay.");
             var root=objects[r.Doc.Root.Index];
-            var dialog=objects[info.Node.Index];
-            var image=dialog.GetComponent<Image>();
-            if(image==null)throw new InvalidOperationException("Modal dialog requires an Image.");
-            image.raycastTarget=true;
-
-            // Modal roots are siblings of the normal content, not part of the flow.
-            // Keep authored object paths intact for state and lifecycle animation.
-            // Preserve the anchor/offset geometry already produced by HierarchyWriter.
-            var dialogLayout=dialog.GetComponent<LayoutElement>();
-            if(dialogLayout==null)dialogLayout=dialog.AddComponent<LayoutElement>();
-            dialogLayout.ignoreLayout=true;
-
-            // A nested CanvasGroup that ignores its parents could bypass a modal.
             if(root.GetComponentsInChildren<CanvasGroup>(true).Any(g=>g.ignoreParentGroups))
                 throw new InvalidOperationException("Modal presentation requires descendant CanvasGroups to respect their parents.");
 
@@ -56,47 +46,67 @@ namespace DeclarativeUGUI.Editor
                 var group=go.GetComponent<CanvasGroup>();
                 return group!=null?group:go.AddComponent<CanvasGroup>();
             }
-            var underlying=Enumerable.Range(0,root.transform.childCount).Select(i=>root.transform.GetChild(i).gameObject)
-                .Where(go=>go!=dialog).Select(Gate).ToArray();
-
-            var backdrop=new GameObject("DUIPART|"+info.Id+"|backdrop",typeof(RectTransform),typeof(LayoutElement),typeof(Image),typeof(CanvasGroup));
-            backdrop.transform.SetParent(root.transform,false);
-            var br=(RectTransform)backdrop.transform;
-            HorizonLayout.Stretch(br);br.offsetMin=br.offsetMax=Vector2.zero;
-            backdrop.GetComponent<LayoutElement>().ignoreLayout=true;
-            var dim=backdrop.GetComponent<Image>();
-            dim.color=new Color(0,0,0,NativeModal.Popup(info)?0f:.6f);dim.raycastTarget=true;
-            var close=r.Doc.Nodes.Where(n=>n.Get("close-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToList();
-            if(info.Dismissable)
+            var dialogObjects=new HashSet<GameObject>(r.Info.Modals.Select(m=>objects[m.Node.Index]));
+            var content=Enumerable.Range(0,root.transform.childCount).Select(i=>root.transform.GetChild(i).gameObject)
+                .Where(go=>!dialogObjects.Contains(go)).Select(Gate).ToArray();
+            var plans=new Dictionary<AuiModalInfo,ModalPlan>();
+            foreach(var info in r.Info.Modals)
             {
-                var button=backdrop.AddComponent<Button>();
-                button.targetGraphic=dim;button.transition=Selectable.Transition.None;
-                var nav=button.navigation;nav.mode=Navigation.Mode.None;button.navigation=nav;
-                close.Add(button);
+                var dialog=objects[info.Node.Index];
+                var image=dialog.GetComponent<Image>();
+                if(image==null)throw new InvalidOperationException("Modal dialog requires an Image.");
+                image.raycastTarget=true;
+                var dialogLayout=dialog.GetComponent<LayoutElement>();
+                if(dialogLayout==null)dialogLayout=dialog.AddComponent<LayoutElement>();
+                dialogLayout.ignoreLayout=true;
+                var backdrop=new GameObject("DUIPART|"+info.Id+"|backdrop",typeof(RectTransform),typeof(LayoutElement),typeof(Image),typeof(CanvasGroup));
+                backdrop.transform.SetParent(root.transform,false);
+                var br=(RectTransform)backdrop.transform;
+                HorizonLayout.Stretch(br);br.offsetMin=br.offsetMax=Vector2.zero;
+                backdrop.GetComponent<LayoutElement>().ignoreLayout=true;
+                var dim=backdrop.GetComponent<Image>();
+                dim.color=new Color(0,0,0,NativeModal.Popup(info)?0f:.6f);dim.raycastTarget=true;
+                var close=r.Doc.Nodes.Where(n=>n.Get("close-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToList();
+                if(info.Dismissable)
+                {
+                    var button=backdrop.AddComponent<Button>();
+                    button.targetGraphic=dim;button.transition=Selectable.Transition.None;
+                    var nav=button.navigation;nav.mode=Navigation.Mode.None;button.navigation=nav;
+                    close.Add(button);
+                }
+                backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();
+                var p=new ModalPlan
+                {
+                    Root=root, Dialog=Gate(dialog), Backdrop=Gate(backdrop), Cascade=cascade,
+                    OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
+                    CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
+                };
+                if(NativeModal.Anchored(info))
+                {
+                    p.PopupAnchor=(RectTransform)p.OpenButtons.Single().transform;
+                    p.PopupSide=NativeModal.Side(info);p.PopupGap=NativeModal.Gap(info);
+                    var rect=(RectTransform)dialog.transform;
+                    rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
+                    rect.sizeDelta=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
+                    rect.anchoredPosition3D=Vector3.zero;
+                }
+                plans.Add(info,p);
             }
-            backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();
-            var p=new ModalPlan
+            foreach(var info in r.Info.Modals)
             {
-                Root=root, Dialog=Gate(dialog), Backdrop=Gate(backdrop), Underlying=underlying,
-                UnderlyingInteractable=underlying.Select(g=>g.interactable).ToArray(),
-                UnderlyingRaycasts=underlying.Select(g=>g.blocksRaycasts).ToArray(),
-                OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
-                CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
-            };
-            if(NativeModal.Anchored(info))
-            {
-                p.PopupAnchor=(RectTransform)p.OpenButtons.Single().transform;
-                p.PopupSide=NativeModal.Side(info);p.PopupGap=NativeModal.Gap(info);
-                var rect=(RectTransform)dialog.transform;
-                rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
-                rect.sizeDelta=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
-                rect.anchoredPosition3D=Vector3.zero;
+                var p=plans[info];
+                var parent=NativeModal.Parent(r,info);
+                p.ParentDialog=parent==null?null:plans[parent].Dialog;
+                p.PeerDialogs=r.Info.Modals.Where(m=>m!=info&&NativeModal.Parent(r,m)==parent).Select(m=>plans[m].Dialog).ToArray();
+                p.Underlying=parent==null?content:new[]{plans[parent].Dialog,plans[parent].Backdrop};
+                p.UnderlyingInteractable=p.Underlying.Select(g=>g.interactable).ToArray();
+                p.UnderlyingRaycasts=p.Underlying.Select(g=>g.blocksRaycasts).ToArray();
+                SetInitial(p);
+                if(backend==PresentationBackend.Animator){BakeAnimator(ctx,p,info.Id);continue;}
+                var adapter=ViewLifecycleBackend.Find(backend);
+                if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
+                adapter.BakeModal(ctx,p);
             }
-            SetInitial(p);
-            if(backend==PresentationBackend.Animator){BakeAnimator(ctx,p,info.Id);return;}
-            var adapter=ViewLifecycleBackend.Find(backend);
-            if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
-            adapter.BakeModal(ctx,p);
         }
 
         static void SetInitial(ModalPlan p)
@@ -107,6 +117,7 @@ namespace DeclarativeUGUI.Editor
                 group.interactable=p.StartOpen;group.blocksRaycasts=p.StartOpen;
                 group.gameObject.SetActive(p.StartOpen);
             }
+            if(p.Cascade)return; // Closed siblings must not modify another overlay's gate.
             for(int i=0;i<p.Underlying.Length;i++)
             {
                 p.Underlying[i].interactable=!p.StartOpen&&p.UnderlyingInteractable[i];

@@ -4,7 +4,7 @@ using System.Linq;
 namespace Armagan.AUI.Core
 {
     /// <summary>Editor-only modal presentation. Reuse the upstream modal model,
-    /// while restricting native composition to one overlay per view.</summary>
+    /// with sibling overlay surfaces and trigger-derived cascade ancestry.</summary>
     public static class NativeModal
     {
         public static bool Popup(AuiModalInfo modal)=>modal.Node.Get("modal-presentation")=="popup";
@@ -23,10 +23,31 @@ namespace Armagan.AUI.Core
             return false;
         }
 
+        public static AuiModalInfo Parent(AuiCompileResult r,AuiModalInfo modal)
+        {
+            var opener=r.Doc.Nodes.FirstOrDefault(x=>x.Get("open-modal")==modal.Id&&!Within(x,modal.Node));
+            return opener==null?null:r.Info.Modals.FirstOrDefault(x=>Within(opener,x.Node));
+        }
+
         public static void Validate(AuiCompileResult r,bool baked)
         {
             var root=r.Doc.Root;
-            if(r.Info.Modals.Count>1)Error(r,root,"Native presentation currently supports one modal per view.");
+            bool cascade=r.Info.Modals.Count>1;
+            if(r.Info.Modals.Count>32)Error(r,root,"Native presentation supports up to 32 overlays per view.");
+            if(cascade)
+            {
+                foreach(var m in r.Info.Modals)
+                {
+                    var openers=r.Doc.Nodes.Where(x=>x.Get("open-modal")==m.Id&&!Within(x,m.Node)).ToArray();
+                    if(openers.Length!=1)Error(r,m.Node,"A view with multiple overlays requires exactly one external opening button per overlay.");
+                    if(m.StartOpen)Error(r,m.Node,"Multiple overlays must start closed (enabled=false).");
+                    if(Parent(r,m)!=null&&(!Popup(m)||!Anchored(m)))
+                        Error(r,m.Node,"A submenu requires modal-presentation=popup and popup-side.");
+                    var visited=new System.Collections.Generic.HashSet<AuiModalInfo>();
+                    for(var ancestor=m;ancestor!=null;ancestor=Parent(r,ancestor))
+                        if(!visited.Add(ancestor)){Error(r,m.Node,"Cyclic overlay opening chain.");break;}
+                }
+            }
             foreach(var m in r.Info.Modals)
             {
                 var n=m.Node;var s=r.Styles[n.Index];

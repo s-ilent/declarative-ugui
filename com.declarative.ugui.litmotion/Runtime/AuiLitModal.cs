@@ -6,8 +6,7 @@ using LitMotion;
 
 namespace DeclarativeUGUI.LitMotionBackend
 {
-    /// <summary>One modal per view, with no Update loop or idle tween.</summary>
-    [DisallowMultipleComponent]
+    /// <summary>One overlay surface per driver, with no Update loop or idle tween.</summary>
     public sealed class AuiLitModal : MonoBehaviour
     {
         [HideInInspector] public CanvasGroup dialog,backdrop;
@@ -18,6 +17,11 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public RectTransform popupAnchor;
         [HideInInspector] public int popupSide;
         [HideInInspector] public float popupGap;
+        [HideInInspector] public bool cascade;
+        [HideInInspector] public CanvasGroup parentDialog;
+        [HideInInspector] public CanvasGroup[] peerDialogs;
+        [HideInInspector] public GameObject focusTrigger;
+        private bool gateHeld;
 
         private bool initialized,opened,moving,destination;
         private MotionHandle dialogFade,backdropFade,timer;
@@ -28,7 +32,8 @@ namespace DeclarativeUGUI.LitMotionBackend
         void OnDisable()
         {
             Cancel();
-            if(moving)opened=destination;
+            if(cascade){ClearDialogFocus();opened=false;}
+            else if(moving)opened=destination;
             moving=false;
             if(initialized&&Configured())ApplyStable();
             ownsFocus=false;returnFocus=null;
@@ -51,7 +56,12 @@ namespace DeclarativeUGUI.LitMotionBackend
             if(!isActiveAndEnabled||!Configured()||moving)return;
             if(!initialized)Initialize();
             if(show==opened)return;
-            if(show){PositionPopup();CaptureFocus();}
+            if(cascade&&(show?!CanOpen():!dialog.interactable))return;
+            if(show)
+            {
+                PositionPopup();CaptureFocus();
+                if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
+            }
             else ClearDialogFocus();
             destination=show;moving=true;
             GateUnderlying(false);
@@ -72,15 +82,25 @@ namespace DeclarativeUGUI.LitMotionBackend
             opened=destination;moving=false;ApplyStable();
             if(opened)FocusDialog();else RestoreFocus();
         }
+        private bool CanOpen()
+        {
+            if(parentDialog!=null&&(!parentDialog.gameObject.activeInHierarchy||!parentDialog.interactable))return false;
+            if(popupAnchor!=null&&!popupAnchor.gameObject.activeInHierarchy)return false;
+            if(peerDialogs!=null)
+                foreach(var peer in peerDialogs)
+                    if(peer!=null&&peer.gameObject.activeSelf)return false;
+            return true;
+        }
         private void CaptureFocus()
         {
-            if(popupAnchor==null)return;
+            var trigger=focusTrigger!=null?focusTrigger:(popupAnchor!=null?popupAnchor.gameObject:null);
+            if(trigger==null)return;
             var events=EventSystem.current;
             if(events==null)return;
             var selected=events.currentSelectedGameObject;
             ownsFocus=selected==null||selected.transform.IsChildOf(transform);
             if(!ownsFocus)return;
-            returnFocus=selected!=null?selected:popupAnchor.gameObject;
+            returnFocus=selected!=null?selected:trigger;
             events.SetSelectedGameObject(null);
         }
         private void ClearDialogFocus()
@@ -150,6 +170,27 @@ namespace DeclarativeUGUI.LitMotionBackend
         }
         private void GateUnderlying(bool allow)
         {
+            if(cascade)
+            {
+                if(allow)
+                {
+                    if(!gateHeld)return;
+                    gateHeld=false;
+                    // A parent that was disabled first must not be re-enabled by its child.
+                    if(parentDialog!=null&&!parentDialog.gameObject.activeSelf)return;
+                }
+                else
+                {
+                    if(gateHeld)return;
+                    gateHeld=true;
+                    for(int i=0;i<underlying.Length;i++)
+                    {
+                        if(underlying[i]==null)continue;
+                        underlyingInteractable[i]=underlying[i].interactable;
+                        underlyingRaycasts[i]=underlying[i].blocksRaycasts;
+                    }
+                }
+            }
             for(int i=0;i<underlying.Length;i++)
             {
                 if(underlying[i]==null)continue;

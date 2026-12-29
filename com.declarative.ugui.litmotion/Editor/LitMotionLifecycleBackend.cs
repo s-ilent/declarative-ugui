@@ -4,6 +4,8 @@ using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEditor.Events;
 using UnityEngine;
+using UnityEngine.UI;
+using System.Linq;
 using DeclarativeUGUI.Editor;
 
 
@@ -19,6 +21,19 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
             driver.popupAnchor=p.PopupAnchor;driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
+            driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
+            if(p.Cascade)
+            {
+                driver.focusTrigger=p.OpenButtons.Single().gameObject;
+                // Explicit vertical navigation stays inside the active surface.
+                var items=p.Dialog.GetComponentsInChildren<Selectable>(true).Where(item=>item.interactable&&item.navigation.mode!=Navigation.Mode.None).ToArray();
+                for(int i=0;i<items.Length;i++)
+                {
+                    var nav=items[i].navigation;nav.mode=Navigation.Mode.Explicit;
+                    nav.selectOnUp=items[(i+items.Length-1)%items.Length];nav.selectOnDown=items[(i+1)%items.Length];
+                    nav.selectOnLeft=null;nav.selectOnRight=null;items[i].navigation=nav;
+                }
+            }
             foreach(var button in p.OpenButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Open);
             foreach(var button in p.CloseButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Close);
         }

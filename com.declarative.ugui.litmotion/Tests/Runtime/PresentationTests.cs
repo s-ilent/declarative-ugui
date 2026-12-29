@@ -94,6 +94,62 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             }
         }
 
+        [UnityTest] public IEnumerator CascadeRetainsParentArtAndGatesOnlyTopSurface()
+        {
+            var root=new GameObject("Cascade",typeof(RectTransform));root.SetActive(false);
+            ((RectTransform)root.transform).sizeDelta=new Vector2(640,480);
+            CanvasGroup Part(string name)
+            {
+                var part=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                part.transform.SetParent(root.transform,false);
+                return part;
+            }
+            AuiLitModal Driver(string name,CanvasGroup parent,CanvasGroup[] gates)
+            {
+                var d=root.AddComponent<AuiLitModal>();d.cascade=true;
+                d.dialog=Part(name);d.backdrop=Part(name+" shield");d.parentDialog=parent;
+                d.underlying=gates;d.underlyingInteractable=new bool[gates.Length];d.underlyingRaycasts=new bool[gates.Length];
+                d.duration=.04f;return d;
+            }
+            var body=Part("Body");var disabled=Part("Disabled");disabled.interactable=false;disabled.blocksRaycasts=false;
+            var first=Driver("First",null,new[]{body,disabled});
+            var other=Driver("Other root",null,new[]{body,disabled});
+            first.peerDialogs=new[]{other.dialog};other.peerDialogs=new[]{first.dialog};
+            var second=Driver("Second",first.dialog,new[]{first.dialog,first.backdrop});
+            var sibling=Driver("Sibling",first.dialog,new[]{first.dialog,first.backdrop});
+            second.peerDialogs=new[]{sibling.dialog};sibling.peerDialogs=new[]{second.dialog};
+            var third=Driver("Third",second.dialog,new[]{second.dialog,second.backdrop});
+            try
+            {
+                root.SetActive(true);
+                second.Open();Assert.IsFalse(second.dialog.gameObject.activeSelf);
+                first.Open();yield return new WaitForSeconds(.12f);
+                Assert.IsFalse(body.blocksRaycasts);
+                other.Open();Assert.IsFalse(other.dialog.gameObject.activeSelf);
+                second.Open();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(first.dialog.gameObject.activeSelf);Assert.AreEqual(1,first.dialog.alpha);
+                Assert.IsFalse(first.dialog.interactable);Assert.IsFalse(first.backdrop.blocksRaycasts);
+                sibling.Open();Assert.IsFalse(sibling.dialog.gameObject.activeSelf);
+                third.Open();yield return new WaitForSeconds(.12f);
+                first.Close();second.Close();Assert.IsTrue(first.dialog.gameObject.activeSelf);
+                Assert.AreEqual(root.transform.childCount-1,third.dialog.transform.GetSiblingIndex());
+                third.Close();Assert.IsFalse(second.dialog.interactable);yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(second.dialog.interactable);Assert.IsFalse(first.dialog.interactable);
+                second.Close();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(first.dialog.interactable);Assert.IsFalse(body.blocksRaycasts);
+                sibling.Open();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(sibling.dialog.interactable);Assert.IsFalse(first.dialog.interactable);
+                root.SetActive(false);root.SetActive(true);
+                Assert.IsFalse(first.dialog.gameObject.activeSelf);Assert.IsFalse(sibling.dialog.gameObject.activeSelf);
+                Assert.IsTrue(body.interactable);Assert.IsTrue(body.blocksRaycasts);
+                Assert.IsFalse(disabled.interactable);Assert.IsFalse(disabled.blocksRaycasts);
+                other.Open();yield return new WaitForSeconds(.12f);
+                other.Close();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(body.blocksRaycasts);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator OverlayGatesInputAndRestoresAuthoredFlags()
         {
             var root=new GameObject("Overlay");root.SetActive(false);

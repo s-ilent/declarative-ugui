@@ -41,6 +41,11 @@ namespace Armagan.AUI.Editor
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
             driver.popupAnchor=p.PopupAnchor;driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
+            driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
+            // VRChat cascades are pointer/submit driven; do not bind movement to menu navigation.
+            if(p.Cascade)
+                foreach(var item in p.Dialog.GetComponentsInChildren<UnityEngine.UI.Selectable>(true))
+                {var nav=item.navigation;nav.mode=UnityEngine.UI.Navigation.Mode.None;item.navigation=nav;}
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
@@ -49,6 +54,10 @@ namespace Armagan.AUI.Editor
                 throw new InvalidOperationException("VRCTween program did not receive modal targets; recompile the package Udon program.");
             if(p.PopupAnchor!=null&&(!ub.publicVariables.TryGetVariableValue("popupAnchor",out object anchor)||!Equals(anchor,p.PopupAnchor)))
                 throw new InvalidOperationException("VRCTween program did not receive the popup anchor; recompile the package Udon program.");
+            if(p.Cascade&&(!ub.publicVariables.TryGetVariableValue("cascade",out object cascade)||!Equals(cascade,true)
+                ||!ub.publicVariables.TryGetVariableValue("parentDialog",out object parent)||!Equals(parent,p.ParentDialog)
+                ||!ub.publicVariables.TryGetVariableValue("peerDialogs",out object peers)||!(peers is CanvasGroup[] peerGroups)||peerGroups.Length!=p.PeerDialogs.Length))
+                throw new InvalidOperationException("VRCTween program did not receive cascade targets; recompile the package Udon program.");
             foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Open));
             foreach(var button in p.CloseButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcModal.Close));
         }

@@ -77,6 +77,23 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void OverlayCascadeDerivesParentsAndRejectsCycles()
+        {
+            const string markup=@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""first"">Open</button><modal id=""first"" modal-presentation=""popup"" popup-side=""right"" enabled=""false"" style=""width: 120; height: 80""><button id=""secondTrigger"" open-modal=""second"">Next</button></modal><modal id=""second"" modal-presentation=""popup"" popup-side=""right"" enabled=""false"" style=""width: 120; height: 80""><button id=""thirdTrigger"" open-modal=""third"">Next</button></modal><modal id=""third"" modal-presentation=""popup"" popup-side=""left"" enabled=""false"" style=""width: 120; height: 80""><button id=""last"" close-modal=""third"">Back</button></modal></view>";
+            var r=Compile(markup);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var first=r.Info.Modals.Single(m=>m.Id=="first");
+            var second=r.Info.Modals.Single(m=>m.Id=="second");
+            var third=r.Info.Modals.Single(m=>m.Id=="third");
+            Assert.IsNull(NativeModal.Parent(r,first));
+            Assert.AreSame(first,NativeModal.Parent(r,second));
+            Assert.AreSame(second,NativeModal.Parent(r,third));
+            var cycle=markup.Replace(@"<button id=""open"" open-modal=""first"">Open</button>","")
+                .Replace(@"close-modal=""third""",@"open-modal=""first""");
+            Assert.IsTrue(Compile(cycle).Diagnostics.Items.Any(d=>d.Code=="DUI105"));
+        }
+
+        [Test]
         public void OverlayRejectsUnknownActionAndUnpositionedPopup()
         {
             var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""body"" style=""height: 80""><button id=""open"" open-modal=""help"">Open</button></panel><modal id=""help"" enabled=""false"" dismissable=""true"" modal-duration=""0.2"" modal-presentation=""MODE"" style=""GEOMETRY; width: 240; height: 160; padding: 8; background: #334F70""><text id=""message"">Help</text><button id=""close"" close-modal=""help"">Close</button></modal></view>".Replace("MODE","popup").Replace("GEOMETRY","gap: 4").Replace("open-modal=\"help\"","open-modal=\"missing\""));
