@@ -72,7 +72,11 @@ namespace Armagan.AUI.Editor
         {
             if (string.IsNullOrEmpty(signature)) return false;
             var program = Program(asset);
-            if (program == null || !ExportedSymbols(asset).Contains("auiControllerSignature")) return false;
+            var symbols=ExportedSymbols(asset);
+            // A matching generated signature alone does not identify an older inherited
+            // runtime layout after a package upgrade. Check the newly required base field too.
+            if (program == null || symbols==null || !symbols.Contains("auiControllerSignature") ||
+                !symbols.Contains("selectOptionIdentity")) return false;
             uint address = program.SymbolTable.GetAddressFromSymbol("auiControllerSignature");
             return program.Heap.GetHeapVariable(address) is string value && value == signature;
         }

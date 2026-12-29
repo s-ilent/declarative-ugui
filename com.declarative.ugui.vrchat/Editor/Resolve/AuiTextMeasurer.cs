@@ -43,7 +43,7 @@ namespace Armagan.AUI.Editor
 
         public static float SafeLineHeight(TextMeshProUGUI tmp,string text=null)
             => Mathf.Ceil(Mathf.Max(tmp.GetPreferredValues("Mg",Mathf.Infinity,Mathf.Infinity).y,
-                tmp.GetPreferredValues(text??tmp.text??"",Mathf.Infinity,Mathf.Infinity).y)+.5f);
+                tmp.GetPreferredValues(text??tmp.text??"",Mathf.Infinity,Mathf.Infinity).y)+1f);
 
         public void Measure(AuiNode node,AuiResolvedStyle style,string text,float fontSize,int weight,float maxWidth,bool wrap,out float width,out float height)
             => MeasureCore(node,style,text,fontSize,weight,maxWidth,wrap,out width,out height);
@@ -115,7 +115,7 @@ namespace Armagan.AUI.Editor
                 var value=_probe.GetPreferredValues(text??"",mw>0?mw:Mathf.Infinity,Mathf.Infinity);
                 // TMP ellipsis uses exact fractional glyph extents. Round up in layout
                 // units, independent of world scale; even an empty bound label reserves a line.
-                value.y=!wrap?Mathf.Max(SafeLineHeight(_probe,text??""),Mathf.Ceil(value.y+.5f)):Mathf.Ceil(value.y+.5f);
+                value.y=!wrap?Mathf.Max(SafeLineHeight(_probe,text??""),Mathf.Ceil(value.y+1f)):Mathf.Ceil(value.y+1f);
                 Cache[key]=value;width=value.x;height=value.y;
             }
             catch(System.Exception e)

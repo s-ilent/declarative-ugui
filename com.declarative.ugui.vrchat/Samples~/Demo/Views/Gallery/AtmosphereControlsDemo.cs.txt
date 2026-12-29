@@ -6,7 +6,9 @@ namespace Armagan.AUI.Generated
     {
         protected override void OnStart()
         {
-            AerosolType=1; CloudSpeed=.75f; Profile=0; CloudsEnabled=true;
+            // Restore by scoped identity instead of a fragile ordinal when options are edited.
+            AerosolType=FindSelectOptionByElement(E_AEROSOL,"value:continental");
+            CloudSpeed=.75f; Profile=FindSelectOptionByElement(E_PROFILE,"value:automatic"); CloudsEnabled=true;
             Status="Atmosphere ready";
         }
         public void AerosolChanged(int value) { Status="Aerosol: "+value; }

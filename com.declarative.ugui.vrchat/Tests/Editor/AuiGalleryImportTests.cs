@@ -434,11 +434,17 @@ namespace Armagan.AUI.Tests
             var asset=Load(path);
             Assert.AreEqual("AtmosphereControlsDemo Canvas",asset.GetComponentInChildren<Canvas>(true).name);
             var view=asset.GetComponentInChildren<AuiView>(true);
+            Assert.AreEqual(1,view.FindSelectOptionByElement(view.selectElem[0],"value:continental"));
+            Assert.AreEqual(0,view.FindSelectOptionByElement(view.selectElem[1],"value:automatic"));
+            Assert.AreEqual(-1,view.FindSelectOptionByElement(view.selectElem[1],"value:continental"));
             var option=view.elemObjects[view.selectOptionFirst[0]];
             Assert.AreEqual(option.name,view.elemObjects[view.selectOptionFirst[1]].name);
             Assert.AreNotSame(option.transform.parent,view.elemObjects[view.selectOptionFirst[1]].transform.parent);
             long optionId=LocalId(option),buttonId=LocalId(option.GetComponent<Button>());
-            Assert.AreEqual("option#maritimeOption",view.elemObjects[view.selectOptionFirst[0]+2].name);
+            long continentalId=LocalId(view.elemObjects[view.selectOptionFirst[0]+1]);
+            var explicitOption=view.elemObjects[view.selectOptionFirst[0]+2];
+            long explicitId=LocalId(explicitOption);
+            Assert.AreEqual("option#maritimeOption",explicitOption.name);
             var scene=EditorSceneManager.NewPreviewScene();
             try
             {
@@ -457,6 +463,22 @@ namespace Armagan.AUI.Tests
                     Assert.AreEqual(Color.magenta,label.color,"Scene instance override must survive visual reimport.");
                     TestContext.Progress.WriteLine("Visual import: "+clock.ElapsedMilliseconds+" ms; generated source unchanged.");
                 }
+                // Same-size reorder of two implicit options does not alter the controller ABI.
+                // Restore the previously selected stable key, not the old integer ordinal.
+                const string pair="<option value=\"automatic\">Automatic</option>\n          <option value=\"continental\">Continental</option>";
+                const string swapped="<option value=\"continental\">Continental</option>\n          <option value=\"automatic\">Automatic</option>";
+                Assert.IsTrue(source.Contains(pair));
+                File.WriteAllText(path,source.Replace(pair,swapped));
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+                asset=Load(path);view=asset.GetComponentInChildren<AuiView>(true);
+                int selected=view.FindSelectOptionByElement(view.selectElem[0],"value:continental");
+                Assert.AreEqual(0,selected);
+                Assert.AreEqual(continentalId,LocalId(view.elemObjects[view.selectOptionFirst[0]+selected]));
+                Assert.AreEqual(optionId,LocalId(view.elemObjects[view.selectOptionFirst[0]+1]));
+                Assert.AreEqual(buttonId,LocalId(view.elemObjects[view.selectOptionFirst[0]+1].GetComponent<Button>()));
+                Assert.AreEqual(explicitId,LocalId(view.elemObjects[view.selectOptionFirst[0]+2]));
+                Assert.AreEqual(generated,File.ReadAllText(gen));
+                Assert.AreEqual(Color.magenta,label.color);
             }
             finally
             {
@@ -525,6 +547,8 @@ namespace Armagan.AUI.Tests
             Assert.IsFalse(inserted.HasErrors,string.Join("\n",inserted.Diagnostics.Items));
             var s=inserted.Info.Selects[0];
             Assert.AreEqual(AuiAnalyzer.OptionObjectName(a.Node,a.Options[1],1),AuiAnalyzer.OptionObjectName(s.Node,s.Options[2],2));
+            Assert.AreEqual("value:continental",AuiAnalyzer.OptionIdentity(s.Node,s.Options[2],2));
+            Assert.AreEqual("id:maritimeOption",AuiAnalyzer.OptionIdentity(s.Node,s.Options[3],3));
             var duplicate=Compile(source.Replace("<option value=\"continental\">Continental</option>","<option value=\"automatic\">Continental</option>"));
             Assert.IsTrue(duplicate.Diagnostics.Items.Any(d=>d.Code==AuiCodes.DuplicateId));
         }

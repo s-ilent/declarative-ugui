@@ -26,7 +26,13 @@ namespace DeclarativeUGUI.Editor
             EditorGUILayout.PropertyField(rt);
             bool runtimeEnabled=rt.boolValue;
             if(runtimeEnabled&&mode.enumValueIndex==(int)ViewOutput.WorldCanvas)
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("runtimeCanvasName"),new GUIContent("Canvas child name (optional)"));
+            {
+                var canvasName=serializedObject.FindProperty("runtimeCanvasName");
+                EditorGUILayout.PropertyField(canvasName,new GUIContent("Canvas child name (optional)"));
+                EditorGUILayout.HelpBox(string.IsNullOrWhiteSpace(canvasName.stringValue)
+                    ?"Existing Canvas child name is preserved; the wrapper is named <View> World. For a new view, use <View> Canvas for a unique child name."
+                    :"Canvas child uses the authored name. Renaming an existing imported child may change fileIDs or break overrides.",MessageType.Info);
+            }
             var motion=serializedObject.FindProperty("presentationBackend");
             if(!runtimeEnabled)EditorGUILayout.PropertyField(motion,new GUIContent("Presentation backend"));
             var presentation=(PresentationBackend)motion.enumValueIndex;

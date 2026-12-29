@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 28;
+        public const int BuilderVersion = 29;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -1925,8 +1925,11 @@ namespace Armagan.AUI.Editor
             // ---- selects
             var sElem = new List<int>(); var sPopup = new List<int>(); var sFirst = new List<int>(); var sCount = new List<int>(); var sScrim = new List<int>();
             var sShown = new List<int>(); var sRowH = new List<float>(); var sUp = new List<bool>(); var sEdge = new List<float>();
+            v.selectOptionIdentity=new string[c.Objects.Length];
             foreach (AuiSelectInfo sel in r.Info.Selects)
             {
+                for(int i=0;i<sel.Options.Count;i++)
+                    v.selectOptionIdentity[r.Map.Elem(sel.Options[i],0)]=AuiAnalyzer.OptionIdentity(sel.Node,sel.Options[i],i);
                 sElem.Add(r.Map.Elem(sel.Node, 0));
                 sPopup.Add(r.Map.PopupElem[sel.Node.Index]);
                 sFirst.Add(sel.Options.Count > 0 ? r.Map.Elem(sel.Options[0], 0) : 0);
@@ -2052,7 +2055,7 @@ namespace Armagan.AUI.Editor
             HashSet<string> exports = AuiProgramAssets.ExportedSymbols(program);
             if (exports != null)
             {
-                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "repeatVirtualScroll", "repeatVirtualBefore", "repeatVirtualAfter", "repeatVirtualPitch", "repeatVirtualGap", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
+                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "selectOptionIdentity", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "repeatVirtualScroll", "repeatVirtualBefore", "repeatVirtualAfter", "repeatVirtualPitch", "repeatVirtualGap", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
                     if (!exports.Contains(must)) throw new System.InvalidOperationException(AuiCodes.ExportMissing + " " + c.R.ViewName + ": '" + must + "' is not an exported symbol; a cross-behaviour write to it would be a silent no-op.");
             }
         }

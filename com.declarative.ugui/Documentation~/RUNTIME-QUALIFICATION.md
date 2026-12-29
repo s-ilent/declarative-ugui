@@ -25,3 +25,17 @@ This pass addresses source-level integration blockers found while following the 
 | SDK-free equivalent of AUI's runtime | Still incomplete; base package remains SDK-free static authoring |
 
 No PML extensions, migration tooling, generated prefab sidecars or scene references on importer assets added. The package does not claim full upstream runtime parity. See the original gallery's sample README for the precise editor and runtime qualification procedure.
+
+## Atmosphere controls iteration follow-up
+
+Current main separates generated controller signatures from prefab hashes, compares the generated file and compiled Udon program, provides the original AUI preview without controller preparation, and ships AtmosphereControlsDemo (bound selects, slider, toggle, tabs and fractional text). World Canvas remains serialized as 0; Component remains 1. Existing runtime Canvas paths are deliberately not renamed automatically. The wrapper is <View> World; new samples can explicitly use <View> Canvas. Changing an existing child name can affect local fileIDs and scene overrides.
+
+The preparation queue retains requests until completion, including across domain reload, retains the bounded wait for Unity's C# assembly and avoids a redundant prefab import when already ready. DUI304 is ordinary pending; DUI303 is a missing/mismatched compiled program after attempted preparation (virtual-repeat validation now uses DUI306). A compiler error is separately reported. Dependencies are tracked as sources even when absent, plus artifacts when present. The inspector retains generated binding/handler and dependency information.
+
+Run **AUI / Benchmark atmosphere control iteration** after importing the optional Demo sample. The scratch fixture records time to ready, last import time, observed C# compilation starts, explicit AUI Udon compile batches and generated source hash/timestamp for cold preparation, text/style edit, layout edit and real binding edit. Visual edits are direct imports, not forced Prepare calls. The brief post-ready observation window is excluded from elapsed time. Other editor activity can contaminate counts; this does not claim to observe UdonSharp's own independently scheduled compilation. Inspect Console and profiler for those. No actual Unity measurements are available here.
+
+TMP measurements round the actual preferred string and line metrics up in layout units; the native label floor and baked undersize diagnostic use actual text as well as Mg. Deliberately undersized fixed rows require author action. The real atmosphere fixture includes fractional font size, character-count and pixel checks at three Canvas scales. No Unity tests were executed here.
+
+Option object identity remains parent-scoped with explicit IDs preserved. FindSelectOptionByElement(E_SELECT, "value:example") restores a selection using the same identity rather than its changing ordinal; id:, key:, and label: are supported. Existing int bindings and handlers retain their semantics. This does not automatically persist Play Mode selections or remap arbitrary user-authored numeric defaults. The atmosphere fixture initializes its bound selects by identity. Existing copied author scripts are never overwritten.
+
+Validation: repository source review and guarded patch integration only; Unity, TMP rendering, Udon compilation, reload/resume and before/after benchmark execution remain unverified.

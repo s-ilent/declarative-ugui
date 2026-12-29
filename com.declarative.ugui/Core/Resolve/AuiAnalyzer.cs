@@ -328,9 +328,15 @@ namespace Armagan.AUI.Core
             if(option.Id!=null)return "option#"+option.Id;
             if(select.ReservedFrom>=0&&ordinal>=select.ReservedFrom)
                 return "option@reserved-"+(ordinal-select.ReservedFrom);
+            return "option@"+AuiCompiler.Sha1(OptionIdentity(select,option,ordinal));
+        }
+
+        public static string OptionIdentity(AuiNode select,AuiNode option,int ordinal)
+        {
+            if(option.Id!=null)return "id:"+option.Id;
+            if(select.ReservedFrom>=0&&ordinal>=select.ReservedFrom)return null;
             string key=option.Get("key"),value=option.Get("value");
-            string identity=value!=null?"value:"+value:key!=null?"key:"+key:"label:"+(option.Text??"");
-            return "option@"+AuiCompiler.Sha1(identity);
+            return value!=null?"value:"+value:key!=null?"key:"+key:"label:"+(option.Text??"");
         }
 
         private static void CollectSelects(AuiMarkupDocument doc, AuiViewInfo info, AuiDiagnosticBag d)

@@ -117,6 +117,8 @@ namespace Armagan.AUI
         [HideInInspector] public int[] selectOptionFirst;
         [HideInInspector] public int[] selectOptionCount;  // CAPACITY: authored options plus the rows `max` reserved
         [HideInInspector] public int[] selectScrimSig;
+        // Element-indexed stable identities. Existing int bindings and handlers are unchanged.
+        [HideInInspector] public string[] selectOptionIdentity;
 
         // Resizing a popup when the row count changes. selectOptionShown is how many rows were
         // baked active, selectOptionH one row's height, and selectPopupEdge the edge that stays
@@ -1086,6 +1088,25 @@ namespace Armagan.AUI
         }
 
         // ================================================================ selects
+
+        /// <summary>Find a visible option by stable identity scoped to a select element.
+        /// Returns -1 if missing. Identity prefixes: id:, value:, key:, label:.
+        /// This lookup does not dispatch onchange or start the view.</summary>
+        public int FindSelectOptionByElement(int headerElem, string identity)
+        {
+            if (selectElem == null || selectOptionIdentity == null || string.IsNullOrEmpty(identity)) return -1;
+            for (int s = 0; s < selectElem.Length; s++)
+            {
+                if (selectElem[s] != headerElem) continue;
+                int count = _selectShown != null && s < _selectShown.Length ? _selectShown[s] :
+                    selectOptionShown != null && s < selectOptionShown.Length ? selectOptionShown[s] : selectOptionCount[s];
+                int first = selectOptionFirst[s];
+                for (int i = 0; i < count; i++)
+                    if (first+i < selectOptionIdentity.Length && selectOptionIdentity[first+i] == identity) return i;
+                return -1;
+            }
+            return -1;
+        }
 
         public int GetSelect(int select)
         {

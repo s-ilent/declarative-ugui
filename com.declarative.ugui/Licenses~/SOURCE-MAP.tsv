@@ -18,7 +18,7 @@ Core/Model/AuiViewInfo.cs	AUI/Core/Model/AuiViewInfo.cs	verbatim	MPL-2.0	b9ac204
 Core/Parsing/AuiMarkupDocument.cs	AUI/Core/Parsing/AuiMarkupDocument.cs	verbatim	MPL-2.0	b2e5cd30cb874f2b37c6c33b9fefa124dc7ca6f0ab82447dfa8368a7defd8e7c
 Core/Parsing/AuiParser.cs	AUI/Core/Parsing/AuiParser.cs	verbatim	MPL-2.0	c76e851c5a0ebd7ca082a1de46a0d8cbaa1334b57ea05e52e93e51a25f988d80
 Core/Parsing/AuiStyleParser.cs	AUI/Core/Parsing/AuiStyleParser.cs	modified	MPL-2.0	188bf0974f91ddb57149c4d80f4f02e5694f465b3fac49b22adf18d90d71eb17
-Core/Resolve/AuiAnalyzer.cs	AUI/Core/Resolve/AuiAnalyzer.cs	modified	MPL-2.0	739dd1b3f9c46e0eba2088caef4f6053e5e82b4c3ef15c1d9b9e05594a8171b5
+Core/Resolve/AuiAnalyzer.cs	AUI/Core/Resolve/AuiAnalyzer.cs	modified	MPL-2.0	b8b2a9621dba34b72fb49bbcd3a7b9811e7c657d87f70827fb6499e42ace2490
 Core/Resolve/AuiIndexMap.cs	AUI/Core/Resolve/AuiIndexMap.cs	verbatim	MPL-2.0	aa7bdadb5a30608d127000e8d591cace5f4c02214f6ac06711ae4aea06fa706a
 Core/Resolve/AuiLayout.cs	AUI/Core/Resolve/AuiLayout.cs	modified	MPL-2.0	ab927f6255294c18a26ba506a2e71d17c05ba228978cca459b9ee6817f7fa7c7
 Core/Resolve/AuiLayoutSolver.cs	AUI/Core/Resolve/AuiLayoutSolver.cs	modified	MPL-2.0	36c6d3545925fc9fee70e710bda199ac19b6ec5547cfff4657f2e98f52184cf8
@@ -40,7 +40,7 @@ Documentation~/PML-BENCHMARK.md	-	new	MPL-2.0	08a25079885a57804ca1e67db28138cfda
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	a82b70410a718444aeb88232d544fd28b68d44959f8ba044fe9beef07d4c3169
 Documentation~/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5a202b0bc839231476cfd688c329933a55ee18fbe97eb5a733
 Documentation~/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
-Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	32bc0ef4993cba1bcf064b40c55f377a9a982b8cb25dbf2b7e71179e17a9d1bc
+Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	fbb0b0830b20fe297b5b119762a24ca41eb1fc485238d30352b53131c9de3cb9
 Documentation~/STATIC-CHECKS.txt	-	new	MPL-2.0	c479311fbe6f13a74cad147c3500dbffc9c53895be41182b6b6ae6badbb68a4f
 Documentation~/UPSTREAM-PARITY.md	-	new	MPL-2.0	036c3d93d91498d16ffd810fa67e1de1d11228d14e0f1d71c51cd24c815340c2
 Documentation~/USAGE.md	AUI/USAGE.md	verbatim	MPL-2.0	c25b065e0ff2b0a5e99aac02644532df7156eb1f9e7b6d217721f479ecab4fa6
@@ -63,7 +63,7 @@ Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apa
 Editor/ViewImporter.cs	-	new	MPL-2.0	95259f88028d0c900879521f6f5da3c2b23eeb50e59b9f6bbbdfae26a13b65de
 Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	774adebc898cb61b7d12223bbf334ea6b189d957ca6f7afbb90bf41b8e9ef422
 Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
-Editor/ViewSourceInspector.cs	-	new	MPL-2.0	5c99f5c3f2fb0cacbdaf383765de4409044145393452cfe907813c9d1d4335f8
+Editor/ViewSourceInspector.cs	-	new	MPL-2.0	7cefe07f83aa38166a25d111ecbb2c94d1943cb8cd1a94053e0fc05b0ce226fb
 Editor/WorldPrefabAuthoring.cs	-	new	MPL-2.0	ebed1f4459ba16810907bd1b18daed8498f92fc4b0b33b04992f526a946fb098
 LICENSE	AUI/LICENSE	verbatim	notice/license (see text)	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
 Licenses~/AUI-THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	notice/license (see text)	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed

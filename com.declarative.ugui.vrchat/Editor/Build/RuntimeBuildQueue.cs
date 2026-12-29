@@ -31,6 +31,9 @@ namespace Armagan.AUI.Editor
         static void Fail(string p,string reason,bool stale=false)
         {
             SessionState.SetString(Key(p,"Failed"),Metadata(p)?.preparationKey??"unknown");
+            SessionState.EraseString(Key(p,"AssemblyWait"));
+            SessionState.EraseString(Key(p,"Start"));
+            SessionState.SetBool(Key(p,"WroteSource"),false);
             SetStatus(p,(stale?"DUI303: ":"Preparation failed: ")+reason+" Fix the Console errors/dependencies, then Prepare again.");
             AuiLog.Error(p+": "+Status(p));
         }
@@ -50,7 +53,16 @@ namespace Armagan.AUI.Editor
             if(Eligible(p)&&PendingImport(Metadata(p))&&!Failed(p))Enqueue(p);
         }
         public static bool AutoBuild { get=>EditorPrefs.GetBool("DUI.AuiRuntime.AutoPrepare",true); set { if(value==AutoBuild)return; EditorPrefs.SetBool("DUI.AuiRuntime.AutoPrepare",value); if(value) Kick(); } }
-        static AuiBuildQueue(){EditorApplication.update+=Tick;}
+        // Session counters survive domain reload and distinguish actual Unity script
+        // compilation from explicit AUI Udon preparation batches.
+        public static int CSharpCompilations => SessionState.GetInt(Prefix+"CSharpCompilations",0);
+        public static int UdonBatches => SessionState.GetInt(Prefix+"UdonBatches",0);
+        static AuiBuildQueue()
+        {
+            EditorApplication.update+=Tick;
+            UnityEditor.Compilation.CompilationPipeline.compilationStarted+=_ =>
+                SessionState.SetInt(Prefix+"CSharpCompilations",CSharpCompilations+1);
+        }
         static void Tick()
         {
             if((!AutoBuild&&!SessionState.GetBool(ManualKey,false))||draining||EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -85,7 +97,9 @@ namespace Armagan.AUI.Editor
         {
             if(draining||EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)return;
             draining=true;
-            var pending=Pending();Save(Array.Empty<string>());
+            // Keep persisted requests until their work is finished, including during
+            // script generation. A domain reload can resume the original request.
+            var pending=Pending();
             AuiProgramAssets.ForgetPrograms();
             try
             {
@@ -122,6 +136,7 @@ namespace Armagan.AUI.Editor
                     }
                     catch(Exception e){Fail(path,e.Message);}
                 }
+                Save(Pending().Where(p=>!seen.Contains(p)).Concat(ready.Select(x=>x.Key)));
                 if(wrote)
                 {
                     // SessionState survives script reload. Only changed source is written by the upstream writer.
@@ -157,6 +172,7 @@ namespace Armagan.AUI.Editor
                     }
                     SetStatus(pair.Key,"Waiting for Unity C# compilation / reload");
                 }
+                Save(Pending().Where(p=>!seen.Contains(p)).Concat(ready.Select(x=>x.Key)));
                 if(waitForAssembly)
                 {
                     Save(Pending().Concat(ready.Select(x=>x.Key)));
@@ -180,12 +196,18 @@ namespace Armagan.AUI.Editor
                     string error=null;
                     Application.LogCallback capture=(message,stack,kind)=>{if(error==null&&(kind==LogType.Error||kind==LogType.Exception||kind==LogType.Assert))error=message;};
                     Application.logMessageReceived+=capture;
+                    SessionState.SetInt(Prefix+"UdonBatches",UdonBatches+1);
                     try { UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions()); }
                     catch(Exception e){error=e.Message;}
                     finally{Application.logMessageReceived-=capture;}
                     udonMs=clock.ElapsedMilliseconds;
                     AuiProgramAssets.ForgetPrograms();
-                    if(error!=null){foreach(var pair in ready)Fail(pair.Key,error,true);return;}
+                    if(error!=null)
+                    {
+                        foreach(var pair in ready)Fail(pair.Key,error);
+                        var finished=new HashSet<string>(ready.Select(x=>x.Key));
+                        Save(Pending().Where(p=>!finished.Contains(p)));return;
+                    }
                 }
                 foreach(var pair in ready)
                 {
@@ -203,21 +225,36 @@ namespace Armagan.AUI.Editor
                         foreach(var child in ready.Where(x=>x.Value.ViewName==nv.ViewName))Build(child);
                     visiting.Remove(pair.Key);
                     if(Failed(pair.Key))throw new InvalidOperationException("Preparation failed: "+pair.Key);
-                    SetStatus(pair.Key,"Importing prefab");
                     var timer=System.Diagnostics.Stopwatch.StartNew();
-                    AssetDatabase.ImportAsset(pair.Key,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
-                    if(AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key)==null)
-                        throw new InvalidOperationException("Runtime import did not produce a prefab: "+pair.Key+". Inspect its diagnostics.");
-                    done.Add(pair.Key);builtPaths.Add(pair.Key);builtNames.Add(pair.Value.ViewName);
+                    // A visual edit can already have produced the current imported prefab.
+                    // Do not run an identical import again just because Prepare was pressed.
+                    var metadata=Metadata(pair.Key);
+                    bool rebuiltChild=pair.Value.Info.NestedViews.Any(nv=>builtNames.Contains(nv.ViewName));
+                    bool current=!compile&&!rebuiltChild&&metadata!=null&&!metadata.hasErrors&&
+                        metadata.preparationPhase=="Ready"&&metadata.preparationKey==pair.Value.Hash&&
+                        AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key)!=null;
+                    if(!current)
+                    {
+                        SetStatus(pair.Key,"Importing prefab");
+                        AssetDatabase.ImportAsset(pair.Key,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+                        if(AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key)==null)
+                            throw new InvalidOperationException("Runtime import did not produce a prefab: "+pair.Key+". Inspect its diagnostics.");
+                        builtPaths.Add(pair.Key);builtNames.Add(pair.Value.ViewName);
+                    }
+                    done.Add(pair.Key);
                     SessionState.EraseString(Key(pair.Key,"Failed"));
                     bool changed=SessionState.GetBool(Key(pair.Key,"WroteSource"),false);
                     long elapsed=long.TryParse(SessionState.GetString(Key(pair.Key,"Start"),""),out long start)
                         ?(DateTime.UtcNow.Ticks-start)/TimeSpan.TicksPerMillisecond:timer.ElapsedMilliseconds;
-                    string report="Ready — source "+(changed?"written":"unchanged")+"; analysis "+SessionState.GetString(Key(pair.Key,"AnalyzeMs"),"?")+" ms; Udon "+(compile?udonMs+" ms (batch)":"skipped")+"; import "+timer.ElapsedMilliseconds+" ms; request "+elapsed+" ms.";
+                    string report="Ready — source "+(changed?"written":"unchanged")+"; analysis "+SessionState.GetString(Key(pair.Key,"AnalyzeMs"),"?")+" ms; Udon "+(compile?udonMs+" ms (batch)":"skipped")+"; import "+(current?"already current":timer.ElapsedMilliseconds+" ms")+"; request "+elapsed+" ms.";
                     SetStatus(pair.Key,report); AuiLog.Info(pair.Key+": "+report);
                     SessionState.EraseString(Key(pair.Key,"Start"));SessionState.EraseString(Key(pair.Key,"AssemblyWait"));SessionState.SetBool(Key(pair.Key,"WroteSource"),false);
                 }
-                foreach(var pair in ready)try{Build(pair);}catch(Exception e){if(!Failed(pair.Key))Fail(pair.Key,e.Message);}
+                foreach(var pair in ready)
+                {
+                    try{Build(pair);}catch(Exception e){if(!Failed(pair.Key))Fail(pair.Key,e.Message);}
+                    finally{Save(Pending().Where(p=>p!=pair.Key));}
+                }
                 if(builtPaths.Count>0)
                 {
                     // Restore upstream's table synchronization, but never create scene objects implicitly.
@@ -227,7 +264,11 @@ namespace Armagan.AUI.Editor
                     AuiBuildHooks.Run(new AuiBuildReport(builtNames,builtPaths));
                 }
             }
-            catch(Exception e){foreach(var p in pending)if(!Failed(p))Fail(p,e.Message);}
+            catch(Exception e)
+            {
+                foreach(var p in pending)if(!Failed(p))Fail(p,e.Message);
+                Save(Pending().Where(p=>!pending.Contains(p)));
+            }
             finally{draining=false;if(Pending().Count==0)SessionState.SetBool(ManualKey,false);}
         }
         internal static bool IsDraining=>draining;
@@ -236,6 +277,10 @@ namespace Armagan.AUI.Editor
     {
         static void OnPostprocessAllAssets(string[] imported,string[] deleted,string[] moved,string[] movedFrom)
         {
+            if(imported.Concat(deleted).Concat(moved).Concat(movedFrom).Any(p=>
+                p.EndsWith(".asset",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".ttf",StringComparison.OrdinalIgnoreCase)||
+                p.EndsWith(".otf",StringComparison.OrdinalIgnoreCase)||p.EndsWith(".mat",StringComparison.OrdinalIgnoreCase)))
+                AuiTextMeasurer.InvalidateCache();
             if(AuiBuildQueue.IsDraining)return;
             // Re-prepare only when the generated source/program is stale, not every prefab reimport.
             foreach(var path in imported)

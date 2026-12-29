@@ -97,6 +97,23 @@ namespace Armagan.AUI.Editor
                             errors.Add(prefix+"Invalid virtual repeat scroll or spacer binding "+i);
                     }
                 }
+                if(Read(ub,"selectOptionIdentity") is string[] identities)
+                {
+                    if(identities.Length!=objects.Length)errors.Add(prefix+"Select identity table length does not match elements.");
+                    else if(Read(ub,"selectOptionFirst") is int[] optionFirst &&
+                        Read(ub,"selectOptionShown") is int[] optionShown && optionFirst.Length==optionShown.Length)
+                        for(int s=0;s<optionFirst.Length;s++)
+                        {
+                            var unique=new HashSet<string>(StringComparer.Ordinal);
+                            for(int i=0;i<optionShown[s];i++)
+                            {
+                                int e=optionFirst[s]+i;
+                                if(e<0||e>=identities.Length||string.IsNullOrEmpty(identities[e])||!unique.Add(identities[e]))
+                                    errors.Add(prefix+"Missing or duplicate scoped option identity at "+e);
+                            }
+                        }
+                }
+                else errors.Add(prefix+"Missing serialized select identity table.");
                 for (int e = 0; e < objects.Length; e++)
                 {
                     if (objects[e] != null && !objects[e].transform.IsChildOf(view.transform))
