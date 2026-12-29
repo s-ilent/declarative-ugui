@@ -84,8 +84,8 @@ namespace Armagan.AUI.Core
                         else if((NativeLifecycle.EffectIndex(transition.Property)&2)!=0&&!NativeAuthoring.Flag(n,"clip"))
                             Error(r,page,"Page slide motion requires clip=true on the pages viewport.");
                     }
-                    if(ps.Has("stagger")||ps.Has("enter-delay")||ps.Has("exit-delay")||page.HasAttribute("motion-action"))
-                        Error(r,page,"Page roots own pair transitions; stagger, delays and view lifecycle actions are not supported.");
+                    if(!NativeLifecycle.ValidStagger(ps)||ps.Has("enter-delay")||ps.Has("exit-delay")||page.HasAttribute("motion-action"))
+                        Error(r,page,"Page root delays and view lifecycle actions are unsupported; stagger must be 0 to 10 seconds.");
                     if(NativeMotion.Properties(ps).Contains("opacity")||NativeMotion.Properties(ps).Contains("scale"))
                         Error(r,page,"Page transitions own root opacity and scale; animate state changes on a child instead.");
                     if(new[]{"width","height","min-width","min-height","max-width","max-height","grow","shrink","position","anchor","left","right","top","bottom"}.Any(ps.Has))
@@ -102,7 +102,7 @@ namespace Armagan.AUI.Core
                 foreach(var target in r.Doc.Nodes.Where(x=>Within(x,host)))
                 {
                     // Avoid two presentation systems writing the same page hierarchy.
-                    if(!group.Pages.Contains(target)&&NativeLifecycle.Uses(target,r.Styles[target.Index]))
+                    if(!group.Pages.Contains(target)&&!group.Pages.Contains(NativeLifecycle.Scope(target))&&NativeLifecycle.Uses(target,r.Styles[target.Index]))
                         Error(r,target,"Place lifecycle motion outside the page-group host; page transitions own the host hierarchy.");
                 }
             }

@@ -182,13 +182,11 @@ namespace Armagan.AUI.Core
                 foreach(var key in new[]{"enter","exit"})
                     if(s.Has(key)&&!NativeLifecycle.Read(s.Get(key),out _,true))
                         Error(r,n,key+" on a modal accepts fade, fade-scale, fade-slide or fade-scale-slide <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
-                if(s.Has("stagger")||s.Has("enter-delay")||s.Has("exit-delay")||n.HasAttribute("motion-action"))
-                    Error(r,n,"Modal effects are immediate on accepted requests; delays, stagger and view lifecycle actions are not supported on modal roots.");
+                if(!NativeLifecycle.ValidStagger(s)||s.Has("enter-delay")||s.Has("exit-delay")||n.HasAttribute("motion-action"))
+                    Error(r,n,"Modal root delays and view lifecycle actions are unsupported; stagger must be 0 to 10 seconds.");
                 if(NativeMotion.Properties(s).Contains("opacity")||NativeMotion.Properties(s).Contains("scale"))
                     Error(r,n,"Modal presentation owns opacity and scale; animate state changes on a child instead.");
-                foreach(var target in r.Doc.Nodes.Where(x=>x!=n&&x.Tag!="page"&&Within(x,n)))
-                    if(NativeLifecycle.Uses(target,r.Styles[target.Index]))
-                        Error(r,target,"Modal presentation owns this hierarchy; put lifecycle motion on the modal root or outside the dialog.");
+
             }
             foreach(var n in r.Doc.Nodes.Where(x=>x.HasAttribute("modal-text-from")))
             {

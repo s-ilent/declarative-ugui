@@ -10,6 +10,8 @@ namespace DeclarativeUGUI.LitMotionBackend
     public sealed class AuiLitModal : MonoBehaviour
     {
         [HideInInspector] public CanvasGroup dialog,backdrop;
+        [HideInInspector] public AuiLitPresentation contents;
+        [HideInInspector] public float contentEnterTime,contentExitTime;
         [HideInInspector] public CanvasGroup[] underlying;
         [HideInInspector] public bool[] underlyingInteractable,underlyingRaycasts;
         [HideInInspector] public bool startOpen;
@@ -133,19 +135,31 @@ namespace DeclarativeUGUI.LitMotionBackend
             backdrop.gameObject.SetActive(true);dialog.gameObject.SetActive(true);
             float seconds=show?enterDuration:exitDuration;
             if(seconds<0)seconds=Mathf.Max(.04f,duration);
-            if(seconds==0){Finish();return;}
+            // Child exits complete before the surface starts disappearing. Entry is concurrent.
+            float delay=show?0:contentExitTime;
+            float total=show?Mathf.Max(seconds,contentEnterTime):delay+seconds;
+            if(contents!=null)
+            {
+                if(show)contents.BeginScopedEnter(0);
+                else contents.BeginScopedExit();
+            }
+            if(total<=0){Finish();return;}
             float alpha=show?1:0;
             int effect=show?enterEffect:exitEffect;
             var ease=EaseFor(show?enterEase:exitEase);
-            AnimatePose(show,effect,seconds,ease);
-            dialogFade=LMotion.Create(dialog.alpha,alpha,seconds).WithEase(ease).Bind(dialog,(value,g)=>g.alpha=value);
-            backdropFade=LMotion.Create(backdrop.alpha,alpha,seconds).WithEase(ease).Bind(backdrop,(value,g)=>g.alpha=value);
-            timer=LMotion.Create(0f,1f,seconds).WithOnComplete(Finish).RunWithoutBinding();
+            if(seconds>0)
+            {
+                AnimatePose(show,effect,seconds,delay,ease);
+                dialogFade=LMotion.Create(dialog.alpha,alpha,seconds).WithEase(ease).WithDelay(delay).Bind(dialog,(value,g)=>g.alpha=value);
+                backdropFade=LMotion.Create(backdrop.alpha,alpha,seconds).WithEase(ease).WithDelay(delay).Bind(backdrop,(value,g)=>g.alpha=value);
+            }
+            else if(show)dialog.alpha=backdrop.alpha=1;
+            timer=LMotion.Create(0f,1f,total).WithOnComplete(Finish).RunWithoutBinding();
         }
 
         private Ease EaseFor(int e)=>e==1?Ease.InQuad:e==2?Ease.OutQuad:e==3?Ease.InOutQuad:Ease.Linear;
 
-        private void AnimatePose(bool show,int effect,float seconds,Ease ease)
+        private void AnimatePose(bool show,int effect,float seconds,float delay,Ease ease)
         {
             if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
@@ -155,7 +169,7 @@ namespace DeclarativeUGUI.LitMotionBackend
                 settledScale=rect.localScale;
                 if(show)rect.localScale=settledScale*.94f;
                 var to=show?settledScale:settledScale*.94f;
-                scaleTween=LMotion.Create(rect.localScale,to,seconds).WithEase(ease).Bind(rect,(value,t)=>t.localScale=value);
+                scaleTween=LMotion.Create(rect.localScale,to,seconds).WithEase(ease).WithDelay(delay).Bind(rect,(value,t)=>t.localScale=value);
             }
             if((effect&2)!=0)
             {
@@ -163,7 +177,7 @@ namespace DeclarativeUGUI.LitMotionBackend
                 var offset=new Vector2(0,-16);
                 if(show)rect.anchoredPosition=settledPosition+offset;
                 var to=show?settledPosition:settledPosition+offset;
-                slideTween=LMotion.Create(rect.anchoredPosition,to,seconds).WithEase(ease).Bind(rect,(value,t)=>t.anchoredPosition=value);
+                slideTween=LMotion.Create(rect.anchoredPosition,to,seconds).WithEase(ease).WithDelay(delay).Bind(rect,(value,t)=>t.anchoredPosition=value);
             }
         }
         private void RestorePose()
@@ -366,6 +380,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         }
         private void ApplyStable()
         {
+            if(contents!=null&&dialog.gameObject.activeInHierarchy)contents.ResetScoped();
             GateUnderlying(!opened);
             dialog.alpha=backdrop.alpha=opened?1:0;
             dialog.interactable=backdrop.interactable=opened;

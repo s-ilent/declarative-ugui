@@ -7,7 +7,8 @@
     .action { width: 92; height: 36; background: #346D8C; color: #FFFFFF; border-radius: 5; }
     .action:hover { background: #478EB2; }
     .action:pressed { background: #265069; }
-    .overlay { anchor: center; width: 380; height: 200; padding: 20; gap: 12; align: stretch; background: #223649; border-radius: 8; enter: fade-scale-slide 220ms out-quad; exit: fade-slide 140ms in-quad; }
+    .overlay { anchor: center; width: 380; height: 200; padding: 20; gap: 12; align: stretch; background: #223649; border-radius: 8; enter: fade-scale-slide 220ms out-quad; exit: fade-slide 140ms in-quad; stagger: .045; }
+    .reveal { enter: fade-scale 180ms out-quad; exit: fade 90ms in-quad; }
   </style>
   <text id="title" style="font-size: 26; font-weight: 700">Equipment inventory</text>
   <panel id="monitor" class="card">
@@ -25,9 +26,9 @@
     <button id="amplifierDetails" class="action" open-modal="details" modal-text-from="amplifierName amplifierDescription">Details</button>
   </panel>
   <modal id="details" class="overlay" enabled="false" modal-fit="viewport" modal-margin="16" modal-text-to="detailName detailDescription">
-    <text id="detailName" class="name" wrap="true">Equipment name</text>
-    <text id="detailDescription" class="description" wrap="true">Equipment description</text>
+    <text id="detailName" class="name reveal" wrap="true">Equipment name</text>
+    <text id="detailDescription" class="description reveal" wrap="true">Equipment description</text>
     <spacer id="space"/>
-    <button id="closeDetails" class="action" close-modal="details">Close</button>
+    <button id="closeDetails" class="action reveal" close-modal="details">Close</button>
   </modal>
 </view>

@@ -48,6 +48,10 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
                 Assert.IsTrue(modal.dismissable);Assert.IsTrue(modal.initialFocus.name.StartsWith("DUI|stereo|"));
                 Assert.IsTrue(pages.initialFocus[0].name.StartsWith("DUI|preferences|"));
                 Assert.IsTrue(pages.initialFocus[1].name.StartsWith("DUI|contrast|"));
+                Assert.AreEqual(2,pages.contents.Length);Assert.IsTrue(pages.contents.All(x=>x!=null&&x.scoped));
+                Assert.AreEqual(3,pages.contents[0].targets.Length);Assert.AreEqual(2,pages.contents[1].targets.Length);
+                Assert.AreEqual(.25f,pages.contentEnterTime[0],.001f);Assert.AreEqual(.15f,pages.contentExitTime[0],.001f);
+                Assert.AreEqual(.215f,pages.contentEnterTime[1],.001f);Assert.AreEqual(.115f,pages.contentExitTime[1],.001f);
                 Assert.GreaterOrEqual(modal.focusItems.Length,8);
                 foreach(var item in modal.focusItems)
                 {
@@ -77,6 +81,11 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
                 var driver=root.GetComponentsInChildren<AuiLitModal>(true).Single();
                 Assert.AreEqual(.22f,driver.enterDuration,.001f);Assert.AreEqual(.14f,driver.exitDuration,.001f);
                 Assert.AreEqual(3,driver.enterEffect);Assert.AreEqual(2,driver.exitEffect);
+                Assert.NotNull(driver.contents);Assert.IsTrue(driver.contents.scoped);
+                Assert.AreEqual(3,driver.contents.targets.Length);
+                Assert.AreEqual(.27f,driver.contentEnterTime,.001f);Assert.AreEqual(.18f,driver.contentExitTime,.001f);
+                Assert.AreEqual(.09f,driver.contents.enterDelay[2],.001f);
+                Assert.AreEqual(.09f,driver.contents.exitDelay[2],.001f);
                 Assert.IsTrue(driver.fitViewport);Assert.AreEqual(16,driver.margin,.001f);
                 Assert.AreEqual(new Vector2(380,200),driver.preferredSize);
                 Assert.AreEqual(2,driver.enterEase);Assert.AreEqual(1,driver.exitEase);

@@ -49,6 +49,11 @@ namespace Armagan.AUI.Tests
                 var driver=root.GetComponentsInChildren<AuiVrcModal>(true).Single();
                 Assert.AreEqual(.22f,driver.enterDuration,.001f);Assert.AreEqual(.14f,driver.exitDuration,.001f);
                 Assert.AreEqual(3,driver.enterEffect);Assert.AreEqual(2,driver.exitEffect);
+                Assert.NotNull(driver.contents);Assert.IsTrue(driver.contents.scoped);
+                Assert.AreEqual(3,driver.contents.targets.Length);
+                Assert.AreEqual(.27f,driver.contentEnterTime,.001f);Assert.AreEqual(.18f,driver.contentExitTime,.001f);
+                Assert.AreEqual(.09f,driver.contents.enterDelay[2],.001f);
+                Assert.AreEqual(.09f,driver.contents.exitDelay[2],.001f);
                 Assert.IsTrue(driver.fitViewport);Assert.AreEqual(16,driver.margin,.001f);
                 Assert.AreEqual(new Vector2(380,200),driver.preferredSize);
                 Assert.AreEqual(2,driver.enterEase);Assert.AreEqual(1,driver.exitEase);

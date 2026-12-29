@@ -390,6 +390,45 @@ namespace DeclarativeUGUI.Tests
             var r=Compile("<view name=\"Test\" id=\"root\">"+body+"</view>");
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI025"&&d.Line>0&&d.Column>0),string.Join("\n",r.Diagnostics.Items));
         }
+        [Test] public void DescendantSchedulesPartitionByNearestPageOrModal()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root"">
+                <style>.reveal { enter: fade-scale 200ms out-quad; exit: fade 120ms in-quad; enter-delay: .1; }</style>
+                <text id=""outside"" class=""reveal"">Outside</text>
+                <button id=""open"" open-modal=""details"">Open</button>
+                <panel id=""host"" style=""width: 300; height: 240; align: stretch"">
+                  <tabs id=""nav"" for=""group"" style=""height: 32; flex-direction: row""><tab id=""tabA"" page=""a"">A</tab><tab id=""tabB"" page=""b"">B</tab></tabs>
+                  <pages id=""group"" default=""a"" style=""height: 160"">
+                    <page id=""a"" style=""stagger: .04""><text id=""a1"" class=""reveal"">A1</text><text id=""a2"" class=""reveal"">A2</text></page>
+                    <page id=""b""><text id=""b1"" class=""reveal"">B1</text></page>
+                  </pages>
+                </panel>
+                <modal id=""details"" enabled=""false"" style=""anchor: center; width: 240; height: 180; stagger: .08"">
+                  <text id=""title"" class=""reveal"">Details</text><text id=""copy"" class=""reveal"">Copy</text><button id=""done"" close-modal=""details"">Done</button>
+                </modal></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            CollectionAssert.AreEqual(new[]{"outside"},NativeLifecycle.Build(r).Select(t=>t.Node.Id));
+            var a=NativeLifecycle.Build(r,r.Doc.FindById("a")).ToArray();
+            CollectionAssert.AreEqual(new[]{"a1","a2"},a.Select(t=>t.Node.Id));
+            Assert.AreEqual(.14f,a[1].EnterDelay,.0001f);Assert.AreEqual(.04f,a[1].ExitDelay,.0001f);
+            CollectionAssert.AreEqual(new[]{"b1"},NativeLifecycle.Build(r,r.Doc.FindById("b")).Select(t=>t.Node.Id));
+            var m=NativeLifecycle.Build(r,r.Doc.FindById("details")).ToArray();
+            CollectionAssert.AreEqual(new[]{"title","copy"},m.Select(t=>t.Node.Id));
+            Assert.AreEqual(.18f,m[1].EnterDelay,.0001f);Assert.AreEqual(.08f,m[1].ExitDelay,.0001f);
+        }
+
+        [TestCase("stagger: -1","",true)]
+        [TestCase("stagger: .1","motion-action=\"exit\"",true)]
+        [TestCase("stagger: .1","",false)]
+        public void ModalScopesRejectInvalidStaggerAndViewExitActions(string style,string action,bool invalid)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""dialog"">Open</button>
+                <modal id=""dialog"" enabled=""false"" style=""anchor: center; width: 240; height: 180; STYLE"">
+                  <button id=""local"" ACTION style=""enter: fade 100ms linear"">Action</button><button id=""close"" close-modal=""dialog"">Close</button>
+                </modal></view>".Replace("STYLE",style).Replace("ACTION",action));
+            Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+        }
+
         [Test] public void LifecycleScheduleUsesScopedIdsAndDirectChildStagger()
         {
             var r=Compile(@"<view name=""Test"" id=""root""><style>

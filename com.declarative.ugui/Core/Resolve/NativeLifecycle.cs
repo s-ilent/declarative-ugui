@@ -23,6 +23,15 @@ namespace Armagan.AUI.Core
             if(string.IsNullOrEmpty(value)||value=="none")return true;
             return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale"||overlay&&(t.Property=="fade-slide"||t.Property=="fade-scale-slide")) && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
         }
+        // Nearest presentation root owns descendant tracks; null is the view lifecycle.
+        public static AuiNode Scope(AuiNode node)
+        {
+            for(var p=node.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="modal"||p.Tag=="page")return p;
+            return null;
+        }
+        internal static bool ValidStagger(AuiResolvedStyle style)
+            =>!style.Has("stagger")||AuiNum.TryParse(style.Get("stagger"),out var value)&&Finite(value);
         static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v)&&v>=0&&v<=10;
         static void Error(AuiCompileResult r,AuiNode n,string message)=>r.Diagnostics.Error("DUI026",message,n.Line,n.Column,n.Tag.Length+1);
         public static void Validate(AuiCompileResult r)
@@ -36,7 +45,7 @@ namespace Armagan.AUI.Core
                 if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
                 foreach(var key in new[]{"stagger","enter-delay","exit-delay"})if(s.Has(key)&&(!AuiNum.TryParse(s.Get(key),out var v)||!Finite(v)))Error(r,n,key+" takes seconds between 0 and 10.");
                 if(s.Has("stagger")&&!NativeAuthoring.Container(n))Error(r,n,"stagger requires a container; it spaces its directly animated children.");
-                if(n.HasAttribute("motion-action")&&(n.Tag!="button"||n.Get("motion-action")!="exit"))Error(r,n,"motion-action=exit is supported only on buttons.");
+                if(n.HasAttribute("motion-action")&&(n.Tag!="button"||n.Get("motion-action")!="exit"||Scope(n)!=null))Error(r,n,"motion-action=exit is supported only on view lifecycle buttons outside modal and page scopes.");
                 if(s.Has("enter-delay")&&enter.Property==null||s.Has("exit-delay")&&exit.Property==null)Error(r,n,"A delay requires the corresponding enter or exit effect.");
                 if(enter.Property!=null||exit.Property!=null)
                 {
@@ -45,14 +54,18 @@ namespace Armagan.AUI.Core
                 }
             }
             var tracks=Build(r).ToArray();
-            if(tracks.Length>256||tracks.Any(t=>t.EnterDelay+t.Enter.Duration>60||t.ExitDelay+t.Exit.Duration>60))Error(r,r.Doc.Root,"Lifecycle schedule supports at most 256 targets and 60 seconds per direction.");
+            foreach(var scope in r.Doc.Nodes.Where(n=>n.Tag=="modal"||n.Tag=="page").Concat(new AuiNode[]{null}))
+            {
+                var local=scope==null?tracks:Build(r,scope).ToArray();
+                if(local.Length>256||local.Any(t=>t.EnterDelay+t.Enter.Duration>60||t.ExitDelay+t.Exit.Duration>60))Error(r,scope??r.Doc.Root,"Each lifecycle scope supports at most 256 targets and 60 seconds per direction.");
+            }
             if(r.Doc.Nodes.Any(n=>n.HasAttribute("motion-action"))&&!tracks.Any(t=>t.HasExit))Error(r,r.Doc.Root,"An exit button requires at least one exit effect.");
         }
-        public static IEnumerable<Track> Build(AuiCompileResult r)
+        public static IEnumerable<Track> Build(AuiCompileResult r,AuiNode scope=null)
         {
             foreach(var n in r.Doc.Nodes)
             {
-                var s=r.Styles[n.Index]; if(s==null||n.Tag=="modal"||n.Tag=="page")continue;
+                var s=r.Styles[n.Index]; if(s==null||n.Tag=="modal"||n.Tag=="page"||Scope(n)!=scope)continue;
                 if(!Read(s.Get("enter"),out var enter)||!Read(s.Get("exit"),out var exit))continue;
                 if(enter.Property==null&&exit.Property==null)continue;
                 float ed=s.Number("enter-delay",0), xd=s.Number("exit-delay",0);

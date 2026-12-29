@@ -644,6 +644,49 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator ModalDescendantSchedulesHoldGateAndResetAfterDisable()
+        {
+            var root=new GameObject("Scoped modal",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name,Transform parent)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(parent,false);return g;
+            }
+            var body=Part("Body",root.transform);
+            var d=root.AddComponent<AuiLitModal>();
+            d.dialog=Part("Dialog",root.transform);d.backdrop=Part("Shield",root.transform);
+            var label=Part("Label",d.dialog.transform);label.alpha=.8f;label.transform.localScale=new Vector3(.8f,.9f,1);
+            var scale=label.transform.localScale;
+            var child=d.dialog.gameObject.AddComponent<AuiLitPresentation>();
+            child.scoped=true;child.gate=d.dialog;child.targets=new[]{label};child.alpha=new[]{.8f};child.scale=new[]{scale};
+            child.enterDuration=new[]{.12f};child.exitDuration=new[]{.12f};child.enterDelay=new[]{.08f};child.exitDelay=new[]{.04f};
+            child.enterEase=new[]{2};child.exitEase=new[]{1};child.enterScale=child.exitScale=new[]{true};
+            child.enterTime=.2f;child.exitTime=.16f;
+            d.contents=child;d.contentEnterTime=child.enterTime;d.contentExitTime=child.exitTime;
+            d.enterDuration=.02f;d.exitDuration=.04f;
+            d.underlying=new[]{body};d.underlyingInteractable=new[]{true};d.underlyingRaycasts=new[]{true};
+            try
+            {
+                root.SetActive(true);d.Open();
+                Assert.AreEqual(0,label.alpha);Assert.IsFalse(body.interactable);Assert.IsFalse(d.dialog.interactable);
+                yield return new WaitForSeconds(.06f);
+                Assert.AreEqual(0,label.alpha,.001f);Assert.IsFalse(d.dialog.interactable);
+                yield return new WaitForSeconds(.22f);
+                Assert.AreEqual(.8f,label.alpha,.001f);Assert.AreEqual(scale,label.transform.localScale);
+                Assert.IsTrue(d.dialog.interactable);d.Close();
+                yield return new WaitForSeconds(.09f);
+                Assert.AreEqual(1,d.dialog.alpha,.001f);Assert.IsTrue(d.backdrop.blocksRaycasts);Assert.IsFalse(body.interactable);
+                yield return new WaitForSeconds(.2f);
+                Assert.IsFalse(d.dialog.gameObject.activeSelf);Assert.IsTrue(body.interactable);
+                Assert.AreEqual(.8f,label.alpha,.001f);Assert.AreEqual(scale,label.transform.localScale);
+                d.Open();root.SetActive(false);
+                Assert.AreEqual(.8f,label.alpha,.001f);Assert.AreEqual(scale,label.transform.localScale);
+                root.SetActive(true);Assert.IsTrue(d.dialog.interactable);
+                d.Close();yield return new WaitForSeconds(.25f);Assert.IsTrue(body.interactable);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator ComposedPagesRestorePoseAndRespectSequentialTiming()
         {
             var root=new GameObject("Composed pages");root.SetActive(false);

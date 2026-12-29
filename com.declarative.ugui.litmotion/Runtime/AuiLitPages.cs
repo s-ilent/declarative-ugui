@@ -12,6 +12,8 @@ namespace DeclarativeUGUI.LitMotionBackend
     public sealed class AuiLitPages : MonoBehaviour
     {
         [HideInInspector] public CanvasGroup[] pages;
+        [HideInInspector] public AuiLitPresentation[] contents;
+        [HideInInspector] public float[] contentEnterTime,contentExitTime;
         [HideInInspector] public Button[] tabs;
         [HideInInspector] public Selectable[] initialFocus;
         private Selectable[] rememberedFocus;
@@ -77,14 +79,21 @@ namespace DeclarativeUGUI.LitMotionBackend
             to.alpha=0;to.gameObject.SetActive(true);
             float fallback=Mathf.Max(.04f,duration)*(sequential?.5f:1f);
             float exit=Seconds(exitDuration,current,fallback),enter=Seconds(enterDuration,destination,fallback);
-            float delay=sequential?exit:0,total=Mathf.Max(exit,delay+enter);
+            float childExit=ContentTime(contentExitTime,current),childEnter=ContentTime(contentEnterTime,destination);
+            float outgoingTime=childExit+exit;
+            float delay=sequential?outgoingTime:0,total=Mathf.Max(outgoingTime,delay+Mathf.Max(enter,childEnter));
+            var fromContent=Content(current);var toContent=Content(destination);
+            if(fromContent!=null)fromContent.BeginScopedExit();
+            if(toContent!=null)toContent.BeginScopedEnter(delay);
             var outEase=EaseFor(Setting(exitEase,current));var inEase=EaseFor(Setting(enterEase,destination));
-            AnimatePair((RectTransform)from.transform,(RectTransform)to.transform,exit,enter,delay,outEase,inEase);
-            outgoing=LMotion.Create(from.alpha,0f,exit).WithEase(outEase).Bind(from,(value,g)=>g.alpha=value);
+            AnimatePair((RectTransform)from.transform,(RectTransform)to.transform,exit,enter,childExit,delay,outEase,inEase);
+            outgoing=LMotion.Create(from.alpha,0f,exit).WithEase(outEase).WithDelay(childExit).Bind(from,(value,g)=>g.alpha=value);
             incoming=LMotion.Create(0f,1f,enter).WithEase(inEase).WithDelay(delay).Bind(to,(value,g)=>g.alpha=value);
             timer=LMotion.Create(0f,1f,total).WithOnComplete(Finish).RunWithoutBinding();
         }
 
+        private AuiLitPresentation Content(int index)=>contents!=null&&index>=0&&index<contents.Length?contents[index]:null;
+        private float ContentTime(float[] values,int index)=>values!=null&&index>=0&&index<values.Length?Mathf.Max(0,values[index]):0;
         private float Seconds(float[] values,int index,float fallback)
             =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
         private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
@@ -93,7 +102,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             =>LMotion.Create(rect.localScale,target,time).WithEase(ease).WithDelay(delay).Bind(rect,(v,t)=>t.localScale=v);
         private MotionHandle Slide(RectTransform rect,Vector2 target,float time,float delay,Ease ease)
             =>LMotion.Create(rect.anchoredPosition,target,time).WithEase(ease).WithDelay(delay).Bind(rect,(v,t)=>t.anchoredPosition=v);
-        private void AnimatePair(RectTransform from,RectTransform to,float exit,float enter,float delay,Ease outEase,Ease inEase)
+        private void AnimatePair(RectTransform from,RectTransform to,float exit,float enter,float exitDelay,float delay,Ease outEase,Ease inEase)
         {
             outgoingRect=from;incomingRect=to;
             outgoingEffect=Setting(exitEffect,current);incomingEffect=Setting(enterEffect,destination);
@@ -101,7 +110,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             if((outgoingEffect&1)!=0)
             {
                 outgoingBaseScale=from.localScale;
-                outgoingScale=Scale(from,outgoingBaseScale*.94f,exit,0,outEase);
+                outgoingScale=Scale(from,outgoingBaseScale*.94f,exit,exitDelay,outEase);
             }
             if((incomingEffect&1)!=0)
             {
@@ -111,7 +120,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             if((outgoingEffect&2)!=0)
             {
                 outgoingBasePosition=from.anchoredPosition;
-                outgoingSlide=Slide(from,outgoingBasePosition+offset,exit,0,outEase);
+                outgoingSlide=Slide(from,outgoingBasePosition+offset,exit,exitDelay,outEase);
             }
             if((incomingEffect&2)!=0)
             {
@@ -199,6 +208,8 @@ namespace DeclarativeUGUI.LitMotionBackend
             for(int i=0;i<pages.Length;i++)
             {
                 bool visible=i==current;
+                var content=Content(i);
+                if(content!=null&&pages[i].gameObject.activeInHierarchy)content.ResetScoped();
                 pages[i].alpha=visible?1:0;
                 pages[i].interactable=visible;pages[i].blocksRaycasts=visible;
                 pages[i].gameObject.SetActive(visible);

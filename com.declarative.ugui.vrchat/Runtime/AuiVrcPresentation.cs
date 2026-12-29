@@ -5,7 +5,7 @@ using VRC.SDK3.Components;
 
 namespace Armagan.AUI
 {
-    // One controller per view. No Update loop or Animator needed for lifecycle effects.
+    // One schedule per animated scope. Scoped mode leaves visibility and input to its owner.
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class AuiVrcPresentation : UdonSharpBehaviour
     {
@@ -17,14 +17,15 @@ namespace Armagan.AUI
         [HideInInspector] public bool[] enterScale,exitScale;
         [HideInInspector] public int[] enterEase,exitEase;
         [HideInInspector] public float enterTime,exitTime;
+        [HideInInspector] public bool scoped;
         private VRCTweenHandle[] fades,scales;
         private VRCTweenHandle timer;
         // 0 initial, 1 entering, 2 visible, 3 exiting, 4 hidden
         private int phase;
         private bool started;
-        void Start(){started=true;Enter();}
-        void OnEnable(){if(started)Enter();}
-        void OnDisable(){Cancel();phase=0;}
+        void Start(){started=true;if(!scoped)Enter();}
+        void OnEnable(){if(started&&!scoped)Enter();}
+        void OnDisable(){if(scoped)ResetScoped();else{Cancel();phase=0;}}
         void OnDestroy(){Cancel();}
         private VRCTweenEase EaseFor(int e) => e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
         private void Kill(VRCTweenHandle h){if(h.IsActive)h.Kill();}
@@ -38,16 +39,38 @@ namespace Armagan.AUI
         {
             if(fades==null||fades.Length!=targets.Length){fades=new VRCTweenHandle[targets.Length];scales=new VRCTweenHandle[targets.Length];}
         }
-        public void Enter()
+        public void Enter(){if(!scoped)BeginEnter(0);}
+        public void BeginScopedEnter(float delay)
+        {
+            if(!scoped)return;
+            ResetScoped();BeginEnter(delay);
+        }
+        public void BeginScopedExit()
+        {
+            if(!scoped)return;
+            ResetScoped();BeginExit();
+        }
+        public void ResetScoped()
+        {
+            if(!scoped)return;
+            Cancel();phase=0;
+            if(targets==null)return;
+            for(int i=0;i<targets.Length;i++)
+                if(targets[i]!=null)
+                {
+                    targets[i].alpha=alpha[i];
+                    if(enterScale[i]||exitScale[i])targets[i].transform.localScale=scale[i];
+                }
+        }
+        private void BeginEnter(float offset)
         {
             if(gate==null||targets==null||phase==1||phase==2)return;
             bool reversing=phase==3;Cancel();EnsureHandles();phase=1;
-            gate.interactable=false;gate.blocksRaycasts=false;
-            if(!reversing)gate.alpha=gateAlpha;
+            if(!scoped){gate.interactable=false;gate.blocksRaycasts=false;if(!reversing)gate.alpha=gateAlpha;}
             for(int i=0;i<targets.Length;i++)
             {
                 var target=targets[i];if(target==null)continue;
-                float seconds=enterDuration[i],delay=enterDelay[i];int ease=enterEase[i];
+                float seconds=enterDuration[i],delay=offset+enterDelay[i];int ease=enterEase[i];
                 if(seconds>0)
                 {
                     if(!reversing)target.alpha=0;
@@ -62,12 +85,13 @@ namespace Armagan.AUI
                 }
                 else if(exitScale[i])target.transform.localScale=scale[i];
             }
-            Schedule(true,enterTime);
+            if(!scoped)Schedule(true,enterTime);
         }
-        public void Exit()
+        public void Exit(){if(!scoped)BeginExit();}
+        private void BeginExit()
         {
             if(gate==null||targets==null||phase==3||phase==4)return;
-            Cancel();EnsureHandles();phase=3;gate.interactable=false;gate.blocksRaycasts=false;
+            Cancel();EnsureHandles();phase=3;if(!scoped){gate.interactable=false;gate.blocksRaycasts=false;}
             for(int i=0;i<targets.Length;i++)
             {
                 var target=targets[i];if(target==null)continue;
@@ -76,7 +100,7 @@ namespace Armagan.AUI
                 float to=0;fades[i]=target.TweenFade(to,seconds,EaseFor(ease)).SetDelay(delay);
                 if(exitScale[i])scales[i]=ScaleTween(target.transform,scale[i]*.94f,seconds,delay,ease);
             }
-            Schedule(false,exitTime);
+            if(!scoped)Schedule(false,exitTime);
         }
         private VRCTweenHandle ScaleTween(Transform target,Vector3 to,float seconds,float delay,int ease) => target.TweenScale(to,seconds,EaseFor(ease)).SetDelay(delay);
         private void Schedule(bool enter,float duration)
@@ -86,13 +110,13 @@ namespace Armagan.AUI
         }
         public void FinishEnter()
         {
-            if(phase!=1)return;
+            if(scoped||phase!=1)return;
             for(int i=0;i<targets.Length;i++)if(targets[i]!=null){targets[i].alpha=alpha[i];if(enterScale[i]||exitScale[i])targets[i].transform.localScale=scale[i];}
             gate.alpha=gateAlpha;gate.interactable=true;gate.blocksRaycasts=true;phase=2;
         }
         public void FinishExit()
         {
-            if(phase!=3)return;
+            if(scoped||phase!=3)return;
             for(int i=0;i<targets.Length;i++)if(targets[i]!=null&&exitDuration[i]>0){targets[i].alpha=0;if(exitScale[i])targets[i].transform.localScale=scale[i]*.94f;}
             gate.alpha=0;gate.interactable=false;gate.blocksRaycasts=false;phase=4;
         }

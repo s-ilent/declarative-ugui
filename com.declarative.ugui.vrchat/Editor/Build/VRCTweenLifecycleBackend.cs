@@ -37,7 +37,13 @@ namespace Armagan.AUI.Editor
             var program=AuiProgramAssets.Find(source);
             if(program==null||!AuiProgramAssets.HasProgram(program))
                 throw new InvalidOperationException("VRCTween modal program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
+            if(p.Contents!=null)Bake(ctx,p.Contents);
             var driver=(AuiVrcModal)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcModal));
+            if(p.Contents!=null)
+            {
+                driver.contents=p.Contents.Root.GetComponent<AuiVrcPresentation>();
+                driver.contentEnterTime=p.Contents.EnterTime;driver.contentExitTime=p.Contents.ExitTime;
+            }
             driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;driver.dismissable=p.Dismissable;
@@ -66,6 +72,11 @@ namespace Armagan.AUI.Editor
             if(!ub.publicVariables.TryGetVariableValue("enterDuration",out object enterDuration)||!Equals(enterDuration,p.EnterDuration)||
                !ub.publicVariables.TryGetVariableValue("exitEffect",out object exitEffect)||!Equals(exitEffect,p.ExitEffect))
                 throw new InvalidOperationException("VRCTween program did not receive overlay transition settings; recompile the package Udon program.");
+            if(p.Contents!=null&&(!ub.publicVariables.TryGetVariableValue("contents",out object contentRef)||
+               !Equals(contentRef,UdonSharpEditorUtility.GetBackingUdonBehaviour(driver.contents))||
+               !ub.publicVariables.TryGetVariableValue("contentEnterTime",out object contentEnter)||!Equals(contentEnter,p.Contents.EnterTime)||
+               !ub.publicVariables.TryGetVariableValue("contentExitTime",out object contentExit)||!Equals(contentExit,p.Contents.ExitTime)))
+                throw new InvalidOperationException("VRCTween program did not receive modal contents schedule; recompile the package Udon program.");
             if(!ub.publicVariables.TryGetVariableValue("fitViewport",out object fit)||!Equals(fit,p.FitViewport)||
                !ub.publicVariables.TryGetVariableValue("preferredSize",out object preferred)||!Equals(preferred,p.PreferredSize)||
                !ub.publicVariables.TryGetVariableValue("margin",out object margin)||!Equals(margin,p.Margin)||
@@ -107,7 +118,14 @@ namespace Armagan.AUI.Editor
             var program=AuiProgramAssets.Find(source);
             if(program==null||!AuiProgramAssets.HasProgram(program))
                 throw new InvalidOperationException("VRCTween page program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
+            if(p.Contents!=null)foreach(var content in p.Contents)if(content!=null)Bake(ctx,content);
             var driver=(AuiVrcPages)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcPages));
+            if(p.Contents!=null)
+            {
+                driver.contents=p.Contents.Select(x=>x==null?null:x.Root.GetComponent<AuiVrcPresentation>()).ToArray();
+                driver.contentEnterTime=p.Contents.Select(x=>x==null?0:x.EnterTime).ToArray();
+                driver.contentExitTime=p.Contents.Select(x=>x==null?0:x.ExitTime).ToArray();
+            }
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
@@ -117,6 +135,11 @@ namespace Armagan.AUI.Editor
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("pages",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Pages.Length)
                 throw new InvalidOperationException("VRCTween program did not receive page targets; recompile the package Udon program.");
+            if(p.Contents!=null&&(!ub.publicVariables.TryGetVariableValue("contents",out object contentRefs)||!(contentRefs is VRC.Udon.UdonBehaviour[] contentArray)||
+               !contentArray.SequenceEqual(driver.contents.Select(x=>x==null?null:UdonSharpEditorUtility.GetBackingUdonBehaviour(x)))||
+               !ub.publicVariables.TryGetVariableValue("contentEnterTime",out object contentEnter)||!(contentEnter is float[] enterTimes)||!enterTimes.SequenceEqual(driver.contentEnterTime)||
+               !ub.publicVariables.TryGetVariableValue("contentExitTime",out object contentExit)||!(contentExit is float[] exitTimes)||!exitTimes.SequenceEqual(driver.contentExitTime)))
+                throw new InvalidOperationException("VRCTween program did not receive page contents schedules; recompile the package Udon program.");
             if(!ub.publicVariables.TryGetVariableValue("enterDuration",out object enterDuration)||!(enterDuration is float[] enters)||!enters.SequenceEqual(p.EnterDuration)||
                !ub.publicVariables.TryGetVariableValue("exitDuration",out object exitDuration)||!(exitDuration is float[] exits)||!exits.SequenceEqual(p.ExitDuration)||
                !ub.publicVariables.TryGetVariableValue("enterEffect",out object enterEffect)||!(enterEffect is int[] enterEffects)||!enterEffects.SequenceEqual(p.EnterEffect)||
@@ -141,6 +164,7 @@ namespace Armagan.AUI.Editor
             var program=AuiProgramAssets.Find(source);
             if(program==null||!AuiProgramAssets.HasProgram(program))throw new InvalidOperationException("VRCTween Udon program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
             var driver=(AuiVrcPresentation)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcPresentation));
+            driver.scoped=p.Scoped;
             driver.gate=p.Gate;driver.gateAlpha=p.GateAlpha;driver.targets=p.Targets;driver.alpha=p.Alpha;driver.scale=p.Scale;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;driver.enterDelay=p.EnterDelay;driver.exitDelay=p.ExitDelay;
             driver.enterScale=p.EnterScale;driver.exitScale=p.ExitScale;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;driver.enterTime=p.EnterTime;driver.exitTime=p.ExitTime;
@@ -149,6 +173,8 @@ namespace Armagan.AUI.Editor
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("targets",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Targets.Length)
                 throw new InvalidOperationException("VRCTween program did not receive presentation targets; recompile the package Udon program.");
+            if(p.Scoped&&(!ub.publicVariables.TryGetVariableValue("scoped",out object scoped)||!Equals(scoped,true)))
+                throw new InvalidOperationException("VRCTween program did not receive scoped lifecycle mode; recompile the package Udon program.");
             foreach(var button in p.ExitButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcPresentation.Exit));
         }
     }

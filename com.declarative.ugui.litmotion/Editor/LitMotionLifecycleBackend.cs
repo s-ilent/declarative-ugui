@@ -23,7 +23,13 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             .Where(item=>item.navigation.mode!=Navigation.Mode.None&&!AuiLitFocusRelay.IsDropdownTemplate(item)).ToArray();
         public override void BakeModal(AssetImportContext ctx,ModalPlan p)
         {
+            if(p.Contents!=null)Bake(ctx,p.Contents);
             var driver=p.Root.AddComponent<AuiLitModal>();
+            if(p.Contents!=null)
+            {
+                driver.contents=p.Contents.Root.GetComponent<AuiLitPresentation>();
+                driver.contentEnterTime=p.Contents.EnterTime;driver.contentExitTime=p.Contents.ExitTime;
+            }
             driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
@@ -57,7 +63,14 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
         }
         public override void BakePages(AssetImportContext ctx,PageGroupPlan p)
         {
+            if(p.Contents!=null)foreach(var content in p.Contents)if(content!=null)Bake(ctx,content);
             var driver=p.Root.AddComponent<AuiLitPages>();
+            if(p.Contents!=null)
+            {
+                driver.contents=p.Contents.Select(x=>x==null?null:x.Root.GetComponent<AuiLitPresentation>()).ToArray();
+                driver.contentEnterTime=p.Contents.Select(x=>x==null?0:x.EnterTime).ToArray();
+                driver.contentExitTime=p.Contents.Select(x=>x==null?0:x.ExitTime).ToArray();
+            }
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
@@ -75,6 +88,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
         public override void Bake(AssetImportContext ctx,LifecyclePlan p)
         {
             var driver=p.Root.AddComponent<AuiLitPresentation>();
+            driver.scoped=p.Scoped;
             driver.gate=p.Gate;driver.gateAlpha=p.GateAlpha;driver.targets=p.Targets;driver.alpha=p.Alpha;driver.scale=p.Scale;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;driver.enterDelay=p.EnterDelay;driver.exitDelay=p.ExitDelay;
             driver.enterScale=p.EnterScale;driver.exitScale=p.ExitScale;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;driver.enterTime=p.EnterTime;driver.exitTime=p.ExitTime;

@@ -22,6 +22,7 @@ namespace DeclarativeUGUI.Editor
         public TMPro.TMP_Text[] TextTargets, TextSources;
         public bool StartOpen, Dismissable;
         public Selectable InitialFocus;
+        public LifecyclePlan Contents;
         public float Duration, EnterDuration, ExitDuration;
         public int EnterEffect, ExitEffect, EnterEase, ExitEase;
         public RectTransform PopupAnchor;
@@ -120,6 +121,7 @@ namespace DeclarativeUGUI.Editor
                     rect.sizeDelta=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
                     rect.anchoredPosition3D=Vector3.zero;
                 }
+                p.Contents=LifecycleBaker.BuildPlan(r,objects,info.Node);
                 plans.Add(info,p);
             }
             foreach(var info in r.Info.Modals)
@@ -177,13 +179,15 @@ namespace DeclarativeUGUI.Editor
             {
                 bool moving=from!=to;
                 float seconds=to?p.EnterDuration:p.ExitDuration;
-                float time=moving?Mathf.Max(1f/60,seconds):1f/60;
+                float childTime=p.Contents==null?0:to?p.Contents.EnterTime:p.Contents.ExitTime;
+                float delay=moving&&!to?childTime:0;
+                float time=moving?Mathf.Max(1f/60,Mathf.Max(to?childTime:0,delay+seconds)):1f/60;
                 int effect=to?p.EnterEffect:p.ExitEffect,ease=to?p.EnterEase:p.ExitEase;
                 var c=new AnimationClip{frameRate=60};
                 foreach(var group in new[]{p.Dialog,p.Backdrop})
                 {
                     Bind(c,group,typeof(GameObject),"m_IsActive",Step(from||to?1:0,to?1:0,time));
-                    Bind(c,group,typeof(CanvasGroup),"m_Alpha",LifecycleBaker.Curve(from?1:0,to?1:0,0,moving?seconds:time,ease,time));
+                    Bind(c,group,typeof(CanvasGroup),"m_Alpha",moving&&seconds==0?Step(to?1:from?1:0,to?1:0,time):LifecycleBaker.Curve(from?1:0,to?1:0,delay,moving?seconds:time,ease,time));
                     Bind(c,group,typeof(CanvasGroup),"m_Interactable",Step(!moving&&to?1:0,to?1:0,time));
                     Bind(c,group,typeof(CanvasGroup),"m_BlocksRaycasts",Step(from||to?1:0,to?1:0,time));
                 }
@@ -196,7 +200,7 @@ namespace DeclarativeUGUI.Editor
                         float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
                         float a=moving&&to&&(effect&1)!=0?v*.94f:v;
                         float b=moving&&!to&&(effect&1)!=0?v*.94f:v;
-                        Bind(c,rect,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,0,moving?seconds:time,ease,time));
+                        Bind(c,rect,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
                     }
                 }
                 if(((p.EnterEffect|p.ExitEffect)&2)!=0)
@@ -204,8 +208,9 @@ namespace DeclarativeUGUI.Editor
                     float y=rect.anchoredPosition.y;
                     float a=moving&&to&&(effect&2)!=0?y-16:y;
                     float b=moving&&!to&&(effect&2)!=0?y-16:y;
-                    Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition.y",LifecycleBaker.Curve(a,b,0,moving?seconds:time,ease,time));
+                    Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition.y",LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
                 }
+                LifecycleBaker.BindScoped(c,p.Root,p.Contents,moving,to,0,time);
                 for(int i=0;i<p.Underlying.Length;i++)
                 {
                     var g=p.Underlying[i];

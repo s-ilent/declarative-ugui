@@ -12,6 +12,8 @@ namespace Armagan.AUI
     public sealed class AuiVrcModal : UdonSharpBehaviour
     {
         [HideInInspector] public CanvasGroup dialog,backdrop;
+        [HideInInspector] public AuiVrcPresentation contents;
+        [HideInInspector] public float contentEnterTime,contentExitTime;
         [HideInInspector] public CanvasGroup[] underlying;
         [HideInInspector] public bool[] underlyingInteractable,underlyingRaycasts;
         [HideInInspector] public bool startOpen;
@@ -113,18 +115,30 @@ namespace Armagan.AUI
             backdrop.gameObject.SetActive(true);dialog.gameObject.SetActive(true);
             float seconds=show?enterDuration:exitDuration;
             if(seconds<0)seconds=Mathf.Max(.04f,duration);
-            if(seconds==0){Finish();return;}
+            // Child exits complete before the surface starts disappearing. Entry is concurrent.
+            float delay=show?0:contentExitTime;
+            float total=show?Mathf.Max(seconds,contentEnterTime):delay+seconds;
+            if(contents!=null)
+            {
+                if(show)contents.BeginScopedEnter(0);
+                else contents.BeginScopedExit();
+            }
+            if(total<=0){Finish();return;}
             float alpha=show?1:0;
             int effect=show?enterEffect:exitEffect;
             var ease=EaseFor(show?enterEase:exitEase);
-            AnimatePose(show,effect,seconds,ease);
-            dialogFade=dialog.TweenFade(alpha,seconds,ease);
-            backdropFade=backdrop.TweenFade(alpha,seconds,ease);
-            timer=VRCTween.DelayedCall(this,nameof(Finish),seconds);
+            if(seconds>0)
+            {
+                AnimatePose(show,effect,seconds,delay,ease);
+                dialogFade=dialog.TweenFade(alpha,seconds,ease).SetDelay(delay);
+                backdropFade=backdrop.TweenFade(alpha,seconds,ease).SetDelay(delay);
+            }
+            else if(show)dialog.alpha=backdrop.alpha=1;
+            timer=VRCTween.DelayedCall(this,nameof(Finish),total);
         }
         private VRCTweenEase EaseFor(int e)=>e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
 
-        private void AnimatePose(bool show,int effect,float seconds,VRCTweenEase ease)
+        private void AnimatePose(bool show,int effect,float seconds,float delay,VRCTweenEase ease)
         {
             if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
@@ -134,7 +148,7 @@ namespace Armagan.AUI
                 settledScale=rect.localScale;
                 if(show)rect.localScale=settledScale*.94f;
                 var to=show?settledScale:settledScale*.94f;
-                scaleTween=rect.TweenScale(to,seconds,ease);
+                scaleTween=rect.TweenScale(to,seconds,ease).SetDelay(delay);
             }
             if((effect&2)!=0)
             {
@@ -142,7 +156,7 @@ namespace Armagan.AUI
                 var offset=new Vector2(0,-16);
                 if(show)rect.anchoredPosition=settledPosition+offset;
                 var to=show?settledPosition:settledPosition+offset;
-                slideTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease);
+                slideTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease).SetDelay(delay);
             }
         }
         private void RestorePose()
@@ -285,6 +299,7 @@ namespace Armagan.AUI
         }
         private void ApplyStable()
         {
+            if(contents!=null&&dialog.gameObject.activeInHierarchy)contents.ResetScoped();
             GateUnderlying(!opened);
             dialog.alpha=backdrop.alpha=opened?1:0;
             dialog.interactable=backdrop.interactable=opened;

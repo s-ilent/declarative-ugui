@@ -26,6 +26,7 @@ namespace DeclarativeUGUI.Editor
         public int[] EnterEase, ExitEase;
         public Button[] ExitButtons;
         public float EnterTime, ExitTime;
+        public bool Scoped;
     }
     public abstract class ViewLifecycleBackend
     {
@@ -49,15 +50,24 @@ namespace DeclarativeUGUI.Editor
     {
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
-            var tracks=NativeLifecycle.Build(r).ToArray();if(tracks.Length==0)return;
+            var plan=BuildPlan(r,objects,r.Doc.Root,false);
+            if(plan==null)return;
+            if(backend==PresentationBackend.Animator){BakeAnimator(ctx,plan);return;}
+            var adapter=ViewLifecycleBackend.Find(backend);
+            if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
+            adapter.Bake(ctx,plan);
+        }
+        internal static LifecyclePlan BuildPlan(AuiCompileResult r,Dictionary<int,GameObject> objects,AuiNode scope,bool scoped=true)
+        {
+            var tracks=NativeLifecycle.Build(r,scoped?scope:null).ToArray();if(tracks.Length==0)return null;
             CanvasGroup Group(GameObject go)
             {
                 var group=go.GetComponent<CanvasGroup>();
                 return group!=null?group:go.AddComponent<CanvasGroup>();
             }
-            var root=objects[r.Doc.Root.Index];var gate=Group(root);
+            var root=objects[scope.Index];var gate=Group(root);
             var plan=new LifecyclePlan{
-                Root=root,Gate=gate,GateAlpha=gate.alpha,
+                Root=root,Gate=gate,GateAlpha=gate.alpha,Scoped=scoped,
                 Targets=tracks.Select(t=>Group(objects[t.Node.Index])).ToArray(),
                 Alpha=tracks.Select(t=>r.Styles[t.Node.Index].Opacity).ToArray(),
                 Scale=tracks.Select(t=>objects[t.Node.Index].transform.localScale).ToArray(),
@@ -71,12 +81,34 @@ namespace DeclarativeUGUI.Editor
                 ExitEase=tracks.Select(t=>NativeLifecycle.EaseIndex(t.Exit.Ease)).ToArray(),
                 EnterTime=tracks.Max(t=>t.HasEnter?t.EnterDelay+t.Enter.Duration:0),
                 ExitTime=tracks.Max(t=>t.HasExit?t.ExitDelay+t.Exit.Duration:0),
-                ExitButtons=r.Doc.Nodes.Where(n=>n.Get("motion-action")=="exit").Select(n=>objects[n.Index].GetComponent<Button>()).ToArray()
+                ExitButtons=scoped?Array.Empty<Button>():r.Doc.Nodes.Where(n=>n.Get("motion-action")=="exit").Select(n=>objects[n.Index].GetComponent<Button>()).ToArray()
             };
-            if(backend==PresentationBackend.Animator){BakeAnimator(ctx,plan);return;}
-            var adapter=ViewLifecycleBackend.Find(backend);
-            if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
-            adapter.Bake(ctx,plan);
+            return plan;
+        }
+        // Bind only descendant channels; root gate, active state and timing remain owned by the pair.
+        // Stable clips restore authored poses even after an interrupted animation.
+        internal static void BindScoped(AnimationClip clip,GameObject root,LifecyclePlan plan,bool moving,bool enter,float delay,float end)
+        {
+            if(plan==null)return;
+            for(int i=0;i<plan.Targets.Length;i++)
+            {
+                var target=plan.Targets[i];
+                string path=AnimationUtility.CalculateTransformPath(target.transform,root.transform);
+                float duration=moving?(enter?plan.EnterDuration[i]:plan.ExitDuration[i]):0;
+                float start=duration>0?delay+(enter?plan.EnterDelay[i]:plan.ExitDelay[i]):0;
+                int ease=enter?plan.EnterEase[i]:plan.ExitEase[i];
+                Set(clip,path,typeof(CanvasGroup),"m_Alpha",Curve(enter&&duration>0?0:plan.Alpha[i],!enter&&duration>0?0:plan.Alpha[i],start,duration,ease,end));
+                if(plan.EnterScale[i]||plan.ExitScale[i])
+                {
+                    bool scaled=duration>0&&(enter?plan.EnterScale[i]:plan.ExitScale[i]);
+                    var scale=plan.Scale[i];
+                    foreach(var axis in new[]{"x","y","z"})
+                    {
+                        float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
+                        Set(clip,path,typeof(Transform),"m_LocalScale."+axis,Curve(enter&&scaled?v*.94f:v,!enter&&scaled?v*.94f:v,start,duration,ease,end));
+                    }
+                }
+            }
         }
         // Piecewise linear samples approximate the selected quadratic ease at 120 Hz.
         // Hold during the delay, including the initial key. Curves never drive layout geometry.

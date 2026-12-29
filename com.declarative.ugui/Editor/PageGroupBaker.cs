@@ -20,6 +20,7 @@ namespace DeclarativeUGUI.Editor
         public CanvasGroup Strip;
         public Button[] Tabs;
         public Selectable[] InitialFocus;
+        public LifecyclePlan[] Contents;
         public TMPro.TMP_Dropdown Selector;
         public int DefaultIndex;
         public float Duration;
@@ -82,6 +83,7 @@ namespace DeclarativeUGUI.Editor
                 if(control==null)throw new InvalidOperationException("initial-focus control was not built: "+target.Id);
                 return control;
             }).ToArray();
+            var contents=group.Pages.Select(n=>LifecycleBaker.BuildPlan(r,objects,n)).ToArray();
             var selected=group.DefaultIndex;
             float duration=NativePageGroups.Duration(group);
             bool sequential=group.Mode=="sequential";
@@ -113,7 +115,7 @@ namespace DeclarativeUGUI.Editor
                 adapter.BakePages(ctx,new PageGroupPlan
                 {
                     Root=root,Pages=pages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
-                    Duration=duration,Sequential=sequential,
+                    Duration=duration,Sequential=sequential,Contents=contents.Any(x=>x!=null)?contents:null,
                     EnterDuration=enterDuration,ExitDuration=exitDuration,EnterEffect=enterEffect,ExitEffect=exitEffect,EnterEase=enterEase,ExitEase=exitEase
                 });
                 return;
@@ -131,8 +133,10 @@ namespace DeclarativeUGUI.Editor
             AnimationClip MakeClip(int from,int to)
             {
                 bool moving=from!=to;
-                float delay=sequential?exitDuration[from]:0;
-                float end=moving?Mathf.Max(exitDuration[from],delay+enterDuration[to]):1f/60;
+                float childExit=contents[from]?.ExitTime??0,childEnter=contents[to]?.EnterTime??0;
+                float outgoingTime=childExit+exitDuration[from];
+                float delay=sequential?outgoingTime:0;
+                float end=moving?Mathf.Max(outgoingTime,delay+Mathf.Max(enterDuration[to],childEnter)):1f/60;
                 var clip=new AnimationClip{frameRate=60};
                 for(int i=0;i<pages.Length;i++)
                 {
@@ -141,14 +145,14 @@ namespace DeclarativeUGUI.Editor
                     string path=PathOf(pages[i]);
                     Bind(clip,path,typeof(GameObject),"m_IsActive",Step(initial||final?1:0,final?1:0,end));
                     var alpha=moving&&initial
-                        ?LifecycleBaker.Curve(1,0,0,exitDuration[i],exitEase[i],end)
+                        ?LifecycleBaker.Curve(1,0,childExit,exitDuration[i],exitEase[i],end)
                         :moving&&final
                             ?LifecycleBaker.Curve(0,1,delay,enterDuration[i],enterEase[i],end)
                             :Step(final?1:0,final?1:0,end);
                     Bind(clip,path,typeof(CanvasGroup),"m_Alpha",alpha);
                     var rect=(RectTransform)pages[i].transform;
                     int effect=moving?(initial?exitEffect[i]:final?enterEffect[i]:0):0;
-                    float effectDelay=moving&&final?delay:0;
+                    float effectDelay=moving?(final?delay:initial?childExit:0):0;
                     float effectDuration=moving&&initial?exitDuration[i]:moving&&final?enterDuration[i]:end;
                     int easing=initial?exitEase[i]:enterEase[i];
                     if(((enterEffect[i]|exitEffect[i])&1)!=0)
@@ -171,6 +175,8 @@ namespace DeclarativeUGUI.Editor
                     }
                     foreach(var field in new[]{"m_Interactable","m_BlocksRaycasts"})
                         Bind(clip,path,typeof(CanvasGroup),field,Step(!moving&&final?1:0,final?1:0,end));
+
+                    LifecycleBaker.BindScoped(clip,root,contents[i],moving&&(initial||final),final,final?delay:0,end);
 
                     // The selected tab uses its existing disabled skin. All other tabs
                     // are enabled only once the transition has finished.
