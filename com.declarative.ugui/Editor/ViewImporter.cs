@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using Armagan.AUI.Core;
+
+namespace DeclarativeUGUI.Editor
+{
+    public enum ViewOutput { WorldCanvas, Component }
+
+    [ScriptedImporter(9,"aui", 100)]
+    public sealed class ViewImporter : ScriptedImporter
+    {
+        [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
+        public ViewOutput output = ViewOutput.WorldCanvas;
+        [Tooltip("World units per layout unit. Only applies to World Canvas output.")]
+        [Min(.000001f)] public float worldScale=.001f;
+        [Tooltip("Optional default TextMeshPro font. Styles and font-asset attributes take precedence.")]
+        public TMP_FontAsset defaultFont;
+        [Tooltip("Enable the original AUI runtime through an installed runtime integration.")]
+        public bool auiRuntime;
+        [Tooltip("Presentation backend for entrance/exit, animated button states and sprite sequences.")]
+        public PresentationBackend presentationBackend=PresentationBackend.Animator;
+
+        public override void OnImportAsset(AssetImportContext ctx)
+        {
+            var metadata=ScriptableObject.CreateInstance<ViewSource>();
+            metadata.name="Source and diagnostics";
+            GameObject root=null;
+            bool hasPrefab=false;
+            try
+            {
+                metadata.source=AuthoringCompiler.ReadSource(ctx.assetPath);
+                var runtime=auiRuntime ? ViewRuntimeBackend.Find() : null;
+                if(auiRuntime && runtime==null) throw new InvalidOperationException("AUI runtime requested but no runtime integration is installed.");
+                if(runtime!=null)
+                {
+                    root=runtime.Import(ctx,this,metadata);
+                    if(root!=null && !metadata.hasErrors)
+                    {
+                        ctx.AddObjectToAsset("view-prefab",root); ctx.SetMainObject(root); hasPrefab=true; root=null;
+                    }
+                }
+                else
+                {
+                var r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source);
+                // Register dependencies even on failure so missing/repaired inputs trigger another import.
+                foreach(var dep in AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont))
+                {
+                    if(dep==ctx.assetPath)continue;
+                    if(dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase))ctx.DependsOnSourceAsset(dep);
+                    else ctx.DependsOnArtifact(dep);
+                }
+                foreach(var sprite in AuiChrome.Dependencies())ctx.DependsOnArtifact(sprite);
+                if(defaultFont!=null)ctx.DependsOnArtifact(AssetDatabase.GetAssetPath(defaultFont));
+                var settings=Resources.Load<TMP_Settings>("TMP Settings");
+                if(settings!=null&&!string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)))ctx.DependsOnArtifact(AssetDatabase.GetAssetPath(settings));
+                r=PrefabAuthoring.FinishCompile(ctx.assetPath,metadata.source,r,defaultFont);
+                metadata.diagnostics=r.Diagnostics.Items.Select(d=>ViewDiagnostic.From(d,ctx.assetPath)).ToArray();
+                metadata.hasErrors=r.HasErrors;
+                if(!r.HasErrors)
+                {
+                    var writer=new HierarchyWriter(ctx.assetPath,r,false,defaultFont);
+                    root=new GameObject(writer.RootObjectName,typeof(RectTransform));
+                    writer.Apply(root,null,true);
+                    TweenMotionBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
+                    LifecycleBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
+                    if(output==ViewOutput.WorldCanvas)
+                        root=WorldPrefabAuthoring.Wrap(root,r.Doc.Root.Get("backend")=="baked",new Vector2(r.Info.Width,r.Info.Height),worldScale);
+                    ctx.AddObjectToAsset("view-prefab",root);
+                    ctx.SetMainObject(root); hasPrefab=true;
+                    root=null; // ownership transferred to the importer
+                }
+                }
+            }
+            catch(Exception e)
+            {
+                metadata.hasErrors=true;
+                metadata.diagnostics=(metadata.diagnostics??Array.Empty<ViewDiagnostic>()).Concat(new[]{new ViewDiagnostic
+                { severity=AuiSeverity.Error, code="DUI999", file=ctx.assetPath, message=e.Message }}).ToArray();
+            }
+            finally { if(root!=null)DestroyImmediate(root); }
+            ctx.AddObjectToAsset("view",metadata);
+            if(!hasPrefab) ctx.SetMainObject(metadata);
+            if(metadata.hasErrors)
+            {
+                foreach(var d in (metadata.diagnostics??Array.Empty<ViewDiagnostic>()).Where(d=>d.severity==AuiSeverity.Error))
+                    ctx.LogImportError(d.ToString());
+            }
+        }
+    }
+}

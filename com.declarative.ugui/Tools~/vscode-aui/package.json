@@ -1,0 +1,159 @@
+{
+  "name": "aui",
+  "displayName": "AUI",
+  "description": "Language support for AUI view files (.aui) and stylesheets (.auis): diagnostics, completion, hover, go to definition, references, rename, quick fixes, colours, inlay hints, generated code preview, document formatting.",
+  "version": "0.6.1",
+  "publisher": "armagan",
+  "license": "MPL-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onLanguage:aui",
+    "onLanguage:auis",
+    "workspaceContains:**/*.aui"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "aui",
+        "aliases": [
+          "AUI view"
+        ],
+        "extensions": [
+          ".aui"
+        ],
+        "configuration": "./language-configuration-aui.json",
+        "icon": {
+          "light": "./icons/aui.svg",
+          "dark": "./icons/aui.svg"
+        }
+      },
+      {
+        "id": "auis",
+        "aliases": [
+          "AUI stylesheet"
+        ],
+        "extensions": [
+          ".auis"
+        ],
+        "configuration": "./language-configuration-auis.json",
+        "icon": {
+          "light": "./icons/auis.svg",
+          "dark": "./icons/auis.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "aui",
+        "scopeName": "text.xml.aui",
+        "path": "./syntaxes/aui.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.auis": "auis",
+          "meta.embedded.line.auis": "auis"
+        }
+      },
+      {
+        "language": "auis",
+        "scopeName": "source.css.auis",
+        "path": "./syntaxes/auis.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "aui",
+        "path": "./snippets/aui.json"
+      },
+      {
+        "language": "auis",
+        "path": "./snippets/auis.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "aui.showGenerated",
+        "title": "Show Generated C#",
+        "category": "AUI",
+        "icon": "$(code)"
+      },
+      {
+        "command": "aui.restartServer",
+        "title": "Restart Language Server",
+        "category": "AUI"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "aui.showGenerated",
+          "when": "resourceLangId == aui",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "aui.showGenerated",
+          "when": "resourceLangId == aui"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AUI",
+      "properties": {
+        "aui.serverPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to aui-lsp.dll or aui-lsp.exe. Empty uses the server bundled with the extension."
+        },
+        "aui.dotnetPath": {
+          "type": "string",
+          "default": "dotnet",
+          "description": "The dotnet host used to run aui-lsp.dll (needs the .NET 8 runtime or newer)."
+        },
+        "aui.autoClosingTags": {
+          "type": "boolean",
+          "default": true,
+          "description": "Insert the closing tag when '>' finishes an opening tag, and complete '</' with the innermost open tag."
+        },
+        "aui.inlayHints.translations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the default-language text after key=\"...\" attributes."
+        },
+        "aui.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Trace the communication with the language server."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./ --noEmit && esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=out/extension.js",
+    "watch": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=out/extension.js --watch",
+    "server": "dotnet publish ../aui-lsp/AuiLsp.csproj -c Release -o ./server",
+    "smoke": "node smoke.js",
+    "package": "npm run server && npm run compile && vsce package --no-dependencies --allow-missing-repository --skip-license"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.23.0",
+    "typescript": "^5.4.0"
+  }
+}

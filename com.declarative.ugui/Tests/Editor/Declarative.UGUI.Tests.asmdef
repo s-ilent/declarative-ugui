@@ -1,0 +1,15 @@
+{
+  "name": "Declarative.UGUI.Tests",
+  "references": [
+    "Armagan.AUI.Core",
+    "Declarative.UGUI.Editor",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

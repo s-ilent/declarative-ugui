@@ -1,0 +1,37 @@
+<view name="ArrivalGuide" id="arrival" width="640" height="480" style="background: sprite(Backdrop.png)">
+  <component name="Category">
+    <prop name="label" type="string"/>
+    <prop name="skin" type="string"/>
+    <button id="tile" class="arrival-category {skin}">
+      <text id="label" class="arrival-label">{label}</text>
+    </button>
+  </component>
+  <panel id="sheet" class="arrival-sheet" clip="true">
+    <text id="intro" class="arrival-intro">A staged entrance, followed by a lightweight native sprite-swap interface.</text>
+    <panel id="categories" class="arrival-list">
+      <panel id="column1" class="arrival-column" style="enter-delay: 0.000; exit-delay: 0.240">
+        <Category id="controls" label="Basic controls" skin="skin01"/>
+        <Category id="login" label="Login" skin="skin02"/>
+        <Category id="menu" label="Main menu" skin="skin03"/>
+        <Category id="content" label="Content menu" skin="skin04"/>
+      </panel>
+      <panel id="column2" class="arrival-column" style="enter-delay: 0.055; exit-delay: 0.265">
+        <Category id="navigator" label="Navigator" skin="skin05"/>
+        <Category id="mail" label="Mail" skin="skin06"/>
+        <Category id="chat" label="Chat" skin="skin07"/>
+        <Category id="files" label="File manager" skin="skin08"/>
+      </panel>
+      <panel id="column3" class="arrival-column" style="enter-delay: 0.110; exit-delay: 0.290">
+        <Category id="manga" label="Comics" skin="skin09"/>
+        <Category id="service" label="Support" skin="skin10"/>
+        <Category id="history" label="History" skin="skin11"/>
+      </panel>
+    </panel>
+    <panel id="footer" class="arrival-footer">
+      <button id="close" class="arrival-close" motion-action="exit">Close</button>
+      <text id="hint" class="arrival-hint">The same authored schedule runs on all three backends.</text>
+    </panel>
+  </panel>
+  <image id="titleArt" class="arrival-title-art" src="Title.png"/>
+  <text id="title" class="arrival-title">Quick reference manuals</text>
+</view>

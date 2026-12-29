@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Qualification fixture adapted from upstream ControlsDemo and ListDemo.
+using UnityEngine;
+using Armagan.AUI;
+
+namespace Armagan.AUI.Generated
+{
+    public partial class NativeRuntimeDemo : AuiView
+    {
+        protected override void OnStart()
+        {
+            Volume = 35f;
+            RowsCount = 2;
+            RenderRows();
+            Status = "Ready";
+        }
+
+        public void VolumeChanged(float value) { Status = "volume " + FormatNumber(value, 0); }
+        public void MuteChanged(bool value) { Status = value ? "muted" : "unmuted"; }
+        public void Ping() { Status = "ping"; }
+        public void Add() { if (RowsCount < ROWS_MAX) RowsCount++; RenderRows(); }
+        public void Remove() { if (RowsCount > 0) RowsCount--; RenderRows(); }
+
+        private void RenderRows()
+        {
+            for (int i = 0; i < RowsCount; i++) SetRowsLabel(i, "Row " + (i + 1));
+            Status = RowsCount + " rows";
+        }
+    }
+}

@@ -1,0 +1,40 @@
+<view name="BasicGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+  <link href="Guide.auis"/>
+  <component name="MenuItem">
+    <prop name="label" type="string"/>
+    <button id="item" class="menu-item">
+      <panel id="indicator" class="indicator"/>
+      <text id="caption" class="menu-label">{label}</text>
+      <text id="arrow" class="menu-arrow">›</text>
+    </button>
+  </component>
+  <panel id="sheet" class="sheet" clip="true">
+    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="menu" class="menu">
+      <text id="menuTitle" class="menu-title">TOPICS</text>
+      <MenuItem id="controls" label="Controls"/>
+      <MenuItem id="keyboard" label="Software keyboard"/>
+      <MenuItem id="input" label="Text input"/>
+      <MenuItem id="dictionary" label="Dictionaries"/>
+      <MenuItem id="settings" label="Settings"/>
+      <MenuItem id="troubleshoot" label="Troubleshooting"/>
+      <spacer id="menuSpace"/>
+      <button id="back" class="back-button">‹  Back</button>
+    </panel>
+    <panel id="detail" class="detail">
+      <panel id="sectionBar" class="section-bar">
+        <text id="sectionTitle" class="section-title">Welcome</text>
+      </panel>
+      <text id="intro" class="body" wrap="true">Select a topic from the menu to learn more about the controls and settings.</text>
+      <text id="note" class="body" wrap="true">Related topics can be grouped into additional menus.</text>
+      <spacer id="detailSpace"/>
+      <panel id="pageStrip" class="page-strip">
+        <text id="pageNumber" class="page-number">01 / 06</text>
+        <button id="next" class="back-button">Next ›</button>
+      </panel>
+    </panel>
+    <text id="caption" class="footnote">Composition and interaction reference • native uGUI</text>
+  </panel>
+  <image id="titleArt" class="title-art" src="Title.png"/>
+  <text id="title" class="title">Basic operations guide</text>
+</view>

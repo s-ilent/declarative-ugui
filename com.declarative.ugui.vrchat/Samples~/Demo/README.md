@@ -1,0 +1,44 @@
+# AUI runtime qualification gallery
+
+The original AUI gallery is retained, including its original handwritten logic and `RunTests` self-test. `NativeRuntimeDemo.aui` is a small qualification view adapted from the original Controls and Lists examples: the same generated AUI bindings, signals and state system drive ordinary Unity layout groups.
+
+## Prepare the actual imported prefabs
+
+1. Install both Declarative uGUI packages in a Unity 2022.3 VRChat Worlds project. Import TMP Essential Resources. In Package Manager, import **Demo** from the optional runtime package. Keep only one version of the gallery sample in the project (view class names must be unique).
+2. If your project already has an AuiSettings asset, ensure its `langFolder` contains the gallery's language JSON keys. In a dedicated test project, set it to the imported Demo's `lang` folder. If there is no settings asset, the workspace discovers the sample's `lang` folder automatically. Do not overwrite a project's translations. For full Japanese/Turkish coverage use appropriate TMP fallback fonts or the original AUI font baking workflow with your font sources.
+3. Allow Unity to finish preparation and script compilation. The sample's handwritten `.cs.txt` files are the original upstream C# sources (not compiled until the matching generated partials exist); preparation copies them to the author's `.cs` files without overwriting existing logic. The generated `.g.cs` and Udon program assets are required source/compilation inputs, not prefab sidecars. The sample's `.aui.meta` files already select runtime mode and the correct output type. If automatic preparation is disabled, use **AUI → Rebuild All Views**.
+4. Check the Inspector diagnostics on `AuiGallery.aui`, `AttachDemo.aui`, and `NativeRuntimeDemo.aui`. They should have a GameObject as the main imported object. Select them and run **AUI → Validate Selected Runtime Prefabs**. This checks serialized element tables, compiled Udon programs, nested parent routes and persistent button/slider event targets. It does not execute Udon.
+5. Drag the three `.aui` assets into a VRChat test scene. Do not drag the child gallery pages separately: they are Component output. Add the original services using **AUI → Rebuild Language Table** and **AUI → Rebuild Input Panel**. The input and language services are scene objects, never importer settings. Check that the language table includes gallery keys. For editor Play Mode, use the project's ClientSim setup; for final qualification use a VRChat Build & Test.
+
+## Baked solver / original runtime gallery
+
+| Page | Actual behavior to exercise |
+|---|---|
+| Overview | Nested pages, typed navigation event, bound progress bar |
+| Texts | Bound strings, escaping, placeholders and wrapping |
+| Controls | Slider dragging, toggle and conditional banner, dropdown/options, keyboard input, disabled button, hover/press |
+| Lists | Add/remove/sort, row selection, repeated row toggles and empty state |
+| Layout | Bound layout properties, re-solve, class changes, absolute positioning |
+| Styles | Hover/press/selected/disabled states; transitions, easing, class and style bindings |
+| Theme | Shared variables and dynamic theme changes |
+| Runtime | Create, move, destroy templates, pooled text, nested PlayerCard, modal |
+| Language | Picker and language changes |
+| Log | Routed child events, pass/fail results |
+
+Press the **Run tests** button in the gallery. The upstream `AuiGallery.RunTests` method drives its children's typed APIs and checks bound text, controls, list visibility, layout changes, class binding, variable changes, template creation/destruction, page selection and localization. Inspect the in-world PASS/FAIL summary and `[AUI gallery]` Console lines. This is not a substitute for clicking the actual controls; manually test the controls above, especially pointer routing and animations. The upstream runtime disables tweens when its VRChat availability probe fails, so motion must be qualified in a client with tweens available. `AttachDemo` requires actual local-player tracking to qualify.
+
+## Native layout / original runtime
+
+`NativeRuntimeDemo.aui` uses `backend="native"`. Drag it in, then:
+
+- Drag Volume; verify the slider's label and status update.
+- Toggle Mute; verify the banner appears/reflows and Ping becomes disabled; toggle again and click Ping.
+- Add/Remove rows until full/empty; verify live rows reflow and empty text appears.
+- Hover and press the buttons; verify the original state styles (and animations when available).
+- Resize the child Canvas RectTransform horizontally; verify the fixed-width slider stays fixed and the growing text region absorbs the difference. Do not resize by scaling the Transform.
+
+To compare the original solver, temporarily change only `backend="native"` to `backend="baked"` in this fixture, let the same code and `.aui` reimport, and exercise the same interactions. Restore the native setting afterwards. The full gallery deliberately uses the original solver, since pages/modals/select geometry, arbitrary state-dependent layout, nested runtime views and parked templates are not yet qualified in native flow. This fixture does not establish parity for those features.
+
+## Tests
+
+Enable both packages in the Unity Test Framework (`testables` in the project manifest). Run `AuiGalleryImportTests` after the sample is prepared. It checks actual imported assets, real layout reflow, a pixel render in the graphics-enabled built-in pipeline, and local fileID identity for unchanged native runtime controls across reimport. Run the retained upstream layout/modal/attach tests and base `RegenerationTests` as well. The new tests have not been executed by the package author in Unity. The native sample, gallery runtime interactions, Udon heap serialization and override preservation during runtime markup insertions remain unqualified until run in Unity/VRChat.

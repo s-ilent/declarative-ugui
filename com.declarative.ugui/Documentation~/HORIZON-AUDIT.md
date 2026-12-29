@@ -1,0 +1,33 @@
+# Horizon integration audit — preview.11
+
+Compared pinned Horizon GUI `62df6c2478b0804788a4d6fc4565d0a501cbde7e` against preview.10 and the pinned AUI tree. AUI remains the single authoring language, compiler, layout solver and optional runtime. No Horizon parser, compiler pipeline, runtime assembly or project-specific dependencies are imported. The following is a source integration audit, not a passing Unity test report.
+
+| Pinned Horizon implementation | Previous Declarative uGUI gap | Result and connection |
+|---|---|---|
+| `Editor/HorizonGUIFactory.cs`: row, column, grid | Already adapted in native backend | Retained `HorizonLayout.Flow/Grid`, same AUI cascade, no extra layout engine. |
+| Factory `CreateScrollableColumn` | Masked scroll content without scrollbar | Adapted track/sliding area/handle and auto-hide-expand behaviour into `HorizonLayout.ScrollbarChrome`. Called by static `HierarchyWriter` and native original-runtime `AuiPrefabBuilder`. Explicit hidden option; viewport reserves a gutter. |
+| Factory `CreateSlider`, `Editor/Parsing/HorizonCompiler.cs` `BuildToggle` | Static SDK-free controls needed authored prefabs | Adapted native Unity Slider and Toggle geometry and wiring in `HorizonLayout`; emitted by `HierarchyWriter` with literal initial values. Original AUI runtime controls/bindings unchanged. No second runtime. |
+| Compiler ignore-layout stretch | Native flow did not allow composition layers | Existing AUI `anchor: fill` connects to `LayoutElement.ignoreLayout` and padded stretch anchors in both native writers; source ordering is retained. No new markup or arbitrary CSS absolute layout. |
+| Factory image surfaces / rounded visuals; runtime raw image shader | Static writer lacked AUI's existing radius/border sprite handling and raw textures | Reused original AUI sprite assets and selector in `AuiChrome`; static native/baked paint and border overlay, runtime builder uses same artwork. `rawimage src` attaches actual Texture/RenderTexture; original runtime texture binding retained. No Horizon-specific shader. Static raw masks/UV bindings are not supported. |
+| Compiler icon/button composition | Original runtime composition and prefab references already available | Preserve those paths; SDK-free literal button and toggle labels remain limited. No alternate widget hierarchy language. |
+| `Runtime/Core/HorizonDataGrid.cs`, `HorizonGridItem.cs`, `HorizonSmartSlot.cs` | Horizon pagination/pooling is not identical to AUI repeats | AUI original repeat/pool/template and page systems retained. No second data-grid or slot runtime. Automatic Horizon-style pagination/data-grid API not ported. |
+| `HorizonGUIManager`, `HorizonGUIModule`, `HorizonEventCaller`, `HorizonChannelController`, authoring field injection | Different runtime/module lifecycle | Retain original AUI typed signals, event dispatch and serialized bindings. Horizon-specific field injection/module/channel API not copied. Ordinary native UnityEvents remain available. |
+| `HorizonResourceMap` and editor importers | Global resource-name workflow differs from local references | Keep AUI asset paths and ScriptedImporter dependencies, including named built-in AUI sprites. No separate resource-map asset or generated prefabs. |
+| Runtime Services, Integrations, Horizon-Dashboard, player/camera/world services, glass shaders | Project-specific systems and effects | Excluded: not general AUI authoring functionality, and glass/render pipeline adds avoidable dependencies. Existing AUI shaders/runtime remain. |
+
+## Implementation boundaries
+
+- Native wrapping remains uniform grid cells; advanced positioning, state geometry, bound layout and arbitrary dynamic layout stay on the original AUI solver. SDK-free dynamic state/bindings still lack a managed runtime. Original 17 runtime C# sources are unchanged.
+- Native slider literal `step` is 0 or 1; arbitrary stepping is original runtime functionality. Text inputs, pickers, dropdowns and advanced original-runtime controls retain their existing paths/limitations; no claim that all Horizon UI elements have identical static equivalents.
+- Original AUI sprites moved from the optional package to `Packages/com.declarative.ugui/Sprites` (same files and GUIDs), so SDK-free authoring can use them. Explicit old string paths to those package files need updating. No migration code. Both builders share the art and no generated texture assets are written by import.
+- Original MPL-2.0 and Apache-2.0 notices retained. `HorizonLayout.cs` identifies the adapted factory/compiler source. See the source maps for hashes and status.
+
+## Real example qualification
+
+`Samples~/Native/AudioBrowser.aui`: seven real template rows, clipped viewport, drag/scroll linkage, existing button and prefab references, rounded styling. `SampleTests` checks the actual imported prefab, scrollbar handle/viewport sizing, scroll movement and its linkage to the real list.
+
+`Samples~/Native/MonitorPanel.aui`: local authored waveform texture, overlapping content-box layers, AUI rounded sprite/border, actual Slider and Toggle. Tests instantiate the imported sample, check overlay ordering and sizes, assert resize reflow, exercise Slider and Toggle events and visual handle movement. Rendering test uses that same sample, not an unrelated generated test panel.
+
+`NativeHud.aui` and `BakedCard.aui`: retained native grid and original static solver samples with geometry regression coverage. `Samples~/Demo/Views/Gallery/NativeRuntimeDemo.aui`: actual original AUI repeat/binding sample with a scrolling list; runtime gallery tests check imported control connections. Original upstream gallery logic unchanged.
+
+Run the EditMode suites and original gallery self-test in Unity. No Unity executable or C# compiler is available in the packaging environment; no actual rendering, interaction, compilation, or reimport tests have been executed for preview.11. Static checks are recorded separately in STATIC-CHECKS.txt. Preview.9 import/render was confirmed by the user, not this revision.

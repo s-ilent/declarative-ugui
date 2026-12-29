@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Armagan.AUI.Core;
+using UnityEditor;
+using UnityEngine;
+using TMPro;
+
+namespace DeclarativeUGUI.Editor
+{
+    public static class AuthoringCompiler
+    {
+        public static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        public static string AssetPath(string source, string reference)
+        {
+            if (string.IsNullOrWhiteSpace(reference)||reference.Contains("://")) return null;
+            try
+            {
+            reference = reference.Replace('\\','/');
+            if (reference.StartsWith("Assets/", StringComparison.Ordinal) || reference.StartsWith("Packages/", StringComparison.Ordinal))
+                reference = Path.Combine(ProjectRoot, reference);
+            else if (!Path.IsPathRooted(reference)) reference = Path.Combine(ProjectRoot, Path.GetDirectoryName(source) ?? "", reference);
+            string full = Path.GetFullPath(reference).Replace('\\','/');
+            string prefix = ProjectRoot.Replace('\\','/').TrimEnd('/') + "/";
+            if (!full.StartsWith(prefix, StringComparison.Ordinal)) return null;
+            string rel = full.Substring(prefix.Length);
+            return rel.StartsWith("Assets/",StringComparison.Ordinal) || rel.StartsWith("Packages/",StringComparison.Ordinal) ? rel : null;
+            }
+            catch(ArgumentException){return null;}
+            catch(NotSupportedException){return null;}
+        }
+        static string Read(string path)
+        {
+            string asset = AssetPath("Assets/_", path);
+            if (asset == null) return null;
+            if (File.Exists(path)) return File.ReadAllText(path);
+            if (asset.StartsWith("Packages/", StringComparison.Ordinal))
+            {
+                var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(asset);
+                if (package != null)
+                {
+                    string resolved = Path.Combine(package.resolvedPath, asset.Substring(package.assetPath.Length + 1));
+                    if (File.Exists(resolved)) return File.ReadAllText(resolved);
+                }
+            }
+            return null;
+        }
+        public static string ReadSource(string path) => Read(Path.Combine(ProjectRoot,path)) ?? throw new FileNotFoundException("Cannot read view source",path);
+        public static AuiCompileResult Compile(string path, string text, IAuiTextMeasurer measurer = null)
+        {
+            string absolute = Path.Combine(ProjectRoot, path);
+            return AuiCompiler.Compile(text, absolute, new AuiCompileOptions { AuthoringOnly = true, ReadFile = Read, Measurer = measurer });
+        }
+        public static IEnumerable<string> Dependencies(string path, AuiCompileResult r,TMP_FontAsset defaultFont=null)
+        {
+            var seen = new HashSet<string>();
+            foreach (var d in r.Dependencies) { var asset = AssetPath(path,d); if (asset != null && seen.Add(asset)) yield return asset; }
+            // Include unresolved links and asset references.
+            if(r.Doc==null)yield break;
+            foreach (var n in r.Doc.Nodes)
+            {
+                var s = r.Styles != null && n.Index < r.Styles.Length ? r.Styles[n.Index] : null;
+                foreach (var reference in new[] { n.Get("src"), n.Get("font-asset"), n.Get("material"), s?.Background.Material })
+                {
+                    var asset = AssetPath(path,reference); if (asset != null && seen.Add(asset)) yield return asset;
+                }
+                if(NativeMotion.HasFrames(n))foreach(var frame in NativeMotion.Frames(n))
+                {var asset=AssetPath(path,frame);if(asset!=null&&seen.Add(asset))yield return asset;}
+                if(s!=null)foreach(var state in s.States.Values)
+                    if(state.TryGetValue("background",out var value)&&AuiBackground.TryParse(value,out var bg))
+                    { var sprite=LoadBackgroundSprite(path,bg.Sprite); var asset=sprite!=null?AssetDatabase.GetAssetPath(sprite):AssetPath(path,bg.Sprite); if(asset!=null&&seen.Add(asset))yield return asset; }
+                if (s?.Background.Sprite != null)
+                {
+                    var sprite=LoadBackgroundSprite(path,s.Background.Sprite);
+                    var asset=sprite!=null?AssetDatabase.GetAssetPath(sprite):AssetPath(path,s.Background.Sprite);
+                    if(asset!=null&&seen.Add(asset))yield return asset;
+                }
+            }
+            foreach(var asset in new Typography(path,r,defaultFont).Dependencies())
+                if(!string.IsNullOrEmpty(asset)&&seen.Add(asset))yield return asset;
+        }
+        public static T Load<T>(string source,string reference) where T : UnityEngine.Object
+        {
+            var path = AssetPath(source,reference);
+            if (path == null) return null;
+            return AssetDatabase.LoadAssetAtPath<T>(path);
+        }
+        public static Sprite LoadSprite(string source,string reference) => Load<Sprite>(source,reference);
+        public static Sprite LoadBackgroundSprite(string source,string reference)
+        {
+            var local=LoadSprite(source,reference);
+            if(local!=null)return local;
+            return !string.IsNullOrEmpty(reference)&&System.Text.RegularExpressions.Regex.IsMatch(reference,"^[A-Za-z0-9_]+$")?AuiChrome.LoadSprite(reference):null;
+        }
+        public static void ValidateAssets(string source, AuiCompileResult r,TMP_FontAsset defaultFont=null)
+        {
+            if (r.HasErrors) return;
+            new Typography(source,r,defaultFont).Validate();
+            foreach (var n in r.Doc.Nodes)
+            {
+                var s = r.Styles[n.Index];
+                if(NativeMotion.HasFrames(n))foreach(var frame in NativeMotion.Frames(n))
+                    if(LoadSprite(source,frame)==null)Fail(r,n,"Sequence sprite not found: "+frame);
+                if (n.Tag == "rawimage" && Load<Texture>(source,n.Get("src")) == null) Fail(r,n,"Texture not found: " + n.Get("src"));
+                if (n.Tag == "image" && LoadSprite(source,n.Get("src")) == null) Fail(r,n,"Sprite not found: " + n.Get("src"));
+                if (n.Tag == "prefab")
+                {
+                    var prefab = Load<GameObject>(source,n.Get("src"));
+                    string path = AssetPath(source,n.Get("src"));
+                    if (prefab == null || !(prefab.transform is RectTransform) || PrefabUtility.GetPrefabAssetType(prefab) == PrefabAssetType.NotAPrefab || path == source)
+                        Fail(r,n,"src must be a different RectTransform prefab asset: " + n.Get("src"));
+                    else if (Array.IndexOf(AssetDatabase.GetDependencies(path,true), source) >= 0)
+                        Fail(r,n,"Nested prefab would introduce a dependency cycle.");
+                }
+                if (n.HasAttribute("material") && Load<Material>(source,n.Get("material")) == null) Fail(r,n,"Material not found: " + n.Get("material"));
+                if (s.Background.Sprite != null && LoadBackgroundSprite(source,s.Background.Sprite) == null) Fail(r,n,"Background sprite not found: " + s.Background.Sprite);
+                if (s.Background.Material != null && Load<Material>(source,s.Background.Material) == null) Fail(r,n,"Background material not found: " + s.Background.Material);
+                foreach(var state in s.States)
+                    if(state.Value.TryGetValue("background",out var value)&&AuiBackground.TryParse(value,out var bg)&&bg.Sprite!=null&&LoadBackgroundSprite(source,bg.Sprite)==null)
+                        Fail(r,n,"Background sprite for :"+state.Key+" not found: "+bg.Sprite);
+            }
+        }
+        static void Fail(AuiCompileResult r,AuiNode n,string message) => r.Diagnostics.Error("DUI100",message,n.Line,n.Column,n.Tag.Length+1);
+    }
+}

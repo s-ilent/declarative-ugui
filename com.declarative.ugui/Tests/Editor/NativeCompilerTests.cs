@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MPL-2.0
+using System.Linq;
+using Armagan.AUI.Core;
+using NUnit.Framework;
+
+namespace DeclarativeUGUI.Tests
+{
+    public sealed class NativeCompilerTests
+    {
+        static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+        [Test]
+        public void InlineComponentsKeepStableScopedIdsAndLiteralContent()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><component name=""Row""><prop name=""label""/><panel id=""row""><text id=""label"">{label}</text></panel></component><Row id=""first"" label=""First""/><Row id=""third"" label=""Third""/></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.AreEqual("First",r.Doc.FindById("first_label").Text);
+            Assert.AreEqual("Third",r.Doc.FindById("third_label").Text);
+        }
+        [Test]
+        public void UnsupportedNativePropertiesAndDuplicateIdsAreErrors()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""x"" style=""margin: 8; width: 50%""/><text id=""x"">Text</text></view>");
+            Assert.IsTrue(r.HasErrors);
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI011"&&d.Line==1&&d.Column>0));
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
+        }
+        [Test]
+        public void AuthoringProfileAcceptsLiteralTextAndSharedStylesWithoutNoise()
+        {
+            const string markup=@"<view name=""Test"" id=""root""><style>.other-view { font-weight: 700; }</style><text id=""title"">Literal title</text></view>";
+            var r=Compile(markup);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsFalse(r.Diagnostics.Items.Any(d=>d.Code==AuiCodes.LiteralTextInTranslatedView || d.Code==AuiCodes.UnusedClass || d.Code==AuiCodes.BakeOnlyProperty));
+            var upstream=AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{ReadFile=_=>null});
+            Assert.IsTrue(upstream.Diagnostics.Items.Any(d=>d.Code==AuiCodes.LiteralTextInTranslatedView));
+            Assert.IsTrue(upstream.Diagnostics.Items.Any(d=>d.Code==AuiCodes.UnusedClass));
+            var typo=Compile(@"<view name=""Test"" id=""root""><text id=""title"" class=""misspelled"">Title</text></view>");
+            Assert.IsTrue(typo.Diagnostics.Items.Any(d=>d.Code==AuiCodes.UnknownClass && d.Severity==AuiSeverity.Warning && d.Line>0 && d.Column>0));
+        }
+        [Test]
+        public void TypographyCascadesAndFontFaceIsParsed()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><style>
+                @font-face { font-family: Interface; src: url('Assets/Fonts/UI Regular.asset'); font-weight: 400; }
+                @font-face { font-family: Interface; src: 'Assets/Fonts/UI Bold.asset'; font-weight: 700; }
+                view { font-family: Interface; letter-spacing: 2; }
+                .title { font-weight: 700; font-style: italic; }
+                </style><panel id=""nested""><text id=""title"" class=""title"">Text</text></panel></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.AreEqual(2,r.Sheets.SelectMany(sheet=>sheet.FontFaces).Count());
+            var style=r.Styles[r.Doc.FindById("title").Index];
+            Assert.AreEqual("Interface",style.Get("font-family"));Assert.AreEqual(700,style.FontWeight);
+            Assert.AreEqual("italic",style.Get("font-style"));Assert.AreEqual(2,style.Number("letter-spacing",0));
+        }
+        [Test] public void NativeControlsAndFillLayersUseTheAuiGrammar()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""box"" style=""height: 90; radius: 8; border: #FFFFFF""><rawimage id=""feed"" src=""Feed.renderTexture"" style=""anchor: fill""/><panel id=""copy"" style=""anchor: fill""><text id=""label"">Feed</text></panel></panel><slider id=""gain"" min=""0"" max=""100"" step=""1"" value=""65""/><toggle id=""mute"" checked=""true"">Mute</toggle></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsFalse(r.Diagnostics.Items.Any(d=>d.Code==AuiCodes.MissingRequiredAttribute));
+            Assert.IsTrue(NativeAuthoring.FillOverlay(r.Doc.FindById("feed"),r.Styles[r.Doc.FindById("feed").Index],r.Styles[r.Doc.FindById("box").Index]));
+            var bad=Compile(@"<view name=""Test"" id=""root""><slider id=""gain"" min=""0"" max=""10"" step=""0.5""/><panel id=""bad"" style=""anchor: fill; width: 80%""/></view>");
+            Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI023")); Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
+        }
+        [Test] public void IncompleteFontFaceIsAnError()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><style>@font-face { font-family: Interface; }</style></view>");
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI101"));
+        }
+        [Test] public void LayeredFlowAndCompositeButtonReuseAuiStates()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><style>
+                .menu { background: #304050; transition: background 120ms linear; }
+                .menu:hover { background: #708090; }
+                </style><panel id=""decor"" style=""anchor: fill; opacity: .4""/>
+                <button id=""menu"" class=""menu"" clip=""true"" style=""height: 32; flex-direction: row; gap: 6""><text id=""label"">Open</text><panel id=""badge"" style=""anchor: right; width: 16; height: 16""/></button></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var st=r.Styles[r.Doc.FindById("menu").Index];
+            Assert.AreEqual("#708090",st.GetState("hover","background"));
+            Assert.IsTrue(st.TransitionFor("background",out float duration,out string ease));
+            Assert.AreEqual(.12f,duration,.001f);Assert.AreEqual("linear",ease);
+            Assert.AreEqual("fill",r.Styles[r.Doc.FindById("decor").Index].Anchor);
+        }
+        [Test] public void UnsupportedStateAndOverlayAreDiagnosed()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><style>button:hover { scale: .9; }</style><button id=""b"" style=""background: white"">Open</button><panel id=""o"" style=""position: absolute; width: 20""/></view>");
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI024"));Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI023"));
+        }
+        [Test]
+        public void NativeMotionReusesTemplateScopedTargetsAndCascade()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><style>
+                .animated { transition: all 120ms linear; background: none; }
+                .glow { opacity: 0; } .glow:hover { opacity: .75; scale: 1.1; }
+                .caption:hover { color: #FFFFFF; }
+                </style><component name=""Tile""><prop name=""label"" type=""string""/>
+                <button id=""tile"" animate=""true"" class=""animated""><panel id=""glow"" class=""glow"" state-owner=""button""/>
+                <image id=""art"" src=""a.png"" frames=""a.png;b.png"" frame-state=""hover"" state-owner=""button""/>
+                <text id=""label"" class=""caption"" state-owner=""button"">{label}</text></button></component>
+                <Tile id=""one"" label=""One""/><Tile id=""two"" label=""Two""/></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var owner=r.Doc.FindById("one");var glow=r.Doc.FindById("one_glow");var art=r.Doc.FindById("one_art");
+            Assert.AreSame(owner,NativeMotion.Owner(glow));Assert.AreSame(owner,NativeMotion.Owner(art));
+            Assert.AreSame(r.Doc.FindById("two"),NativeMotion.Owner(r.Doc.FindById("two_glow")));
+            Assert.AreEqual(.12f,NativeMotion.Duration(r.Styles[owner.Index]),.001f);
+            Assert.AreEqual(".75",r.Styles[glow.Index].GetState("hover","opacity"));
+            Assert.AreEqual(new[]{"a.png","b.png"},NativeMotion.Frames(art));
+            Assert.IsTrue(NativeMotion.Plays(art,"hover"));Assert.IsFalse(NativeMotion.Plays(art,"normal"));
+        }
+        [TestCase(@"<panel id=""bad"" state-owner=""button""/>")]
+        [TestCase(@"<image id=""bad"" src=""a.png"" frames=""a.png""/>")]
+        [TestCase(@"<image id=""bad"" src=""a.png"" frames=""a.png;b.png"" frame-state=""hover""/>")]
+        [TestCase(@"<button id=""bad"" animate=""true"" style=""transition: all 1s out-quad"">Bad</button>")]
+        public void InvalidMotionIsDiagnosed(string body)
+        {
+            var r=Compile("<view name=\"Test\" id=\"root\">"+body+"</view>");
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI025"&&d.Line>0&&d.Column>0),string.Join("\n",r.Diagnostics.Items));
+        }
+        [Test] public void LifecycleScheduleUsesScopedIdsAndDirectChildStagger()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><style>
+                .row { enter: fade-scale 200ms out-quad; exit: fade 120ms in-quad; enter-delay: .1; }
+                </style><panel id=""list"" style=""stagger: .04""><text id=""a"" class=""row"">A</text><text id=""skip"">Skip</text><text id=""b"" class=""row"">B</text><button id=""close"" motion-action=""exit"">Close</button></panel></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var tracks=NativeLifecycle.Build(r).ToArray();Assert.AreEqual(2,tracks.Length);
+            Assert.AreEqual(.1f,tracks[0].EnterDelay,.0001f);Assert.AreEqual(.14f,tracks[1].EnterDelay,.0001f);
+            Assert.AreEqual(.04f,tracks[1].ExitDelay,.0001f);Assert.AreEqual(.2f,tracks[1].Enter.Duration,.0001f);
+            Assert.AreEqual(.75f,NativeLifecycle.Evaluate(2,.5f),.0001f);
+        }
+        [TestCase("enter: fade 0ms linear")]
+        [TestCase("enter: slide 200ms out-quad")]
+        [TestCase("enter-delay: .3")]
+        [TestCase("enter: fade 200ms out-quad; exit-delay: -1")]
+        public void InvalidLifecycleIsDiagnosed(string style)
+        {
+            var r=Compile("<view name=\"Test\" id=\"root\"><panel id=\"a\" style=\""+style+"\"/></view>");
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI026"),string.Join("\n",r.Diagnostics.Items));
+        }
+        [Test]
+        public void BakedUsesUpstreamSolver()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root"" backend=""baked"" width=""200"" height=""80"" style=""gap: 5; padding: 10""><panel id=""a"" style=""height: 20""/><panel id=""b"" style=""height: 20""/></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.AreEqual(10,r.Layout[r.Doc.FindById("a").Index].Local.Y,.01f);
+            Assert.AreEqual(35,r.Layout[r.Doc.FindById("b").Index].Local.Y,.01f);
+        }
+    }
+}

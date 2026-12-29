@@ -1,0 +1,22 @@
+:root {
+  --background: #16212D;
+  --surface: #263748;
+  --accent: #446F81;
+  --foreground: #EAF2F5;
+  --muted: #A7B8C6;
+}
+view { padding: 18; gap: 12; align: stretch; background: var(--background); color: var(--foreground); font-size: 19; }
+.header { flex-direction: row; gap: 16; align: center; height: 58; }
+.heading { font: 700 28; }
+.muted { font-size: 15; color: var(--muted); }
+.track-copy { grow: 1; gap: 2; align: stretch; }
+.status { width: 54; height: 32; }
+.toolbar { flex-direction: row; gap: 10; align: center; height: 40; }
+.action { width: 104; height: 40; background: var(--accent); radius: 8; text-align: center; padding: 4 8; }
+.now-playing { grow: 1; min-width: 72; text-align: center; }
+.tracks { grow: 1; min-height: 100; gap: 6; padding: 6; align: stretch; background: #101A24; radius: 8; border: #344B5C; }
+.track { flex-direction: row; gap: 12; height: 56; padding: 6 12; background: var(--surface); radius: 8; align: center; }
+.track-title { font-weight: 600; }
+.track-play { width: 78; height: 36; background: var(--accent); radius: 4; text-align: center; }
+.grid { flex-direction: row; wrap: true; align: start; gap: 8; }
+.tile { width: 100; height: 40; background: var(--surface); radius: 8; text-align: center; }

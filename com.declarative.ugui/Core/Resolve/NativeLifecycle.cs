@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+namespace Armagan.AUI.Core
+{
+    // Shared, editor-independent presentation schedule. Times are seconds.
+    public static class NativeLifecycle
+    {
+        public sealed class Track
+        {
+            public AuiNode Node;
+            public AuiTransition Enter, Exit;
+            public float EnterDelay, ExitDelay;
+            public bool HasEnter => Enter.Property != null;
+            public bool HasExit => Exit.Property != null;
+        }
+        public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay"}.Any(s.Has);
+        static bool Read(string value,out AuiTransition t)
+        {
+            t=default;
+            if(string.IsNullOrEmpty(value)||value=="none")return true;
+            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale") && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
+        }
+        static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v)&&v>=0&&v<=10;
+        static void Error(AuiCompileResult r,AuiNode n,string message)=>r.Diagnostics.Error("DUI026",message,n.Line,n.Column,n.Tag.Length+1);
+        public static void Validate(AuiCompileResult r)
+        {
+            foreach(var n in r.Doc.Nodes)
+            {
+                var s=r.Styles[n.Index];if(s==null||!Uses(n,s))continue;
+                bool valid=Read(s.Get("enter"),out var enter)&Read(s.Get("exit"),out var exit);
+                if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
+                foreach(var key in new[]{"stagger","enter-delay","exit-delay"})if(s.Has(key)&&(!AuiNum.TryParse(s.Get(key),out var v)||!Finite(v)))Error(r,n,key+" takes seconds between 0 and 10.");
+                if(s.Has("stagger")&&!NativeAuthoring.Container(n))Error(r,n,"stagger requires a container; it spaces its directly animated children.");
+                if(n.HasAttribute("motion-action")&&(n.Tag!="button"||n.Get("motion-action")!="exit"))Error(r,n,"motion-action=exit is supported only on buttons.");
+                if(s.Has("enter-delay")&&enter.Property==null||s.Has("exit-delay")&&exit.Property==null)Error(r,n,"A delay requires the corresponding enter or exit effect.");
+                if(enter.Property!=null||exit.Property!=null)
+                {
+                    if(n.Tag=="spacer"||s.IsDisplayNone||NativeAuthoring.Flag(n,"hidden")||n.HasAttribute("keep"))Error(r,n,"Lifecycle target must be visible, visual and source-owned.");
+                    if(NativeMotion.Properties(s).Contains("opacity")||((enter.Property=="fade-scale"||exit.Property=="fade-scale")&&NativeMotion.Properties(s).Contains("scale")))Error(r,n,"Lifecycle and button-state animation cannot write the same opacity or scale. Animate a separate child/parent.");
+                }
+            }
+            var tracks=Build(r).ToArray();
+            if(tracks.Length>256||tracks.Any(t=>t.EnterDelay+t.Enter.Duration>60||t.ExitDelay+t.Exit.Duration>60))Error(r,r.Doc.Root,"Lifecycle schedule supports at most 256 targets and 60 seconds per direction.");
+            if(r.Doc.Nodes.Any(n=>n.HasAttribute("motion-action"))&&!tracks.Any(t=>t.HasExit))Error(r,r.Doc.Root,"An exit button requires at least one exit effect.");
+        }
+        public static IEnumerable<Track> Build(AuiCompileResult r)
+        {
+            foreach(var n in r.Doc.Nodes)
+            {
+                var s=r.Styles[n.Index]; if(s==null)continue;
+                if(!Read(s.Get("enter"),out var enter)||!Read(s.Get("exit"),out var exit))continue;
+                if(enter.Property==null&&exit.Property==null)continue;
+                float ed=s.Number("enter-delay",0), xd=s.Number("exit-delay",0);
+                if(n.Parent!=null)
+                {
+                    var parent=r.Styles[n.Parent.Index];float stagger=parent==null?0:parent.Number("stagger",0);
+                    foreach(var child in n.Parent.Children)
+                    {
+                        if(child==n)break;
+                        var cs=r.Styles[child.Index];if(cs==null)continue;
+                        if(Read(cs.Get("enter"),out var ce)&&ce.Property!=null)ed+=stagger;
+                        if(Read(cs.Get("exit"),out var cx)&&cx.Property!=null)xd+=stagger;
+                    }
+                }
+                yield return new Track{Node=n,Enter=enter,Exit=exit,EnterDelay=ed,ExitDelay=xd};
+            }
+        }
+        // Shared polynomial easing for the Animator curve baker. Tween adapters use the matching presets.
+        public static int EaseIndex(string name)=>name=="in-quad"?1:name=="out-quad"?2:name=="in-out-quad"?3:0;
+        public static float Evaluate(int ease,float t)=>ease==1?t*t:ease==2?1-(1-t)*(1-t):ease==3?t<.5f?2*t*t:1-2*(1-t)*(1-t):t;
+    }
+}

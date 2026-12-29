@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using Armagan.AUI.Core;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.AssetImporters;
+using UnityEditor.Events;
+
+namespace DeclarativeUGUI.Editor
+{
+    public enum PresentationBackend { Animator, VRCTween, LitMotion }
+    // Only compile-time data; neither tween package is referenced by the base package.
+    public sealed class LifecyclePlan
+    {
+        public GameObject Root;
+        public CanvasGroup Gate;
+        public float GateAlpha;
+        public CanvasGroup[] Targets;
+        public float[] Alpha, EnterDuration, ExitDuration, EnterDelay, ExitDelay;
+        public Vector3[] Scale;
+        public bool[] EnterScale, ExitScale;
+        public int[] EnterEase, ExitEase;
+        public Button[] ExitButtons;
+        public float EnterTime, ExitTime;
+    }
+    public abstract class ViewLifecycleBackend
+    {
+        public abstract PresentationBackend Kind {get;}
+        public abstract void Bake(AssetImportContext ctx,LifecyclePlan plan);
+        public virtual void Prepare(string path) { }
+        public virtual bool NeedsPreparation => false;
+        public static ViewLifecycleBackend Find(PresentationBackend kind)
+        {
+            var matches=TypeCache.GetTypesDerivedFrom<ViewLifecycleBackend>().Where(t=>!t.IsAbstract)
+                .Select(t=>(ViewLifecycleBackend)Activator.CreateInstance(t)).Where(t=>t.Kind==kind).ToArray();
+            if(matches.Length>1)throw new InvalidOperationException("Duplicate presentation backend: "+kind);
+            return matches.FirstOrDefault();
+        }
+    }
+    internal static class LifecycleBaker
+    {
+        internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
+        {
+            var tracks=NativeLifecycle.Build(r).ToArray();if(tracks.Length==0)return;
+            CanvasGroup Group(GameObject go)=>go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>();
+            var root=objects[r.Doc.Root.Index];var gate=Group(root);
+            var plan=new LifecyclePlan{
+                Root=root,Gate=gate,GateAlpha=gate.alpha,
+                Targets=tracks.Select(t=>Group(objects[t.Node.Index])).ToArray(),
+                Alpha=tracks.Select(t=>r.Styles[t.Node.Index].Opacity).ToArray(),
+                Scale=tracks.Select(t=>objects[t.Node.Index].transform.localScale).ToArray(),
+                EnterDuration=tracks.Select(t=>t.HasEnter?t.Enter.Duration:0).ToArray(),
+                ExitDuration=tracks.Select(t=>t.HasExit?t.Exit.Duration:0).ToArray(),
+                EnterDelay=tracks.Select(t=>t.HasEnter?t.EnterDelay:0).ToArray(),
+                ExitDelay=tracks.Select(t=>t.HasExit?t.ExitDelay:0).ToArray(),
+                EnterScale=tracks.Select(t=>t.Enter.Property=="fade-scale").ToArray(),
+                ExitScale=tracks.Select(t=>t.Exit.Property=="fade-scale").ToArray(),
+                EnterEase=tracks.Select(t=>NativeLifecycle.EaseIndex(t.Enter.Ease)).ToArray(),
+                ExitEase=tracks.Select(t=>NativeLifecycle.EaseIndex(t.Exit.Ease)).ToArray(),
+                EnterTime=tracks.Max(t=>t.HasEnter?t.EnterDelay+t.Enter.Duration:0),
+                ExitTime=tracks.Max(t=>t.HasExit?t.ExitDelay+t.Exit.Duration:0),
+                ExitButtons=r.Doc.Nodes.Where(n=>n.Get("motion-action")=="exit").Select(n=>objects[n.Index].GetComponent<Button>()).ToArray()
+            };
+            if(backend==PresentationBackend.Animator){BakeAnimator(ctx,plan);return;}
+            var adapter=ViewLifecycleBackend.Find(backend);
+            if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
+            adapter.Bake(ctx,plan);
+        }
+        // Piecewise linear samples approximate the selected quadratic ease at 120 Hz.
+        // Hold during the delay, including the initial key. Curves never drive layout geometry.
+        internal static AnimationCurve Curve(float from,float to,float delay,float duration,int ease,float end)
+        {
+            var keys=new List<Keyframe>{new Keyframe(0,from)};
+            if(delay>0)keys.Add(new Keyframe(delay,from));
+            if(duration>0)
+            {
+                int steps=Mathf.Max(1,Mathf.CeilToInt(duration*120));
+                for(int i=1;i<=steps;i++){float t=(float)i/steps;keys.Add(new Keyframe(delay+duration*t,Mathf.LerpUnclamped(from,to,NativeLifecycle.Evaluate(ease,t))));}
+            }
+            else keys[0]=new Keyframe(0,to);
+            if(end>keys[keys.Count-1].time)keys.Add(new Keyframe(end,to));
+            var c=new AnimationCurve(keys.ToArray());
+            for(int i=0;i<c.length;i++){AnimationUtility.SetKeyLeftTangentMode(c,i,AnimationUtility.TangentMode.Linear);AnimationUtility.SetKeyRightTangentMode(c,i,AnimationUtility.TangentMode.Linear);}
+            return c;
+        }
+        static void Set(AnimationClip clip,string path,Type type,string prop,AnimationCurve curve)=>AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve(path,type,prop),curve);
+        static AnimationCurve Step(float start,float finish,float t)
+        {
+            var curve=new AnimationCurve(new Keyframe(0,start),new Keyframe(t,finish));
+            for(int i=0;i<curve.length;i++){AnimationUtility.SetKeyLeftTangentMode(curve,i,AnimationUtility.TangentMode.Constant);AnimationUtility.SetKeyRightTangentMode(curve,i,AnimationUtility.TangentMode.Constant);}return curve;
+        }
+        static AnimationClip Clip(LifecyclePlan p,bool enter)
+        {
+            float end=Mathf.Max(1f/60,enter?p.EnterTime:p.ExitTime);
+            var clip=new AnimationClip{frameRate=60};
+            bool gateTrack=false;
+            for(int i=0;i<p.Targets.Length;i++)
+            {
+                var target=p.Targets[i];string path=AnimationUtility.CalculateTransformPath(target.transform,p.Root.transform);
+                float duration=enter?p.EnterDuration[i]:p.ExitDuration[i],delay=enter?p.EnterDelay[i]:p.ExitDelay[i];
+                int ease=enter?p.EnterEase[i]:p.ExitEase[i];
+                var a=enter?Curve(duration>0?0:p.Alpha[i],p.Alpha[i],delay,duration,ease,end):Curve(p.Alpha[i],duration>0?0:p.Alpha[i],delay,duration,ease,end);
+                if(target==p.Gate){gateTrack=true;if(!enter&&duration==0)a=Step(p.GateAlpha,0,end);}
+                Set(clip,path,typeof(CanvasGroup),"m_Alpha",a);
+                if(p.EnterScale[i]||p.ExitScale[i])
+                {
+                    var scale=p.Scale[i];bool scaled=enter?p.EnterScale[i]:p.ExitScale[i];
+                    foreach(var axis in new[]{"x","y","z"})
+                    {
+                        float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
+                        Set(clip,path,typeof(Transform),"m_LocalScale."+axis,Curve(enter&&scaled?v*.94f:v,!enter&&scaled?v*.94f:v,delay,duration,ease,end));
+                    }
+                }
+            }
+            if(!gateTrack)Set(clip,"",typeof(CanvasGroup),"m_Alpha",enter?Curve(p.GateAlpha,p.GateAlpha,0,0,0,end):Step(p.GateAlpha,0,end));
+            foreach(var prop in new[]{"m_Interactable","m_BlocksRaycasts"})Set(clip,"",typeof(CanvasGroup),prop,Step(0,enter?1:0,end));
+            return clip;
+        }
+        static void BakeAnimator(AssetImportContext ctx,LifecyclePlan p)
+        {
+            T Add<T>(string name,T obj) where T:UnityEngine.Object{obj.name="lifecycle-"+name;ctx.AddObjectToAsset(obj.name,obj);return obj;}
+            var enter=Add("enter",Clip(p,true));var exit=Add("exit",Clip(p,false));
+            var controller=Add("controller",new AnimatorController());
+            var machine=Add("machine",new AnimatorStateMachine());
+            var opening=Add("opening",new AnimatorState{motion=enter,writeDefaultValues=false});
+            var closing=Add("closing",new AnimatorState{motion=exit,writeDefaultValues=false});
+            // Non-looping states hold their final pose, but no transition replays them until triggered.
+            machine.states=new[]{new ChildAnimatorState{state=opening,position=new Vector3(240,80,0)},new ChildAnimatorState{state=closing,position=new Vector3(240,160,0)}};
+            machine.defaultState=opening;
+            AnimatorStateTransition Trigger(string name,AnimatorState dest)
+            {
+                var t=Add("trigger-"+name,new AnimatorStateTransition{destinationState=dest,hasExitTime=false,hasFixedDuration=true,duration=0,canTransitionToSelf=true});
+                t.AddCondition(AnimatorConditionMode.If,0,name);return t;
+            }
+            machine.anyStateTransitions=new[]{Trigger("Enter",opening),Trigger("Exit",closing)};
+            controller.parameters=new[]{new AnimatorControllerParameter{name="Enter",type=AnimatorControllerParameterType.Trigger},new AnimatorControllerParameter{name="Exit",type=AnimatorControllerParameterType.Trigger}};
+            controller.layers=new[]{new AnimatorControllerLayer{name="Lifecycle",stateMachine=machine,defaultWeight=1}};
+            var animator=p.Root.AddComponent<Animator>();animator.runtimeAnimatorController=controller;animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.UnscaledTime;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            foreach(var button in p.ExitButtons)UnityEventTools.AddStringPersistentListener(button.onClick,animator.SetTrigger,"Exit");
+            // Keep the imported editor preview fully visible. Runtime begins in Enter.
+        }
+    }
+}

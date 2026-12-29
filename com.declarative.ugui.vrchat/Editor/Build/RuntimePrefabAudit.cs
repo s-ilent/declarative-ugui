@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+using UdonSharp;
+using UdonSharpEditor;
+using VRC.Udon;
+
+namespace Armagan.AUI.Editor
+{
+    /// <summary>Read the actual imported asset, including the serialized Udon public-variable
+    /// heap. This is intentionally distinct from validating markup, or executing the view.</summary>
+    public static class RuntimePrefabAudit
+    {
+        public static List<string> Inspect(GameObject root)
+        {
+            var errors = new List<string>();
+            if (root == null) { errors.Add("No imported GameObject."); return errors; }
+            var views = root.GetComponentsInChildren<AuiView>(true);
+            if (views.Length == 0) errors.Add("No AuiView proxy in the imported hierarchy.");
+            foreach (var view in views)
+            {
+                string prefix = view.gameObject.name + ": ";
+                var ub = UdonSharpEditorUtility.GetBackingUdonBehaviour(view);
+                if (ub == null || ub.programSource == null)
+                { errors.Add(prefix + "No backing Udon program."); continue; }
+                if (!AuiProgramAssets.HasProgram(ub.programSource as UdonSharpProgramAsset))
+                    errors.Add(prefix + "Backing program is not compiled.");
+                var objects = Read(ub, "elemObjects") as GameObject[];
+                var signals = Read(ub, "signals") as Array;
+                var elemSignal = Read(ub, "elemSignal") as int[];
+                var buttons = Read(ub, "elemButtons") as Button[];
+                var sliders = Read(ub, "elemSliders") as Slider[];
+                var children = Read(ub, "elemChildView") as Array;
+                if (objects == null || objects.Length == 0)
+                { errors.Add(prefix + "Missing serialized element table."); continue; }
+                if (signals == null || elemSignal == null || elemSignal.Length != objects.Length ||
+                    buttons == null || buttons.Length != objects.Length || sliders == null || sliders.Length != objects.Length ||
+                    children == null || children.Length != objects.Length)
+                { errors.Add(prefix + "Serialized signal, child or control table is missing or mismatched."); continue; }
+                for (int e = 0; e < objects.Length; e++)
+                {
+                    if (objects[e] != null && !objects[e].transform.IsChildOf(view.transform))
+                        errors.Add(prefix + "Element " + e + " points outside its own hierarchy.");
+                    var child = Backing(children.GetValue(e));
+                    if (child != null && Backing(Read(child, "parentView")) != ub)
+                        errors.Add(prefix + "Nested element " + e + " has no serialized parent route.");
+                    int id = elemSignal[e];
+                    if (id < 0) continue;
+                    var signal = id < signals.Length ? Backing(signals.GetValue(id)) : null;
+                    if (signal == null || signal.programSource == null)
+                    { errors.Add(prefix + "Missing signal " + id + " for element " + e); continue; }
+                    if (Backing(Read(signal, "view")) != ub || !(Read(signal, "id") is int actualId) || actualId != id)
+                        errors.Add(prefix + "Signal " + id + " has the wrong serialized owner or id.");
+                    if (buttons[e] != null && !Wired(buttons[e].onClick, signal))
+                        errors.Add(prefix + "Button " + e + " has no persistent Udon event target.");
+                    if (sliders[e] != null && !Wired(sliders[e].onValueChanged, signal))
+                        errors.Add(prefix + "Slider " + e + " has no persistent Udon event target.");
+                }
+            }
+            return errors;
+        }
+
+        private static object Read(UdonBehaviour behaviour, string name)
+        {
+            if (behaviour != null && behaviour.publicVariables.TryGetVariableValue(name, out object value)) return value;
+            return null;
+        }
+
+        private static UdonBehaviour Backing(object value)
+        {
+            if (value is UdonBehaviour ub) return ub;
+            if (value is UdonSharpBehaviour proxy) return UdonSharpEditorUtility.GetBackingUdonBehaviour(proxy);
+            return null;
+        }
+
+        private static bool Wired(UnityEventBase evt, UdonBehaviour signal)
+        {
+            for (int i = 0; i < evt.GetPersistentEventCount(); i++)
+                if (evt.GetPersistentTarget(i) == signal && evt.GetPersistentMethodName(i) == "SendCustomEvent" &&
+                    evt.GetPersistentListenerState(i) != UnityEventCallState.Off) return true;
+            return false;
+        }
+
+        [MenuItem("AUI/Validate Selected Runtime Prefabs", false, 31)]
+        private static void ValidateSelected()
+        {
+            AuiProgramAssets.ForgetPrograms();
+            foreach (string path in AuiMenu.SelectedViews().Where(AuiBuildQueue.Eligible))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var errors = Inspect(asset);
+                if (errors.Count == 0) Debug.Log("[AUI] Serialized runtime prefab audit passed: " + path, asset);
+                else Debug.LogError("[AUI] Serialized runtime prefab audit failed: " + path + "\n" + string.Join("\n", errors), asset);
+            }
+        }
+    }
+}

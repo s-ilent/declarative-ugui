@@ -1,0 +1,11 @@
+{
+  "name": "Declarative.UGUI.Editor",
+  "references": [
+    "Armagan.AUI.Core",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

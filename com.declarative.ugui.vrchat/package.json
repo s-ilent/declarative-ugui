@@ -1,0 +1,28 @@
+{
+  "name": "com.declarative.ugui.vrchat",
+  "displayName": "Declarative uGUI — AUI VRChat Runtime",
+  "version": "0.1.0-preview.14",
+  "unity": "2022.3",
+  "description": "Optional original AUI UdonSharp runtime and importer backend. Requires VRChat Worlds SDK.",
+  "author": {
+    "name": "Armagan"
+  },
+  "license": "MPL-2.0",
+  "licensesUrl": "https://github.com/TheArmagan/AUI/blob/main/LICENSE",
+  "documentationUrl": "https://auidocs.thearmagan.workers.dev",
+  "changelogUrl": "https://github.com/TheArmagan/AUI/releases",
+  "dependencies": {
+    "com.unity.vectorgraphics": "2.0.0-preview.25",
+    "com.declarative.ugui": "0.1.0-preview.14"
+  },
+  "vpmDependencies": {
+    "com.vrchat.worlds": "^3.10.4"
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "Upstream demo and feature gallery. Requires AUI runtime preparation.",
+      "path": "Samples~/Demo"
+    }
+  ]
+}

@@ -136,3 +136,10 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Authored compiler tools are source, not generated Unity projects.
+!com.declarative.ugui/Tools~/**/*.csproj
+**/bin/
+**/obj/
+__pycache__/
+*.zip

@@ -1,0 +1,1 @@
+{"name":"Declarative.UGUI.LitMotion.Editor.Tests","references":["Declarative.UGUI.Editor","Declarative.UGUI.LitMotion","UnityEngine.UI"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}

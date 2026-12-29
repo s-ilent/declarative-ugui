@@ -1,0 +1,17 @@
+<view name="NativeHud" id="hud" width="480" height="270">
+  <link href="Common.auis"/>
+  <panel id="header" class="header">
+    <text id="heading" class="heading" style="grow: 1">Local inventory</text>
+    <button id="refresh" class="action">Refresh</button>
+  </panel>
+  <text id="status" class="muted">No SDK or runtime scripts required.</text>
+  <panel id="items" class="grid" style="grow: 1">
+    <button id="one" class="tile">One</button>
+    <button id="two" class="tile">Two</button>
+    <button id="three" class="tile">Three</button>
+    <button id="four" class="tile">Four</button>
+    <button id="five" class="tile">Five</button>
+    <button id="six" class="tile">Six</button>
+  </panel>
+  <text id="footer" style="text-align: center; font-size: 15">Resize the panel to reflow the tiles.</text>
+</view>

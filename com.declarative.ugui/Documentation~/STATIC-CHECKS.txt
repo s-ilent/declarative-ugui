@@ -1,0 +1,7 @@
+Integrated preview.14
+- Merged native layout/runtime preview.11 and presentation preview.13 from common preview.9.
+- .NET 8.0.419 shared compiler: build passed, 0 errors, 1 existing unused-field warning.
+- All eight bundled native/baked/presentation AUI examples compiled with the actual shared compiler.
+- Roslyn C# 9 syntax check: 133 C# files, 0 errors.
+- All JSON parsed; no duplicate Unity asset GUIDs; no unresolved merge markers.
+- Unity asset import, Editor and VRChat/Udon compilation, rendered UI and interaction tests have not been run for this integrated revision.

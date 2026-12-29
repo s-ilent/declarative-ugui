@@ -1,0 +1,24 @@
+{
+  "name": "com.declarative.ugui",
+  "displayName": "Declarative uGUI",
+  "version": "0.1.0-preview.14",
+  "unity": "2022.3",
+  "description": "AUI compiler and native/baked uGUI ScriptedImporter. Optional original AUI UdonSharp runtime integration.",
+  "dependencies": {
+    "com.unity.ugui": "1.0.0",
+    "com.unity.textmeshpro": "3.0.6"
+  },
+  "samples": [
+    {
+      "displayName": "Native UI examples",
+      "description": "Audio browser, native HUD, baked card and signal monitor",
+      "path": "Samples~/Native"
+    },
+    {
+      "displayName": "Layered presentation guide",
+      "description": "Layered BasicGuide, MotionGuide state animation, ArrivalGuide lifecycle and combined InteractiveGuide; original artwork",
+      "path": "Samples~/Presentation"
+    }
+  ],
+  "license": "MPL-2.0 AND Apache-2.0"
+}

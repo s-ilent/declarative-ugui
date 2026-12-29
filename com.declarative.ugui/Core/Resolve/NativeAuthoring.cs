@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: MPL-2.0
+// Declarative uGUI: authoring profile on the upstream AUI compiler.
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+namespace Armagan.AUI.Core
+{
+    public static class NativeAuthoring
+    {
+        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "rawimage" };
+        static readonly HashSet<string> Common = new HashSet<string> { "id", "class", "style", "hidden", "keep", "font-asset", "material", "clip", "motion-action" };
+        static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border" };
+        static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
+        public static bool Fixed(AuiLength l) => l.IsSet && !l.IsAuto && !l.IsPercent;
+        public static bool Flag(AuiNode n, string attr) => n.HasAttribute(attr) && n.Get(attr) != "false";
+        public static bool Keep(AuiNode n, string group) => Array.IndexOf((n.Get("keep") ?? "").Split(new[] {' ', ','}, StringSplitOptions.RemoveEmptyEntries), group) >= 0;
+        // Native support for the existing AUI anchor: fill. Other absolute geometry stays on the solver.
+        public static bool FillOverlay(AuiNode n, AuiResolvedStyle s, AuiResolvedStyle parent)
+        {
+            return n.Parent != null && (n.Parent.Tag == "panel" || n.Parent.Tag == "div" || n.Parent.Tag == "view") &&
+                parent != null && !parent.Wrap && s.Anchor == "fill" && !s.IsAbsolute &&
+                !s.Width.IsSet && !s.Height.IsSet && !s.MinWidth.IsSet && !s.MinHeight.IsSet && !s.MaxWidth.IsSet && !s.MaxHeight.IsSet &&
+                !s.Top.IsSet && !s.Right.IsSet && !s.Bottom.IsSet && !s.Left.IsSet && !s.Has("grow") && !s.Has("shrink") && !s.Has("margin");
+        }
+        public static bool Container(AuiNode n) => n.Tag == "view" || n.Tag == "panel" || n.Tag == "div" || n.Tag == "scroll" || n.Tag == "button" || n.Tag == "toggle";
+        public static void Validate(AuiCompileResult r)
+        {
+            var root = r.Doc.Root;
+            foreach(var sheet in r.Sheets)
+                foreach(var face in sheet.FontFaces)
+                {
+                    string family=face.Find("font-family")?.Value, src=face.Find("src")?.Value;
+                    string style=face.Find("font-style")?.Value??"normal";
+                    if(string.IsNullOrWhiteSpace(family)||string.IsNullOrWhiteSpace(src)||AuiNum.ParseWeight(face.Find("font-weight")?.Value??"400")==0||(style!="normal"&&style!="italic"))
+                        r.Diagnostics.Items.Add(new AuiDiagnostic(AuiSeverity.Error,"DUI101","@font-face requires font-family, local src, supported font-weight and normal/italic font-style.",sheet.File,face.Line,face.Column,10));
+                }
+            var baked = root.Get("backend") == "baked";
+            if (root.Get("backend", "native") != "native" && !baked) Error(r, root, "DUI001", "backend must be native or baked.");
+            if (r.Doc.Props.Count != 0 || r.Doc.Events.Count != 0) Error(r, root, "DUI002", "Runtime props/events require a separate runtime adapter; use UnityEvents in the inspector.");
+            if (r.Info.Width <= 0 || r.Info.Height <= 0) Error(r, root, "DUI003", "View width and height must be positive.");
+            foreach (var n in r.Doc.Nodes)
+            {
+                if (string.IsNullOrEmpty(n.Id) || !Regex.IsMatch(n.Id, "^[A-Za-z_][A-Za-z0-9_-]*$")) Error(r, n, "DUI004", "Every emitted element needs a stable explicit id (letters, digits, underscores or hyphens).");
+                if (!Tags.Contains(n.Tag) || (baked && (n.Tag == "scroll" || n.Tag == "prefab" || n.Tag == "slider" || n.Tag == "toggle"))) Error(r, n, "DUI005", "Element <" + n.Tag + "> is not supported by this backend.");
+                if (n.Tag == "view" && n != root) Error(r, n, "DUI005", "Nested views must be referenced as prefabs.");
+                if (n.Tag == "button" && n.Children.Count != 0 && !string.IsNullOrEmpty(n.Text)) Error(r, n, "DUI005", "Use either a literal button caption or explicit child elements, not both.");
+                if (n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider") for(var ancestor=n.Parent;ancestor!=null;ancestor=ancestor.Parent)
+                    if(ancestor.Tag=="button") Error(r,n,"DUI005","Nested clickable buttons are not supported.");
+                if(n.HasAttribute("clip")&&(!Container(n)||n.Tag=="scroll"||n.Get("clip")!="true"&&n.Get("clip")!="false")) Error(r,n,"DUI022","clip must be true or false on a non-scroll container.");
+                if (n.Tag == "toggle" && n.Children.Count != 0) Error(r,n,"DUI005","Native toggles support literal labels only.");
+                if (n.Tag == "text" && string.IsNullOrEmpty(n.Text)) Error(r, n, "DUI006", "Use literal text inside <text>.");
+                foreach (var a in n.Attributes)
+                {
+                    bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
+                        (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich")) ||
+                        (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider") && a.Name == "disabled") || (n.Tag=="toggle" && a.Name=="checked") || (n.Tag=="slider" && (a.Name=="min" || a.Name=="max" || a.Name=="step" || a.Name=="value")) || (n.Tag == "spacer" && a.Name == "size") ||
+                        ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode");
+                    if (!allowed || (a.Name != "style" && a.Value.Contains("{"))) r.Diagnostics.Error("DUI007", "Unsupported authoring attribute or runtime binding: " + a.Name, a.Line, a.Column, a.Name.Length);
+                }
+                foreach (var k in (n.Get("keep") ?? "").Split(new[] {' ', ','}, StringSplitOptions.RemoveEmptyEntries))
+                    if (k != "layout" && k != "visual" && k != "text" && k != "active" && k != "control") Error(r, n, "DUI008", "Unknown keep group: " + k);
+                if ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && string.IsNullOrEmpty(n.Get("src"))) Error(r, n, "DUI009", "src must reference a local asset.");
+                if (baked && Flag(n,"rich")) Error(r,n,"DUI009","Baked mode currently measures plain text only.");
+                if (n.HasAttribute("font-asset") && n.Tag != "text" && n.Tag != "button" && n.Tag != "toggle") Error(r, n, "DUI009", "font-asset applies to text and control labels.");
+                if (n.HasAttribute("material") && (n.Tag == "spacer" || n.Tag == "prefab")) Error(r, n, "DUI009", "material is unsupported on a spacer or opaque prefab wrapper.");
+                var s = r.Styles[n.Index];
+                if (s == null) continue;
+                if (s.Bound.Count > 0) Error(r, n, "DUI010", "Runtime bindings require the AUI Runtime backend.");
+                NativeMotion.Validate(r,n,s);
+                if(NativeMotion.Owner(n)==null) ValidatePresentation(r,n,s);
+                if(s.Has("opacity")&&(s.Opacity<0||s.Opacity>1||n.Tag=="spacer")) Error(r,n,"DUI022","opacity must be between 0 and 1 on a visual element.");
+                foreach (var kv in s.Values)
+                    if (!(baked ? BakedProps : NativeProps).Contains(kv.Key)) StyleError(r,n,s,kv.Key,"Unsupported " + (baked ? "baked" : "native") + " property: " + kv.Key);
+                if (n.Tag=="toggle" && n.Get("checked","false")!="true" && n.Get("checked","false")!="false") Error(r,n,"DUI023","checked must be true or false.");
+                if (n.Tag=="slider")
+                {
+                    ValidateSlider(r,n);
+                    if((Fixed(s.Width)&&s.Width.Value<20)||(Fixed(s.Height)&&s.Height.Value<20))Error(r,n,"DUI023","Native slider width and height must accommodate its 20-unit thumb.");
+                }
+                if (n.Tag == "scroll" && n.Get("scrollbar", "auto") != "auto" && n.Get("scrollbar", "auto") != "hidden") Error(r,n,"DUI017","scrollbar must be auto or hidden.");
+                if ((s.Has("radius") || s.Has("border")) && (n.Tag == "text" || n.Tag == "spacer" || n.Tag == "prefab" || n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "slider")) Error(r,n,"DUI011","Radius/border apply to panels, scrolls and buttons; wrap this element in a panel.");
+                if (s.Has("radius") && (s.Length("radius").IsAuto || s.Length("radius").IsPercent || s.Radius < 0)) Error(r,n,"DUI011","Radius must be a nonnegative absolute length.");
+                if ((n.Tag == "image" || n.Tag == "rawimage") && s.Background.Sprite != null) Error(r,n,"DUI011","Use src for the image sprite, not a background sprite.");
+                if (baked && n.Tag == "image" && (!Fixed(s.Width) || !Fixed(s.Height))) Error(r,n,"DUI011","Baked images need explicit width and height.");
+                if (!Container(n) || n.Tag == "button" && n.Children.Count==0)
+                    foreach (var prop in new[] {"gap","flex-direction","justify","align","wrap"})
+                        if(s.Has(prop)) StyleError(r,n,s,prop,"Container-only property on leaf element: "+prop);
+                if(n.Tag=="toggle") foreach(var prop in new[]{"flex-direction","justify","align","wrap"})
+                    if(s.Has(prop))StyleError(r,n,s,prop,"Native toggle has fixed internal row layout: "+prop);
+                if (s.Background.Shader != null) Error(r, n, "DUI011", "shader() is unsupported; use a local material asset.");
+                if ((n.Tag == "text" || n.Tag == "spacer" || n.Tag == "prefab" || n.Tag == "rawimage") && !s.Background.IsNone) Error(r, n, "DUI011", "Background is unsupported on this element; wrap it in a panel.");
+                if (s.Has("padding") && !Container(n)) Error(r, n, "DUI011", "Padding is unsupported here.");
+                if (n == root && (s.Has("width") || s.Has("height") || s.Has("min-width") || s.Has("min-height") || s.Has("max-width") || s.Has("max-height") || s.Has("grow") || s.Has("shrink") || s.IsDisplayNone || Flag(n,"hidden") || s.IsAbsolute || s.Anchor!="none" || HasEdges(s))) Error(r,n,"DUI012","Use root width/height attributes; root sizing and visibility cannot use flow properties.");
+                if (s.Has("shrink") && (baked || (s.Number("shrink", 0) != 0 && s.Number("shrink", 0) != 1))) Error(r,n,"DUI013","shrink is native-only and accepts 0 or 1.");
+                if (baked) continue;
+                foreach (var key in new[] { "width", "height", "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
+                    if (s.Length(key).IsPercent || ((key != "width" && key != "height") && s.Length(key).IsAuto)) Error(r,n,"DUI014", "Native " + key + " must be an absolute number" + (key == "width" || key == "height" ? " or auto." : "."));
+                var pad = s.Padding;
+                if (pad.Top != Math.Round(pad.Top) || pad.Right != Math.Round(pad.Right) || pad.Bottom != Math.Round(pad.Bottom) || pad.Left != Math.Round(pad.Left)) Error(r,n,"DUI015","Native RectOffset padding requires integral units.");
+                if (s.Justify == "space-between") Error(r,n,"DUI016","Native groups cannot distribute space-between; use growing spacers.");
+                if(n.Parent!=null)
+                {
+                    var parent=r.Styles[n.Parent.Index];
+                    if(s.IsAbsolute||s.Anchor!="none") ValidateOverlay(r,n,s);
+                    else
+                    {
+                        if(HasEdges(s)) Error(r,n,"DUI023","Edges require position: absolute or an anchor.");
+                        Axis(r,n,s.Width,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align);
+                        Axis(r,n,s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align);
+                    }
+                }
+                if (n.Tag == "scroll" && (s.IsRow || s.Wrap || s.Justify != "start")) Error(r,n,"DUI017","Scroll supports vertical start-aligned content only.");
+                if (s.Wrap)
+                {
+                    if (!Container(n) || n.Tag == "scroll" || n.Tag == "button" && n.Children.Count==0 || !s.IsRow || n.Children.Count == 0 || s.Align != "start" || s.Justify != "start") Error(r,n,"DUI018","Native wrap requires a nonempty row with align:start and justify:start (uniform grid cells).");
+                    float w = -1, h = -1;
+                    foreach (var c in n.Children)
+                    {
+                        var cs = r.Styles[c.Index];
+                        if(cs.IsAbsolute||cs.Anchor!="none")continue;
+                        if (!Fixed(cs.Width) || !Fixed(cs.Height) || cs.Width.Value <= 0 || cs.Height.Value <= 0 || cs.Grow != 0 || cs.Has("shrink") || cs.MinWidth.IsSet || cs.MaxWidth.IsSet || cs.MinHeight.IsSet || cs.MaxHeight.IsSet || (w >= 0 && (w != cs.Width.Value || h != cs.Height.Value))) Error(r,c,"DUI018","Grid cells must share fixed positive width/height and no flex/min/max overrides.");
+                        w = cs.Width.Value; h = cs.Height.Value;
+                    }
+                    if(w<0) Error(r,n,"DUI018","Grid needs at least one in-flow cell.");
+                }
+                if (n.Tag == "spacer" && n.HasAttribute("size") && (s.Width.IsSet || s.Height.IsSet || s.Grow > 0)) Error(r,n,"DUI019","A fixed spacer size cannot be combined with width, height or grow.");
+                if (n.Parent != null && n.Parent.Tag == "scroll" && (s.Grow > 0 || n.Tag=="spacer" && !n.HasAttribute("size") && !s.Width.IsSet && !s.Height.IsSet && !s.Has("grow"))) Error(r,n,"DUI020","A scroll content child cannot grow on the unconstrained vertical axis.");
+            }
+            NativeMotion.ValidateOwners(r);
+            NativeLifecycle.Validate(r);
+        }
+        static bool HasEdges(AuiResolvedStyle s)=>s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet;
+        static void ValidateOverlay(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
+        {
+            if(n.Parent.Tag=="scroll") Error(r,n,"DUI023","Place scroll decorations inside a content panel, not directly inside scroll.");
+            foreach(var edge in new[]{s.Left,s.Right,s.Top,s.Bottom}) if(edge.IsSet&&!Fixed(edge)) Error(r,n,"DUI023","Native overlay offsets must be absolute numbers.");
+            if(s.Width.IsPercent||s.Height.IsPercent) Error(r,n,"DUI023","Native overlay percentages are not supported; use opposing edges or baked layout.");
+            if(s.Grow!=0||s.Has("shrink")||s.MinWidth.IsSet||s.MaxWidth.IsSet||s.MinHeight.IsSet||s.MaxHeight.IsSet)
+                Error(r,n,"DUI023","Overlay geometry cannot use flex or min/max constraints.");
+            bool fill=s.Anchor=="fill";
+            if(!Fixed(s.Width)&&!(fill||Fixed(s.Left)&&Fixed(s.Right))) Error(r,n,"DUI023","Overlay width requires a fixed width or opposing edges / anchor: fill.");
+            if(!Fixed(s.Height)&&!(fill||Fixed(s.Top)&&Fixed(s.Bottom))) Error(r,n,"DUI023","Overlay height requires a fixed height or opposing edges / anchor: fill.");
+        }
+        // Native Selectable supports exactly one transition mode. Reuse the upstream
+        // resolved state dictionaries; reject changes that cannot be represented faithfully.
+        public static bool SpriteStates(AuiResolvedStyle s)
+        {
+            var normal=s.Background;
+            foreach(var state in s.States.Values)
+                if(state.TryGetValue("background",out var v)&&AuiBackground.TryParse(v,out var bg)&&bg.Sprite!=normal.Sprite)return true;
+            return false;
+        }
+        static bool SameColor(AuiColor a,AuiColor b)=>a.R==b.R&&a.G==b.G&&a.B==b.B&&a.A==b.A;
+        static void ValidatePresentation(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
+        {
+            if(!s.HasStateRules&&(!s.Has("transition")||s.Get("transition")=="none"))return;
+            if(n.Tag!="button") { Error(r,n,"DUI010","Native state rules and transitions apply to a button's background only; use AUI Runtime for other state targets.");return; }
+            var normal=s.Background; bool sprite=SpriteStates(s);
+            if(!normal.IsSet||normal.IsNone||normal.HasMaterial||n.HasAttribute("material")) Error(r,n,"DUI024","Stateful buttons require an explicit background without a custom material.");
+            foreach(var state in s.States.Values)
+                foreach(var kv in state)
+                {
+                    if(kv.Key!="background"||!AuiBackground.TryParse(kv.Value,out var bg)||bg.IsNone||bg.HasMaterial)
+                    { Error(r,n,"DUI024","Native Selectable state supports only background color or sprite, not other properties/materials/none.");continue; }
+                    if(sprite&&(normal.Sprite==null||bg.Sprite==null||!SameColor(normal.Color,bg.Color))) Error(r,n,"DUI024","SpriteSwap states require a sprite for every specified state and identical tint; use ColorTint or AUI Runtime for mixed changes.");
+                }
+            foreach(var tr in s.Transitions)
+                if(tr.Property!="background"||tr.Duration<0||tr.Ease!="linear"||sprite&&tr.Duration>0) Error(r,n,"DUI024","Native transition supports linear background color fading only; sprite swaps are instantaneous.");
+            if(s.Has("transition")&&!s.HasStateRules&&s.Get("transition")!="none") Error(r,n,"DUI024","A native background transition needs at least one button state rule.");
+        }
+        static void ValidateSlider(AuiCompileResult r,AuiNode n)
+        {
+            bool ok=AuiNum.TryParse(n.Get("min","0"),out float min);
+            ok &= AuiNum.TryParse(n.Get("max","1"),out float max);
+            ok &= AuiNum.TryParse(n.Get("step","0"),out float step);
+            ok &= AuiNum.TryParse(n.Get("value",n.Get("min","0")),out float value);
+            if(!ok || float.IsNaN(min)||float.IsNaN(max)||float.IsNaN(value)||float.IsInfinity(min)||float.IsInfinity(max)||float.IsInfinity(value)||min>=max||value<min||value>max||(step!=0&&step!=1)||step==1&&(min!=Math.Round(min)||max!=Math.Round(max)||value!=Math.Round(value)))
+                Error(r,n,"DUI023","Native slider requires finite min < max, value in range, and step 0 (continuous) or 1 (integer bounds and value). Use original runtime for other steps.");
+        }
+        static void Axis(AuiCompileResult r,AuiNode n,AuiLength size,AuiLength min,AuiLength max,bool main,string align)
+        {
+            var s = r.Styles[n.Index];
+            if (Fixed(min) && Fixed(max) && min.Value > max.Value) Error(r,n,"DUI021","Minimum exceeds maximum.");
+            if (Fixed(max) && (!Fixed(size) || (main && s.Grow > 0))) Error(r,n,"DUI021","Native max requires an explicit preferred size and no main-axis growth; use baked for general max constraints.");
+            if (Fixed(size) && Fixed(min) && min.Value > size.Value) Error(r,n,"DUI021","Minimum exceeds preferred size.");
+        }
+        static void StyleError(AuiCompileResult r,AuiNode n,AuiResolvedStyle s,string prop,string message)
+        {
+            if (s.Sources.TryGetValue(prop,out var decl))
+            {
+                string file=r.FilePath;
+                foreach(var sheet in r.Sheets)
+                    foreach(var rule in sheet.Rules)
+                        if(rule.Declarations.Contains(decl)) file=sheet.File;
+                r.Diagnostics.Items.Add(new AuiDiagnostic(AuiSeverity.Error,"DUI011",message,file,decl.Line,decl.Column,prop.Length));
+            }
+            else Error(r,n,"DUI011",message);
+        }
+        static void Error(AuiCompileResult r,AuiNode n,string code,string message) => r.Diagnostics.Error(code,message,n.Line,n.Column,n.Tag.Length+1);
+    }
+}

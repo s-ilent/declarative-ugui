@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using DeclarativeUGUI.Editor;
+
+namespace DeclarativeUGUI.LitMotionBackend.Tests
+{
+    public sealed class ImportTests
+    {
+        [Test] public void ImportsLitMotionDriverWithoutAnimatorAssets()
+        {
+            string folder="Assets/DUI-LitTest-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" style=""enter: fade 200ms linear; exit: fade 100ms linear""><button id=""close"" motion-action=""exit"">Close</button></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.IsNotNull(root);
+                var driver=root.GetComponentInChildren<AuiLitPresentation>();Assert.IsNotNull(driver);Assert.AreEqual(1,driver.targets.Length);
+                Assert.AreEqual(driver,root.GetComponentInChildren<Button>().onClick.GetPersistentTarget(0));
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>());Assert.IsEmpty(AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>());
+                Assert.IsEmpty(Directory.GetFiles(folder,"*.prefab"));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+        [Test] public void ImportsStateMotionAndSequencesWithoutAnimator()
+        {
+            string folder="Assets/DUI-StateTest-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";GameObject instance=null,es=null;
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                var sample=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+                foreach(var name in new[]{"Category01_0.png","Category01_1.png"})
+                {
+                    var dst=folder+"/"+name;File.Copy(Path.Combine(sample,name),dst);
+                    File.WriteAllText(dst+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(sample,name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));
+                }
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""320"" height=""180""><style>
+                    view { enter: fade 200ms linear; exit: fade 100ms linear; }
+                    .tile { height: 40; transition: all 120ms linear; background: none; }
+                    .art { anchor: fill; } .art:hover { scale: 1.1; } .art:pressed { scale: .9; }
+                    .shine { anchor: fill; opacity: 0; background: #FFFFFF; } .shine:hover { opacity: .5; } .shine:disabled { opacity: .2; }
+                    </style><button id=""tile"" class=""tile"" animate=""true""><image id=""art"" class=""art"" src=""Category01_0.png"" frames=""Category01_0.png;Category01_1.png"" frame-rate=""5"" frame-state=""hover"" state-owner=""button""/><panel id=""shine"" class=""shine"" state-owner=""button""/></button>
+                    <image id=""loop"" src=""Category01_0.png"" frames=""Category01_0.png;Category01_1.png"" frame-rate=""10"" style=""height: 40""/><button id=""close"" motion-action=""exit"">Close</button></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentInChildren<AuiLitStateMotion>(true);Assert.NotNull(driver);
+                Assert.NotNull(root.GetComponentInChildren<AuiLitPresentation>(true));
+                Assert.AreEqual(2,driver.buttons.Length);Assert.AreEqual(2,driver.frameImages.Length);Assert.AreEqual(4,driver.frames.Length);
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));Assert.IsEmpty(AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>());
+                Assert.IsEmpty(root.GetComponentsInChildren<EventTrigger>(true));Assert.IsEmpty(Directory.GetFiles(folder,"*.prefab"));
+                var signal=driver.signals[0];Assert.IsFalse(signal.raycastTarget);Assert.IsTrue(signal.GetComponent<LayoutElement>().ignoreLayout);
+                Assert.AreEqual(Vector2.zero,signal.rectTransform.sizeDelta);Assert.AreEqual(driver.buttons[0],signal.GetComponentInParent<Button>());
+                long LocalId(UnityEngine.Object o){Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(o,out string _,out long id));return id;}
+                var signalId=LocalId(driver.stateSprites[1]);
+                instance=(GameObject)PrefabUtility.InstantiatePrefab(root);
+                var d=instance.GetComponentInChildren<AuiLitStateMotion>();var b=d.buttons[0];var nav=b.navigation;nav.mode=Navigation.Mode.None;b.navigation=nav;
+                es=new GameObject("EventSystem",typeof(EventSystem));var e=new PointerEventData(es.GetComponent<EventSystem>()){button=PointerEventData.InputButton.Left};
+                b.OnPointerEnter(e);Assert.AreEqual(d.stateSprites[1],d.signals[0].overrideSprite);
+                b.OnPointerDown(e);Assert.AreEqual(d.stateSprites[2],d.signals[0].overrideSprite);
+                b.OnPointerUp(e);b.OnPointerExit(e);Assert.IsNull(d.signals[0].overrideSprite);
+                b.interactable=false;Assert.AreEqual(d.stateSprites[4],d.signals[0].overrideSprite);
+                File.AppendAllText(path,"\n<!-- stable reimport -->");AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+                Assert.AreEqual(signalId,LocalId(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentInChildren<AuiLitStateMotion>().stateSprites[1]));
+            }
+            finally{if(instance!=null)UnityEngine.Object.DestroyImmediate(instance);if(es!=null)UnityEngine.Object.DestroyImmediate(es);AssetDatabase.DeleteAsset(folder);}
+        }
+    }
+}

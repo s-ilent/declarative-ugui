@@ -1,0 +1,24 @@
+<view name="MonitorPanel" id="monitorRoot" width="500" height="300">
+  <link href="Common.auis"/>
+  <style>
+    .monitor-screen { height: 142; padding: 8; background: sprite(Rounded8) #101A24; border: #446F81; radius: 8; }
+    .monitor-layer { anchor: fill; justify: end; align: start; padding: 6; }
+    .monitor-caption { font-size: 13; color: #D6E9E8; }
+    .monitor-controls { flex-direction: row; align: center; gap: 14; height: 38; }
+    .gain { grow: 1; height: 32; background: #263748; color: #6FBAA5; }
+    .mute-toggle { width: 124; height: 32; gap: 8; color: #A8DDCB; }
+  </style>
+  <text id="title" class="heading">Signal monitor</text>
+  <panel id="monitor" class="monitor-screen">
+    <rawimage id="signal" src="MonitorSignal.png" style="anchor: fill"/>
+    <panel id="overlay" class="monitor-layer">
+      <text id="signalLabel" class="monitor-caption">DEMO SIGNAL · 48 kHz</text>
+    </panel>
+  </panel>
+  <panel id="controls" class="monitor-controls">
+    <text id="gainLabel">Gain</text>
+    <slider id="gain" class="gain" min="0" max="100" step="1" value="65"/>
+    <toggle id="mute" class="mute-toggle" checked="false">Mute</toggle>
+  </panel>
+  <text id="note" class="muted">Native controls; connect your own UnityEvents.</text>
+</view>

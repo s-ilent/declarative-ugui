@@ -1,0 +1,40 @@
+<view name="AudioBrowser" id="audio" width="720" height="450">
+  <link href="Common.auis"/>
+  <component name="TrackRow">
+    <prop name="title" type="string"/>
+    <prop name="detail" type="string" default="MDX"/>
+    <panel id="row" class="track">
+      <panel id="copy" class="track-copy">
+        <text id="name" class="track-title">{title}</text>
+        <text id="detail" class="muted">{detail}</text>
+      </panel>
+      <button id="play" class="track-play">Play</button>
+    </panel>
+  </component>
+  <panel id="header" class="header">
+    <panel id="titleRegion" class="track-copy">
+      <text id="title" class="heading">Audio library</text>
+      <text id="subtitle" class="muted">Select a track to preview in the listening room.</text>
+    </panel>
+    <prefab id="status" src="StatusChip.prefab" class="status"/>
+  </panel>
+  <panel id="tools" class="toolbar">
+    <button id="previous" class="action">Previous</button>
+    <text id="nowPlaying" class="now-playing" wrap="true" ellipsis="true">Ready to play</text>
+    <button id="next" class="action">Next</button>
+  </panel>
+  <scroll id="tracks" class="tracks" scrollbar="auto">
+    <TrackRow id="one" title="Evening Sequence" detail="FM · 03:42"/>
+    <TrackRow id="two" title="Signal Path" detail="FM · 05:12"/>
+    <TrackRow id="three" title="Quiet Circuit" detail="FM · 02:58"/>
+    <TrackRow id="four" title="Phase Study" detail="FM · 04:06"/>
+    <TrackRow id="five" title="Glass Garden" detail="FM · 03:31"/>
+    <TrackRow id="six" title="Night Bus" detail="FM · 05:21"/>
+    <TrackRow id="seven" title="Carrier Wave" detail="FM · 04:19"/>
+  </scroll>
+  <panel id="footer" class="toolbar">
+    <button id="mute" class="action">Mute</button>
+    <text id="volume" class="now-playing">Volume: 75%</text>
+    <button id="close" class="action">Close</button>
+  </panel>
+</view>

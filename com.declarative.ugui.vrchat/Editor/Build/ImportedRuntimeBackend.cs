@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+using Armagan.AUI.Core;
+using DeclarativeUGUI.Editor;
+
+namespace Armagan.AUI.Editor
+{
+    public sealed class ImportedRuntimeBackend : ViewRuntimeBackend
+    {
+        internal static string Physical(string path)
+        {
+            if(File.Exists(path)) return Path.GetFullPath(path);
+            var pkg=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(path);
+            return pkg!=null ? Path.Combine(pkg.resolvedPath,path.Substring(pkg.assetPath.Length+1)) : Path.GetFullPath(path);
+        }
+        internal static string ScriptPath(string path,AuiCompileResult r) => Path.Combine(Path.GetDirectoryName(path)??"",(r.ViewName??Path.GetFileNameWithoutExtension(path))+".cs").Replace('\\','/');
+        internal static AuiCompileResult Compile(string path,ViewImporter importer,out AuiSettings settings,out AuiWorkspace ws,Action<string> onRead=null)
+        {
+            settings=AuiEditorEnv.FindSettings();
+            // Imports are isolated transactions; don't use stale workspace/language/asset caches.
+            AuiEditorEnv.InvalidateWorkspace("imported AUI source");
+            AuiEditorEnv.ForgetAllCompiles();
+            AuiPrefabBuilder.ClearSpriteCache();
+            string abs=Physical(path);
+            ws=AuiEditorEnv.ScanFor(abs,settings);
+            var result=AuiEditorEnv.Compile(abs,settings,ws,onRead);
+            // The upstream compiler is the baseline. Keep the optional local typography additions.
+            if(!result.HasErrors && importer!=null)
+            {
+                var first=result;
+                var font=importer.defaultFont;
+                bool custom=font!=null || first.Doc.Nodes.Any(n=>n.HasAttribute("font-asset")||first.Styles[n.Index].Has("font-family")||first.Styles[n.Index].Has("font-material")||first.Styles[n.Index].Has("letter-spacing")||first.Styles[n.Index].Has("line-spacing")||first.Styles[n.Index].Has("font-style"));
+                if(custom)
+                {
+                    // Use the same compile options, nested-view lookup, and language table as the original Unity host.
+                    using(var metrics=new PrefabAuthoring.TmpMetrics(path,first,font))
+                        result=AuiEditorEnv.Compile(abs,settings,ws,onRead,metrics);
+                }
+                if(custom) new Typography(path,result,font).Validate();
+            }
+            if(!result.HasErrors && result.Doc?.Root!=null)
+            {
+                string layout=result.Doc.Root.Get("backend")??"baked";
+                if(layout!="baked" && layout!="native") Error(result,result.Doc.Root,"DUI300","Runtime backend must be baked or native.");
+                if(importer!=null && importer.output==ViewOutput.Component && result.Info.HasAttach) Error(result,result.Doc.Root,"DUI300","Player attachment requires World Canvas output.");
+                foreach(var n in result.Doc.Nodes)
+                {
+                    // These are native-only extensions, not original AUI tags; never silently drop them.
+                    if(layout!="native"&&(n.Tag=="scroll"||n.Tag=="prefab")) Error(result,n,"DUI301","Scroll and opaque prefab references require backend=\"native\".");
+                    if(n.Tag=="rawimage"&&n.HasAttribute("src")&&AuthoringCompiler.Load<Texture>(path,n.Get("src"))==null)
+                        Error(result,n,"DUI301","RawImage src must reference a local Texture or RenderTexture: "+n.Get("src"));
+                    if(n.Tag=="prefab")
+                    {
+                        var ap=AuthoringCompiler.AssetPath(path,n.Get("src")); var prefab=ap!=null?AssetDatabase.LoadAssetAtPath<GameObject>(ap):null;
+                        if(prefab==null||!(prefab.transform is RectTransform)||ap==path||AssetDatabase.GetDependencies(ap,true).Contains(path)) Error(result,n,"DUI301","Prefab reference must be a different, non-cyclic RectTransform asset.");
+                    }
+                    if(n.HasAttribute("clip")||NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,result.Styles[n.Index])) Error(result,n,"DUI301","clip and native presentation authoring attributes are available only in the editor-only backend. Use existing AUI runtime state styles instead.");
+                    if(layout=="native") ValidateNative(result,n);
+                }
+            }
+            result.Diagnostics.Items.RemoveAll(d=>d.Code==AuiCodes.LiteralTextInTranslatedView||d.Code==AuiCodes.UnusedClass);
+            return result;
+        }
+        static void Error(AuiCompileResult r,AuiNode n,string code,string message)=>r.Diagnostics.Error(code,message,n.Line,n.Column,n.Tag.Length+1);
+        static void ValidateNative(AuiCompileResult r,AuiNode n)
+        {
+            var s=r.Styles[n.Index];
+            if(n.Tag=="modal"||n.Tag=="select"||n.Tag=="pages"||n.Tag=="page"||n.Tag=="template"||n.IsComponentTag||s.IsAbsolute||(s.Anchor!="none"&&!NativeAuthoring.FillOverlay(n,s,n.Parent==null?null:r.Styles[n.Parent.Index])))
+                Error(r,n,"DUI302","Use backend=\"baked\" for this advanced AUI layout. Native flow does not own overlays, page geometry, nested runtime views or parked templates yet.");
+            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||s.Width.IsPercent||s.Height.IsPercent||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
+                Error(r,n,"DUI302","Native runtime flow does not implement margins, percentage sizing, max constraints or space-between; use the baked solver.");
+            if(n.Tag=="scroll"&&n.Get("scrollbar","auto")!="auto"&&n.Get("scrollbar","auto")!="hidden")Error(r,n,"DUI302","scrollbar must be auto or hidden.");
+            if(n.Tag=="scroll"&&(s.IsRow||s.Wrap||s.Justify!="start"))Error(r,n,"DUI302","Native scroll requires a vertical start-aligned content layout.");
+            if(s.Wrap)
+            {
+                if(!s.IsRow||s.Align!="start"||s.Justify!="start"||n.Children.Count==0) Error(r,n,"DUI302","Native wrapping requires an aligned row of uniform fixed-size cells.");
+                else
+                {
+                    var first=r.Styles[n.Children[0].Index];
+                    foreach(var child in n.Children)
+                    {
+                        var cs=r.Styles[child.Index];
+                        if(!NativeAuthoring.Fixed(cs.Width)||!NativeAuthoring.Fixed(cs.Height)||cs.Width.Value<=0||cs.Height.Value<=0||cs.Width.Value!=first.Width.Value||cs.Height.Value!=first.Height.Value||cs.Grow!=0)
+                            Error(r,child,"DUI302","Native grid cells must be uniform and fixed-size.");
+                    }
+                }
+            }
+            if(s.Has("offset")||s.Has("transition")&&s.Get("transition").Contains("offset"))
+                Error(r,n,"DUI302","Position/scale styles conflict with native layout ownership. Use the baked solver.");
+            // The original rule table can re-solve geometry at runtime, but Unity groups cannot read its geometry arrays.
+            // Refuse any state-dependent or bound geometry in native mode rather than silently ignoring it.
+            var geometry=new HashSet<string>{"width","height","min-width","min-height","max-width","max-height","padding","margin","gap","flex-direction","justify","align","grow","shrink","wrap","display","position","anchor","top","right","bottom","left","offset","font-size"};
+            if(s.Bound.Keys.Any(geometry.Contains)) Error(r,n,"DUI302","Bound geometry requires the baked solver.");
+            foreach(var sheet in r.Sheets)foreach(var rule in sheet.Rules)
+                if(rule.Selectors.Any(sel=>sel.State!=null&&sel.Matches(n.Tag,n.Classes))&&rule.Declarations.Any(decl=>geometry.Contains(decl.Property)))
+                    Error(r,n,"DUI302","State-dependent geometry requires the baked solver.");
+        }
+        public override GameObject Import(AssetImportContext ctx,ViewImporter options,ViewSource metadata)
+        {
+            var deps=new HashSet<string>(StringComparer.Ordinal);
+            var r=Compile(ctx.assetPath,options,out var settings,out var ws,p=>{var ap=AuiEditorEnv.AssetPath(p);if(ap!=null)deps.Add(ap);});
+            metadata.diagnostics=r.Diagnostics.Items.Select(d=>ViewDiagnostic.From(d,ctx.assetPath)).ToArray();
+            metadata.hasErrors=r.HasErrors;
+            foreach(var p in AuthoringCompiler.Dependencies(ctx.assetPath,r,options.defaultFont))deps.Add(p);
+            if(settings!=null)
+            {
+                deps.Add(AssetDatabase.GetAssetPath(settings));
+                if(settings.fontSet!=null)
+                {
+                    string fontSet=AssetDatabase.GetAssetPath(settings.fontSet);deps.Add(fontSet);
+                    foreach(var p in AssetDatabase.GetDependencies(fontSet,true))deps.Add(p);
+                }
+            }
+            foreach(var nv in r.Info?.NestedViews??new List<AuiNestedView>())
+                if(ws.Views.TryGetValue(nv.ViewName,out var cp))deps.Add(AuiEditorEnv.AssetPath(cp));
+            foreach(var p in ws.IconPaths) { var ap=AuiEditorEnv.AssetPath(p); if(ap!=null)deps.Add(ap); }
+            foreach(var p in AuiChrome.Dependencies())deps.Add(p);
+            string cs=ScriptPath(ctx.assetPath,r), gen=Path.ChangeExtension(cs,".g.cs"), program=Path.ChangeExtension(cs,".asset");
+            deps.Add(cs);deps.Add(gen);deps.Add(program);
+            foreach(string dep in deps.Where(p=>!string.IsNullOrEmpty(p)&&p!=ctx.assetPath))
+            {
+                string ext=Path.GetExtension(dep).ToLowerInvariant();
+                if(ext==".aui"||ext==".asset"||ext==".png"||ext==".svg"||ext==".mat"||ext==".prefab"||AssetDatabase.LoadAssetAtPath<Texture>(dep)!=null)ctx.DependsOnArtifact(dep);
+                else ctx.DependsOnSourceAsset(dep);
+            }
+            if(metadata.hasErrors)return null;
+            // Script compilation and Udon program creation are deliberately outside the import transaction.
+            var script=AssetDatabase.LoadAssetAtPath<MonoScript>(cs);
+            var type=script!=null?script.GetClass():null;
+            var asset=AuiProgramAssets.Find(cs);
+            var source=Physical(gen);
+            if(type==null||!typeof(AuiView).IsAssignableFrom(type)||!File.Exists(source)||File.ReadAllText(source).Replace("\r\n","\n")!=r.GeneratedSource.Replace("\r\n","\n")||!AuiProgramAssets.HasProgram(asset))
+            {
+                metadata.diagnostics=metadata.diagnostics.Concat(new[]{new ViewDiagnostic{severity=AuiSeverity.Info,code="DUI303",file=ctx.assetPath,line=1,column=1,message="Waiting for AUI runtime code/program preparation. Use Prepare AUI runtime code and programs if automatic preparation is disabled."}}).ToArray();
+                return null;
+            }
+            foreach(var nv in r.Info.NestedViews)
+            {
+                if(!ws.Views.TryGetValue(nv.ViewName,out var childSource)) continue;
+                var childPath=AuiEditorEnv.AssetPath(childSource);
+                if(childPath==ctx.assetPath) throw new InvalidOperationException("A view cannot nest itself: "+childPath);
+                var childImporter=AssetImporter.GetAtPath(childPath) as ViewImporter;
+                if(childImporter==null || !childImporter.auiRuntime || childImporter.output!=ViewOutput.Component)
+                    throw new InvalidOperationException("Nested view must enable AUI Runtime and Component output: "+childPath);
+                if(AssetDatabase.LoadAssetAtPath<GameObject>(childPath)==null)
+                {
+                    metadata.diagnostics=metadata.diagnostics.Concat(new[]{new ViewDiagnostic{severity=AuiSeverity.Info,code="DUI303",file=ctx.assetPath,line=1,column=1,message="Waiting for nested runtime view: "+childPath}}).ToArray();
+                    return null;
+                }
+            }
+            return AuiPrefabBuilder.BuildImported(r,settings,ws,type,options,ctx);
+        }
+        public override void Prepare(string assetPath) => AuiBuildQueue.RebuildOne(assetPath);
+    }
+}

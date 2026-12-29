@@ -1,0 +1,13 @@
+<view name="BakedCard" id="card" backend="baked" width="300" height="120">
+  <style>
+    view { padding: 12; gap: 8; background: #16212D; color: white; }
+    .title { font-size: 24; }
+    .line { flex-direction: row; gap: 8; align: center; }
+    button { width: 72; height: 32; background: #446F81; }
+  </style>
+  <text id="title" class="title">Baked card</text>
+  <panel id="line" class="line">
+    <text id="copy" style="grow: 1">Static layout</text>
+    <button id="ok">OK</button>
+  </panel>
+</view>

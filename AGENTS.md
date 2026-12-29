@@ -1,0 +1,11 @@
+# Development workflow
+
+The repository is the canonical source for all tracks. Work from current main. Pull before editing and again before integrating; preserve unrelated changes. Commit finished work, push to main and verify the remote commit. Do not maintain separate full-package ZIP histories or overwrite another track's changes.
+
+- Native layout and Unity editor track: own native controls, layout, importer usability, runtime integration and sample validation.
+- Presentation track: own layered skins, state/motion/lifecycle, Animator/VRCTween/LitMotion backends and presentation examples.
+- Shared compiler, schema, importer and hierarchy writer changes require integration with both tracks' existing features. Coordinate before large changes; keep changes focused.
+- AUI remains the authoring foundation; native uGUI is the output. Preserve original functionality and upstream attributions. Use optional SDK-specific integration, not a mandatory SDK dependency.
+- The .aui asset is imported directly as a GameObject. No generated prefab sidecars or scene references in importer assets.
+- Keep source, docs and examples human-maintainable. Use normal Unity metadata and package manifests. Never include private conversations, personal hardware, credentials or local personal paths in repository content or commit messages.
+- Update the appropriate source attribution map for changed and added files. Keep versions in package manifests. Test actual import and interactions where available; distinguish static checks from Unity execution.
