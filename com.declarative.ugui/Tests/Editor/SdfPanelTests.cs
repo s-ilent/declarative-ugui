@@ -34,6 +34,75 @@ namespace DeclarativeUGUI.Tests
             Assert.IsFalse(AuiSdfStyle.TryOverrides("float(_Stencil, 1)",out _));
         }
 
+        [Test]
+        public void GeometryStateWeightsPreserveThreeIndependentParameters()
+        {
+            var s=new AuiResolvedStyle();
+            s.Values["border-radius"]="2 6 2 6";s.Values["border-width"]="1";s.Values["border2-width"]="1";
+            s.States["hover"]=new System.Collections.Generic.Dictionary<string,string>{{"border-radius","18 22 18 22"},{"border-width","4"},{"border2-width","2"}};
+            s.States["pressed"]=new System.Collections.Generic.Dictionary<string,string>{{"border-radius","10 14 10 14"},{"border-width","2"},{"border2-width","0"}};
+            Assert.IsTrue(AuiSdfMorph.TryCreate(s,out var morph));
+            CollectionAssert.AreEqual(new[]{0f,0f,.5f},morph.State(s,"normal"));
+            CollectionAssert.AreEqual(new[]{1f,1f,1f},morph.State(s,"hover"));
+            var press=morph.State(s,"pressed");
+            Assert.AreEqual(.5f,press[0],.00001f);Assert.AreEqual(1f/3,press[1],.00001f);Assert.AreEqual(0,press[2]);
+            CollectionAssert.AreEqual(morph.State(s,"normal"),morph.State(s,"disabled"));
+            s.States["pressed"]["border-radius"]="10 12 10 14";
+            Assert.IsFalse(AuiSdfMorph.TryCreate(s,out _),"Non-collinear corner motion is not representable.");
+        }
+
+        const string MorphFixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"">
+<style>
+.morph { background: #335577; width: 180; height: 48; border-radius: 2; border: #fff; border-width: 1; transition: all 180ms linear; }
+.morph:hover { border-radius: 18; border-width: 4; }
+.morph:pressed { border-radius: 10; border-width: 2; }
+</style><button id=""target"" class=""morph"" animate=""true"">Shape</button></view>";
+
+        [Test]
+        public void MorphUsesTheAuthoringCascadeButNotRuntimeBindings()
+        {
+            var r=AuiCompiler.Compile(MorphFixture,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var style=r.Styles[r.Doc.FindById("target").Index];
+            Assert.AreEqual("18",style.GetState("hover","border-radius"));
+            Assert.IsTrue(AuiSdfMorph.TryCreate(style,out _));
+            CollectionAssert.AreEqual(new[]{"background"},NativeMotion.Properties(style).ToArray());
+            var runtime=AuiCompiler.Compile(MorphFixture,"Test.aui",new AuiCompileOptions{ReadFile=_=>null});
+            Assert.IsTrue(runtime.HasErrors,"Do not silently accept geometry states on the original runtime.");
+        }
+
+        [TestCase("border-radius: 10;","border-radius: 10 12 10 10;")]
+        [TestCase("animate=\"true\"","")]
+        [TestCase("border-width: 4;","border-width: 4; background: #fff;")]
+        [TestCase("border-width: 1;","border-width: 1; box-shadow: 0 4 5 #0008;")]
+        public void UnsupportedMorphContractsHaveActionableErrors(string from,string to)
+        {
+            var r=AuiCompiler.Compile(MorphFixture.Replace(from,to),"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI310"),string.Join("\n",r.Diagnostics.Items));
+        }
+
+        [Test]
+        public void ImportedMorphButtonsShareImmutableEndpointMaterial()
+        {
+            var root=Sample();
+            Image Find(string id)=>root.GetComponentsInChildren<Image>(true).Single(i=>i.name=="DUI|"+id+"|button");
+            var small=Find("morphSmall");var wide=Find("morphWide");
+            Assert.AreSame(small.material,wide.material);
+            Assert.IsTrue(small.material.IsKeywordEnabled(SdfPanelMaterials.CircularMorphKeyword));
+            Assert.IsTrue(Find("morphCubic").material.IsKeywordEnabled(SdfPanelMaterials.MorphKeyword));
+            Assert.IsFalse(small.material.IsKeywordEnabled(SdfPanelMaterials.FlatKeyword));
+            Assert.IsFalse(small.material.IsKeywordEnabled(SdfPanelMaterials.RoundedKeyword));
+            Assert.AreEqual(new Vector4(2,6,2,6),small.material.GetVector("_Radii"));
+            Assert.AreEqual(new Vector4(18,22,18,22),small.material.GetVector("_MorphRadii"));
+            Assert.AreEqual(new Vector4(1,4,0,2),small.material.GetVector("_MorphWidths"));
+            var importer=(ViewImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(root));
+            if(importer.presentationBackend!=PresentationBackend.Animator)return;
+            var clips=small.GetComponent<Animator>().runtimeAnimatorController.animationClips;
+            float R(string state)=>AnimationUtility.GetEditorCurve(clips.Single(c=>c.name.EndsWith("-clip-"+state,StringComparison.Ordinal)),EditorCurveBinding.FloatCurve("",typeof(Image),"m_Color.r")).Evaluate(0);
+            Assert.AreEqual(0,R("normal"),.001f);Assert.AreEqual(1,R("hover"),.001f);Assert.AreEqual(.5f,R("pressed"),.001f);
+            Assert.IsTrue(clips.All(c=>AnimationUtility.GetObjectReferenceCurveBindings(c).All(v=>v.propertyName!="m_Sprite")));
+        }
+
         static GameObject Sample()
         {
             var path=AssetDatabase.FindAssets("ProceduralGuide",new[]{"Assets"}).Select(AssetDatabase.GUIDToAssetPath)
@@ -55,6 +124,7 @@ namespace DeclarativeUGUI.Tests
                 var flat=Find("flat");var rounded=Find("rounded");var item=Find("item1");
                 Assert.IsTrue(flat.material.IsKeywordEnabled(SdfPanelMaterials.FlatKeyword));
                 Assert.IsTrue(rounded.material.IsKeywordEnabled(SdfPanelMaterials.RoundedKeyword));
+                Assert.IsTrue(item.material.IsKeywordEnabled(SdfPanelMaterials.CircularKeyword));
                 foreach(var keyword in new[]{SdfPanelMaterials.FlatKeyword,SdfPanelMaterials.RoundedKeyword})
                 {
                     Assert.IsFalse(small.material.IsKeywordEnabled(keyword));
@@ -101,6 +171,7 @@ namespace DeclarativeUGUI.Tests
         [TestCase("flat",false)]
         [TestCase("rounded",true)]
         [TestCase("small",false)]
+        [TestCase("item1",true)]
         public void ImportedTierRendersWithMasksAndCanvasGroup(string id,bool compareContour)
         {
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null||
@@ -150,6 +221,7 @@ namespace DeclarativeUGUI.Tests
                 full=new Material(source.material);
                 full.DisableKeyword(SdfPanelMaterials.FlatKeyword);
                 full.DisableKeyword(SdfPanelMaterials.RoundedKeyword);
+                full.DisableKeyword(SdfPanelMaterials.CircularKeyword);
                 image.material=full;
                 var reference=Capture();
                 // Ignore the raster-only straight edges of the flat tier.
@@ -191,6 +263,83 @@ namespace DeclarativeUGUI.Tests
                 if(full!=null)UnityEngine.Object.DestroyImmediate(full);
                 UnityEngine.Object.DestroyImmediate(pixels);
                 RenderTexture.ReleaseTemporary(target);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MorphPixelsFollowIntermediateGeometryWithCanvasColorMode(bool rawWeights)
+        {
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null||
+                UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline!=null)
+                Assert.Ignore("Requires graphics-enabled built-in Unity.");
+            var source=Sample().GetComponentsInChildren<Image>(true).Single(i=>i.name=="DUI|morphSmall|button");
+            var scene=EditorSceneManager.NewPreviewScene();
+            var prior=RenderTexture.active;
+            var target=RenderTexture.GetTemporary(400,200,24,RenderTextureFormat.ARGB32);
+            var pixels=new Texture2D(400,200,TextureFormat.RGBA32,false);
+            Material morph=null,reference=null;
+            try
+            {
+                var go=new GameObject("Canvas",typeof(RectTransform),typeof(Canvas));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                var canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;
+                canvas.vertexColorAlwaysGammaSpace=rawWeights;
+                var rect=(RectTransform)go.transform;rect.sizeDelta=new Vector2(200,100);rect.localScale=Vector3.one*.001f;
+                var panel=new GameObject("Morph",typeof(RectTransform),typeof(Image),typeof(CanvasGroup));
+                panel.transform.SetParent(rect,false);
+                var image=panel.GetComponent<Image>();image.rectTransform.sizeDelta=new Vector2(160,60);
+                var group=panel.GetComponent<CanvasGroup>();
+                morph=new Material(source.material);
+                morph.SetFloat("_MorphRawWeights",rawWeights?1:0);
+                reference=new Material(source.material);
+                reference.DisableKeyword(SdfPanelMaterials.CircularMorphKeyword);
+                reference.DisableKeyword(SdfPanelMaterials.MorphKeyword);
+                reference.EnableKeyword(SdfPanelMaterials.CircularKeyword);
+                var camGo=new GameObject("Camera",typeof(Camera));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(camGo,scene);
+                var camera=camGo.GetComponent<Camera>();camera.enabled=false;camera.orthographic=true;camera.aspect=2;
+                camera.orthographicSize=.05f;camera.transform.position=new Vector3(0,0,-1);
+                camera.nearClipPlane=.01f;camera.farClipPlane=3;camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=Color.clear;camera.targetTexture=target;canvas.worldCamera=camera;
+                Color32[] Capture()
+                {
+                    Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
+                    pixels.ReadPixels(new Rect(0,0,400,200),0,0);pixels.Apply();return pixels.GetPixels32();
+                }
+                foreach(var value in new[]{new Color(0,0,.5f,1),new Color(.5f,1f/3,0,1),new Color(1,1,1,1)})
+                {
+                    image.material=morph;image.color=value;group.alpha=1;
+                    var actual=Capture();
+                    Assert.Greater(actual[100*400+200].a,200);
+                    var weight=(Color)(Color32)value;
+                    reference.SetVector("_Radii",Vector4.Lerp(morph.GetVector("_Radii"),morph.GetVector("_MorphRadii"),weight.r));
+                    var w=morph.GetVector("_MorphWidths");
+                    reference.SetVector("_BorderWidths",new Vector4(Mathf.Lerp(w.x,w.y,weight.g),Mathf.Lerp(w.z,w.w,weight.b),0,0));
+                    image.material=reference;image.color=Color.white;
+                    var expected=Capture();
+                    // The default linear Canvas may quantize before gamma decoding.
+                    // Allow small coverage/color rounding, not a wrong intermediate shape.
+                    double error=0;
+                    for(int k=0;k<actual.Length;k++)
+                    {
+                        var a=actual[k];var b=expected[k];
+                        error+=Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b)+Math.Abs(a.a-b.a);
+                    }
+                    Assert.Less(error/(actual.Length*4),.5,"Morph and static geometry disagree");
+                    image.material=morph;image.color=value;group.alpha=.5f;
+                    var faded=Capture();
+                    Assert.AreEqual(actual[100*400+200].a*.5f,faded[100*400+200].a,3f);
+                }
+                Assert.AreEqual(new Vector4(2,6,2,6),source.material.GetVector("_Radii"));
+                Assert.AreEqual(new Vector4(18,22,18,22),source.material.GetVector("_MorphRadii"));
+            }
+            finally
+            {
+                RenderTexture.active=prior;EditorSceneManager.ClosePreviewScene(scene);
+                if(morph!=null)UnityEngine.Object.DestroyImmediate(morph);
+                if(reference!=null)UnityEngine.Object.DestroyImmediate(reference);
+                UnityEngine.Object.DestroyImmediate(pixels);RenderTexture.ReleaseTemporary(target);
             }
         }
 

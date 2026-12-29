@@ -27,7 +27,7 @@ def translate(source):
     uniforms = source[source.index("            float4 _Color,"):
                       source.index("            Varyings vert(")].strip()
     uniforms = re.sub(r"^\s*(float[234]? )", r"uniform \1", uniforms, flags=re.M)
-    result = """#version 330 core
+    result = """#version 400 core
 in vec2 uv;
 in vec3 position;
 in vec4 vertexTint;
@@ -46,19 +46,19 @@ void main() {
     for pattern, replacement in [
         (r"\bfloat([234])\b", r"vec\1"), (r"\bddx\b", "dFdx"),
         (r"\bddy\b", "dFdy"), (r"\blerp\b", "mix"),
-        (r"\bfrac\b", "fract"), (r"UNITY_BRANCH|\[unroll\]", ""),
+        (r"\bfrac\b", "fract"), (r"\bmad\b", "fma"), (r"UNITY_BRANCH|\[unroll\]", ""),
         (r"UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX\(i\);", ""),
         (r":SV_Target", ""),
     ]:
         result = re.sub(pattern, replacement, result)
-    return (result.replace("if(abs(det)<1e-7)return 0;", "if(abs(det)<1e-7)return vec2(0);")
+    return (result.replace("if(abs(det)<scale*scale*1e-7)return 0;", "if(abs(det)<scale*scale*1e-7)return vec2(0);")
             .replace("vec4 c=0;", "vec4 c=vec4(0);")
             .replace("mix(1,i.color.rgb", "mix(vec3(1),i.color.rgb")
             .replace("mix(1,saturate(p-1)", "mix(vec3(1),saturate(p-1)")
             .replace("any(abs(_HSVShift.xyz)>1e-6)", "any(greaterThan(abs(_HSVShift.xyz),vec3(1e-6)))"))
 
 
-VERTEX = """#version 330 core
+VERTEX = """#version 400 core
 out vec2 uv;
 out vec3 position;
 out vec4 vertexTint;
@@ -105,9 +105,10 @@ class Renderer:
         print(self.gl("GetString", S, U)(0x1F01).decode())
         vertex = self.shader(0x8B31, VERTEX)
         self.programs = {}
-        for tier in ("FULL", "FLAT", "ROUNDED"):
+        for tier in ("FULL", "FLAT", "ROUNDED", "MORPH", "CIRCULAR", "MORPH_CIRCULAR"):
             fragment = source if tier == "FULL" else source.replace(
-                "#version 330 core", "#version 330 core\n#define DUI_SDF_" + tier, 1)
+                "#version 400 core", "#version 400 core\n#define DUI_SDF_" + tier +
+                ("\n#define DUI_SDF_MORPH\n#define DUI_SDF_CIRCULAR" if tier=="MORPH_CIRCULAR" else ""), 1)
             program = self.gl("CreateProgram", U)()
             attach = self.gl("AttachShader", None, U, U)
             attach(program, vertex)
@@ -219,6 +220,45 @@ def main():
     error = float(np.max(np.abs(half.astype(float)-full.astype(float)*.5)))
     assert error <= 1, error
     print("Premultiplied half-opacity maximum byte error:",error)
+
+    # Test the actual shader's weight decoding and interpolation against separately
+    # computed static material values. Vertex input is quantized as Color32; this
+    # is not an emulation of Unity's Canvas gamma conversion or batching.
+    results=[]
+    a,b=(2,6,2,6),(18,22,18,22)
+    tint=(.82,.94,.71,.67)
+    for curve in (0,1,2):
+        for size in ((180,80),(52,130),(360,45)):
+            for skew in (0,.22):
+                for weights in ((0,0,.5),(1,1,1),(.5,1/3,0),(.2,.7,.4)):
+                    w=tuple(round(x*255)/255 for x in weights)
+                    alpha=round(.83*255)/255
+                    radii=tuple(x+(y-x)*w[0] for x,y in zip(a,b))
+                    widths=(1+3*w[1],2*w[2],0,0)
+                    common=DECOR | {"_CornerType":curve,"size":size,"skew":skew}
+                    static=renderer.render("FULL",common | {"_Radii":radii,
+                        "_BorderWidths":widths,"tintInput":tint[:3]+(tint[3]*alpha,)})
+                    morph=renderer.render("MORPH",common | {"_Radii":a,
+                        "_MorphRadii":b,"_MorphWidths":(1,4,0,2),
+                        "_MorphTint":tint,"tintInput":w+(alpha,)})
+                    error=int(np.abs(static.astype(int)-morph.astype(int)).max())
+                    assert error<=1,(curve,size,skew,weights,error)
+                    results.append(error)
+                    if curve==0:
+                        specialized=renderer.render("MORPH_CIRCULAR",common | {"_Radii":a,
+                            "_MorphRadii":b,"_MorphWidths":(1,4,0,2),
+                            "_MorphTint":tint,"tintInput":w+(alpha,)})
+                        assert np.array_equal(specialized,morph), (size,skew,weights)
+    print("Morph versus static recipe:",len(results),"comparisons, maximum byte error:",max(results))
+    morph=DECOR | {"_Radii":a,"_MorphRadii":b,"_MorphWidths":(1,4,0,2),
+                  "_MorphTint":(1,1,1,1),"tintInput":(.5,.333,0,1)}
+    full=renderer.render("MORPH",morph)
+    half=renderer.render("MORPH",morph | {"tintInput":(.5,.333,0,.5)})
+    error=float(np.max(np.abs(half.astype(float)-full.astype(float)*.5)))
+    assert error<=1,error
+    print("Morph half-opacity maximum byte error:",error)
+    print("Decorated full ms/draw (software only):",renderer.benchmark("FULL",DECOR))
+    print("Decorated morph ms/draw (software only):",renderer.benchmark("MORPH",morph))
     for tier, recipe in (("FLAT",FLAT),("ROUNDED",ROUNDED)):
         for selected in ("FULL",tier):
             print(tier, selected, "ms/draw (software only):",renderer.benchmark(selected, recipe))

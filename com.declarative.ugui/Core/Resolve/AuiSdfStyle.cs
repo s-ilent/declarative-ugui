@@ -33,7 +33,7 @@ namespace Armagan.AUI.Core
             "border-radius","corner-curve","border-width","border2-color","border2-width",
             "box-shadow","bevel","radial-overlay","hsv-gradient"
         };
-        public static bool Uses(AuiResolvedStyle s)=>s!=null&&(s.Background.Gradient!=null||Properties.Any(s.Has));
+        public static bool Uses(AuiResolvedStyle s)=>s!=null&&(s.Background.Gradient!=null||Properties.Any(s.Has)||AuiSdfMorph.Uses(s));
         public static bool Supports(AuiNode n)=>n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||
             n.Tag=="button"||n.Tag=="tab"||n.Tag=="page"||n.Tag=="scroll";
         static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
@@ -213,13 +213,26 @@ namespace Armagan.AUI.Core
                     if(!bg.IsSet||bg.IsNone)Error("Procedural chrome requires an explicit background; use transparent gradient stops for an unfilled shape.");
                     if(s.Bound.ContainsKey("border"))Error("Procedural border colour is baked; animate background tint or opacity instead.");
                 }
+                if(AuiSdfMorph.Uses(s))
+                {
+                    if(!authoringOnly||NativeMotion.Owner(n)==null||!(n.Tag=="button"||n.Tag=="panel"||n.Tag=="div"))
+                        Error("Procedural radius/width state transitions require a native animated button or its panel target.");
+                    if(s.States.Values.Any(state=>state.ContainsKey("background")))
+                        Error("Geometry transitions reserve Image RGB for their three weights; keep background constant and animate opacity or a separate decoration.");
+                    if(s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var shadows)&&shadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
+                        Error("An exterior shadow cannot follow a procedural geometry transition. Use inset shadows or a separate stationary shadow.");
+                    if(!AuiSdfMorph.TryCreate(s,out _))
+                        Error("State corner radii must lie between two shared radius vectors; use intermediate values on the same segment.");
+                }
                 if(s.Has("shader-properties")&&TryOverrides(s.Get("shader-properties"),out var overrides)&&overrides.Count>0)
                 {
                     if(sdf)
                     {
                         foreach(var entry in overrides)
                             if(entry.Name!="_Softness"&&entry.Name!="_ColorAffectInner"&&entry.Name!="_Fill"&&
-                                entry.Name!="_HSVShift"&&entry.Name!="_HSVDir"&&entry.Name!="_Radial"&&entry.Name!="_RadialColor"&&entry.Name!="_RadialSoftness")
+                                entry.Name!="_HSVShift"&&entry.Name!="_HSVDir"&&entry.Name!="_Radial"&&entry.Name!="_RadialColor"&&entry.Name!="_RadialSoftness"&&
+                                !(entry.Name=="_MorphRawWeights"&&AuiSdfMorph.Uses(s)&&entry.Kind=="float"&&
+                                    (entry.Values[0]==0||entry.Values[0]==1)))
                                 Error("Procedural shader override '"+entry.Name+"' is not independent of the generated geometry/style.");
                     }
                     else if(!authoringOnly||!(Supports(n)||n.Tag=="image")||(!bg.HasMaterial&&!n.HasAttribute("material")))

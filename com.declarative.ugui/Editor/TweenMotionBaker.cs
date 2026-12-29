@@ -111,7 +111,7 @@ namespace DeclarativeUGUI.Editor
                                 }
                                 if(label==null)throw new InvalidOperationException("State motion text target has no generated label: "+target.Id);
                             }
-                            alphaTargets.Add(group);scaleTargets.Add(tr);tintTargets.Add(image);textTargets.Add(label);spriteTargets.Add(target.Tag!="image"?image:null);
+                            alphaTargets.Add(group);scaleTargets.Add(tr);tintTargets.Add(image);textTargets.Add(label);spriteTargets.Add(target.Tag!="image"&&!AuiSdfMorph.Uses(style)?image:null);
                             var baseTint=image!=null?image.color:Color.white;var baseSprite=image!=null?image.sprite:null;
                             var baseText=style.Color("color",out var c)?ColorOf(c):Color.white;
                             for(int state=0;state<5;state++)
@@ -122,6 +122,7 @@ namespace DeclarativeUGUI.Editor
                                 var bc=baseTint;var sp=baseSprite;var b=style.GetState(key,"background");
                                 if(b!=null&&AuiBackground.TryParse(b,out var bg))
                                 {bc=bg.IsNone?Color.clear:ColorOf(bg.Color);if(target.Tag!="image")sp=bg.IsNone||bg.Sprite==null?null:AuthoringCompiler.LoadSprite(ctx.assetPath,bg.Sprite);}
+                                bc=SdfPanelMaterials.StateTint(style,key,bc);
                                 alpha.Add(a);scale.Add(Vector3.one*k);tint.Add(bc);text.Add(lc);sprites.Add(sp);
                                 if(state==initial)
                                 {

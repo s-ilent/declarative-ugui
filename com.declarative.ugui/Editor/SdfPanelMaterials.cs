@@ -20,6 +20,9 @@ namespace DeclarativeUGUI.Editor
         public const string ShaderPath="Packages/com.declarative.ugui/Shaders/SdfPanel.shader";
         public const string FlatKeyword="DUI_SDF_FLAT";
         public const string RoundedKeyword="DUI_SDF_ROUNDED";
+        public const string MorphKeyword="DUI_SDF_MORPH";
+        public const string CircularKeyword="DUI_SDF_CIRCULAR";
+        public const string CircularMorphKeyword="DUI_SDF_MORPH_CIRCULAR";
         readonly string path;
         readonly AssetImportContext context;
         readonly bool preview;
@@ -71,10 +74,15 @@ namespace DeclarativeUGUI.Editor
             // are irrelevant to disabled effects must not promote a recipe.
             public void SelectPanelTier(Material m)
             {
-                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword})
+                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword,MorphKeyword,CircularKeyword,CircularMorphKeyword})
                     m.DisableKeyword(keyword);
 
                 bool circular=m.GetFloat("_CornerType")<.5f;
+                if(Vectors.ContainsKey("_MorphRadii"))
+                {
+                    m.EnableKeyword(circular?CircularMorphKeyword:MorphKeyword);
+                    return;
+                }
                 bool shadow=m.GetFloat("_ShadowOnly")>.5f;
                 var widths=m.GetVector("_BorderWidths");
                 var hsv=m.GetVector("_HSVShift");
@@ -90,8 +98,10 @@ namespace DeclarativeUGUI.Editor
                     m.EnableKeyword(FlatKeyword);
                 else if(!decorated&&(circular||square))
                     m.EnableKeyword(RoundedKeyword);
-                // Decorative recipes stay on the full shader. A circular-only
-                // decorated variant did not win the software rasterizer benchmark.
+                else if(circular||square)
+                    m.EnableKeyword(CircularKeyword);
+                // Native RDNA compilation shows substantially lower register
+                // pressure for circular decoration. Noncircular stays unrestricted.
             }
 
             public void Override(AuiResolvedStyle s,Shader shader)
@@ -161,6 +171,15 @@ namespace DeclarativeUGUI.Editor
             c.Floats["_CornerType"]=s.Get("corner-curve")=="parabolic"?1:s.Get("corner-curve")=="cubic"?2:0;
             return c;
         }
+        static Vector4 R(AuiBox b)=>new Vector4(b.Top,b.Right,b.Bottom,b.Left);
+
+        public static Color StateTint(AuiResolvedStyle style,string state,Color fallback)
+        {
+            if(!AuiSdfMorph.TryCreate(style,out var morph))return fallback;
+            var weights=morph.State(style,state);
+            return new Color(weights[0],weights[1],weights[2],1);
+        }
+
         public void Paint(Image image,AuiResolvedStyle s)
         {
             var c=Shape(s);var bg=s.Background;
@@ -191,8 +210,15 @@ namespace DeclarativeUGUI.Editor
                 c.Floats["_RadialSoftness"]=radial[4];
             }
             var shader=PanelShader();c.Override(s,shader);
+            if(AuiSdfMorph.TryCreate(s,out var morph))
+            {
+                c.Vectors["_Radii"]=R(morph.From);
+                c.Vectors["_MorphRadii"]=R(morph.To);
+                c.Vectors["_MorphWidths"]=new Vector4(morph.Min1,morph.Max1,morph.Min2,morph.Max2);
+                c.Colors["_MorphTint"]=C(bg.Color);
+            }
             image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
-            image.color=C(bg.Color);image.material=Get(c,shader);
+            image.color=StateTint(s,"normal",C(bg.Color));image.material=Get(c,shader);
         }
         public void ApplyCustomOverrides(Image image,AuiResolvedStyle s)
         {

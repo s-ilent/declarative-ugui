@@ -1,4 +1,4 @@
-<view name="ProceduralGuide" id="procedural" width="660" height="500" backend="native">
+<view name="ProceduralGuide" id="procedural" width="660" height="570" backend="native">
   <style>
     view { background: #141b27; padding: 18; gap: 10; align: stretch; }
     text { color: #e6eaf2; font-size: 17; }
@@ -27,6 +27,11 @@
     .state-glow:selected { opacity: .42; }
     .state-glow:pressed { opacity: .18; }
     .state-caption { anchor: fill; text-align: center; color: #f4ead0; }
+    .morph { height: 52; border-radius: 2 6 2 6; background: linear-gradient(180deg, #647f9e, #24394d);
+      border: #c5e2fd; border-width: 1; border2-color: #6886a8; border2-width: 1;
+      transition: all 180ms linear; box-shadow: inset 0 2 4 #0005; }
+    .morph:hover { border-radius: 18 22 18 22; border-width: 4; border2-width: 2; }
+    .morph:pressed { border-radius: 10 14 10 14; border-width: 2; border2-width: 0; }
     .glass { height: 46; border-radius: 15; corner-curve: parabolic;
       background: linear-gradient(180deg, #a2d8ef55, #294861bb);
       border: #bfd9e9aa; border-width: 1; bevel: 0 2 3 #ffffff44; }
@@ -44,6 +49,11 @@
       <panel id="wideGlow" class="state-glow" state-owner="button"/>
       <text id="wideLabel" class="state-caption">Duty selection</text>
     </button>
+  </panel>
+  <panel id="morphRow" class="row">
+    <button id="morphSmall" animate="true" class="morph" style="width: 166">Shape morph</button>
+    <button id="morphWide" animate="true" class="morph" style="grow: 1">Shared material</button>
+    <button id="morphCubic" animate="true" class="morph" style="width: 146; corner-curve: cubic">Cubic morph</button>
   </panel>
   <panel id="glass" class="glass" style="padding: 8; justify: center">
     <text id="glassLabel">Translucent / parabolic</text>

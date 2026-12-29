@@ -24,7 +24,7 @@ namespace Armagan.AUI.Core
         public static string[] Frames(AuiNode n) => (n.Get("frames")??"").Split(';').Select(v=>v.Trim()).ToArray();
         public static float FrameRate(AuiNode n) => AuiNum.TryParse(n.Get("frame-rate")??"12",out var v)?v:0;
         public static bool Plays(AuiNode n,string state) => n.Get("frame-state","all")=="all" || n.Get("frame-state")==state;
-        public static IEnumerable<string> Properties(AuiResolvedStyle s) => s.States.Values.SelectMany(v=>v.Keys).Distinct(StringComparer.Ordinal).OrderBy(k=>k,StringComparer.Ordinal);
+        public static IEnumerable<string> Properties(AuiResolvedStyle s) => s.States.Values.SelectMany(v=>v.Keys).Select(k=>AuiSdfMorph.IsProperty(k)?"background":k).Distinct(StringComparer.Ordinal).OrderBy(k=>k,StringComparer.Ordinal);
         public static float Duration(AuiResolvedStyle s) => s.TransitionFor("all",out var seconds,out _)?seconds:0;
         static void Error(AuiCompileResult r,AuiNode n,string text) => r.Diagnostics.Error("DUI025",text,n.Line,n.Column,n.Tag.Length+1);
         public static void Validate(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
@@ -54,6 +54,9 @@ namespace Armagan.AUI.Core
                             case "opacity": if(!AuiNum.TryParse(kv.Value,out var alpha)||!FiniteRange(alpha,0,1))Error(r,n,"State opacity must be in 0–1.");break;
                             case "scale": if(!AuiNum.TryParse(kv.Value,out var scale)||!FiniteRange(scale,.01f,100))Error(r,n,"State scale must be in 0.01–100.");break;
                             case "color": if(n.Tag!="text"&&!(n.Tag=="button"&&n.Children.Count==0))Error(r,n,"State color targets text or a literal button caption. Use background for graphic tint.");break;
+                            case "border-radius": case "border-width": case "border2-width":
+                                // AuiSdfStyle validates the shared material endpoint contract.
+                                break;
                             case "background":
                                 if(n.Tag=="text"||!AuiBackground.TryParse(kv.Value,out var bg)||bg.HasMaterial||s.Background.HasMaterial||n.HasAttribute("material")||n.Tag=="image"&&bg.Sprite!=null)
                                     Error(r,n,"State background targets an Image; use frame sequences for image sprites. Material/shader switching is unsupported.");

@@ -8,6 +8,10 @@ Shader "Declarative uGUI/SDF Panel"
     {
         [PerRendererData] _MainTex ("UI texture (white quad)", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
+        [HideInInspector] _MorphRadii ("Radius endpoint", Vector) = (0,0,0,0)
+        [HideInInspector] _MorphWidths ("Min1 Max1 Min2 Max2", Vector) = (0,0,0,0)
+        [HideInInspector] _MorphTint ("Morph recipe tint", Color) = (1,1,1,1)
+        [HideInInspector] _MorphRawWeights ("Canvas preserves gamma-space payload", Float) = 0
         _Radii ("TL TR BR BL", Vector) = (0,0,0,0)
         [Enum(Circular,0,Parabolic,1,Cubic,2)] _CornerType ("Curve", Float) = 0
         _Softness ("Additional edge softness", Float) = 0
@@ -64,9 +68,13 @@ Shader "Declarative uGUI/SDF Panel"
             // The importer selects one mutually exclusive cost tier. The default
             // remains the complete shader for hand-authored materials. Keep all
             // tiers available to build-time imported subassets and stencil copies.
-            #pragma multi_compile_local_fragment _ DUI_SDF_FLAT DUI_SDF_ROUNDED
+            #pragma multi_compile_local _ DUI_SDF_FLAT DUI_SDF_ROUNDED DUI_SDF_CIRCULAR DUI_SDF_MORPH DUI_SDF_MORPH_CIRCULAR
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
+            #if defined(DUI_SDF_MORPH_CIRCULAR)
+            #define DUI_SDF_MORPH
+            #define DUI_SDF_CIRCULAR
+            #endif
 
             struct Attributes
             {
@@ -88,6 +96,8 @@ Shader "Declarative uGUI/SDF Panel"
             };
             float4 _Color,_ClipRect,_Radii,_Fill,_Stops,_Stop0,_Stop1,_Stop2,_Stop3;
             float4 _GradientDir,_HSVDir,_HSVShift,_BorderWidths;
+            float4 _MorphRadii,_MorphWidths,_MorphTint;
+            float _MorphRawWeights;
             float4 _Border1Color,_Border2Color,_Shadow1Color,_Shadow2Color,_HighlightColor;
             float4 _Shadow1,_Shadow2,_Highlight,_Radial,_RadialColor,_Outer,_OuterColor;
             float _CornerType,_Softness,_StopCount,_RadialSoftness,_ColorAffectInner;
@@ -101,6 +111,14 @@ Shader "Declarative uGUI/SDF Panel"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.vertex=UnityObjectToClipPos(v.vertex);
                 o.local=v.vertex.xyz;o.uv=v.uv;o.color=v.color*_Color;
+                #if defined(DUI_SDF_MORPH) && !defined(UNITY_COLORSPACE_GAMMA)
+                // Default linear-space Canvases convert mesh RGB to linear.
+                // Restore the data channels once per vertex, not per fragment.
+                // A Canvas preserving gamma-space vertices opts out explicitly.
+                UNITY_BRANCH if(_MorphRawWeights<.5)
+                    o.color.rgb=float3(LinearToGammaSpaceExact(o.color.r),
+                        LinearToGammaSpaceExact(o.color.g),LinearToGammaSpaceExact(o.color.b));
+                #endif
                 #ifdef UNITY_UI_CLIP_RECT
                 float4 rect=clamp(_ClipRect,-2e10,2e10);
                 float2 pixelSize=o.vertex.w/max(abs(mul((float2x2)UNITY_MATRIX_P,_ScreenParams.xy)),1e-5);
@@ -117,14 +135,17 @@ Shader "Declarative uGUI/SDF Panel"
                 float2 a=ddx(uv), b=ddy(uv);
                 float3 x=ddx(p),y=ddy(p);
                 float scale=max(max(abs(a.x),abs(a.y)),max(abs(b.x),abs(b.y)));
-                scale=max(scale,1e-12);a/=scale;b/=scale;
+                // Relative determinant test without four normalization divides.
+                scale=max(scale,1e-12);
                 float det=a.x*b.y-a.y*b.x;
-                if(abs(det)<1e-7)return 0;
-                float inv=1.0/(det*scale);
+                if(abs(det)<scale*scale*1e-7)return 0;
+                float inv=1.0/det;
                 return float2(length((x*b.y-y*a.y)*inv),length((y*a.x-x*b.x)*inv));
             }
-            float Curve(float t) { return _CornerType<1.5?.5*(1-t*t):(t*t*(t-3)+2)/3; }
-            float Slope(float t) { return _CornerType<1.5?-t:t*(t-2); }
+            // Select the coefficients once for the same two diagonal curves.
+            // Horner evaluation and conditional selects avoid eight branch diamonds.
+            float Curve(float t,float3 coeff) { return mad(t*t,mad(coeff.x,t,coeff.y),coeff.z); }
+            float Slope(float t,float3 coeff) { return t*mad(3*coeff.x,t,2*coeff.y); }
 
             // Diagonal coordinates scale by sqrt(2)/r. Convert the bounded
             // nearest-point distance back with r/sqrt(2), not sqrt(2)*r.
@@ -134,24 +155,25 @@ Shader "Declarative uGUI/SDF Panel"
                 r=clamp(r,0,min(b.x,b.y));
                 float2 q=abs(p)-b+r;
                 float circle=length(max(q,0))+min(max(q.x,q.y),0)-r;
-                #if defined(DUI_SDF_ROUNDED)
+                #if defined(DUI_SDF_ROUNDED) || defined(DUI_SDF_CIRCULAR)
                 return circle;
                 #else
                 UNITY_BRANCH if(_CornerType<.5||r<1e-5||max(q.x,q.y)<=0)return circle;
                 float2 z=float2(abs(q.x-q.y),q.x+q.y-r)/r;
+                float3 coeff=_CornerType<1.5?float3(0,-.5,.5):float3(1.0/3,-1,2.0/3);
                 float lo=0,hi=1;
                 [unroll] for(int k=0;k<8;k++)
                 {
                     float t=(lo+hi)*.5;
-                    float f=(z.x-t)+(z.y-Curve(t))*Slope(t);
-                    if(f>0)lo=t;else hi=t;
+                    float f=(z.x-t)+(z.y-Curve(t,coeff))*Slope(t,coeff);
+                    lo=f>0?t:lo; hi=f>0?hi:t;
                 }
-                float2 a=float2(lo,Curve(lo)),v=float2(hi,Curve(hi))-a,d=z-a;
+                float2 a=float2(lo,Curve(lo,coeff)),v=float2(hi,Curve(hi,coeff))-a,d=z-a;
                 float len=length(d-v*saturate(dot(d,v)/max(dot(v,v),1e-10)))*r*.70710678;
                 // The adjacent edges end at q=(r,0) and q=(0,r).
                 // Include them in the distance; choose the sign from the closed shape.
                 float side=min(length(float2(q.x-r,max(q.y,0))),length(float2(max(q.x,0),q.y-r)));
-                bool outside=max(q.x,q.y)>r || (min(q.x,q.y)>0 && z.y>=Curve(saturate(z.x)));
+                bool outside=max(q.x,q.y)>r || (min(q.x,q.y)>0 && z.y>=Curve(saturate(z.x),coeff));
                 return min(len,side)*(outside?1:-1);
                 #endif
             }
@@ -185,11 +207,11 @@ Shader "Declarative uGUI/SDF Panel"
                 float3 p=abs(frac(c.xxx+float3(1,2.0/3,1.0/3))*6-3);
                 return c.z*lerp(1,saturate(p-1),c.y);
             }
-            float4 Inset(float4 under,float4 color,float4 settings,float2 p,float2 b,float aa,float3 tint)
+            float4 Inset(float4 under,float4 color,float4 settings,float2 p,float2 b,float4 radii,float aa,float3 tint)
             {
                 UNITY_BRANCH if(color.a>0)
                 {
-                    float d=Distance(p-settings.xy,b,_Radii);
+                    float d=Distance(p-settings.xy,b,radii);
                     float blur=max(settings.z,aa*.5);
                     under=Layer(under,color,smoothstep(-blur,blur,d),tint);
                 }
@@ -205,7 +227,18 @@ Shader "Declarative uGUI/SDF Panel"
                 #else
                 float2 size=QuadSize(i.local,i.uv),b=max(size*.5-_ShadowPadding,0);
                 float2 p=(i.uv-.5)*size;
-                float d=Distance(p,b,_Radii);
+                float4 radii=_Radii;
+                float2 widths=_BorderWidths.xy;
+                #ifdef DUI_SDF_MORPH
+                // The existing native animation backend writes three normalized
+                // weights, not colour. CanvasGroup alpha is independent.
+                float3 weights=saturate(i.color.rgb);
+                radii=lerp(radii,_MorphRadii,weights.r);
+                widths=float2(lerp(_MorphWidths.x,_MorphWidths.y,weights.g),
+                              lerp(_MorphWidths.z,_MorphWidths.w,weights.b));
+                i.color=float4(_MorphTint.rgb,_MorphTint.a*i.color.a);
+                #endif
+                float d=Distance(p,b,radii);
                 float aa=max(fwidth(d),max(_Softness,1e-5)),shape=Coverage(d,aa);
                 #if defined(DUI_SDF_ROUNDED)
                 float4 c=Premul(_Fill)*float4(i.color.rgb,1)*shape;
@@ -213,7 +246,7 @@ Shader "Declarative uGUI/SDF Panel"
                 float4 c=0;
                 UNITY_BRANCH if(_ShadowOnly>.5)
                 {
-                    float sd=Distance(p-_Outer.xy,b,_Radii);
+                    float sd=Distance(p-_Outer.xy,b,radii);
                     float blur=max(_Outer.z,aa*.5);
                     c=Premul(float4(_OuterColor.rgb,_OuterColor.a*(1-smoothstep(-blur,blur,sd))*(1-shape)));
                 }
@@ -234,13 +267,13 @@ Shader "Declarative uGUI/SDF Panel"
                         float radius=length((i.uv-_Radial.xy)/max(_Radial.zw,1e-5));
                         c=Layer(c,_RadialColor,1-smoothstep(min(_RadialSoftness,.999),1,radius),tint);
                     }
-                    c=Inset(c,_Shadow2Color,_Shadow2,p,b,aa,tint);
-                    c=Inset(c,_HighlightColor,_Highlight,p,b,aa,tint);
-                    c=Inset(c,_Shadow1Color,_Shadow1,p,b,aa,tint);
-                    UNITY_BRANCH if((_BorderWidths.x>0&&_Border1Color.a>0)||(_BorderWidths.y>0&&_Border2Color.a>0))
+                    c=Inset(c,_Shadow2Color,_Shadow2,p,b,radii,aa,tint);
+                    c=Inset(c,_HighlightColor,_Highlight,p,b,radii,aa,tint);
+                    c=Inset(c,_Shadow1Color,_Shadow1,p,b,radii,aa,tint);
+                    UNITY_BRANCH if((widths.x>0&&_Border1Color.a>0)||(widths.y>0&&_Border2Color.a>0))
                     {
-                        float a=_BorderWidths.x>0?saturate(.5+(d+_BorderWidths.x)/aa):0;
-                        float z=_BorderWidths.y>0?saturate(.5+(d+_BorderWidths.x+_BorderWidths.y)/aa):a;
+                        float a=widths.x>0?saturate(.5+(d+widths.x)/aa):0;
+                        float z=widths.y>0?saturate(.5+(d+widths.x+widths.y)/aa):a;
                         float4 bands=Premul(float4(_Border1Color.rgb*tint,_Border1Color.a))*a+
                             Premul(float4(_Border2Color.rgb*tint,_Border2Color.a))*max(0,z-a);
                         c=Over(c,bands);

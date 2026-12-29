@@ -153,9 +153,10 @@ namespace DeclarativeUGUI.Editor
                             tint=bg.IsNone?Color.clear:ToColor(bg.Color);
                             if(node.Tag!="image")sprite=bg.IsNone||bg.Sprite==null?null:AuthoringCompiler.LoadSprite(source,bg.Sprite);
                         }
+                        tint=SdfPanelMaterials.StateTint(style,state,tint);
                         ColorCurves(clip,path,typeof(Image),"m_Color",tint);
                         // Keep animated Image.src sequences as the sole sprite writer on image elements.
-                        if(node.Tag!="image")Sprite(clip,path,sprite);
+                        if(node.Tag!="image"&&!AuiSdfMorph.Uses(style))Sprite(clip,path,sprite);
                         break;
                 }
             }

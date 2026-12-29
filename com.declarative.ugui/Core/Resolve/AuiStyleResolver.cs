@@ -94,7 +94,7 @@ namespace Armagan.AUI.Core
             {
                 AuiNode n = doc.Nodes[i];
                 AuiResolvedStyle parent = n.Parent != null ? result[n.Parent.Index] : null;
-                result[i] = ResolveNode(n, parent, doc, diagnostics);
+                result[i] = ResolveNode(n, parent, doc, diagnostics, authoringOnly);
             }
             ReportClassUsage(doc, diagnostics, authoringOnly);
             return result;
@@ -115,7 +115,7 @@ namespace Armagan.AUI.Core
             return a.Rule.Order.CompareTo(b.Rule.Order);
         }
 
-        private AuiResolvedStyle ResolveNode(AuiNode node, AuiResolvedStyle parent, AuiMarkupDocument doc, AuiDiagnosticBag d)
+        private AuiResolvedStyle ResolveNode(AuiNode node, AuiResolvedStyle parent, AuiMarkupDocument doc, AuiDiagnosticBag d, bool authoringOnly)
         {
             var rs = new AuiResolvedStyle();
             string[] classes = node.Classes;
@@ -172,7 +172,7 @@ namespace Armagan.AUI.Core
                 kv.Value.Sort(Compare);
                 var values = new Dictionary<string, string>();
                 var sources = new Dictionary<string, AuiDeclaration>();
-                foreach (Candidate c in kv.Value) ApplyRule(c.Rule, values, sources, d, true);
+                foreach (Candidate c in kv.Value) ApplyRule(c.Rule, values, sources, d, true, proceduralStates:authoringOnly);
                 if (values.Count > 0) rs.States[kv.Key] = values;
             }
 
@@ -222,13 +222,13 @@ namespace Armagan.AUI.Core
             return toks.Length == 1 ? null : "'" + def.Name + "' takes one binding";
         }
 
-        private void ApplyRule(AuiStyleRule rule, Dictionary<string, string> values, Dictionary<string, AuiDeclaration> sources, AuiDiagnosticBag d, bool isState, Dictionary<string, string> bound = null)
+        private void ApplyRule(AuiStyleRule rule, Dictionary<string, string> values, Dictionary<string, AuiDeclaration> sources, AuiDiagnosticBag d, bool isState, Dictionary<string, string> bound = null, bool proceduralStates = false)
         {
             foreach (AuiDeclaration decl in rule.Declarations)
             {
                 AuiPropDef def = AuiSchema.FindProp(decl.Property);
                 if (def == null) continue; // already reported by the parser
-                if (isState && !def.Animatable)
+                if (isState && !def.Animatable && !(proceduralStates && AuiSdfMorph.IsProperty(def.Name)))
                 {
                     Report(decl, d, AuiCodes.NonAnimatableTransition, "'" + decl.Property + "' cannot change in a state rule; states may change color, background, border, icon-color, opacity, scale and offset.", rule.Sheet.File);
                     continue;

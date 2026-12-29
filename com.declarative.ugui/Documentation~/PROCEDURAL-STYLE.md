@@ -26,7 +26,7 @@ Procedural decoration is opt-in via `border-radius`, a gradient background, or a
 - Corner radii are 1–4 nonnegative absolute layout units, CSS order TL TR BR BL. Each is constrained to half the shorter dimension. Curves: circular, parabolic or cubic. Legacy radius is the uniform fallback. No CSS elliptical/percentage radii.
 - Gradient uses 2–4 color stops, angle in CSS degrees (0 up, 90 right). Implicit stops interpolate evenly between explicit positions (first and last default to 0% and 100%); positions must be strictly increasing. An optional trailing color is a multiplicative tint. Colors interpolate in the project's rendering color space, premultiplied. Use transparent gradient stops for a transparent fill with visible borders. A plain background's alpha is whole-graphic opacity.
 - Border is the existing AUI color, with width defaulting to 1. The second band is adjacent to the first. Shadows: X Y blur color, Y down; up to two inset and one exterior. Bevel uses the same syntax without inset. Radial overlay: normalized center X Y (Y down), radii X Y, softness 0–1, color. HSV gradient: degrees, hue/saturation/value shift.
-- Geometry, stops and decorations are bake-only. Existing native Selectable/Animator/tween and original AUI runtime animate background tint/opacity rather than individual material uniforms. On a procedural panel a plain state background color tints the existing gradient. Runtime classes do not replace its baked decoration; sprite and material setters deliberately leave its procedural material intact. Unsupported targets and state material changes are diagnosed.
+- Stops and most decorations are bake-only. Native animated targets support the geometry-state subset described below. Existing native Selectable/Animator/tween and original AUI runtime animate background tint/opacity rather than individual material uniforms. On a procedural panel a plain state background color tints the existing gradient. Runtime classes do not replace its baked decoration; sprite and material setters deliberately leave its procedural material intact. Unsupported targets and state material changes are diagnosed.
 - Custom materials retain the old material() / material attribute route. Editor-only Images/panels can clone an explicit material using `shader-properties: float(_Name, 0.4), color(_Tint, #fff), vector(_Params, 1 2 3 4)`. Shader property type and name are checked; source assets are never mutated. On procedural surfaces, override only independent decoration parameters (_Softness, _ColorAffectInner, _Fill, _HSVShift, _HSVDir, _Radial, _RadialColor, _RadialSoftness). Stencil, clipping, texture and generated geometry properties are reserved. No custom material override on the Udon runtime path yet.
 
 ## Geometry and batching
@@ -38,9 +38,9 @@ One material is shared by identical normalized decoration recipes within the sam
 No draw-call reduction is promised. Batching depends on material, texture, masks, ordering and compatible adjacent graphics. Distinct recipes, shadows, masks and text may split batches. Layer computations are guarded by uniform conditions. Two inexpensive imported material tiers are selected after typed overrides:
 - `DUI_SDF_FLAT`: undecorated square fills with no extra softness. Uses native quad rasterization, no UV Jacobian or SDF evaluation. This intentionally omits the full shader's straight-edge alpha ramp.
 - `DUI_SDF_ROUNDED`: undecorated circular rounded fills (or zero-radius shapes with softness). One distance evaluation and no gradient, shadow, border, HSV or radial layer code.
-- No tier keyword: full shader, including alternative corners and all decorations. This remains the default for manually authored materials. Do not add tier keywords to hand-authored materials unless the entire configuration satisfies their restrictions.
+- No tier keyword: full shader, including alternative corners and all decorations. Circular decorated configurations use `DUI_SDF_CIRCULAR`; geometry morph uses `DUI_SDF_MORPH` or `DUI_SDF_MORPH_CIRCULAR`. This remains the default for manually authored materials. Do not add tier keywords to hand-authored materials unless the entire configuration satisfies their restrictions.
 
-The three mutually exclusive fragment variants multiply the existing stencil/clip combinations (12 combinations before platform/stereo expansion, rather than a separate keyword for each decorative effect). Material keys and asset identifiers are unchanged. Stencil copies retain the material's keywords. GPU branch efficiency and real draw-call counts still require measurement.
+Six mutually exclusive shader variants multiply the existing stencil/clip combinations, for 24 combinations before platform/stereo expansion. Circular decorated and circular morph recipes omit the alternative-curve solver; the default full shader and the unrestricted morph variant retain it. Material keys and asset identifiers are unchanged. Stencil copies retain the material's keywords. GPU branch efficiency and real draw-call counts still require measurement.
 
 ## Qualification
 
@@ -72,3 +72,63 @@ Executed on Mesa 25.0.7 llvmpipe (LLVM 19.1.7), an OpenGL 4.5 software renderer.
 Run the real Unity EditMode suite before claiming shader variant build support, mask correctness or stereo compatibility. Use Frame Debugger for batches and a graphics profiler on the target GPU for actual hardware costs.
 
 To reproduce the offline comparison on Linux with Python, NumPy and Mesa EGL/OpenGL, run `python com.declarative.ugui/Tools~/sdf-reference/verify.py`. It translates the current checked-in fragment functions rather than maintaining a second copy of the shader. It does not require a Unity project or write assets.
+
+## Direct procedural geometry transitions
+
+For native buttons using `animate="true"`, or their existing `state-owner="button"` decorative targets, normal and pointer states can now specify corner radii and the two inset border widths directly:
+
+```css
+.morph {
+    border-radius: 2 6 2 6;
+    background: linear-gradient(180deg, #647f9e, #24394d);
+    border: #c5e2fd;
+    border-width: 1;
+    border2-color: #6886a8;
+    border2-width: 1;
+    transition: all 180ms linear;
+}
+.morph:hover { border-radius: 18 22 18 22; border-width: 4; border2-width: 2; }
+.morph:pressed { border-radius: 10 14 10 14; border-width: 2; border2-width: 0; }
+```
+
+This is a true SDF parameter interpolation, not a crossfade between two pictures of different shapes. The immutable material carries the two endpoint radius vectors, width ranges and authored background tint. Existing Animator, VRCTween and LitMotion backends interpolate the normalized weights in Image RGB; alpha is still independent and can be faded with CanvasGroup. Geometry is decoded in the shader, so borders, bevels and inset shadows follow the moving contour. No extra graphic, per-size material, property block, per-instance material or custom runtime behavior is needed.
+
+There are three independent channels: R interpolates all four radii along one segment; G and B interpolate the widths separately. All authored state radii must lie on that segment (including the normal state). States without an override use the normal value. Non-collinear radius states, simultaneous background tint transitions on that Image, and moving exterior shadows are diagnosed rather than approximated. Use a separate decorative target for tint transitions. Gradient stops themselves remain immutable. The original bound/Udon runtime does not accept these geometry states yet; this uses the existing native presentation path, including its optional VRCTween backend.
+
+RGB is quantized by the UI mesh, and may be converted by Unity's Canvas. The shader reverses default linear-workflow RGB conversion per vertex. If the hosting Canvas is explicitly configured to keep vertex colours in gamma space in a linear project, set `shader-properties: float(_MorphRawWeights, 1)` on morph targets. See Unity's [2022.3 Canvas.vertexColorAlwaysGammaSpace](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/Canvas-vertexColorAlwaysGammaSpace.html). No other Canvas settings are changed; raw-mode selection and precision must be checked on actual Unity canvases. Eight-bit vertex colour precision limits very large or very slow shape motions.
+
+ProceduralGuide includes two differently sized buttons sharing the same morph material. The compiler tests exercise valid and invalid state contracts; the import test checks shared material, endpoints and actual Animator clip channels. All Unity tests and the optional tween backend playback remain unexecuted here.
+
+### Executed software qualification
+
+The translated GLSL fragment path was tested against independent static material parameter values, using Color32-quantized weights, across three corner modes, three logical sizes, two projections and four weight sets: **72 comparisons**, maximum error one RGBA8 byte. Morph half-opacity differed by at most 0.5 byte. The software draw benchmark measured 1.3320 ms/draw for the decorated full path and 1.3931 ms/draw for the decorated morph path in that run (5 trials of 80 draws, 640x480, llvmpipe). These timings are not GPU ISA cost or VR frame times; the configurations differ. The GLSL comparison exercises the fragment math, not Unity's vertex colour conversion, ShaderLab, animation playback, masks or stereo. Unity and a physical GPU were unavailable. The supplied DXC/Radeon offline toolchain was recovered separately and used for the ISA qualification below.
+
+## RDNA offline shader cost qualification
+
+Recompiled standalone extracted pixel shader functions using DXC 1.10.2611.19, ps_6_2, O3, Vulkan 1.1 SPIR-V, and the v13 offline Radeon analysis lab (LLPC and SHAE). Targets gfx1100, gfx1151, gfx1201, wave64. No actual GPU was used. ShaderLab, vertex shader, stencil state, stereo, Unity batching and D3D compilation are not part of these numbers.
+
+The original diagonal solver repeatedly selected curve type inside an eight-step unrolled search. Selecting polynomial coefficients once and using conditional selects retains the same curve and iteration count. The direct UV determinant calculation also eliminates redundant normalization divisions. A fixed-count non-unrolled loop was tested but not retained: it had lower static code size while raising compiler VGPR counts on RDNA3 and leaving the loop's dynamic execution unresolved.
+
+gfx1100, without clipping, original staged fragment versus optimized:
+| Tier | Static ISA lines | Non-memory class-weight sum (not cycles) | VGPR |
+| --- | ---: | ---: | ---: |
+| Flat | 40 → 40 | 123 → 123 | 9 → 9 |
+| Rounded | 212 → 210 | 842 → 833 | 25 → 24 |
+| Unrestricted decorated | 2368 → 1974 | 12269 → 8150 | 36 → 38 |
+| Unrestricted morph | 2382 → 1988 | 12271 → 8130 | 41 → 43 |
+| Circular decorated specialization | 1974 → 795 | 8150 → 3489 | 38 → 27 |
+| Circular morph specialization | 1988 → 810 | 8130 → 3469 | 43 → 29 |
+
+gfx1151 and gfx1201 show the same substantial static code and register reduction from circular specialization. All initial and optimized variants compiled with zero reported scratch bytes and no unknown opcodes in the v13 cost model. The static weights count both sides of branches and are not a prediction of runtime cycles; the unrestricted path can skip the alternative-curve code. The additional circular variants are justified here by native ISA size and lower allocated registers, not the earlier software draw-time comparison (which did not favor the circular prototype). Actual VR GPU profiling is still required.
+
+Software comparison of old and optimized equations: 240 rendered comparisons (three curves, five dimensions including 0.001x0.002 and 30000x18000, three projected skews, multiple morph weights) on llvmpipe. Maximum difference one RGBA8 byte; no channel differed by more than two. This is fragment math validation only.
+
+Use the separate `Tools~/sdf-reference/isa.py` exporter with the offline lab. It extracts the real fragment functions, substitutes only the standalone input/Unity macro boundary, and reports static instruction and register metrics without copying the Radeon toolchain into this repository.
+
+Circular-specialized and generic optimized fragments were also compared across 75 rendered cases, with zero differing RGBA8 channels. All six final fragment tiers were compiled for the three targets with clipping/alpha-clip off and on (36 final configurations). In particular the clipped gfx1100 circular morph uses 841 static lines, 32 VGPRs and a non-memory weight sum of 3597, versus 2018, 46 and 8258 for the unrestricted clipped morph. The shader exporter command is:
+
+```sh
+python com.declarative.ugui/Tools~/sdf-reference/isa.py --lab /path/to/extracted/rga-min --out /tmp/dugui-isa
+```
+
+The Unity render regression for intermediate geometry uses both Canvas colour modes and CanvasGroup alpha, comparing the actual shader material against separately assigned static geometry. It has not been executed in Unity.
