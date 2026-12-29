@@ -15,6 +15,7 @@ namespace Armagan.AUI
         [HideInInspector] public CanvasGroup[] underlying;
         [HideInInspector] public bool[] underlyingInteractable,underlyingRaycasts;
         [HideInInspector] public bool startOpen;
+        [HideInInspector] public bool dismissable=true;
         [HideInInspector] public float duration=.18f;
         // Negative durations retain compatibility with earlier imported assets.
         [HideInInspector] public float enterDuration=-1,exitDuration=-1;
@@ -52,13 +53,15 @@ namespace Armagan.AUI
         private void Initialize()
         {
             if(!Configured())return;
-            if(!initialized){opened=startOpen;initialized=true;}
+            if(!initialized){opened=startOpen;gateHeld=startOpen;initialized=true;}
             ApplyStable();
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
         private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);Kill(poseTween);RestorePose();}
         public void Open(){Request(true,popupAnchor,contextOpeners!=null&&contextOpeners.Length==1?0:-1);}
         public void Close(){Request(false,null,-1);}
+        // Optional explicit Cancel/Back event for a world's own input scheme. Never binds movement.
+        public void Dismiss(){if(dismissable&&initialized&&opened&&!moving&&dialog!=null&&dialog.interactable&&dialog.gameObject.activeInHierarchy)Close();}
         public void Open0(){OpenIndexed(0);}
         public void Open1(){OpenIndexed(1);}
         public void Open2(){OpenIndexed(2);}
@@ -217,24 +220,20 @@ namespace Armagan.AUI
         }
         private void GateUnderlying(bool allow)
         {
-            if(cascade)
+            if(allow)
             {
-                if(allow)
+                if(!gateHeld)return;
+                gateHeld=false;
+                if(parentDialog!=null&&!parentDialog.gameObject.activeSelf)return;
+            }
+            else if(!gateHeld)
+            {
+                gateHeld=true;
+                for(int i=0;i<underlying.Length;i++)
                 {
-                    if(!gateHeld)return;
-                    gateHeld=false;
-                    if(parentDialog!=null&&!parentDialog.gameObject.activeSelf)return;
-                }
-                else
-                {
-                    if(gateHeld)return;
-                    gateHeld=true;
-                    for(int i=0;i<underlying.Length;i++)
-                    {
-                        if(underlying[i]==null)continue;
-                        underlyingInteractable[i]=underlying[i].interactable;
-                        underlyingRaycasts[i]=underlying[i].blocksRaycasts;
-                    }
+                    if(underlying[i]==null)continue;
+                    underlyingInteractable[i]=underlying[i].interactable;
+                    underlyingRaycasts[i]=underlying[i].blocksRaycasts;
                 }
             }
             for(int i=0;i<underlying.Length;i++)

@@ -19,7 +19,7 @@ Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modifi
 Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	114486f1060e60265e74e98003d3673978b85da48be8b42575f88d93fe56666c
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	d42c3deadf8608a10a122fd18075ce5f7dc0359b9473214a125b7b06a80e43a4
 Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	d43cc27a0d87bb785c349e2687e18b72365e2a040c8dd12be5fdf1eb9f5653b3
-Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	0b2f7dedbe90b1547ea0bf86d24a2102cc3a6c8d6c556c986bec67eb5c45cc67
+Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	54502f27fbe49865ba60ec6c2e6cb6b607c9e7935a72093a24575dfabbcc67bd
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	fe36c7e47c9a7a553e98d1ff19035807ebc0b8e8a9b6b2bf09ff3b7cee9163f1
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
 Editor/Fonts/AuiFontBaker.cs	AUI/Editor/Fonts/AuiFontBaker.cs	modified	MPL-2.0	18f90bccd65eb9412c548dffb9d3cabc67c0492d5d9928bd5e2f328faea9189b
@@ -103,7 +103,7 @@ Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	verbatim	MPL-2.0	d
 Runtime/AuiView.asset	AUI/Runtime/AuiView.asset	verbatim	MPL-2.0	32698b6a8ecb926d68c2ad40c1bf5cd2155051f9d660a9804d947d0821f142c3
 Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	2054ea2a20896b50c04b556a73fbd503c7a12a7684b014f1a8e62c67fac4065b
 Runtime/AuiVrcModal.asset	-	new	MPL-2.0	f4eb15fefc08f143799d525a5954cc9a8751e0a558e53b0a5e48abe41d1967f8
-Runtime/AuiVrcModal.cs	-	new	MPL-2.0	6db8ecbb18c751bbf57f435ce2363134fb79d8c8c0799a596a4ee193d37c578c
+Runtime/AuiVrcModal.cs	-	new	MPL-2.0	48f426d44f25d7a2320dbecb9a3719f9777425f7d59a79cc50607c0a8bd988e9
 Runtime/AuiVrcPages.asset	-	new	MPL-2.0	aacabc6a58de5b53d1efa08a5323a1dcaab232f164eb227fea7e3a8dcc75ab83
 Runtime/AuiVrcPages.cs	-	new	MPL-2.0	3fe87c7da220b1d3a591a516b65da2d51a46b263e0e7247b21c6d776d5a1e711
 Runtime/AuiVrcPresentation.asset	-	new	MPL-2.0	40682dcbdda1a87de64faba3d2381c24dfd1fe37dd10fc182b72f77b81962461

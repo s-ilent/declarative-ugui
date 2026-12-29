@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using LitMotion;
 
 namespace DeclarativeUGUI.LitMotionBackend
@@ -12,6 +13,9 @@ namespace DeclarativeUGUI.LitMotionBackend
     {
         [HideInInspector] public CanvasGroup[] pages;
         [HideInInspector] public Button[] tabs;
+        [HideInInspector] public Selectable[] initialFocus;
+        private Selectable[] rememberedFocus;
+        private bool focusPending,keepSelector;
         [HideInInspector] public TMPro.TMP_Dropdown selector;
         [HideInInspector] public CanvasGroup strip;
         [HideInInspector] public int defaultIndex;
@@ -33,7 +37,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         {
             Cancel();
             if(moving)current=destination;
-            moving=false;
+            moving=false;focusPending=false;keepSelector=false;
             if(Configured()&&current>=0)ApplyStable();
         }
 
@@ -55,6 +59,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             if(current<0){current=defaultIndex;ApplyStable();}
             if(index==current)return;
 
+            CaptureFocus();
             destination=index;moving=true;
             strip.interactable=false;strip.blocksRaycasts=false;
             for(int i=0;i<pages.Length;i++)
@@ -76,7 +81,57 @@ namespace DeclarativeUGUI.LitMotionBackend
             // Snap the final pose regardless of scheduler ordering.
             outgoing.TryCancel();incoming.TryCancel();
             current=destination;moving=false;
-            ApplyStable();
+            ApplyStable();RestoreFocus();
+        }
+
+        public void RememberFocus(int page,Selectable item)
+        {
+            if(!Configured()||page<0||page>=pages.Length||page!=current||moving||
+                !AuiLitFocusRelay.Eligible(item)||!AuiLitFocusRelay.Inside(item.gameObject,pages[page].transform))return;
+            if(rememberedFocus==null||rememberedFocus.Length!=pages.Length)rememberedFocus=new Selectable[pages.Length];
+            rememberedFocus[page]=item;
+        }
+        private void CaptureFocus()
+        {
+            focusPending=false;keepSelector=false;
+            var events=EventSystem.current;
+            if(events==null)return;
+            var selected=events.currentSelectedGameObject;
+            if(AuiLitFocusRelay.Inside(selected,pages[current].transform))
+            {
+                RememberFocus(current,selected.GetComponent<Selectable>());
+                focusPending=true;events.SetSelectedGameObject(null);
+            }
+            else if(AuiLitFocusRelay.Inside(selected,strip.transform))
+            {
+                focusPending=true;keepSelector=selector!=null;
+                // The dropdown owns its cloned item's selection until Hide has finished.
+                if(!keepSelector)events.SetSelectedGameObject(null);
+            }
+        }
+        private void RestoreFocus()
+        {
+            bool pending=focusPending,preferSelector=keepSelector;
+            focusPending=false;keepSelector=false;
+            var events=EventSystem.current;
+            if(!pending||events==null)return;
+            var selected=events.currentSelectedGameObject;
+            if(selected!=null)
+            {
+                // Another control or a dropdown item may have claimed focus in the meantime.
+                if(!AuiLitFocusRelay.Inside(selected,transform))return;
+                if(AuiLitFocusRelay.Eligible(selected.GetComponent<Selectable>()))return;
+                if(preferSelector&&selector!=null&&selector.IsExpanded)return;
+            }
+            if(!CanvasUpdateRegistry.IsRebuildingLayout())Canvas.ForceUpdateCanvases();
+            Selectable target=preferSelector?selector:null;
+            if(!AuiLitFocusRelay.Eligible(target)&&rememberedFocus!=null&&current<rememberedFocus.Length)
+                target=rememberedFocus[current];
+            if(!AuiLitFocusRelay.Eligible(target)&&initialFocus!=null&&current<initialFocus.Length)
+                target=initialFocus[current];
+            if(!AuiLitFocusRelay.Eligible(target))target=AuiLitFocusRelay.First(pages[current].transform);
+            if(target==null)target=AuiLitFocusRelay.First(strip.transform);
+            events.SetSelectedGameObject(target!=null?target.gameObject:null);
         }
 
         private void ApplyStable()

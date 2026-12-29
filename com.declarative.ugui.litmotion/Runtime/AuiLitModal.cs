@@ -30,6 +30,9 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public CanvasGroup parentDialog;
         [HideInInspector] public CanvasGroup[] peerDialogs;
         [HideInInspector] public GameObject focusTrigger;
+        [HideInInspector] public Selectable initialFocus;
+        [HideInInspector] public Selectable[] focusItems;
+        [HideInInspector] public bool dismissable=true;
         private bool gateHeld;
 
         private bool initialized,opened,moving,destination;
@@ -41,7 +44,8 @@ namespace DeclarativeUGUI.LitMotionBackend
         void OnDisable()
         {
             Cancel();
-            if(cascade){ClearDialogFocus();opened=false;}
+            ClearDialogFocus();
+            if(cascade)opened=false;
             else if(moving)opened=destination;
             moving=false;
             if(initialized&&Configured())ApplyStable();
@@ -53,12 +57,29 @@ namespace DeclarativeUGUI.LitMotionBackend
         private void Initialize()
         {
             if(!Configured())return;
-            if(!initialized){opened=startOpen;initialized=true;}
+            if(!initialized){opened=startOpen;gateHeld=startOpen;initialized=true;}
             ApplyStable();
         }
         private void Cancel(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();poseTween.TryCancel();RestorePose();}
         public void Open(){Request(true,null);}
         public void Close(){Request(false,null);}
+        public void Dismiss(){if(dismissable&&StableForFocus())Close();}
+        public bool CancelFrom(GameObject source)
+        {
+            if(!dismissable||!StableForFocus()||!AuiLitFocusRelay.Inside(source,dialog.transform))return false;
+            Close();return true;
+        }
+        private bool StableForFocus()=>isActiveAndEnabled&&initialized&&opened&&!moving&&dialog!=null&&dialog.interactable&&dialog.gameObject.activeInHierarchy;
+        public bool MoveFocus(Selectable source,MoveDirection direction)
+        {
+            if(!StableForFocus()||direction==MoveDirection.None)return false;
+            var events=EventSystem.current;
+            if(events==null||!AuiLitFocusRelay.Inside(events.currentSelectedGameObject,dialog.transform))return false;
+            var items=focusItems??dialog.GetComponentsInChildren<Selectable>(true);
+            var next=AuiLitFocusRelay.Next(source,dialog.transform,items,direction);
+            if(next!=null)events.SetSelectedGameObject(next.gameObject);
+            return true; // Consume even at a dead end; never escape the active surface.
+        }
         public void OpenFrom(GameObject source)
         {
             if(source==null||!source.activeInHierarchy||!source.transform.IsChildOf(transform))return;
@@ -166,42 +187,50 @@ namespace DeclarativeUGUI.LitMotionBackend
         }
         private void CaptureFocus(GameObject source)
         {
-            var trigger=source!=null?source:(focusTrigger!=null?focusTrigger:(popupAnchor!=null?popupAnchor.gameObject:null));
-            if(trigger==null)return;
             var events=EventSystem.current;
             if(events==null)return;
             var selected=events.currentSelectedGameObject;
-            ownsFocus=selected==null||selected.transform.IsChildOf(transform);
+            ownsFocus=selected==null||AuiLitFocusRelay.Inside(selected,transform);
             if(!ownsFocus)return;
-            returnFocus=source!=null?source:(focusTrigger!=null?focusTrigger:(selected!=null?selected:trigger));
+            var trigger=source!=null?source:(focusTrigger!=null?focusTrigger:(popupAnchor!=null?popupAnchor.gameObject:null));
+            returnFocus=trigger!=null?trigger:selected;
             events.SetSelectedGameObject(null);
         }
         private void ClearDialogFocus()
         {
-            if(!ownsFocus)return;
             var events=EventSystem.current;
-            if(events==null)return;
+            if(events==null||dialog==null||backdrop==null)return;
             var selected=events.currentSelectedGameObject;
-            if(selected!=null&&(selected.transform.IsChildOf(dialog.transform)||selected.transform.IsChildOf(backdrop.transform)))
+            if(AuiLitFocusRelay.Inside(selected,dialog.transform)||AuiLitFocusRelay.Inside(selected,backdrop.transform))
+            {
+                ownsFocus=true;
                 events.SetSelectedGameObject(null);
+            }
         }
         private void FocusDialog()
         {
             var events=EventSystem.current;
             if(!ownsFocus||events==null||events.currentSelectedGameObject!=null)return;
-            foreach(var item in dialog.GetComponentsInChildren<Selectable>())
-                if(item.IsInteractable()&&item.navigation.mode!=Navigation.Mode.None)
-                {events.SetSelectedGameObject(item.gameObject);break;}
+            if(!CanvasUpdateRegistry.IsRebuildingLayout())Canvas.ForceUpdateCanvases();
+            var target=AuiLitFocusRelay.Eligible(initialFocus)&&AuiLitFocusRelay.Inside(initialFocus.gameObject,dialog.transform)
+                ?initialFocus:AuiLitFocusRelay.First(dialog.transform);
+            if(target!=null)events.SetSelectedGameObject(target.gameObject);
+            else if(dismissable&&dialog.GetComponent<AuiLitFocusRelay>()!=null)events.SetSelectedGameObject(dialog.gameObject);
         }
         private void RestoreFocus()
         {
             if(!ownsFocus)return;
             ownsFocus=false;
             var events=EventSystem.current;
-            if(events!=null&&events.currentSelectedGameObject==null&&returnFocus!=null&&returnFocus.activeInHierarchy)
+            if(events!=null&&events.currentSelectedGameObject==null)
             {
-                var item=returnFocus.GetComponent<Selectable>();
-                if(item!=null&&item.IsInteractable())events.SetSelectedGameObject(returnFocus);
+                var scope=parentDialog!=null?parentDialog.transform:transform;
+                var item=returnFocus!=null?returnFocus.GetComponent<Selectable>():null;
+                if(!AuiLitFocusRelay.Eligible(item)||!AuiLitFocusRelay.Inside(item.gameObject,scope))
+                    item=AuiLitFocusRelay.First(scope);
+                if(item!=null)events.SetSelectedGameObject(item.gameObject);
+                else if(parentDialog!=null&&parentDialog.interactable&&parentDialog.GetComponent<AuiLitFocusRelay>()!=null)
+                    events.SetSelectedGameObject(parentDialog.gameObject);
             }
             returnFocus=null;
         }
@@ -268,25 +297,21 @@ namespace DeclarativeUGUI.LitMotionBackend
         }
         private void GateUnderlying(bool allow)
         {
-            if(cascade)
+            if(allow)
             {
-                if(allow)
+                if(!gateHeld)return;
+                gateHeld=false;
+                // A parent disabled before its child must not be re-enabled by that child.
+                if(parentDialog!=null&&!parentDialog.gameObject.activeSelf)return;
+            }
+            else if(!gateHeld)
+            {
+                gateHeld=true;
+                for(int i=0;i<underlying.Length;i++)
                 {
-                    if(!gateHeld)return;
-                    gateHeld=false;
-                    // A parent that was disabled first must not be re-enabled by its child.
-                    if(parentDialog!=null&&!parentDialog.gameObject.activeSelf)return;
-                }
-                else
-                {
-                    if(gateHeld)return;
-                    gateHeld=true;
-                    for(int i=0;i<underlying.Length;i++)
-                    {
-                        if(underlying[i]==null)continue;
-                        underlyingInteractable[i]=underlying[i].interactable;
-                        underlyingRaycasts[i]=underlying[i].blocksRaycasts;
-                    }
+                    if(underlying[i]==null)continue;
+                    underlyingInteractable[i]=underlying[i].interactable;
+                    underlyingRaycasts[i]=underlying[i].blocksRaycasts;
                 }
             }
             for(int i=0;i<underlying.Length;i++)

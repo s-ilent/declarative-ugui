@@ -19,6 +19,7 @@ namespace DeclarativeUGUI.Editor
         public CanvasGroup[] Pages;
         public CanvasGroup Strip;
         public Button[] Tabs;
+        public Selectable[] InitialFocus;
         public TMPro.TMP_Dropdown Selector;
         public int DefaultIndex;
         public float Duration;
@@ -35,7 +36,7 @@ namespace DeclarativeUGUI.Editor
     {
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
-            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,NativePageGroups.Selector(r,group),objects,backend);
+            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,r,group,NativePageGroups.Selector(r,group),objects,backend);
         }
 
         static CanvasGroup Gate(GameObject go)
@@ -57,7 +58,7 @@ namespace DeclarativeUGUI.Editor
         static void Bind(AnimationClip clip,string path,Type type,string property,AnimationCurve curve)
             =>AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve(path,type,property),curve);
 
-        static void BakeGroup(AssetImportContext ctx,AuiPageGroup group,AuiNode selectorNode,Dictionary<int,GameObject> objects,PresentationBackend backend)
+        static void BakeGroup(AssetImportContext ctx,AuiCompileResult r,AuiPageGroup group,AuiNode selectorNode,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
             var root=objects[group.Node.Parent.Index];
             if(root.GetComponent<Animator>()!=null)
@@ -69,6 +70,16 @@ namespace DeclarativeUGUI.Editor
             var strip=Gate(objects[(selectorNode??group.Tabs).Index]);
             // Map by authored page ID, not tab order.
             var tabs=selector!=null?Array.Empty<Button>():group.Pages.Select(page=>objects[group.TabNodes.Single(t=>t.Get("page")==page.Id).Index].GetComponent<Button>()).ToArray();
+            if(backend!=PresentationBackend.LitMotion&&group.Pages.Any(n=>n.HasAttribute("initial-focus")))
+                throw new InvalidOperationException("initial-focus on a page requires LitMotion; other backends do not force selection.");
+            var initialFocus=group.Pages.Select(n=>
+            {
+                var target=NativeModal.InitialFocus(r,n);
+                if(target==null)return null;
+                var control=objects[target.Index].GetComponent<Selectable>();
+                if(control==null)throw new InvalidOperationException("initial-focus control was not built: "+target.Id);
+                return control;
+            }).ToArray();
             var selected=group.DefaultIndex;
             float duration=NativePageGroups.Duration(group);
             bool sequential=group.Mode=="sequential";
@@ -90,7 +101,7 @@ namespace DeclarativeUGUI.Editor
                 if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
                 adapter.BakePages(ctx,new PageGroupPlan
                 {
-                    Root=root,Pages=pages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,
+                    Root=root,Pages=pages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
                     Duration=duration,Sequential=sequential
                 });
                 return;

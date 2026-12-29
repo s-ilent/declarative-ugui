@@ -41,6 +41,21 @@ namespace Armagan.AUI.Core
             return false;
         }
 
+        // A focus hint is a normal element reference. It never creates a new control.
+        public static AuiNode InitialFocus(AuiCompileResult r,AuiNode scope)
+            =>scope.HasAttribute("initial-focus")?r.Doc.FindById(scope.Get("initial-focus")):null;
+        public static bool ValidInitialFocus(AuiCompileResult r,AuiNode scope)
+        {
+            if(!scope.HasAttribute("initial-focus"))return true;
+            var target=InitialFocus(r,scope);
+            if(target==null||!Within(target,scope)||
+                !new[]{"button","toggle","slider","input","select","tab"}.Contains(target.Tag)||
+                NativeAuthoring.Flag(target,"disabled"))return false;
+            for(var n=target;n!=scope;n=n.Parent)
+                if(NativeAuthoring.Flag(n,"hidden")||r.Styles[n.Index]?.IsDisplayNone==true)return false;
+            return true;
+        }
+
         public static AuiModalInfo Parent(AuiCompileResult r,AuiModalInfo modal)
         {
             var opener=r.Doc.Nodes.FirstOrDefault(x=>x.Get("open-modal")==modal.Id&&!Within(x,modal.Node));
@@ -79,6 +94,8 @@ namespace Armagan.AUI.Core
                     Error(r,n,"modal-presentation must be dialog or popup.");
                 if(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0)
                     Error(r,n,"An overlay requires a positive fixed width and height.");
+                if(!ValidInitialFocus(r,n))
+                    Error(r,n,"initial-focus must name an enabled visible control within this overlay.");
                 if(n.HasAttribute("modal-text-to"))
                 {
                     var targets=TextIds(n,"modal-text-to");

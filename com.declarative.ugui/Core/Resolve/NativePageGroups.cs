@@ -63,6 +63,8 @@ namespace Armagan.AUI.Core
                     Error(r,n,"The pages viewport overlaps its pages; put flow properties on each page instead.");
                 foreach(var page in group.Pages)
                 {
+                    if(!NativeModal.ValidInitialFocus(r,page))
+                        Error(r,page,"initial-focus must name an enabled visible control within this page.");
                     var ps=r.Styles[page.Index];
                     if(new[]{"width","height","min-width","min-height","max-width","max-height","grow","shrink","position","anchor","left","right","top","bottom"}.Any(ps.Has))
                         Error(r,page,"A page fills the pages viewport. Style its own content layout, not its outer geometry.");

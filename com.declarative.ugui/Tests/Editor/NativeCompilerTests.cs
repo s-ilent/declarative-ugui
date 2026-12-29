@@ -137,6 +137,27 @@ namespace DeclarativeUGUI.Tests
             Assert.IsEmpty(NativeLifecycle.Build(r));
         }
 
+        [TestCase("ok",false)]
+        [TestCase("disabled",true)]
+        [TestCase("label",true)]
+        [TestCase("open",true)]
+        [TestCase("missing",true)]
+        public void ModalInitialFocusMustBeAnEnabledDescendantControl(string id,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""details"">Details</button><modal id=""details"" initial-focus=""TARGET"" enabled=""false"" style=""anchor: center; width: 240; height: 180""><text id=""label"">Message</text><button id=""disabled"" disabled=""true"">Disabled</button><button id=""ok"" close-modal=""details"">Close</button></modal></view>".Replace("TARGET",id);
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(!invalid)Assert.AreEqual(id,NativeModal.InitialFocus(r,r.Info.Modals.Single().Node).Id);
+        }
+
+        [TestCase("ok",false)]
+        [TestCase("outside",true)]
+        [TestCase("other",true)]
+        public void PageInitialFocusIsLocalToThePage(string id,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 300; height: 240; align: stretch""><tabs id=""nav"" for=""group"" style=""height: 32; flex-direction: row""><tab id=""outside"" page=""first"">First</tab><tab id=""secondTab"" page=""second"">Second</tab></tabs><pages id=""group"" default=""first"" style=""height: 160""><page id=""first"" initial-focus=""TARGET""><button id=""ok"">One</button></page><page id=""second""><button id=""other"">Two</button></page></pages></panel></view>".Replace("TARGET",id);
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+        }
+
         [TestCase("heading detail","name description",false)]
         [TestCase("heading detail","name",true)]
         [TestCase("heading heading","name description",true)]

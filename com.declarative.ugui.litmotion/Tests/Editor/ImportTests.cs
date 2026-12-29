@@ -30,6 +30,37 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void FocusGuideImportsScopedRelaysAndPageHints()
+        {
+            string folder="Assets/DUI-FocusGuide-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/FocusGuide.aui.txt"),path,true);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var modal=root.GetComponentInChildren<AuiLitModal>(true);Assert.NotNull(modal);
+                var pages=root.GetComponentInChildren<AuiLitPages>(true);Assert.NotNull(pages);
+                Assert.IsTrue(modal.dismissable);Assert.IsTrue(modal.initialFocus.name.StartsWith("DUI|stereo|"));
+                Assert.IsTrue(pages.initialFocus[0].name.StartsWith("DUI|preferences|"));
+                Assert.IsTrue(pages.initialFocus[1].name.StartsWith("DUI|contrast|"));
+                Assert.GreaterOrEqual(modal.focusItems.Length,8);
+                foreach(var item in modal.focusItems)
+                {
+                    var relay=item.GetComponent<AuiLitFocusRelay>();Assert.NotNull(relay);Assert.AreSame(modal,relay.modal);
+                    Assert.AreSame(item,relay.control);Assert.AreEqual(Navigation.Mode.Explicit,item.navigation.mode);
+                    Assert.IsNull(item.navigation.selectOnUp);Assert.IsNull(item.navigation.selectOnRight);
+                }
+                Assert.AreSame(pages,pages.initialFocus[0].GetComponent<AuiLitFocusRelay>().pages);
+                Assert.AreSame(modal,modal.dialog.GetComponent<AuiLitFocusRelay>().modal);
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedDetailsImportsOneContextSurface()
         {
             string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

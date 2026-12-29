@@ -750,6 +750,10 @@ namespace Armagan.AUI.Core
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, "click-sound belongs to editor-only native presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "initial-focus":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, "initial-focus belongs to native presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "modal-text-from":
                 case "modal-text-to":
                 case "open-modal":

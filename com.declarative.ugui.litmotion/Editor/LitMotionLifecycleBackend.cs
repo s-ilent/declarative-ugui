@@ -14,6 +14,13 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
     public sealed class LitMotionLifecycleBackend : ViewLifecycleBackend
     {
         public override PresentationBackend Kind => PresentationBackend.LitMotion;
+        static AuiLitFocusRelay Relay(GameObject go)
+        {
+            var relay=go.GetComponent<AuiLitFocusRelay>();
+            return relay!=null?relay:go.AddComponent<AuiLitFocusRelay>();
+        }
+        static Selectable[] FocusItems(Transform scope)=>scope.GetComponentsInChildren<Selectable>(true)
+            .Where(item=>item.navigation.mode!=Navigation.Mode.None&&!AuiLitFocusRelay.IsDropdownTemplate(item)).ToArray();
         public override void BakeModal(AssetImportContext ctx,ModalPlan p)
         {
             var driver=p.Root.AddComponent<AuiLitModal>();
@@ -29,16 +36,17 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.textTargets=p.TextTargets??Array.Empty<TMPro.TMP_Text>();
             driver.textSources=p.TextSources??Array.Empty<TMPro.TMP_Text>();
             if(p.OpenButtons.Length==1)driver.focusTrigger=p.OpenButtons[0].gameObject;
-            if(p.Cascade)
+            driver.dismissable=p.Dismissable;driver.initialFocus=p.InitialFocus;
+            driver.focusItems=FocusItems(p.Dialog.transform);
+            Relay(p.Dialog.gameObject).modal=driver;
+            foreach(var item in driver.focusItems)
             {
-                // Explicit vertical navigation stays inside the active surface.
-                var items=p.Dialog.GetComponentsInChildren<Selectable>(true).Where(item=>item.interactable&&item.navigation.mode!=Navigation.Mode.None).ToArray();
-                for(int i=0;i<items.Length;i++)
-                {
-                    var nav=items[i].navigation;nav.mode=Navigation.Mode.Explicit;
-                    nav.selectOnUp=items[(i+items.Length-1)%items.Length];nav.selectOnDown=items[(i+1)%items.Length];
-                    nav.selectOnLeft=null;nav.selectOnRight=null;items[i].navigation=nav;
-                }
+                // Keep native selection and value adjustment. The relay performs spatial
+                // navigation with live eligible candidates; null links prevent a second move.
+                var nav=item.navigation;nav.mode=Navigation.Mode.Explicit;
+                nav.selectOnUp=nav.selectOnDown=nav.selectOnLeft=nav.selectOnRight=null;
+                item.navigation=nav;
+                var relay=Relay(item.gameObject);relay.control=item;relay.modal=driver;
             }
             foreach(var button in p.OpenButtons)
                 if(p.OpenButtons.Length==1)UnityEventTools.AddPersistentListener(button.onClick,driver.Open);
@@ -50,6 +58,12 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             var driver=p.Root.AddComponent<AuiLitPages>();
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
+            driver.initialFocus=p.InitialFocus;
+            for(int i=0;i<p.Pages.Length;i++)
+                foreach(var item in FocusItems(p.Pages[i].transform))
+                {
+                    var relay=Relay(item.gameObject);relay.control=item;relay.pages=driver;relay.pageIndex=i;
+                }
             if(p.Selector!=null)UnityEventTools.AddPersistentListener(p.Selector.onValueChanged,driver.SelectPage);
             for(int i=0;i<p.Tabs.Length;i++)
                 UnityEventTools.AddIntPersistentListener(p.Tabs[i].onClick,driver.Request,i);

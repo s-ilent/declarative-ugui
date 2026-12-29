@@ -20,7 +20,8 @@ namespace DeclarativeUGUI.Editor
         public bool[] UnderlyingInteractable, UnderlyingRaycasts;
         public Button[] OpenButtons, CloseButtons;
         public TMPro.TMP_Text[] TextTargets, TextSources;
-        public bool StartOpen;
+        public bool StartOpen, Dismissable;
+        public Selectable InitialFocus;
         public float Duration, EnterDuration, ExitDuration;
         public int EnterEffect, ExitEffect, EnterEase, ExitEase;
         public RectTransform PopupAnchor;
@@ -38,6 +39,8 @@ namespace DeclarativeUGUI.Editor
         {
             if(r.Info.Modals.Count==0)return;
             bool cascade=r.Info.Modals.Count>1;
+            if(backend!=PresentationBackend.LitMotion&&r.Info.Modals.Any(m=>m.Node.HasAttribute("initial-focus")))
+                throw new InvalidOperationException("initial-focus on a modal requires LitMotion; other backends do not force selection.");
             if(backend==PresentationBackend.Animator&&(cascade||r.Info.Modals.Any(m=>NativeModal.Anchored(m)||m.Node.HasAttribute("modal-text-to"))))
                 throw new InvalidOperationException("Cascading, trigger-relative or contextual text overlays require VRCTween or LitMotion. Animator supports a single explicitly placed overlay.");
             var root=objects[r.Doc.Root.Index];
@@ -82,8 +85,14 @@ namespace DeclarativeUGUI.Editor
                 {
                     Root=root, Dialog=Gate(dialog), Backdrop=Gate(backdrop), Cascade=cascade,
                     OpenButtons=r.Doc.Nodes.Where(n=>n.Get("open-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray(),
-                    CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Duration=NativeModal.Duration(info)
+                    CloseButtons=close.ToArray(), StartOpen=info.StartOpen, Dismissable=info.Dismissable, Duration=NativeModal.Duration(info)
                 };
+                var initial=NativeModal.InitialFocus(r,info.Node);
+                if(initial!=null)
+                {
+                    p.InitialFocus=objects[initial.Index].GetComponent<Selectable>();
+                    if(p.InitialFocus==null)throw new InvalidOperationException("initial-focus control was not built: "+initial.Id);
+                }
                 NativeModal.Motion(info,r.Styles[info.Node.Index],true,out p.EnterDuration,out p.EnterEffect,out p.EnterEase);
                 NativeModal.Motion(info,r.Styles[info.Node.Index],false,out p.ExitDuration,out p.ExitEffect,out p.ExitEase);
                 if(info.Node.HasAttribute("modal-text-to"))

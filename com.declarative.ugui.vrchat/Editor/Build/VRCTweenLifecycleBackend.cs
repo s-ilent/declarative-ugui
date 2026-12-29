@@ -39,7 +39,7 @@ namespace Armagan.AUI.Editor
             var driver=(AuiVrcModal)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcModal));
             driver.dialog=p.Dialog;driver.backdrop=p.Backdrop;driver.underlying=p.Underlying;
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
-            driver.startOpen=p.StartOpen;driver.duration=p.Duration;
+            driver.startOpen=p.StartOpen;driver.duration=p.Duration;driver.dismissable=p.Dismissable;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
@@ -58,6 +58,8 @@ namespace Armagan.AUI.Editor
             if(ub==null||!ub.publicVariables.TryGetVariableValue("underlying",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Underlying.Length
                 ||!ub.publicVariables.TryGetVariableValue("dialog",out object dialog)||!Equals(dialog,p.Dialog))
                 throw new InvalidOperationException("VRCTween program did not receive modal targets; recompile the package Udon program.");
+            if(!ub.publicVariables.TryGetVariableValue("dismissable",out object dismissable)||!Equals(dismissable,p.Dismissable))
+                throw new InvalidOperationException("VRCTween program did not receive the dismissal policy; recompile the package Udon program.");
             if(!ub.publicVariables.TryGetVariableValue("enterDuration",out object enterDuration)||!Equals(enterDuration,p.EnterDuration)||
                !ub.publicVariables.TryGetVariableValue("exitEffect",out object exitEffect)||!Equals(exitEffect,p.ExitEffect))
                 throw new InvalidOperationException("VRCTween program did not receive overlay transition settings; recompile the package Udon program.");

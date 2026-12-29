@@ -10,6 +10,195 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
 {
     public sealed class PresentationTests
     {
+        [Test] public void SpatialNavigationUsesLiveGeometrySkipsDisabledAndWraps()
+        {
+            var root=new GameObject("Focus scope",typeof(RectTransform));
+            root.transform.localScale=Vector3.one*.002f;root.transform.localRotation=Quaternion.Euler(0,32,18);
+            Button Item(string name,float x,float y)
+            {
+                var button=new GameObject(name,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                var rect=(RectTransform)button.transform;rect.SetParent(root.transform,false);
+                rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;rect.anchoredPosition=new Vector2(x,y);
+                return button;
+            }
+            var a=Item("A",-80,40);var b=Item("B",80,40);
+            var c=Item("C",-80,-40);var d=Item("D",80,-40);
+            Selectable[] items={a,b,c,d};
+            try
+            {
+                Assert.AreSame(b,AuiLitFocusRelay.Next(a,root.transform,items,MoveDirection.Right));
+                b.interactable=false;
+                Assert.AreSame(d,AuiLitFocusRelay.Next(a,root.transform,items,MoveDirection.Right));
+                Assert.AreSame(c,AuiLitFocusRelay.Next(d,root.transform,items,MoveDirection.Right));
+                b.interactable=true;
+                ((RectTransform)b.transform).anchoredPosition=new Vector2(-80,120);
+                Assert.AreSame(b,AuiLitFocusRelay.Next(a,root.transform,items,MoveDirection.Up));
+                b.gameObject.SetActive(false);
+                Assert.AreSame(c,AuiLitFocusRelay.Next(a,root.transform,items,MoveDirection.Up));
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+
+        [Test] public void ScopedCancelPreservesNonDismissableAndNestedModalGates()
+        {
+            var previous=EventSystem.current;
+            var eventObject=new GameObject("Focus events",typeof(EventSystem));
+            var events=eventObject.GetComponent<EventSystem>();EventSystem.current=events;
+            var root=new GameObject("Scope",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            Button Control(string name,Transform parent,AuiLitModal owner=null)
+            {
+                var b=new GameObject(name,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                b.transform.SetParent(parent,false);
+                if(owner!=null)
+                {
+                    var nav=b.navigation;nav.mode=Navigation.Mode.Explicit;b.navigation=nav;
+                    var relay=b.gameObject.AddComponent<AuiLitFocusRelay>();relay.modal=owner;relay.control=b;
+                }
+                return b;
+            }
+            AuiLitModal Driver(string name,CanvasGroup parent,CanvasGroup[] gates)
+            {
+                var d=root.AddComponent<AuiLitModal>();d.cascade=true;
+                d.dialog=Part(name);d.backdrop=Part(name+" shield");d.parentDialog=parent;
+                d.underlying=gates;d.underlyingInteractable=new bool[gates.Length];d.underlyingRaycasts=new bool[gates.Length];
+                d.enterDuration=d.exitDuration=0;return d;
+            }
+            var body=Part("Body");var open=Control("Open",body.transform);var fallback=Control("Fallback",body.transform);
+            var outer=Driver("Outer",null,new[]{body});
+            var childOpen=Control("Child opener",outer.dialog.transform,outer);
+            var outerClose=Control("Outer close",outer.dialog.transform,outer);
+            outer.initialFocus=childOpen;
+            var inner=Driver("Inner",outer.dialog,new[]{outer.dialog,outer.backdrop});
+            var innerClose=Control("Inner close",inner.dialog.transform,inner);
+            inner.dismissable=false;inner.initialFocus=innerClose;
+            try
+            {
+                root.SetActive(true);events.SetSelectedGameObject(open.gameObject);
+                outer.OpenFrom(open.gameObject);Assert.AreSame(childOpen.gameObject,events.currentSelectedGameObject);
+                inner.OpenFrom(childOpen.gameObject);Assert.AreSame(innerClose.gameObject,events.currentSelectedGameObject);
+                Assert.IsFalse(outer.CancelFrom(childOpen.gameObject));
+                var cancel=new BaseEventData(events);ExecuteEvents.Execute(innerClose.gameObject,cancel,ExecuteEvents.cancelHandler);
+                Assert.IsFalse(cancel.used);Assert.IsTrue(inner.dialog.gameObject.activeSelf);
+                inner.dismissable=true;cancel=new BaseEventData(events);ExecuteEvents.Execute(innerClose.gameObject,cancel,ExecuteEvents.cancelHandler);
+                Assert.IsTrue(cancel.used);Assert.IsFalse(inner.dialog.gameObject.activeSelf);
+                Assert.AreSame(childOpen.gameObject,events.currentSelectedGameObject);
+                open.interactable=false;
+                cancel=new BaseEventData(events);ExecuteEvents.Execute(childOpen.gameObject,cancel,ExecuteEvents.cancelHandler);
+                Assert.IsTrue(cancel.used);Assert.IsFalse(outer.dialog.gameObject.activeSelf);
+                Assert.AreSame(fallback.gameObject,events.currentSelectedGameObject);
+            }
+            finally{Object.DestroyImmediate(root);Object.DestroyImmediate(eventObject);if(previous!=null)EventSystem.current=previous;}
+        }
+
+        [Test] public void NativeMoveRelayAndScrollRevealStayInsideScope()
+        {
+            var previous=EventSystem.current;var eventObject=new GameObject("Focus events",typeof(EventSystem));
+            var events=eventObject.GetComponent<EventSystem>();EventSystem.current=events;
+            var root=new GameObject("View",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name,Transform parent)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(parent,false);return g;
+            }
+            var body=Part("Body",root.transform);var opener=body.gameObject.AddComponent<Button>();
+            var driver=root.AddComponent<AuiLitModal>();driver.dialog=Part("Dialog",root.transform);driver.backdrop=Part("Shield",root.transform);
+            driver.underlying=new[]{body};driver.underlyingInteractable=new[]{true};driver.underlyingRaycasts=new[]{true};driver.enterDuration=driver.exitDuration=0;
+            var scrollObject=new GameObject("Scroll",typeof(RectTransform),typeof(ScrollRect));scrollObject.transform.SetParent(driver.dialog.transform,false);
+            var scroll=scrollObject.GetComponent<ScrollRect>();var viewport=(RectTransform)scrollObject.transform;
+            viewport.sizeDelta=new Vector2(160,100);scroll.viewport=viewport;scroll.horizontal=false;
+            var content=(RectTransform)Part("Content",viewport).transform;content.anchorMin=content.anchorMax=new Vector2(.5f,1);content.pivot=new Vector2(.5f,1);content.sizeDelta=new Vector2(160,300);content.anchoredPosition=Vector2.zero;scroll.content=content;
+            Button Item(string name,float y)
+            {
+                var b=new GameObject(name,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                var rect=(RectTransform)b.transform;rect.SetParent(content,false);
+                rect.anchorMin=rect.anchorMax=new Vector2(.5f,1);rect.sizeDelta=new Vector2(140,30);rect.anchoredPosition=new Vector2(0,y);
+                var nav=b.navigation;nav.mode=Navigation.Mode.Explicit;b.navigation=nav;
+                var relay=b.gameObject.AddComponent<AuiLitFocusRelay>();relay.control=b;relay.modal=driver;return b;
+            }
+            var first=Item("Top",-20);var last=Item("Bottom",-260);
+            driver.focusItems=new Selectable[]{first,last};driver.initialFocus=first;
+            var outside=new GameObject("Outside",typeof(RectTransform),typeof(Button));
+            try
+            {
+                root.SetActive(true);events.SetSelectedGameObject(opener.gameObject);driver.OpenFrom(opener.gameObject);
+                scroll.verticalNormalizedPosition=1;Assert.AreSame(first.gameObject,events.currentSelectedGameObject);
+                var move=new AxisEventData(events){moveDir=MoveDirection.Down,moveVector=Vector2.down};
+                ExecuteEvents.Execute(first.gameObject,move,ExecuteEvents.moveHandler);
+                Assert.IsTrue(move.used);Assert.AreSame(last.gameObject,events.currentSelectedGameObject);
+                Assert.Less(scroll.verticalNormalizedPosition,.5f);
+                move=new AxisEventData(events){moveDir=MoveDirection.Down,moveVector=Vector2.down};
+                ExecuteEvents.Execute(last.gameObject,move,ExecuteEvents.moveHandler);
+                Assert.AreSame(first.gameObject,events.currentSelectedGameObject);
+                Assert.Greater(scroll.verticalNormalizedPosition,.5f);
+                events.SetSelectedGameObject(outside);driver.Close();
+                Assert.AreSame(outside,events.currentSelectedGameObject);
+            }
+            finally{Object.DestroyImmediate(root);Object.DestroyImmediate(outside);Object.DestroyImmediate(eventObject);if(previous!=null)EventSystem.current=previous;}
+        }
+
+        [UnityTest] public IEnumerator PageFocusReturnsToRememberedControlAndDoesNotStealExternalSelection()
+        {
+            var previous=EventSystem.current;var eventObject=new GameObject("Page focus",typeof(EventSystem));
+            var events=eventObject.GetComponent<EventSystem>();EventSystem.current=events;
+            var root=new GameObject("Pages",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            Button Control(string name,Transform parent)
+            {
+                var b=new GameObject(name,typeof(RectTransform),typeof(Button)).GetComponent<Button>();b.transform.SetParent(parent,false);return b;
+            }
+            var d=root.AddComponent<AuiLitPages>();d.strip=Part("Strip");d.pages=new[]{Part("A"),Part("B")};
+            d.tabs=new[]{Control("Tab A",d.strip.transform),Control("Tab B",d.strip.transform)};
+            var a=Control("A",d.pages[0].transform);var remembered=Control("Remember me",d.pages[0].transform);
+            var b=Control("B",d.pages[1].transform);var preferred=Control("Preferred",d.pages[1].transform);
+            d.initialFocus=new Selectable[]{a,preferred};d.duration=.04f;
+            var relay=remembered.gameObject.AddComponent<AuiLitFocusRelay>();relay.control=remembered;relay.pages=d;relay.pageIndex=0;
+            var outside=new GameObject("Outside",typeof(RectTransform),typeof(Button));
+            try
+            {
+                root.SetActive(true);events.SetSelectedGameObject(remembered.gameObject);
+                events.SetSelectedGameObject(d.tabs[1].gameObject);d.Request(1);
+                yield return new WaitForSeconds(.12f);Assert.AreSame(preferred.gameObject,events.currentSelectedGameObject);
+                events.SetSelectedGameObject(d.tabs[0].gameObject);d.Request(0);
+                yield return new WaitForSeconds(.12f);Assert.AreSame(remembered.gameObject,events.currentSelectedGameObject);
+                events.SetSelectedGameObject(outside);d.Request(1);
+                yield return new WaitForSeconds(.12f);Assert.AreSame(outside,events.currentSelectedGameObject);
+                remembered.interactable=false;events.SetSelectedGameObject(d.tabs[0].gameObject);d.Request(0);
+                yield return new WaitForSeconds(.12f);Assert.AreSame(a.gameObject,events.currentSelectedGameObject);
+            }
+            finally{Object.Destroy(root);Object.Destroy(outside);Object.Destroy(eventObject);if(previous!=null)EventSystem.current=previous;}
+        }
+
+        [Test] public void StartOpenUsesSerializedPreGateFlags()
+        {
+            var root=new GameObject("Start open",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            var body=Part("Body");body.interactable=false;body.blocksRaycasts=false;
+            var driver=root.AddComponent<AuiLitModal>();driver.dialog=Part("Dialog");driver.backdrop=Part("Shield");
+            driver.underlying=new[]{body};driver.underlyingInteractable=new[]{true};driver.underlyingRaycasts=new[]{false};
+            driver.startOpen=true;driver.exitDuration=driver.enterDuration=0;
+            try
+            {
+                root.SetActive(true);Assert.IsFalse(body.interactable);Assert.IsTrue(driver.dialog.gameObject.activeSelf);
+                driver.Close();Assert.IsTrue(body.interactable);Assert.IsFalse(body.blocksRaycasts);
+                body.interactable=false;body.blocksRaycasts=true;
+                driver.Open();driver.Close();Assert.IsFalse(body.interactable);Assert.IsTrue(body.blocksRaycasts);
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+
         [UnityTest] public IEnumerator DropdownPagesRetainContentAndRejectMidTransitionChange()
         {
             var root=new GameObject("Question groups",typeof(RectTransform));root.SetActive(false);
@@ -362,6 +551,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             }
             driver.dialog=Part("Dialog");driver.backdrop=Part("Shield");
             var body=Part("Body");var disabled=Part("Disabled");
+            disabled.interactable=false;disabled.blocksRaycasts=false;
             driver.underlying=new[]{body,disabled};
             driver.underlyingInteractable=new[]{true,false};
             driver.underlyingRaycasts=new[]{true,false};
