@@ -108,7 +108,7 @@ namespace DeclarativeUGUI.Editor
                 var go = n==result.Doc.Root ? root : existing.TryGetValue(n.Id,out var g) ? g : null;
                 if (go == null) continue;
                 // Check helper names before mutation. Nested prefab interiors are not inspected.
-                if (n.Tag=="button") FindPart(go,PartName(n,"label"));
+                if (NativeAuthoring.IsButton(n)) FindPart(go,PartName(n,"label"));
                 if (!NativeAuthoring.Keep(n,"layout") && n.Tag!="scroll" && NativeAuthoring.Container(n)) CheckLayoutComponents(go);
                 if (n.Tag=="scroll") { var v=FindPart(go,PartName(n,"viewport")); if (v!=null) { var content=FindPart(v,PartName(n,"content")); if(content!=null && !NativeAuthoring.Keep(n,"layout")) CheckLayoutComponents(content); } }
             }
@@ -224,7 +224,7 @@ namespace DeclarativeUGUI.Editor
             if (layout && n.Parent!=null)
             {
                 if (baked) BakeRect(n,(RectTransform)go.transform);
-                else if(NativeAuthoring.FillOverlay(n,s,result.Styles[n.Parent.Index]))
+                else if(n.Tag=="page" || NativeAuthoring.FillOverlay(n,s,result.Styles[n.Parent.Index]))
                 {
                     var rect=(RectTransform)go.transform; var le=Ensure<LayoutElement>(go);
                     Record(rect); HorizonLayout.FillOverlay(rect,le,result.Styles[n.Parent.Index]); Dirty(rect); Dirty(le);
@@ -269,7 +269,7 @@ namespace DeclarativeUGUI.Editor
             {
                 Image image=go.GetComponent<Image>();
                 if (visual || image==null) image=Paint(go,n,s);
-                if (n.Tag=="button")
+                if (NativeAuthoring.IsButton(n))
                 {
                     var button=Ensure<Button>(go);
                     if (control) { button.targetGraphic=image; button.interactable=!NativeAuthoring.Flag(n,"disabled"); if(visual&&!NativeMotion.Button(n)&&(s.HasStateRules||s.Has("transition"))) ApplyButtonStates(button,image,s); Dirty(button); }
@@ -318,7 +318,7 @@ namespace DeclarativeUGUI.Editor
                 }
                 else if (NativeAuthoring.Container(n) && layout)
                 {
-                    if (baked) RemoveGroups(go); else Group(go,n,s);
+                    if (baked || n.Tag=="pages") RemoveGroups(go); else Group(go,n,s);
                 }
             }
             if(visual && s.Has("opacity")) { var alpha=Ensure<CanvasGroup>(go); alpha.alpha=s.Opacity; Dirty(alpha); }
@@ -599,10 +599,10 @@ namespace DeclarativeUGUI.Editor
         Image Paint(GameObject go,AuiNode n,AuiResolvedStyle s)
         {
             var image=Ensure<Image>(go); var bg=s.Background;
-            image.raycastTarget=n.Tag=="button"||n.Tag=="toggle"||n.Tag=="slider"||n.Tag=="scroll"||n.Tag=="input"||n.Tag=="select";
+            image.raycastTarget=NativeAuthoring.IsButton(n)||n.Tag=="toggle"||n.Tag=="slider"||n.Tag=="scroll"||n.Tag=="input"||n.Tag=="select";
             image.sprite=n.Tag=="image"?AuthoringCompiler.LoadSprite(path,n.Get("src")):bg.Sprite!=null?AuthoringCompiler.LoadBackgroundSprite(path,bg.Sprite):null;
             image.material=n.HasAttribute("material")?AuthoringCompiler.Load<Material>(path,n.Get("material")):bg.Material!=null?AuthoringCompiler.Load<Material>(path,bg.Material):null;
-            image.color=!bg.IsNone?ColorOf(bg.Color):n.Tag=="image"?Color.white:n.Tag=="button"&&!bg.IsSet?new Color(.25f,.29f,.35f,1):Color.clear;
+            image.color=!bg.IsNone?ColorOf(bg.Color):n.Tag=="image"?Color.white:NativeAuthoring.IsButton(n)&&!bg.IsSet?new Color(.25f,.29f,.35f,1):Color.clear;
             if(n.Tag!="image" && bg.Sprite==null && s.Radius>0)image.sprite=AuiChrome.Rounded(s.Radius,false);
             image.type=n.Get("mode")=="sliced"||image.sprite!=null && image.sprite.border.sqrMagnitude>0 && (bg.Sprite!=null || n.Tag!="image")?Image.Type.Sliced:Image.Type.Simple;
             image.preserveAspect=n.Get("mode")=="fit"; Dirty(image); return image;

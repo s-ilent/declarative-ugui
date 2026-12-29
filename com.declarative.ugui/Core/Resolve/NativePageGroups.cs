@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+namespace Armagan.AUI.Core
+{
+    /// <summary>Constraints of the editor-only page presentation profile.
+    /// The upstream analyzer owns group membership, default page and tab references.</summary>
+    public static class NativePageGroups
+    {
+        public static float Duration(AuiPageGroup group)
+        {
+            return AuiNum.TryParse(group.Node.Get("page-duration","0.24"),out var value)?value:.24f;
+        }
+        static void Error(AuiCompileResult r,AuiNode n,string message)
+            =>r.Diagnostics.Error("DUI104",message,n.Line,n.Column,n.Tag.Length+1);
+        static bool Within(AuiNode n,AuiNode host)
+        {
+            for(var p=n;p!=null;p=p.Parent)if(p==host)return true;
+            return false;
+        }
+        public static void Validate(AuiCompileResult r,bool baked)
+        {
+            var hosts=new HashSet<AuiNode>();
+            foreach(var group in r.Info.PageGroups)
+            {
+                var n=group.Node;
+                var host=n.Parent;
+                if(baked)Error(r,n,"Editor-only page groups require native layout. The original AUI runtime retains its baked pages.");
+                if(host==null || (host.Tag!="panel"&&host.Tag!="div") || group.Tabs==null || group.Tabs.Parent!=host)
+                {Error(r,n,"Put the pages and its one tabs strip directly inside the same panel or div.");continue;}
+                if(!hosts.Add(host))Error(r,n,"Each page group needs a separate host panel.");
+                if(group.Pages.Count<2||group.Pages.Count>8)Error(r,n,"Native page groups support two to eight pages.");
+                if(group.TabNodes.Count!=group.Pages.Count||group.TabNodes.Select(t=>t.Get("page")).Distinct().Count()!=group.Pages.Count)
+                    Error(r,n,"Provide exactly one tab for each page.");
+                if(!AuiNum.TryParse(n.Get("page-duration","0.24"),out var seconds)||float.IsNaN(seconds)||seconds<.04f||seconds>2f)
+                    Error(r,n,"page-duration is a number of seconds from 0.04 to 2.");
+                var s=r.Styles[n.Index];
+                var parent=r.Styles[host.Index];
+                // No intrinsic layout from the inactive pages. The viewport owns its size.
+                bool width=NativeAuthoring.Fixed(s.Width)||(parent.IsRow?s.Grow>0:parent.Align=="stretch");
+                bool height=NativeAuthoring.Fixed(s.Height)||(parent.IsRow?parent.Align=="stretch":s.Grow>0);
+                if(!width||!height||s.IsAbsolute||s.Anchor!="none"||parent.Wrap)
+                    Error(r,n,"Pages need a sized flow viewport: fixed dimensions or parent stretch/grow, not overlay or grid placement.");
+                if(s.Wrap||s.IsRow||s.Has("gap")||s.Has("justify")||s.Has("align"))
+                    Error(r,n,"The pages viewport overlaps its pages; put flow properties on each page instead.");
+                foreach(var page in group.Pages)
+                {
+                    var ps=r.Styles[page.Index];
+                    if(new[]{"width","height","min-width","min-height","max-width","max-height","grow","shrink","position","anchor","left","right","top","bottom"}.Any(ps.Has))
+                        Error(r,page,"A page fills the pages viewport. Style its own content layout, not its outer geometry.");
+                }
+                foreach(var target in group.Pages.Concat(group.TabNodes).Concat(new[]{n,group.Tabs,host}))
+                {
+                    var ts=r.Styles[target.Index];
+                    if(NativeAuthoring.Flag(target,"hidden")||ts.IsDisplayNone||target.HasAttribute("keep"))
+                        Error(r,target,"Page navigation owns the visibility and layout of this element.");
+                    if((target.Tag=="page"||target.Tag=="tabs") && ts.Has("opacity"))
+                        Error(r,target,"Page navigation owns this CanvasGroup opacity. Apply opacity to a child instead.");
+                }
+                foreach(var target in r.Doc.Nodes.Where(x=>Within(x,host)))
+                {
+                    // Avoid two presentation systems writing the same page hierarchy.
+                    if(NativeLifecycle.Uses(target,r.Styles[target.Index]))
+                        Error(r,target,"Place lifecycle motion outside the page-group host; page transitions own the host hierarchy.");
+                }
+            }
+            foreach(var host in hosts)
+                for(var parent=host.Parent;parent!=null;parent=parent.Parent)
+                    if(hosts.Contains(parent)) {Error(r,host,"Nested native page groups are not supported yet.");break;}
+        }
+    }
+}

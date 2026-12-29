@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: MPL-2.0
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Armagan.AUI.Core;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.AssetImporters;
+using UnityEditor.Events;
+
+namespace DeclarativeUGUI.Editor
+{
+    /// <summary>
+    /// A page group is a bounded native Animator state machine, regardless of the
+    /// view's other motion backend. Stable page states have no ticking custom code.
+    /// Explicit source/destination clips make interaction gating and sequential
+    /// fades deterministic rather than relying on blending boolean curves.
+    /// </summary>
+    internal static class PageGroupBaker
+    {
+        internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects)
+        {
+            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,objects);
+        }
+
+        static CanvasGroup Gate(GameObject go)=>go.GetComponent<CanvasGroup>()??go.AddComponent<CanvasGroup>();
+
+        static AnimationCurve Step(float start,float finish,float time)
+        {
+            var curve=new AnimationCurve(new Keyframe(0,start),new Keyframe(time,finish));
+            for(int i=0;i<curve.length;i++)
+            {
+                AnimationUtility.SetKeyLeftTangentMode(curve,i,AnimationUtility.TangentMode.Constant);
+                AnimationUtility.SetKeyRightTangentMode(curve,i,AnimationUtility.TangentMode.Constant);
+            }
+            return curve;
+        }
+        static void Bind(AnimationClip clip,string path,Type type,string property,AnimationCurve curve)
+            =>AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve(path,type,property),curve);
+
+        static void BakeGroup(AssetImportContext ctx,AuiPageGroup group,Dictionary<int,GameObject> objects)
+        {
+            var root=objects[group.Node.Parent.Index];
+            if(root.GetComponent<Animator>()!=null)
+                throw new InvalidOperationException("A page-group host already has an Animator: "+group.Id);
+            var pages=group.Pages.Select(n=>Gate(objects[n.Index])).ToArray();
+            var strip=Gate(objects[group.Tabs.Index]);
+            // Map by authored page ID, not tab order.
+            var tabs=group.Pages.Select(page=>objects[group.TabNodes.Single(t=>t.Get("page")==page.Id).Index].GetComponent<Button>()).ToArray();
+            var selected=group.DefaultIndex;
+            float duration=NativePageGroups.Duration(group);
+            bool sequential=group.Mode=="sequential";
+            string prefix="pages-"+group.Id+"-";
+            string PathOf(Component c)=>AnimationUtility.CalculateTransformPath(c.transform,root.transform);
+            string Trigger(int i)=>"Page_"+group.Pages[i].Id;
+            T Add<T>(string name,T obj) where T:UnityEngine.Object
+            {
+                obj.name=prefix+name;
+                ctx.AddObjectToAsset(obj.name,obj);
+                return obj;
+            }
+
+            AnimationClip MakeClip(int from,int to)
+            {
+                bool moving=from!=to;
+                float end=moving?duration:1f/60;
+                var clip=new AnimationClip{frameRate=60};
+                for(int i=0;i<pages.Length;i++)
+                {
+                    bool initial=i==from, final=i==to;
+                    // Inactive pages do not keep drawing, running layout or receiving input.
+                    string path=PathOf(pages[i]);
+                    Bind(clip,path,typeof(GameObject),"m_IsActive",Step(initial||final?1:0,final?1:0,end));
+                    var alpha= moving&&initial
+                        ?LifecycleBaker.Curve(1,0,0,sequential?end*.5f:end,0,end)
+                        :moving&&final
+                            ?LifecycleBaker.Curve(0,1,sequential?end*.5f:0,sequential?end*.5f:end,0,end)
+                            :Step(final?1:0,final?1:0,end);
+                    Bind(clip,path,typeof(CanvasGroup),"m_Alpha",alpha);
+                    foreach(var field in new[]{"m_Interactable","m_BlocksRaycasts"})
+                        Bind(clip,path,typeof(CanvasGroup),field,Step(!moving&&final?1:0,final?1:0,end));
+
+                    // The selected tab uses its existing disabled skin. All other tabs
+                    // are enabled only once the transition has finished.
+                    Bind(clip,PathOf(tabs[i]),typeof(Button),"m_Interactable",Step(!moving&&!final?1:0,final?0:1,end));
+                }
+                foreach(var field in new[]{"m_Interactable","m_BlocksRaycasts"})
+                    Bind(clip,PathOf(strip),typeof(CanvasGroup),field,Step(moving?0:1,1,end));
+                return clip;
+            }
+
+            var controller=Add("controller",new AnimatorController());
+            var machine=Add("machine",new AnimatorStateMachine());
+            var stable=new AnimatorState[pages.Length];
+            var states=new List<ChildAnimatorState>();
+            AnimatorState State(string key,AnimationClip clip,Vector3 position)
+            {
+                var motion=Add("clip-"+key,clip);
+                var state=Add("state-"+key,new AnimatorState{motion=motion,writeDefaultValues=false});
+                states.Add(new ChildAnimatorState{state=state,position=position});
+                return state;
+            }
+            for(int i=0;i<pages.Length;i++)
+                stable[i]=State("show-"+group.Pages[i].Id,MakeClip(i,i),new Vector3(250,70+i*80,0));
+            machine.defaultState=stable[selected];
+            // A navigation request is accepted from a stable page. The tabs are
+            // disabled during the pair clip; completion has no script callback.
+            for(int i=0;i<pages.Length;i++)
+            {
+                var transitions=new List<AnimatorStateTransition>();
+                for(int j=0;j<pages.Length;j++)
+                {
+                    if(i==j)continue;
+                    string key=group.Pages[i].Id+"~"+group.Pages[j].Id;
+                    var pair=State(key,MakeClip(i,j),new Vector3(540+200*i,70+j*65,0));
+                    var start=Add("request-"+key,new AnimatorStateTransition
+                    {
+                        destinationState=pair,hasExitTime=false,hasFixedDuration=true,duration=0,canTransitionToSelf=false
+                    });
+                    start.AddCondition(AnimatorConditionMode.If,0,Trigger(j));
+                    transitions.Add(start);
+                    var finish=Add("finish-"+key,new AnimatorStateTransition
+                    {
+                        destinationState=stable[j],hasExitTime=true,exitTime=1,hasFixedDuration=true,duration=0
+                    });
+                    pair.transitions=new[]{finish};
+                }
+                // Consume a redundant request rather than leave a stale trigger.
+                var same=Add("stay-"+group.Pages[i].Id,new AnimatorStateTransition
+                {
+                    destinationState=stable[i],hasExitTime=false,hasFixedDuration=true,duration=0,canTransitionToSelf=true
+                });
+                same.AddCondition(AnimatorConditionMode.If,0,Trigger(i));
+                transitions.Add(same);
+                stable[i].transitions=transitions.ToArray();
+            }
+            machine.states=states.ToArray();
+            controller.parameters=Enumerable.Range(0,pages.Length).Select(i=>new AnimatorControllerParameter
+            {
+                name=Trigger(i),type=AnimatorControllerParameterType.Trigger
+            }).ToArray();
+            controller.layers=new[]{new AnimatorControllerLayer{name="Pages",stateMachine=machine,defaultWeight=1}};
+            var animator=root.AddComponent<Animator>();
+            animator.runtimeAnimatorController=controller;
+            animator.applyRootMotion=false;
+            animator.updateMode=AnimatorUpdateMode.UnscaledTime;
+            animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+
+            // The prefab preview is already in the default state without playing Animator.
+            for(int i=0;i<pages.Length;i++)
+            {
+                bool show=i==selected;
+                pages[i].alpha=show?1:0;
+                pages[i].interactable=show;pages[i].blocksRaycasts=show;
+                pages[i].gameObject.SetActive(show);
+                tabs[i].interactable=!show;
+                UnityEventTools.AddStringPersistentListener(tabs[i].onClick,animator.SetTrigger,Trigger(i));
+            }
+            strip.interactable=true;strip.blocksRaycasts=true;
+        }
+    }
+}

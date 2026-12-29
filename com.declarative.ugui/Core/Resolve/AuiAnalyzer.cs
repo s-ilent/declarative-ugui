@@ -707,6 +707,10 @@ namespace Armagan.AUI.Core
                 case "view":
                 case "views":
                     break;   // handled by the pool synthesizer
+                case "page-duration":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, "page-duration belongs to editor-only page groups; use original runtime page styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "sprite-asset":
                 case "valign":
                     if (!ctx.AuthoringOnly)

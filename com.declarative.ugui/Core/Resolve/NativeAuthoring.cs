@@ -8,7 +8,7 @@ namespace Armagan.AUI.Core
 {
     public static class NativeAuthoring
     {
-        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "rawimage", "input", "select", "option" };
+        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab" };
         static readonly HashSet<string> Common = new HashSet<string> { "id", "class", "style", "hidden", "keep", "font-asset", "material", "clip", "motion-action" };
         static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border" };
         static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
@@ -23,8 +23,9 @@ namespace Armagan.AUI.Core
                 !s.Width.IsSet && !s.Height.IsSet && !s.MinWidth.IsSet && !s.MinHeight.IsSet && !s.MaxWidth.IsSet && !s.MaxHeight.IsSet &&
                 !s.Top.IsSet && !s.Right.IsSet && !s.Bottom.IsSet && !s.Left.IsSet && !s.Has("grow") && !s.Has("shrink") && !s.Has("margin");
         }
-        public static bool HasLabel(AuiNode n) => n.Tag=="text" || n.Tag=="button" || n.Tag=="toggle" || n.Tag=="input" || n.Tag=="select";
-        public static bool Container(AuiNode n) => n.Tag == "view" || n.Tag == "panel" || n.Tag == "div" || n.Tag == "scroll" || n.Tag == "button" || n.Tag == "toggle";
+        public static bool IsButton(AuiNode n) => n.Tag=="button" || n.Tag=="tab";
+        public static bool HasLabel(AuiNode n) => n.Tag=="text" || IsButton(n) || n.Tag=="toggle" || n.Tag=="input" || n.Tag=="select";
+        public static bool Container(AuiNode n) => n.Tag == "view" || n.Tag == "panel" || n.Tag == "div" || n.Tag == "scroll" || IsButton(n) || n.Tag == "toggle" || n.Tag=="tabs" || n.Tag=="pages" || n.Tag=="page";
         public static void Validate(AuiCompileResult r)
         {
             var root = r.Doc.Root;
@@ -54,9 +55,9 @@ namespace Armagan.AUI.Core
                     continue;
                 }
                 if (n.Tag == "view" && n != root) Error(r, n, "DUI005", "Nested views must be referenced as prefabs.");
-                if (n.Tag == "button" && n.Children.Count != 0 && !string.IsNullOrEmpty(n.Text)) Error(r, n, "DUI005", "Use either a literal button caption or explicit child elements, not both.");
-                if (n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") for(var ancestor=n.Parent;ancestor!=null;ancestor=ancestor.Parent)
-                    if(ancestor.Tag=="button") Error(r,n,"DUI005","Nested clickable buttons are not supported.");
+                if (IsButton(n) && n.Children.Count != 0 && !string.IsNullOrEmpty(n.Text)) Error(r, n, "DUI005", "Use either a literal button caption or explicit child elements, not both.");
+                if (IsButton(n) || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") for(var ancestor=n.Parent;ancestor!=null;ancestor=ancestor.Parent)
+                    if(IsButton(ancestor)) Error(r,n,"DUI005","Nested clickable buttons are not supported.");
                 if(n.HasAttribute("clip")&&(!Container(n)||n.Tag=="scroll"||n.Get("clip")!="true"&&n.Get("clip")!="false")) Error(r,n,"DUI022","clip must be true or false on a non-scroll container.");
                 if (n.Tag == "toggle" && n.Children.Count != 0) Error(r,n,"DUI005","Native toggles support literal labels only.");
                 if (n.Tag == "text" && string.IsNullOrEmpty(n.Text)) Error(r, n, "DUI006", "Use literal text inside <text>.");
@@ -64,6 +65,7 @@ namespace Armagan.AUI.Core
                 {
                     bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
                         (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich" || a.Name == "sprite-asset" || a.Name == "valign")) ||
+                        (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration")) || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || (n.Tag=="slider" && (a.Name=="min" || a.Name=="max" || a.Name=="step" || a.Name=="value")) || (n.Tag == "spacer" && a.Name == "size") ||
                         ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode");
                     if (!allowed || (a.Name != "style" && a.Value.Contains("{"))) r.Diagnostics.Error("DUI007", "Unsupported authoring attribute or runtime binding: " + a.Name, a.Line, a.Column, a.Name.Length);
@@ -111,7 +113,7 @@ namespace Armagan.AUI.Core
                 if (s.Has("radius") && (s.Length("radius").IsAuto || s.Length("radius").IsPercent || s.Radius < 0)) Error(r,n,"DUI011","Radius must be a nonnegative absolute length.");
                 if ((n.Tag == "image" || n.Tag == "rawimage") && s.Background.Sprite != null) Error(r,n,"DUI011","Use src for the image sprite, not a background sprite.");
                 if (baked && n.Tag == "image" && (!Fixed(s.Width) || !Fixed(s.Height))) Error(r,n,"DUI011","Baked images need explicit width and height.");
-                if (!Container(n) || n.Tag == "button" && n.Children.Count==0)
+                if (!Container(n) || IsButton(n) && n.Children.Count==0)
                     foreach (var prop in new[] {"gap","flex-direction","justify","align","wrap"})
                         if(s.Has(prop)) StyleError(r,n,s,prop,"Container-only property on leaf element: "+prop);
                 if(n.Tag=="toggle") foreach(var prop in new[]{"flex-direction","justify","align","wrap"})
@@ -157,6 +159,7 @@ namespace Armagan.AUI.Core
             }
             NativeMotion.ValidateOwners(r);
             NativeLifecycle.Validate(r);
+            NativePageGroups.Validate(r,baked);
         }
         static bool HasEdges(AuiResolvedStyle s)=>s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet;
         static void ValidateOverlay(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
@@ -183,7 +186,7 @@ namespace Armagan.AUI.Core
         static void ValidatePresentation(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
         {
             if(!s.HasStateRules&&(!s.Has("transition")||s.Get("transition")=="none"))return;
-            if(n.Tag!="button") { Error(r,n,"DUI010","Native state rules and transitions apply to a button's background only; use AUI Runtime for other state targets.");return; }
+            if(!IsButton(n)) { Error(r,n,"DUI010","Native state rules and transitions apply to a button's background only; use AUI Runtime for other state targets.");return; }
             var normal=s.Background; bool sprite=SpriteStates(s);
             if(!normal.IsSet||normal.IsNone||normal.HasMaterial||n.HasAttribute("material")) Error(r,n,"DUI024","Stateful buttons require an explicit background without a custom material.");
             foreach(var state in s.States.Values)

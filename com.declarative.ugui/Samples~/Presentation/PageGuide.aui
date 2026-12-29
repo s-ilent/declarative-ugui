@@ -1,0 +1,53 @@
+<view name="PageGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+  <style>
+    view { color: #21334A; font-size: 16; }
+    .sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: sprite(Sheet.png); }
+    .watermark { position: absolute; left: 266; top: -15; width: 380; height: 380; }
+    .title-art { position: absolute; left: 30; top: 53; width: 594; height: 78; }
+    .title { position: absolute; left: 55; top: 71; width: 510; height: 28; color: #FFFFFF; font-size: 19; font-weight: 700; }
+    .host { position: absolute; left: 34; right: 34; top: 80; bottom: 24; gap: 12; align: stretch; }
+    .nav { flex-direction: row; height: 32; gap: 8; align: stretch; }
+    .nav-tab { grow: 1; color: #FFFFFF; font-size: 15; background: #334F70; transition: background 100ms linear; }
+    .nav-tab:hover { background: #547DA0; }
+    .nav-tab:pressed { background: #20394F; }
+    .nav-tab:disabled { background: #527DA8; }
+    .viewport { grow: 1; background: #E6EEF6D9; }
+    .page { padding: 18; gap: 12; align: stretch; }
+    .heading { height: 30; color: #FFFFFF; padding: 4 14; background: sprite(Section.png); }
+    .body { font-size: 18; line-spacing: 3; }
+    .hint { color: #527098; font-size: 13; }
+  </style>
+  <panel id="sheet" class="sheet" clip="true">
+    <image id="watermark" class="watermark" src="Watermark.png"/>
+    <panel id="chapterHost" class="host">
+      <tabs id="navigation" class="nav" for="chapters">
+        <tab id="tabControls" page="controls" class="nav-tab">Controls</tab>
+        <tab id="tabSettings" page="settings" class="nav-tab">Settings</tab>
+        <tab id="tabHelp" page="help" class="nav-tab">Help</tab>
+      </tabs>
+      <pages id="chapters" class="viewport" default="controls" mode="crossfade" page-duration="0.28" clip="true">
+        <page id="controls" class="page">
+          <panel id="controlsBar" class="heading"><text id="controlsTitle">Basic operations</text></panel>
+          <text id="controlsCopy" class="body" rich="true" wrap="true" valign="top">&lt;b&gt;Select an item&lt;/b&gt; from the tab strip to navigate between chapters.&lt;br&gt;The page content fades while the title and navigation layout remain fixed.</text>
+          <spacer id="controlsSpace"/>
+          <text id="controlsHint" class="hint">01 / 03  •  Guide controls</text>
+        </page>
+        <page id="settings" class="page">
+          <panel id="settingsBar" class="heading"><text id="settingsTitle">Sound and display</text></panel>
+          <text id="settingsCopy" class="body" wrap="true">Independent controls retain their state when changing chapters.</text>
+          <toggle id="music" checked="true" style="height: 32; padding: 4; background: #547DA0; color: #21334A">Music enabled</toggle>
+          <spacer id="settingsSpace"/>
+          <text id="settingsHint" class="hint">02 / 03  •  Settings</text>
+        </page>
+        <page id="help" class="page">
+          <panel id="helpBar" class="heading"><text id="helpTitle">Help and information</text></panel>
+          <text id="helpCopy" class="body" wrap="true">Inactive pages are hidden and their controls cannot intercept input. Select another chapter to return.</text>
+          <spacer id="helpSpace"/>
+          <text id="helpHint" class="hint">03 / 03  •  Help</text>
+        </page>
+      </pages>
+    </panel>
+  </panel>
+  <image id="titleArt" class="title-art" src="Title.png"/>
+  <text id="title" class="title">Reference manuals</text>
+</view>

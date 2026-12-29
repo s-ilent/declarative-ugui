@@ -8,6 +8,25 @@ namespace DeclarativeUGUI.Tests
     public sealed class NativeCompilerTests
     {
         static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+        [TestCase("crossfade")]
+        [TestCase("sequential")]
+        public void PageGroupsUseUpstreamMembershipAndDefault(string mode)
+        {
+            var r=Compile("<view name=\"Test\" id=\"root\"><panel id=\"host\" style=\"width: 360; height: 260; align: stretch\"><tabs id=\"nav\" for=\"guide\" style=\"flex-direction: row; height: 40\"><tab id=\"tab_b\" page=\"b\">B</tab><tab id=\"tab_a\" page=\"a\">A</tab></tabs><pages id=\"guide\" mode=\""+mode+"\" default=\"b\" page-duration=\"0.2\" style=\"height: 200\"><page id=\"a\"><text id=\"alpha\">Alpha</text></page><page id=\"b\"><text id=\"beta\">Beta</text></page></pages></panel></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var group=r.Info.PageGroups.Single();
+            Assert.AreEqual("b",group.Pages[group.DefaultIndex].Id);
+            Assert.AreEqual("tab_b",group.TabNodes[0].Id);
+            Assert.AreEqual(.2f,NativePageGroups.Duration(group),.0001f);
+        }
+
+        [Test]
+        public void PageGroupsRejectMissingTabsAndConflictingPageGeometry()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 360; height: 260""><tabs id=""nav""><tab id=""aTab"" page=""a"">A</tab></tabs><pages id=""guide"" page-duration=""0"" style=""width: 340; height: 200""><page id=""a"" style=""height: 20""/><page id=""b""/></pages></panel></view>");
+            Assert.IsTrue(r.Diagnostics.Items.Count(d=>d.Code=="DUI104")>=3);
+        }
+
         [Test]
         public void InlineComponentsKeepStableScopedIdsAndLiteralContent()
         {

@@ -208,3 +208,28 @@ Set **Presentation backend** to VRCTween or LitMotion with AUI Runtime off. The 
 - The common syntax still requires equal cycle periods for simultaneous sequences within a single button state, retaining Animator interchangeability. The tween scheduler itself indexes each sequence independently. No new runtime dependency for the default Animator path, no per-view sidecars, no original game artwork. The new VRCTween state program must be compiled and its SDK-exposed `Image.overrideSprite` and `Selectable.IsInteractable` accessors qualified in the target Worlds SDK; no SDK compilation or Unity execution was possible here.
 
 For the runtime integration and qualification changes, see [Runtime qualification](Documentation~/RUNTIME-QUALIFICATION.md).
+
+
+## Coordinated page navigation (preview.16)
+
+The native importer now supports AUI's existing `pages`, `page`, `tabs` and `tab` elements, using the upstream analyzer for page membership, default selection and tab references. Example:
+
+```xml
+<panel id="chapterHost" style="width: 480; height: 300; align: stretch; gap: 8">
+  <tabs id="navigation" for="chapters" style="flex-direction: row; height: 32; gap: 6">
+    <tab id="overviewTab" page="overview" style="grow: 1">Overview</tab>
+    <tab id="settingsTab" page="settings" style="grow: 1">Settings</tab>
+  </tabs>
+  <pages id="chapters" default="overview" mode="crossfade" page-duration="0.24"
+         style="grow: 1" clip="true">
+    <page id="overview" style="padding: 12"><text id="intro">Welcome</text></page>
+    <page id="settings" style="padding: 12"><toggle id="music" checked="true">Music</toggle></page>
+  </pages>
+</panel>
+```
+
+The viewport is a native flow item with explicit size or stretch/grow sizing; each page fills its content rect and lays out its own children. Keep the tabs and pages directly inside a dedicated panel or div, with exactly one tab per page and 2–8 pages. Native tab labels or composite decorative children use the existing Button builder and standard ColorTint/SpriteSwap styling. The selected tab is non-interactable and uses its disabled skin. The source default is visible in the prefab preview. Inactive pages are inactive GameObjects; their controls are retained rather than recreated.
+
+`mode="crossfade"` fades the outgoing and incoming page concurrently; `mode="sequential"` fades out over the first half and in over the second. `page-duration` is the total number of seconds (0.04–2, default 0.24). During a transition the strip and both pages are non-interactable and block no raycasts. Each direction has a short, explicit transition clip and a stable destination state. Tab requests are wired using a persistent native Animator trigger; navigation is locked during transitions, not designed for arbitrary interruptible external requests. A group uses one native Animator, no custom update loop or Udon code, and all controller/clip subassets remain inside the imported .aui. Existing lifecycle and state-animation backends continue to operate elsewhere in the view. **Page navigation itself uses Animator even when the importer selects VRCTween or LitMotion**; dedicated tween navigation adapters are not implemented yet.
+
+This first editor-only navigation profile supports native layout only, not direct scene regeneration or nested groups. The group owns page geometry, visibility, opacity and input gating; do not use independent lifecycle motion within its host. Original optional AUI runtime pages remain unchanged. The new `page-duration` attribute is specific to the editor-only importer and is rejected by the original runtime rather than ignored. Import the `PageGuide.aui` sample and switch between its three chapters; the settings toggle should retain its value after visiting another chapter. Unity qualification is still required.

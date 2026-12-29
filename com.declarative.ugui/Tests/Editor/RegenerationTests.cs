@@ -40,6 +40,40 @@ namespace DeclarativeUGUI.Tests
             canvasGo=new GameObject("Test Canvas",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster));
             var c=canvasGo.GetComponent<Canvas>();c.renderMode=RenderMode.WorldSpace;return c;
         }
+        [TestCase("crossfade",.5f,.5f)]
+        [TestCase("sequential",0f,0f)]
+        public void NativePageGroupBakesInteractionGatedTransitions(string mode,float outgoing,float incoming)
+        {
+            Write("<view name=\"Regen\" id=\"root\" width=\"400\" height=\"300\"><panel id=\"host\" style=\"width: 360; height: 260; gap: 8; align: stretch\"><tabs id=\"nav\" for=\"guide\" style=\"flex-direction: row; height: 40\"><tab id=\"tab_b\" page=\"b\">B</tab><tab id=\"tab_a\" page=\"a\">A</tab></tabs><pages id=\"guide\" mode=\""+mode+"\" default=\"b\" page-duration=\"0.2\" style=\"height: 200\"><page id=\"a\"><text id=\"alpha\">Alpha</text></page><page id=\"b\"><text id=\"beta\">Beta</text></page></pages></panel></view>");
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.NotNull(asset);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var host=Find(instance,"host");var animator=host.GetComponent<Animator>();
+            Assert.NotNull(animator);
+            var controller=(UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+            Assert.AreEqual(4,controller.layers[0].stateMachine.states.Length);
+            Assert.AreEqual("pages-guide-state-show-b",controller.layers[0].stateMachine.defaultState.name);
+            var a=Find(instance,"a").GetComponent<CanvasGroup>();var b=Find(instance,"b").GetComponent<CanvasGroup>();
+            var tabA=Find(instance,"tab_a").GetComponent<Button>();var tabB=Find(instance,"tab_b").GetComponent<Button>();
+            var strip=Find(instance,"nav").GetComponent<CanvasGroup>();
+            Assert.IsFalse(a.gameObject.activeSelf);Assert.IsTrue(b.gameObject.activeSelf);
+            Assert.IsTrue(tabA.interactable);Assert.IsFalse(tabB.interactable);
+            Assert.AreEqual(animator,tabA.onClick.GetPersistentTarget(0));Assert.AreEqual("SetTrigger",tabA.onClick.GetPersistentMethodName(0));
+            var clip=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Single(c=>c.name=="pages-guide-clip-b~a");
+            clip.SampleAnimation(host,.1f);
+            Assert.IsTrue(a.gameObject.activeSelf);Assert.IsTrue(b.gameObject.activeSelf);
+            Assert.AreEqual(outgoing,b.alpha,.02f);Assert.AreEqual(incoming,a.alpha,.02f);
+            Assert.IsFalse(a.blocksRaycasts);Assert.IsFalse(b.blocksRaycasts);Assert.IsFalse(strip.blocksRaycasts);
+            Assert.IsFalse(tabA.interactable);Assert.IsFalse(tabB.interactable);
+            clip.SampleAnimation(host,clip.length);
+            Assert.IsTrue(a.gameObject.activeSelf);Assert.IsFalse(b.gameObject.activeSelf);
+            Assert.AreEqual(1,a.alpha,.001f);Assert.IsTrue(a.interactable);Assert.IsTrue(a.blocksRaycasts);
+            Assert.IsTrue(strip.blocksRaycasts);Assert.IsFalse(tabA.interactable);Assert.IsTrue(tabB.interactable);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)host.transform);
+            Assert.AreEqual(((RectTransform)Find(instance,"guide").transform).rect.size,((RectTransform)a.transform).rect.size);
+            Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
+        }
+
         [Test]
         public void BakedRichTextMeasuresFormattingAndExplicitBreaks()
         {

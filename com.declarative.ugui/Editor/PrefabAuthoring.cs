@@ -124,7 +124,7 @@ namespace DeclarativeUGUI.Editor
             var settings=AssetImporter.GetAtPath(path) as ViewImporter;
             if(settings!=null&&settings.auiRuntime) throw new InvalidOperationException("Runtime views are authored through the imported prefab; direct scene regeneration is static-only.");
             var r=Compile(path,settings!=null?settings.defaultFont:null);
-            if(r.Doc.Nodes.Any(n=>NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,r.Styles[n.Index])))throw new InvalidOperationException("Animated views must use the imported prefab; direct scene regeneration cannot own imported presentation runtime or animation assets.");
+            if(r.Info.PageGroups.Count!=0||r.Doc.Nodes.Any(n=>NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,r.Styles[n.Index])))throw new InvalidOperationException("Animated views must use the imported prefab; direct scene regeneration cannot own imported presentation runtime or animation assets.");
             var writer=new HierarchyWriter(path,r,true,settings!=null?settings.defaultFont:null); writer.Preflight(root);
             Undo.IncrementCurrentGroup(); int group=Undo.GetCurrentGroup(); Undo.SetCurrentGroupName("Regenerate declarative UI");
             try
