@@ -167,20 +167,26 @@ Shader "Declarative uGUI/SDF Panel"
                 UNITY_BRANCH if(_CornerType<.5||r<1e-5||max(q.x,q.y)<=0)return circle;
                 float2 z=float2(abs(q.x-q.y),q.x+q.y-r)/r;
                 float3 coeff=_CornerType<1.5?float3(0,-.5,.5):float3(1.0/3,-1,2.0/3);
-                float lo=0,hi=1;
+                // Binary fractions are exact: track the bracket midpoint and
+                // halve the displacement rather than updating both endpoints.
+                float t=.5;
+                float stepSize=.25;
                 [unroll] for(int k=0;k<8;k++)
                 {
-                    float t=(lo+hi)*.5;
                     float f=(z.x-t)+(z.y-Curve(t,coeff))*Slope(t,coeff);
-                    lo=f>0?t:lo; hi=f>0?hi:t;
+                    t+=f>0?stepSize:-stepSize;
+                    stepSize*=.5;
                 }
+                float lo=t-stepSize*2,hi=t+stepSize*2;
                 float2 a=float2(lo,Curve(lo,coeff)),v=float2(hi,Curve(hi,coeff))-a,d=z-a;
-                float len=length(d-v*saturate(dot(d,v)/max(dot(v,v),1e-10)))*r*.70710678;
+                // Compare squared distances in layout units and take only
+                // the winning square root. Keep geometry and AA in FP32.
+                float2 delta=(d-v*saturate(dot(d,v)/max(dot(v,v),1e-10)))*(r*.70710678);
                 // The adjacent edges end at q=(r,0) and q=(0,r).
-                // Include them in the distance; choose the sign from the closed shape.
-                float side=min(length(float2(q.x-r,max(q.y,0))),length(float2(max(q.x,0),q.y-r)));
+                float2 sideX=float2(q.x-r,max(q.y,0)),sideY=float2(max(q.x,0),q.y-r);
+                float nearestSq=min(dot(delta,delta),min(dot(sideX,sideX),dot(sideY,sideY)));
                 bool outside=max(q.x,q.y)>r || (min(q.x,q.y)>0 && z.y>=Curve(saturate(z.x),coeff));
-                return min(len,side)*(outside?1:-1);
+                return sqrt(nearestSq)*(outside?1:-1);
                 #endif
             }
             float Coverage(float d,float aa){return saturate(.5-d/max(aa,1e-5));}

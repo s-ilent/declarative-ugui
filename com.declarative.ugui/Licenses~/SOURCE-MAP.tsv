@@ -40,7 +40,7 @@ Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	M
 Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	422adb456b8b571c3254b23931ca324359a0681655dd5887477000cc6d600ab7
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	7d52f58b574e1193e272646807e87cf7ad3958f0f603c3806e2976f0d6392410
-Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	bc5e8b2ca831b5d851eede90096d0679136683c2fb5fa9684d9fbe85038b44a7
+Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	4e042f6fd36894bedd0ed5a311f7eabd01c10baa3888f133e24bbb684cef1522
 Documentation~/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5a202b0bc839231476cfd688c329933a55ee18fbe97eb5a733
 Documentation~/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
 Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	f1cfc3e54ef54af3a5dff8392ff73100418b9d32fc965c6981fdf56f99c4d9d1
@@ -137,7 +137,7 @@ Samples~/Presentation/Sheet.png	-	new	MPL-2.0	256fbc0439801bbf1faf3e626ed2d7eb7a
 Samples~/Presentation/Title.png	-	new	MPL-2.0	9a4221a7d33a72f79c4692303868053c95810878f4f4c531ebeec7b2d1459422
 Samples~/Presentation/TooltipGuide.aui	-	new	MPL-2.0	6f9c39e22cf4be77dc152aa2a87892fd08b80d03d046cbe78a15a83a7e21e3ec
 Samples~/Presentation/Watermark.png	-	new	MPL-2.0	454910340606826f0a1eb370a38635106d4020abb349fa09f72490439dbf8e66
-Shaders/SdfPanel.shader	-	new	MPL-2.0	fb447a37177d90c7fd8006c1a929b95d9ae06557dc4aeb2d0c245b46c56fdd57
+Shaders/SdfPanel.shader	-	new	MPL-2.0	b604cbbdf3180ab46ce12d3bb739f99047b778f5614546069130569fdacc1264
 Sprites/Border12.png	AUI/Sprites/Border12.png	verbatim	MPL-2.0	2e671e2979756e7b2096d10fc920a61daf8fd2344311869cd1449439d217a52d
 Sprites/Border16.png	AUI/Sprites/Border16.png	verbatim	MPL-2.0	c2cd6806bbf549c2885b05ca7e1a437ec1a72fa8e936212187a72e933f7a2fa5
 Sprites/Border24.png	AUI/Sprites/Border24.png	verbatim	MPL-2.0	43bc3a4474f7ca1018fba80a1adacbce936d3cc8a1d4ee10c114cb053a6e0a7a
