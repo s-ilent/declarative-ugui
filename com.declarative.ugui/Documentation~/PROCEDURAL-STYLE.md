@@ -190,3 +190,34 @@ The runtime resolves state declarations to their final winning tint per property
 The new tiers remove entire unused fragment paths at compile time, rather than assuming that the GPU eliminates uniform branches or their register pressure. Material recipe identifiers, dimensions, stencil handling and premultiplied alpha stay unchanged. The original full material remains the reference and hand-authored default. The offline fragment verifier now covers shadow opacity, zero/nonzero blur, all corner curves, asymmetric radii, three sizes, two projections and gradient/border surfaces with 0/2/3/4 stops. The ISA exporter includes all three new tiers. The historical RDNA and software timings above predate these tiers; new ISA, physical GPU timings and Unity qualification are required before claiming measured speedups.
 
 Executed a fresh offline check of the staged fragment: mechanically translated the current fragment functions to GLSL, verified the transferred source fingerprint, compiled all nine tiers under Mesa llvmpipe (LLVM 19.1.7), and compared RGBA8 captures at 320×240. Across two runs, all 108 general-shadow, 36 circular-shadow and 72 circular-surface comparisons had zero differing channel bytes per run. Inputs included three logical sizes, two projections, three vertex alpha values, three shadow corner types, zero/nonzero shadow blur and 0/2/3/4 surface stops. The shadow comparisons also verified nonempty reference output for all nonzero-alpha cases. This used an independent minimal EGL harness implementing the new cases, not execution of the full checked-in verifier. Software timings varied substantially between runs and did not establish a reproducible speedup; these tiers are static reductions in reachable fragment paths, pending native ISA and target GPU measurement. Mask, stereo and Unity importer behavior were not executed.
+
+### RDNA qualification of the nine tiers
+
+Executed a complete native offline ISA pass for the shader in commit `db4cb43`, which remained unchanged at qualification. The extracted fragment body (comments removed, each nonempty line trimmed, LF separators, no trailing newline) was checked against the repository source before compilation: SHA-256 `b5d794e72f1f4019535b7857b0ba706bf65c245b7d6a274e67ccc567fce11a44`. The standalone wrapper uses the same vertex-to-fragment inputs and macro definitions as `Tools~/sdf-reference/isa.py`. DXC 1.10 (5607-b6a4228f; 1.10.2611.19), ps_6_2, HLSL 2021, O3, native-16-bit option enabled, SPIR-V Vulkan 1.1, bundled AMD LLPC and SHAE, v13 static cost model. The shader's arithmetic remains float; enabling native 16-bit types does not convert it to FP16.
+
+All **54** fragment configurations compiled: nine tiers, three architectures and clipping/alpha-clip jointly off or on. All reported wave64, zero scratch bytes and no unknown cost-model opcodes. The following cells are **static ISA instruction lines / non-memory class-weight sum (not cycles) / compiler VGPR count**. The full and circular tiers are the appropriate reference variants for unrestricted and circular specializations respectively.
+
+| Variant | gfx1100 | gfx1151 | gfx1201 |
+|---|---:|---:|---:|
+| full | 1974 / 8150 / 38 | 1974 / 8094 / 38 | 2025 / 8000 / 33 |
+| full-clip | 2009 / 8289 / 42 | 2013 / 8235 / 42 | 2060 / 8141 / 37 |
+| flat | 40 / 123 / 9 | 43 / 117 / 9 | 40 / 119 / 9 |
+| flat-clip | 86 / 302 / 11 | 95 / 298 / 11 | 89 / 300 / 11 |
+| rounded | 210 / 833 / 24 | 213 / 825 / 24 | 213 / 822 / 24 |
+| rounded-clip | 246 / 980 / 25 | 256 / 974 / 25 | 253 / 971 / 25 |
+| circular | 795 / 3489 / 27 | 798 / 3433 / 27 | 814 / 3409 / 27 |
+| circular-clip | 831 / 3628 / 31 | 836 / 3574 / 31 | 852 / 3550 / 31 |
+| morph | 1988 / 8130 / 43 | 1992 / 8041 / 40 | 2053 / 7947 / 35 |
+| morph-clip | 2018 / 8258 / 46 | 2028 / 8171 / 43 | 2087 / 8077 / 38 |
+| morph-circular | 810 / 3469 / 29 | 815 / 3380 / 29 | 841 / 3356 / 29 |
+| morph-circular-clip | 841 / 3597 / 32 | 852 / 3510 / 32 | 874 / 3486 / 32 |
+| shadow | 720 / 2854 / 28 | 723 / 2854 / 28 | 732 / 2821 / 23 |
+| shadow-clip | 753 / 2994 / 32 | 761 / 2996 / 32 | 766 / 2957 / 27 |
+| shadow-circular | 237 / 951 / 21 | 241 / 951 / 21 | 242 / 946 / 21 |
+| shadow-circular-clip | 268 / 1102 / 25 | 277 / 1104 / 25 | 273 / 1099 / 25 |
+| surface-circular | 378 / 1699 / 23 | 381 / 1670 / 23 | 392 / 1662 / 23 |
+| surface-circular-clip | 411 / 1832 / 25 | 420 / 1805 / 25 | 426 / 1797 / 25 |
+
+For clipped variants, unrestricted shadow specialization cuts the static non-memory weight by 63.6–63.9% relative to full, with 10 fewer compiler VGPRs. Circular shadow specialization cuts it by 69.0–69.6% relative to circular, with six fewer VGPRs. Circular gradient/border specialization cuts it by 49.4–49.5%, also with six fewer VGPRs. The clipped general shadow's SGPR count is 22/22/26 versus 34/34/34 for full; clipped circular shadow is 21/21/23 versus 34/34/34 for circular. Clipped circular surface retains 34 SGPRs.
+
+These results support retaining all three specialization tiers. They do **not** establish dynamic instruction counts, actual wave occupancy, measured GPU time or frame-time savings: the general tiers can skip inactive layer branches and the class-weight sum includes unreachable paths for a particular recipe. The cost model's timeline does not support all branch instructions, so no cycle estimates are reported. These are standalone Vulkan fragment compilations, not Unity's D3D or stereo variants. Independent clipping-only and alpha-clip-only configurations were not run. Physical GPU timing and Unity import/render qualification remain outstanding. Reproduce the matrix with the existing `isa.py --lab /path/to/extracted/rga-min --out /path/to/results` command. No compiler binaries or generated ISA dumps are added to this repository.
