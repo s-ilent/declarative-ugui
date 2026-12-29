@@ -171,6 +171,27 @@ namespace Armagan.AUI.Editor
                 }
             }
 
+            // ---- ScrollRect inspection, without entering Play Mode or rebuilding.
+            var scrolls=AuiPreview.PreviewScrolls();
+            if(scrolls.Length>0)
+            {
+                EditorGUILayout.Space(4);
+                EditorGUILayout.LabelField("Scroll positions",EditorStyles.boldLabel);
+                foreach(var scroll in scrolls)
+                {
+                    if(scroll==null)continue;
+                    EditorGUILayout.LabelField(AuiPreview.ScrollLabel(scroll),EditorStyles.wordWrappedMiniLabel);
+                    bool overflow=AuiPreview.ScrollOverflows(scroll);
+                    using(new EditorGUI.DisabledScope(!overflow))
+                    {
+                        float currentPosition=AuiPreview.ScrollPosition(scroll);
+                        float position=EditorGUILayout.Slider(scroll.horizontal?"Left to right":"Top to bottom",currentPosition,0f,1f);
+                        if(position!=currentPosition)AuiPreview.SetScrollPosition(scroll,position);
+                    }
+                    if(!overflow)EditorGUILayout.LabelField("Content fits viewport.",EditorStyles.miniLabel);
+                }
+            }
+
             // ---- the real pipeline
             EditorGUILayout.Space(6);
             EditorGUILayout.LabelField("Prefab", EditorStyles.boldLabel);

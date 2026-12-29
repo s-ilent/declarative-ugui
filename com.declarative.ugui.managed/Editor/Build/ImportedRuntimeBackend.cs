@@ -63,7 +63,9 @@ namespace Armagan.AUI.Managed.Editor
                         var ap=AuthoringCompiler.AssetPath(path,n.Get("src")); var prefab=ap!=null?AssetDatabase.LoadAssetAtPath<GameObject>(ap):null;
                         if(prefab==null||!(prefab.transform is RectTransform)||ap==path||AssetDatabase.GetDependencies(ap,true).Contains(path)) Error(result,n,"DUI301","Prefab reference must be a different, non-cyclic RectTransform asset.");
                     }
-                    if(n.HasAttribute("clip")||NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,result.Styles[n.Index])) Error(result,n,"DUI301","clip and native presentation authoring attributes are available only in the editor-only backend. Use existing AUI runtime state styles instead.");
+                    if(n.HasAttribute("clip")&&((n.Tag!="panel"&&n.Tag!="div")||(n.Get("clip")!="true"&&n.Get("clip")!="false")))
+                        Error(result,n,"DUI301","Runtime clip must be true or false on a panel or div. Scrolls already clip their viewport.");
+                    if(NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,result.Styles[n.Index])) Error(result,n,"DUI301","Native presentation authoring attributes are available only in the editor-only backend. Use existing AUI runtime state styles instead.");
                     if(layout=="native") ValidateNative(result,n);
                 }
             }

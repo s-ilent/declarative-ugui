@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 40;
+        public const int BuilderVersion = 41;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -661,6 +661,11 @@ namespace Armagan.AUI.Editor
             Place(rt, local, false, pw, ph);
             Register(c, e, go, rt, rt.anchoredPosition);
             if (ln.Hidden || (n.HasAttribute("hidden") && n.Get("hidden") != "false")) go.SetActive(false);
+            // Built-in rectangular clipping works identically in both runtime
+            // integrations and in the component-free preview. It introduces no
+            // stencil material copies or per-element Udon behaviour.
+            if ((n.Tag=="panel"||n.Tag=="div")&&n.Get("clip")=="true")
+                go.AddComponent<RectMask2D>();
 
             bool interactive = AuiIndexMap.KindOfTag(n.Tag) != AuiIndexMap.KIND_NONE || c.Signal[e] >= 0;
             switch (n.Tag)

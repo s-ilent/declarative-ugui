@@ -79,3 +79,10 @@ Native max-width/max-height now lower to normal LayoutElement constraints for tw
 The runtime importer also stops feeding the original solver's already-allocated rect into native controls as their preferred size. It uses the intrinsic measurement instead, so the authored canvas size no longer becomes the minimum for an auto-width growable control. Explicit size, stretch and shrink remain independent. Slider minimums protect auto-size thumbs unless an explicit minimum is supplied.
 
 NativeAudioRack caps its shared header, channel bank and monitor section at 640 units and uses a bounded shrinkable monitor slider. MonitorPanel shows a 420-unit cap on a stretch-width signal display. Resize the actual Unity Canvas or live native preview to compare narrow and wide layouts. These are source-level changes; Unity compilation and layout remain unexecuted here.
+
+
+## Native clipping and scroll preview
+
+Runtime panel/div nodes accept clip="true" or clip="false", including in native and baked layout. This is the same opt-in rectangular clipping used by native authoring; no new shader or runtime behaviour. The builder emits a standard RectMask2D on each opted-in element, including repeat instances. Scroll viewports already have a mask. The root, nested component wrappers and special control chrome are deliberately not additional clip hosts. Custom materials must support Unity UI rectangular clipping. NativeChannelStrip clips its deliberately overlong meter reference marker.
+
+AUI Preview now enumerates the actual active ScrollRect instances in its built hierarchy (including nested components), exposes leading-edge normalized scroll positions, and preserves positions across valid rebuilds for matching hierarchy paths. Resizing and scrolling the preview do not write source or controller files. Inspect NativeLibraryDemo's horizontal filter strip and NativeVirtualListDemo's vertical viewport at narrow widths. Preview scrolls the baked sample content only; it does not execute runtime virtual-list callbacks or simulate application data. Unity import, clipping, editor interaction and VR pointer qualification remain unexecuted.

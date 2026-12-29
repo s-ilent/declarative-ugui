@@ -19,9 +19,9 @@
   <slider id="gain" class="channel-control" bind="{level}" min="0" max="1" onchange="LevelChanged" disabled="{muted}"/>
   <!-- The reference marker follows 75% of the available meter width.
        Both layers stay outside the strip's vertical flow. -->
-  <panel id="meterWell" style="height: 18">
+  <panel id="meterWell" clip="true" style="height: 18">
     <progress id="meter" bind="{level}" min="0" max="1" style="position: absolute; left: 0; right: 0; top: 5; bottom: 5; background: var(--chip)"/>
-    <panel id="referenceMark" style="position: absolute; left: 75%; top: 0; width: 2; height: 100%; background: var(--warn)"/>
+    <panel id="referenceMark" style="position: absolute; left: 75%; top: -2; width: 2; height: 24; background: var(--warn)"/>
   </panel>
   <text if="{muted}" class="hint">Channel muted</text>
 </view>

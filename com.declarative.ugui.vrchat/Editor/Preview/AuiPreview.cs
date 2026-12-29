@@ -5,6 +5,7 @@ using Armagan.AUI.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Armagan.AUI.Editor
 {
@@ -65,6 +66,55 @@ namespace Armagan.AUI.Editor
             // No source write, compile, importer or controller preparation.
             BuildNow();
         }
+        // A scroll is a real Unity control even in the script-free preview.
+        // Preserve each instance independently, including two uses of one child
+        // component. Use names plus same-name sibling occurrence, not node indices.
+        public static ScrollRect[] PreviewScrolls()
+        {
+            return !Live||Root==null ? new ScrollRect[0] : Root.GetComponentsInChildren<ScrollRect>(false);
+        }
+
+        private static string ScrollKey(ScrollRect scroll)
+        {
+            var parts=new List<string>();
+            for(var t=scroll.transform;t!=null&&t!=Root.transform;t=t.parent)
+            {
+                int occurrence=0;
+                if(t.parent!=null)
+                    for(int i=0;i<t.GetSiblingIndex();i++)
+                        if(t.parent.GetChild(i).name==t.name)occurrence++;
+                parts.Add(t.name+"["+occurrence+"]");
+            }
+            parts.Reverse();
+            return string.Join("/",parts);
+        }
+
+        public static string ScrollLabel(ScrollRect scroll) => ScrollKey(scroll);
+
+        // Expose distance from the leading edge on both axes: zero is top/left.
+        public static float ScrollPosition(ScrollRect scroll)
+        {
+            float position=scroll.horizontal ? scroll.horizontalNormalizedPosition : 1f-scroll.verticalNormalizedPosition;
+            return float.IsNaN(position)||float.IsInfinity(position)?0:Mathf.Clamp01(position);
+        }
+
+        public static bool ScrollOverflows(ScrollRect scroll)
+        {
+            if(scroll==null||scroll.content==null||scroll.viewport==null)return false;
+            return scroll.horizontal
+                ? scroll.content.rect.width>scroll.viewport.rect.width+.01f
+                : scroll.content.rect.height>scroll.viewport.rect.height+.01f;
+        }
+
+        public static void SetScrollPosition(ScrollRect scroll,float value)
+        {
+            if(!CanRun()||!Live||Root==null||scroll==null||!scroll.transform.IsChildOf(Root.transform)||!ScrollOverflows(scroll))return;
+            scroll.StopMovement();
+            if(scroll.horizontal)scroll.horizontalNormalizedPosition=Mathf.Clamp01(value);
+            else scroll.verticalNormalizedPosition=1f-Mathf.Clamp01(value);
+            RepaintSceneViews();
+        }
+
         private static readonly List<FileSystemWatcher> Watchers = new List<FileSystemWatcher>();
         private static readonly ConcurrentQueue<KeyValuePair<string, WatcherChangeTypes>> Events = new ConcurrentQueue<KeyValuePair<string, WatcherChangeTypes>>();
         private static readonly Dictionary<string, double> PendingAt = new Dictionary<string, double>();
@@ -378,12 +428,18 @@ namespace Armagan.AUI.Editor
             try
             {
                 GameObject root = EnsureRoot(r, settings);
+                var positions=new Dictionary<string,float>();
+                foreach(var scroll in PreviewScrolls())
+                    if(ScrollOverflows(scroll))positions[ScrollKey(scroll)]=ScrollPosition(scroll);
                 for (int i = root.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
                 AuiPrefabBuilder.BuildPreview(r, settings, ws, Options, root);
                 root.name = RootPrefix + r.ViewName;
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.DontSave;
                 ApplyPicking();
                 Canvas.ForceUpdateCanvases();
+                foreach(var scroll in PreviewScrolls())
+                    if(positions.TryGetValue(ScrollKey(scroll),out float position))
+                        SetScrollPosition(scroll,position);
                 RepaintSceneViews();
             }
             catch (System.Exception e)
