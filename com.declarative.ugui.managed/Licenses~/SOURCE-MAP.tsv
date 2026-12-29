@@ -3,7 +3,7 @@ Editor/Armagan.AUI.Managed.Editor.asmdef	-	new	MPL-2.0	164ed541f7391a230f24fe8fa
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	10ae5f2c729ad94af6958b4f9006b51a909ae7bec233c861e1150c65b9fa55bc
 Editor/Build/AuiBuildReport.cs	AUI/Editor/Build/AuiBuildReport.cs	modified	MPL-2.0	e2738c3aa925b985661348a923668b32aacda00b5152c09c212d90ff5a6b0be8
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	modified	MPL-2.0	a8c89f604e18d2f55952cf1b62f58f182c3ab2d4d298926fd1c236a75e891638
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	022ade357cc4beaf4d04c2cf2614f53607c5a7167cb46659f586524d012a40fd
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	1e0b3e4f6dc4e2e391fc2faccd3395dced57f82104d141d3e0c11226750a63c1
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	2847f6616ba49299d949cc3b73815cda91d0889dd1ccdc2f3ac672f17c0d884f
 Editor/Build/ImportedRuntimeBackend.cs	-	modified	MPL-2.0	fe8ba300b3b88e8957cba67b4d6dd6f94d6a379b79112fc8eea9d9b6cb5880b9
 Editor/Build/RuntimeBuildQueue.cs	-	modified	MPL-2.0	13bf872b3110af56508a142d608a7791ce04adf7f4f90be24170cf447fd4aae2

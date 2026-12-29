@@ -2,8 +2,12 @@
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; show: none; }
-    tabs { align: center; }
-    tab { width: 152; height: 38; }
+    tabs { align: center; padding: 4; gap: 6; background: #18232f; border-radius: 9; }
+    tab { width: 152; height: 38; background: #304355; border-radius: 6; border: #58738a; border-width: 1; transition: background .12s linear; }
+    tab:hover { background: #426782; }
+    tab:pressed { background: #243849; }
+    tab:selected { background: #6a9ab4; }
+    .context-tip { width: 244; height: 66; padding: 8; align: stretch; background: #182530; color: #e8f4ff; border-radius: 8; border: #739aab; border-width: 1; }
     pages { grow: 1; padding: 8; }
     page { align: stretch; page-transition: fade; }
     .native-nav-row { flex-direction: row; align: center; gap: 8; }
@@ -18,11 +22,16 @@
     <page id="summary">
       <text id="summaryHeading" class="section">Session settings</text>
       <text text="{status}"/>
-      <button id="openDialog" onclick="OpenConfirm">Open confirmation</button>
+      <button id="openDialog" onclick="OpenConfirm" style="width: 230; height: 40; align: center; justify: center; background: #35576d; border-radius: 6">
+        <text id="confirmLabel">Open confirmation</text>
+        <panel id="confirmTip" class="context-tip" tooltip-side="below" tooltip-gap="6" tooltip-delay=".35" tooltip-viewport="true">
+          <text wrap="true" style="font-size: 14">Review session changes before applying them.</text>
+        </panel>
+      </button>
       <spacer/>
       <panel id="qualityRow" class="native-nav-row">
         <text style="grow: 1">Output profile</text>
-        <select id="quality" bind="{quality}" max="4" onchange="QualityChanged" style="height: 36; min-width: 160; grow: 1">
+        <select id="quality" bind="{quality}" max="4" onchange="QualityChanged" style="height: 36; min-width: 160; grow: 1; background: #273d4e; border-radius: 6; popup-background: #182530; popup-border-radius: 8; option-background: #30495a; option-border-radius: 4; selection-background: #92d6cf; selection-border-radius: 3">
           <option>Automatic</option>
           <option>High quality</option>
         </select>

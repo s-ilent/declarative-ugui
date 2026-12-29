@@ -1921,7 +1921,7 @@ namespace Armagan.AUI.Managed.Editor
 
             // Optional parallel tables reuse the trigger's existing signal.
             // Views without tooltips allocate none of these arrays.
-            if(r.Doc.Nodes.Any(NativeTooltip.IsTooltip))
+            if(r.Doc.Nodes.Exists(NativeTooltip.IsTooltip))
             {
                 v.tooltipElem=new int[c.Signals.Length];
                 v.tooltipDelay=new float[c.Signals.Length];

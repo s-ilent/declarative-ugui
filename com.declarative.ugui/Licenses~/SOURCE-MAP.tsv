@@ -37,7 +37,7 @@ Core/Resolve/NativePageGroups.cs	-	new	MPL-2.0	570f80ab9b090ffbd204c2d3b1229da08
 Core/Resolve/NativeTooltip.cs	-	new	MPL-2.0	6254f6c5f429166288c0ab28b95dfbb85d99e521d7e8771afe2dd3a0b6104343
 Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	c1652d65be7e77b829c8148e42ed9ea0254c57dca5c8f23c769993cb2070ea16
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
-Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	529f0630133da64bcc228482dce75ae0647653b27b897c9c0395b3527b86c94a
+Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	f950bc4a973bd6dee9880e45100ff4bce262bf30e74525438790f8301dceb3bf
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	28c16f774ba3445dfb703d375af047144c259d0eefdcf493d0858d2b768d5a57
 Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	4aca5b9aeebc3d246951ce36344da10d12faae83da050ab2b50147fec67098e9
