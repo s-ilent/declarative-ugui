@@ -20,6 +20,11 @@ namespace Armagan.AUI.Managed
         public void OnPointerDown(PointerEventData eventData) { if (pointerEvents) _Down(); }
         public void OnPointerUp(PointerEventData eventData) { if (pointerEvents) _Up(); }
 
+        private void OnDisable()
+        {
+            if(view!=null)view._CancelTooltip(id);
+        }
+
         public void _Click()
         {
             if (view != null) view._OnSignal(id, AuiView.SIG_CLICK);

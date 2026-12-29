@@ -784,6 +784,9 @@ namespace Armagan.AUI.Managed
             for (int e = 1; e < n; e++)
             {
                 if (!_placed[e] || Hidden(e) || layKind[e] == LK_IGNORE) continue;
+                // The tooltip root is anchored to its trigger; descendants
+                // still use the original baked layout.
+                if(elemTooltipRoot!=null&&e<elemTooltipRoot.Length&&elemTooltipRoot[e])continue;
                 RectTransform rt = elemRects[e];
                 if (rt == null) continue;
                 Vector2 size = new Vector2(_rw[e], _rh[e]);

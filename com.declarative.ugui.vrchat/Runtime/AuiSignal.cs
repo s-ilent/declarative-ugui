@@ -20,6 +20,11 @@ namespace Armagan.AUI
         [HideInInspector] public AuiView view;
         [HideInInspector] public int id;
 
+        private void OnDisable()
+        {
+            if(view!=null)view._CancelTooltip(id);
+        }
+
         public void _Click()
         {
             if (view != null) view._OnSignal(id, AuiView.SIG_CLICK);

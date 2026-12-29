@@ -92,6 +92,13 @@ namespace Armagan.AUI
         [Header("Signals")]
         [HideInInspector] public int[] sigElem;
         [HideInInspector] public AuiSignal[] signals;
+        // Optional tooltip wiring, indexed by the existing trigger signal.
+        [HideInInspector] public int[] tooltipElem;
+        [HideInInspector] public float[] tooltipDelay;
+        [HideInInspector] public bool[] tooltipViewport, elemTooltipRoot;
+        private int _tooltipOwner=-1;
+        private float _tooltipAt;
+        private bool _tooltipFollowPending;
 
         [Header("View transition")]
         [HideInInspector] public int showKind = TRANS_FADE_SCALE;
@@ -629,6 +636,8 @@ namespace Armagan.AUI
 
             if (kind != SIG_CLICK && kind != SIG_VALUE)
             {
+                if(kind==SIG_ENTER) BeginTooltip(id);
+                else if(kind==SIG_EXIT||kind==SIG_DOWN) _CancelTooltip(id);
                 ApplyState(id);
                 _Dispatch(id, kind);
                 return;
@@ -657,6 +666,7 @@ namespace Armagan.AUI
 
         private void ResetPointerStates()
         {
+            _CancelTooltip(_tooltipOwner);
             for (int i = 0; i < _signalCount; i++)
             {
                 if (!_hover[i] && !_press[i]) continue;
@@ -664,6 +674,102 @@ namespace Armagan.AUI
                 _press[i] = false;
                 ApplyState(i);
             }
+        }
+
+        // ================================================================ contextual tooltips
+        private bool TooltipValid(int id)
+        {
+            if(id<0||id>=_signalCount||tooltipElem==null||id>=tooltipElem.Length||tooltipElem[id]<0||
+                tooltipDelay==null||id>=tooltipDelay.Length||tooltipViewport==null||id>=tooltipViewport.Length)return false;
+            int e=tooltipElem[id], owner=sigElem[id];
+            return e<elemObjects.Length&&owner>=0&&owner<elemObjects.Length&&elemObjects[e]!=null&&elemObjects[owner]!=null;
+        }
+
+        private bool TooltipCanShow(int id)
+        {
+            return TooltipValid(id)&&_visible&&_openSelect<0&&_hover[id]&&!_press[id]&&!_disabled[id]&&
+                elemObjects[sigElem[id]].activeInHierarchy;
+        }
+
+        private void BeginTooltip(int id)
+        {
+            if(!TooltipCanShow(id)||_tooltipOwner==id)return;
+            _CancelTooltip(_tooltipOwner);
+            _tooltipOwner=id;
+            _tooltipAt=Time.time+tooltipDelay[id];
+            if(tooltipDelay[id]<=0f)_TooltipDue();
+            else SendCustomEventDelayedSeconds(nameof(_TooltipDue), tooltipDelay[id]);
+        }
+
+        // A delayed Udon event has no argument. Ignore early callbacks left by
+        // a previous hover; the new trigger has scheduled its own due event.
+        public void _TooltipDue()
+        {
+            int id=_tooltipOwner;
+            if(!TooltipCanShow(id)){_CancelTooltip(id);return;}
+            if(Time.time+0.001f<_tooltipAt)return;
+            int e=tooltipElem[id];
+            if(elemObjects[e].activeSelf)return;
+            elemRects[e].anchoredPosition=elemBasePos[e];
+            elemObjects[e].SetActive(true);
+            if(tooltipViewport[id])
+            {
+                FitTooltip(e);
+                if(!_tooltipFollowPending)
+                {
+                    _tooltipFollowPending=true;
+                    SendCustomEventDelayedFrames(nameof(_TooltipFollow), 1);
+                }
+            }
+        }
+
+        public void _CancelTooltip(int id)
+        {
+            if(id<0||id!=_tooltipOwner)return;
+            _tooltipOwner=-1;
+            if(!TooltipValid(id))return;
+            int e=tooltipElem[id];
+            elemObjects[e].SetActive(false);
+            elemRects[e].anchoredPosition=elemBasePos[e];
+        }
+
+        private void CancelTooltipUnder(int root)
+        {
+            if(!TooltipValid(_tooltipOwner)||elemSubtreeEnd==null||root<0||root>=elemSubtreeEnd.Length)return;
+            int owner=sigElem[_tooltipOwner];
+            if(owner>=root&&owner<elemSubtreeEnd[root])_CancelTooltip(_tooltipOwner);
+        }
+
+        // Only an open viewport-fitted tooltip follows layout. No idle Update.
+        public void _TooltipFollow()
+        {
+            _tooltipFollowPending=false;
+            int id=_tooltipOwner;
+            if(!TooltipCanShow(id)){_CancelTooltip(id);return;}
+            if(!tooltipViewport[id]||!elemObjects[tooltipElem[id]].activeSelf)return;
+            FitTooltip(tooltipElem[id]);
+            _tooltipFollowPending=true;
+            SendCustomEventDelayedFrames(nameof(_TooltipFollow), 1);
+        }
+
+        private void FitTooltip(int e)
+        {
+            RectTransform rt=elemRects[e];
+            if(rt==null||contentRect==null||rt.parent==null)return;
+            rt.anchoredPosition=elemBasePos[e];
+            Rect box=rt.rect, bounds=contentRect.rect;
+            Vector3 a=contentRect.InverseTransformPoint(rt.TransformPoint(new Vector3(box.xMin,box.yMin,0)));
+            Vector3 b=contentRect.InverseTransformPoint(rt.TransformPoint(new Vector3(box.xMin,box.yMax,0)));
+            Vector3 c=contentRect.InverseTransformPoint(rt.TransformPoint(new Vector3(box.xMax,box.yMin,0)));
+            Vector3 d=contentRect.InverseTransformPoint(rt.TransformPoint(new Vector3(box.xMax,box.yMax,0)));
+            float left=Mathf.Min(Mathf.Min(a.x,b.x),Mathf.Min(c.x,d.x));
+            float right=Mathf.Max(Mathf.Max(a.x,b.x),Mathf.Max(c.x,d.x));
+            float bottom=Mathf.Min(Mathf.Min(a.y,b.y),Mathf.Min(c.y,d.y));
+            float top=Mathf.Max(Mathf.Max(a.y,b.y),Mathf.Max(c.y,d.y));
+            float x=right-left>bounds.width?bounds.center.x-(left+right)*.5f:Mathf.Max(0,bounds.xMin-left)+Mathf.Min(0,bounds.xMax-right);
+            float y=top-bottom>bounds.height?bounds.center.y-(bottom+top)*.5f:Mathf.Max(0,bounds.yMin-bottom)+Mathf.Min(0,bounds.yMax-top);
+            Vector3 offset=rt.parent.InverseTransformVector(contentRect.TransformVector(new Vector3(x,y,0)));
+            rt.anchoredPosition=elemBasePos[e]+new Vector2(offset.x,offset.y);
         }
 
         // ================================================================ state styles
@@ -705,6 +811,7 @@ namespace Armagan.AUI
             if (!_started) { _auiStashI = id; _auiStashB = on; _AuiStart(); id = _auiStashI; on = _auiStashB; }
             if (id < 0 || id >= _signalCount) return;
             _disabled[id] = !on;
+            if(!on)_CancelTooltip(id);
             int e = sigElem[id];
             if (elemButtons != null && elemButtons[e] != null) elemButtons[e].interactable = on;
             if (elemSliders != null && elemSliders[e] != null) elemSliders[e].interactable = on;
@@ -726,6 +833,7 @@ namespace Armagan.AUI
             // solver would keep reserving the space of an element the author just hid.
             if (!_started) { _auiStashI = elem; _auiStashB = on; _AuiStart(); elem = _auiStashI; on = _auiStashB; }
             if (elemObjects == null || elem < 0 || elem >= elemObjects.Length || elemObjects[elem] == null) return;
+            if(!on)CancelTooltipUnder(elem);
             elemObjects[elem].SetActive(on);
             _AuiLayoutShown(elem, on);
         }
@@ -766,6 +874,7 @@ namespace Armagan.AUI
             if (pageGroupStart == null || group < 0 || group >= pageGroupStart.Length) return;
             if (page < 0 || page >= pageGroupCount[group]) return;
             if (page == _pageCur[group]) return;
+            _CancelTooltip(_tooltipOwner);
             int old = _pageCur[group];
             _pageCur[group] = page;
             _pageSeq[group]++;
@@ -1221,6 +1330,7 @@ namespace Armagan.AUI
             if (_openSelect == s) { CloseSelect(); return; }
             CloseSelect();
             if (!layoutEnabled && !_AuiPlaceNativeSelect(s)) return;
+            _CancelTooltip(_tooltipOwner);
             _openSelect = s;
             _selectSeq++;
             int pe = selectPopupElem[s];

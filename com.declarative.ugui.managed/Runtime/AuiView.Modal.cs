@@ -71,6 +71,7 @@ namespace Armagan.AUI.Managed
             if (!_started) { _auiStashI = modal; _auiStashB = open; _auiStashI2 = notify ? 1 : 0; _AuiStart(); modal = _auiStashI; open = _auiStashB; notify = _auiStashI2 != 0; }
             if (_modalOpen == null || modal < 0 || modal >= _modalOpen.Length) return;
             if (_modalOpen[modal] == open) return;
+            _CancelTooltip(_tooltipOwner);
             _modalOpen[modal] = open;
             _modalSeq++;
             int body = modalElem[modal], scrim = modalScrimElem[modal];
@@ -212,6 +213,7 @@ namespace Armagan.AUI.Managed
             if (elemSubtreeEnd == null || root < 0 || root >= elemSubtreeEnd.Length) return;
             int end = elemSubtreeEnd[root];
             if (inputPanel != null) inputPanel.InvalidateRange(this, root, end - root);
+            CancelTooltipUnder(root);
             for (int e = root; e < end; e++)
             {
                 int id = elemSignal[e];
