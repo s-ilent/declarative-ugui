@@ -1769,19 +1769,7 @@ namespace Armagan.AUI.Managed.Editor
 
             bool pointer = s.HasState("hover") || s.HasState("pressed") ||
                            n.HasAttribute("onhover") || n.HasAttribute("onleave") || n.HasAttribute("onpress") || n.HasAttribute("onrelease");
-            if (!pointer) return;
-            var trigger = go.AddComponent<EventTrigger>();
-            AddEntry(trigger, EventTriggerType.PointerEnter, sig, "_Enter");
-            AddEntry(trigger, EventTriggerType.PointerExit, sig, "_Exit");
-            AddEntry(trigger, EventTriggerType.PointerDown, sig, "_Down");
-            AddEntry(trigger, EventTriggerType.PointerUp, sig, "_Up");
-        }
-
-        private static void AddEntry(EventTrigger trigger, EventTriggerType type, AuiSignal sig, string method)
-        {
-            var entry = new EventTrigger.Entry { eventID = type, callback = new EventTrigger.TriggerEvent() };
-            Wire(entry.callback, sig, method);
-            trigger.triggers.Add(entry);
+            sig.pointerEvents = pointer;
         }
 
         // ================================================================ tables

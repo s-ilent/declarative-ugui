@@ -154,36 +154,74 @@ namespace Armagan.AUI.Managed.Tests
             yield return new ExitPlayMode();
         }
 
-        [Test]
-        public void CataloguePagesAndVirtualWindowReuseImportedRows()
+        [UnityTest]
+        public IEnumerator CataloguePagesAndVirtualWindowReuseImportedRows()
         {
-            var scene=EditorSceneManager.NewPreviewScene();
+            Load("ManagedLibraryDemo");
+            Load("ManagedVirtualListDemo");
+            yield return new EnterPlayMode();
+            var root = UnityEngine.Object.Instantiate(Load("ManagedLibraryDemo"));
+            var virtualRoot = UnityEngine.Object.Instantiate(Load("ManagedVirtualListDemo"));
+            GameObject eventRoot = null;
+            if (EventSystem.current == null)
+                eventRoot = new GameObject("Test EventSystem", typeof(EventSystem));
             try
             {
-                var root=(GameObject)PrefabUtility.InstantiatePrefab(Load("ManagedLibraryDemo"),scene);
-                var v=root.GetComponentInChildren<AuiView>(true);v.EnsureStarted();
-                int r=v.RepeatIndexForElement(Element(v,"albums"));
-                var row=v.elemObjects[v.RowElem(r,0,0)];
+                var v = root.GetComponentInChildren<AuiView>(true);
+                var vv = virtualRoot.GetComponentInChildren<AuiView>(true);
+                yield return null;
+                v.EnsureStarted();
+                vv.EnsureStarted();
+                int r = v.RepeatIndexForElement(Element(v,"albums"));
+                var row = v.elemObjects[v.RowElem(r,0,0)];
                 Assert.AreEqual(168,v.GetRepeatPageCount(r));
                 v.elemButtons[Element(v,"next")].onClick.Invoke();
                 Assert.AreEqual(6,v.RepeatDataIndex(r,0));
                 Assert.AreSame(row,v.elemObjects[v.RowElem(r,0,0)]);
-                v.elemButtons[v.RowElem(r,0,0)].onClick.Invoke();
+                var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+                ExecuteEvents.Execute(row,pointer,ExecuteEvents.pointerClickHandler);
                 StringAssert.Contains("10006",v.GetText(Element(v,"selection")));
 
-                var virtualRoot=(GameObject)PrefabUtility.InstantiatePrefab(Load("ManagedVirtualListDemo"),scene);
-                var vv=virtualRoot.GetComponentInChildren<AuiView>(true);vv.EnsureStarted();
-                int vr=vv.RepeatIndexForElement(Element(vv,"tracks"));
-                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(vv.contentRect);
-                var scroll=vv.repeatVirtualScroll[vr];
-                var before=vv.elemObjects[vv.RowElem(vr,0,0)];
+                int vr = vv.RepeatIndexForElement(Element(vv,"tracks"));
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(vv.contentRect);
+                var scroll = vv.repeatVirtualScroll[vr];
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+                var before = vv.elemObjects[vv.RowElem(vr,0,0)];
+                var signal = before.GetComponent<AuiSignal>();
+                Assert.IsNotNull(signal);
+                Assert.IsTrue(signal.pointerEvents,"The virtual row has authored hover/press styles.");
+                Assert.IsNull(before.GetComponent<EventTrigger>(),"EventTrigger swallows unrelated scroll/drag events.");
+                Assert.AreSame(scroll.gameObject,ExecuteEvents.GetEventHandler<IScrollHandler>(before));
+                Assert.AreSame(scroll.gameObject,ExecuteEvents.GetEventHandler<IBeginDragHandler>(before));
+                Assert.AreSame(scroll.gameObject,ExecuteEvents.GetEventHandler<IDragHandler>(before));
                 Assert.IsTrue(Enumerable.Range(0,scroll.onValueChanged.GetPersistentEventCount()).Any(k=>
                     scroll.onValueChanged.GetPersistentTarget(k)==vv&&scroll.onValueChanged.GetPersistentMethodName(k)=="_AuiVirtualScrollChanged"));
+
+                ExecuteEvents.Execute(before,pointer,ExecuteEvents.pointerEnterHandler);
+                float initial = scroll.content.anchoredPosition.y;
+                pointer.scrollDelta = new Vector2(0,-8);
+                Assert.AreSame(scroll.gameObject,ExecuteEvents.ExecuteHierarchy(before,pointer,ExecuteEvents.scrollHandler));
+                yield return null;
+                yield return null;
+                Assert.Greater(scroll.content.anchoredPosition.y,initial);
+                Assert.Greater(vv.RepeatDataIndex(vr,0),0,"Scrolling must rebind the visible data window.");
+                Assert.AreSame(before,vv.elemObjects[vv.RowElem(vr,0,0)]);
+
                 Assert.IsTrue(vv.ScrollVirtualRepeatTo(vr,10002));
                 Assert.AreEqual(10002,vv.RepeatDataIndex(vr,9));
                 Assert.AreSame(before,vv.elemObjects[vv.RowElem(vr,0,0)]);
+                var last = vv.elemObjects[vv.RowElem(vr,9,0)];
+                ExecuteEvents.Execute(last,pointer,ExecuteEvents.pointerClickHandler);
+                Assert.IsTrue(vv.elemText.Any(t=>t!=null&&t.text=="Selected track 10003"));
             }
-            finally{EditorSceneManager.ClosePreviewScene(scene);}
+            finally
+            {
+                UnityEngine.Object.Destroy(root);
+                UnityEngine.Object.Destroy(virtualRoot);
+                if(eventRoot!=null) UnityEngine.Object.Destroy(eventRoot);
+            }
+            yield return new ExitPlayMode();
         }
     }
 }

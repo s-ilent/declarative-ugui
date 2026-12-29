@@ -4,6 +4,8 @@
     view { align: stretch; show: none; gap: 8; }
     .track-toolbar { flex-direction: row; align: center; gap: 8; }
     .track-row { flex-direction: row; align: center; height: 36; padding: 0 12; gap: 12; background: sprite(Rounded8) var(--card); }
+    .track-row:hover { background: var(--chip); }
+    .track-row:pressed { background: var(--panel); }
     .track-index { width: 90; font-size: 15; color: var(--muted); }
     .track-name { grow: 1; }
     .track-state { width: 80; font-size: 15; color: var(--accent); text-align: right; }

@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
 // Generated from com.declarative.ugui.vrchat/Runtime/AuiSignal.cs by Tools~/sync-runtime.mjs. Edit the canonical source, not this projection.
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Armagan.AUI.Managed
 {
-    /// <summary>
-    /// One per interactive element. uGUI can only reach Udon through
-    /// UdonBehaviour.SendCustomEvent(string), wired by the builder as persistent listeners
-    /// (Button.onClick, EventTrigger enter/exit/down/up, Slider.onValueChanged), so this
-    /// tiny behaviour receives those calls and forwards them as one typed call to the view
-    /// with its id. The author never sees it.
-    ///
-    /// `view` and `id` are written by the BUILDER at edit time and by nothing else, but they
-    /// still have to be public serialized fields: [NonSerialized] would drop their export
-    /// and the whole element would go dead without a message.
-    /// </summary>
-    public class AuiSignal : MonoBehaviour
+    /// <summary>Forwards native uGUI events into the shared AUI signal dispatcher.
+    /// Button and slider events remain persistent; pointer state uses only the four
+    /// relevant interfaces so a parent ScrollRect can receive scroll and drag events.
+    /// Existing imported EventTrigger listeners continue to work until reimport.</summary>
+    public class AuiSignal : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
     {
         [HideInInspector] public AuiView view;
         [HideInInspector] public int id;
+        [HideInInspector] public bool pointerEvents;
+
+        public void OnPointerEnter(PointerEventData eventData) { if (pointerEvents) _Enter(); }
+        public void OnPointerExit(PointerEventData eventData) { if (pointerEvents) _Exit(); }
+        public void OnPointerDown(PointerEventData eventData) { if (pointerEvents) _Down(); }
+        public void OnPointerUp(PointerEventData eventData) { if (pointerEvents) _Up(); }
 
         public void _Click()
         {

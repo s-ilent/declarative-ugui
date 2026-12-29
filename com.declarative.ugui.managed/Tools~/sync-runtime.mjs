@@ -19,6 +19,23 @@ function projectSource(path,source){
   s=s.replace(/^using (?:UdonSharp|VRC(?:\.[A-Za-z0-9_]+)+);\n/gm,"");
   s=replace(s,"namespace Armagan.AUI\n","namespace Armagan.AUI.Managed\n");
   s=s.replace(/^    \[UdonBehaviourSyncMode\(BehaviourSyncMode.None\)\]\n/gm,"").replace(/: UdonSharpBehaviour\b/g,": MonoBehaviour");
+  if(path==="Runtime/AuiSignal.cs"){
+   s=replace(s,"using UnityEngine;\n","using UnityEngine;\nusing UnityEngine.EventSystems;\n");
+   s=cut(s,"    /// <summary>","    public class AuiSignal",`    /// <summary>Forwards native uGUI events into the shared AUI signal dispatcher.
+    /// Button and slider events remain persistent; pointer state uses only the four
+    /// relevant interfaces so a parent ScrollRect can receive scroll and drag events.
+    /// Existing imported EventTrigger listeners continue to work until reimport.</summary>
+`);
+   s=replace(s,"public class AuiSignal : MonoBehaviour","public class AuiSignal : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler");
+   s=replace(s,"        [HideInInspector] public int id;\n",`        [HideInInspector] public int id;
+        [HideInInspector] public bool pointerEvents;
+
+        public void OnPointerEnter(PointerEventData eventData) { if (pointerEvents) _Enter(); }
+        public void OnPointerExit(PointerEventData eventData) { if (pointerEvents) _Exit(); }
+        public void OnPointerDown(PointerEventData eventData) { if (pointerEvents) _Down(); }
+        public void OnPointerUp(PointerEventData eventData) { if (pointerEvents) _Up(); }
+`);
+  }
   if(path.startsWith("Runtime/AuiView")){
    if(/\bVRCTweenHandle\b/.test(s))s="using LitMotion;\n"+s;
    s=s.replace(/\bVRCTweenHandle\b/g,"MotionHandle").replace(/\bVRCTweenEase\b/g,"AuiManagedEase").replace(/\bVRCTween\./g,"_motion.").replace(/\.Kill\(\)/g,".TryCancel()");

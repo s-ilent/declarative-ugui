@@ -46,6 +46,13 @@ export function projectEditor(path,source){
         }
 
 `);
+  // EventTrigger implements every pointer/drag/scroll interface even when only
+  // enter/exit/down/up listeners are registered. On managed list rows that prevents
+  // Unity's event routing from ever reaching the enclosing ScrollRect.
+  C("            if (!pointer) return;\n            var trigger = go.AddComponent<EventTrigger>();","        // ================================================================ tables",`            sig.pointerEvents = pointer;
+        }
+
+`);
   C("            // ---- <view attach>:","            // ---- cascade tables");
   C("                foreach (UdonSharpBehaviour ub", "            }\n        }\n\n        private static string HierarchyPath");
   C("            AuiView v = c.View;\n            AuiProgramAssets.ApplySyncMode", "\n    }\n}",`            AuiView v = c.View;
