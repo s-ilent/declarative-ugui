@@ -1,4 +1,4 @@
-<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="730" backend="native">
+<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="780" backend="native">
   <style>
     view { show: none; background: #141b27; padding: 18; gap: 10; align: stretch; }
     text { color: #e6eaf2; font-size: 17; }
@@ -45,6 +45,13 @@
     .pick:hover { background: #cfe9ff; option-background: #cadfea; }
     .pick:pressed { option-background: #91aab9; }
     .pick:selected { option-background: #b5d7de; selection-background: #e2f8f6; }
+    .field { height: 36; grow: 1; background: #172532; border-radius: 6;
+      border: #657e91; border-width: 1; box-shadow: inset 0 2 4 #00000055; color: #b9d5e5;
+      transition: background .12s linear, color .12s linear; }
+    .field:hover { background: #263e50; }
+    .field:pressed { background: #14212c; }
+    .field:selected { background: #324e63; color: #ffffff; }
+    .field:disabled { opacity: .5; }
     .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
@@ -75,6 +82,10 @@
     <option id="mono" value="mono">Mono</option>
     <option id="direct" value="direct">Direct</option>
   </select>
+  <panel class="row">
+    <input id="search" class="field" bind="{query}" placeholder="Search" maxlength="32"/>
+    <input id="lockedField" class="field" bind="{lockedText}" placeholder="Unavailable" disabled="true"/>
+  </panel>
   <scroll id="scroll" class="scroll">
     <button id="item1" class="item">First entry</button>
     <button id="item2" class="item">Second entry</button>

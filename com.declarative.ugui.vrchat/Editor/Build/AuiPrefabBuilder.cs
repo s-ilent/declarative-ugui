@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 41;
+        public const int BuilderVersion = 42;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;

@@ -174,7 +174,7 @@ namespace Armagan.AUI.Core
                 var sources = new Dictionary<string, AuiDeclaration>();
                 foreach (Candidate c in kv.Value)
                     ApplyRule(c.Rule, values, sources, d, true, proceduralStates:authoringOnly,
-                        omitLegacyBorder:node.Tag=="select"&&AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme);
+                        omitLegacyBorder:(node.Tag=="select"||node.Tag=="input")&&AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme);
                 if (values.Count > 0) rs.States[kv.Key] = values;
             }
 
@@ -230,7 +230,7 @@ namespace Armagan.AUI.Core
             {
                 AuiPropDef def = AuiSchema.FindProp(decl.Property);
                 if (def == null) continue; // already reported by the parser
-                if (omitLegacyBorder && decl.Property=="border") continue; // procedural selects have no legacy border Image
+                if (omitLegacyBorder && decl.Property=="border") continue; // procedural fields have no legacy border Image
                 if (isState && !def.Animatable && !(proceduralStates && AuiSdfMorph.IsProperty(def.Name)))
                 {
                     Report(decl, d, AuiCodes.NonAnimatableTransition, "'" + decl.Property + "' cannot change in a state rule; states may change color, background, border, icon-color, opacity, scale and offset.", rule.Sheet.File);

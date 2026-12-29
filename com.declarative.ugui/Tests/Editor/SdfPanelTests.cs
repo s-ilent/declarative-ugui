@@ -227,6 +227,33 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(AuiCompiler.Compile(fixture.Replace("option-background: #fff","option-background: linear-gradient(90deg, #fff, #000)"),"Test.aui",opts).HasErrors);
         }
 
+        [TestCase(AuiRuntimeTarget.Managed)]
+        [TestCase(AuiRuntimeTarget.Udon)]
+        public void RuntimeInputSupportsProceduralChromeAndEditingState(AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"">
+<style>
+.field { background: linear-gradient(180deg, #263a4b, #172532); border-radius: 6;
+ border: #789; border-width: 1; transition: background .12s linear; }
+.field:hover { background: #abc; }
+.field:pressed { background: #789; }
+.field:selected { background: #bde; color: #fff; }
+.field:disabled { opacity: .5; }
+</style><input id=""search"" class=""field"" bind=""{query}"" placeholder=""Search"" maxlength=""32""/></view>";
+            var opts=new AuiCompileOptions{RuntimeTarget=target,ReadFile=_=>null,
+                Theme=AuiStyleParser.Parse("input { background: sprite(Rounded8) #123; } input:hover { border: #abc; }","theme.auis",AuiStyleTier.Theme)};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var node=r.Doc.FindById("search");
+            var style=r.Styles[node.Index];
+            Assert.IsTrue(AuiSdfStyle.Uses(style));
+            Assert.IsNull(style.GetState("hover","border"));
+            Assert.AreEqual("#bde",style.GetState("selected","background"));
+            Assert.GreaterOrEqual(r.Map.SignalOf[r.Map.Elem(node,0)],0);
+            CollectionAssert.Contains(r.Rules.RuleState,AuiRuleTable.STATE_SELECTED);
+            Assert.IsTrue(AuiCompiler.Compile(fixture.Replace("background: #bde","border: #bde"),"Test.aui",opts).HasErrors);
+        }
+
         [Test]
         public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
         {

@@ -527,6 +527,27 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void ProceduralInputKeepsNativeRaycastAndSharedMaterials()
+        {
+            var root=Load(SamplePath("ProceduralRuntimeDemo"));
+            var view=root.GetComponentInChildren<AuiView>(true);
+            int a=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="input#search");
+            int b=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="input#lockedField");
+            Assert.GreaterOrEqual(a,0);Assert.GreaterOrEqual(b,0);
+            foreach(int e in new[]{a,b})
+            {
+                Assert.AreEqual(AuiView.KIND_INPUT,view.elemKind[e]);
+                Assert.IsTrue(view.elemProcedural[e]);Assert.IsNull(view.elemBg[e].sprite);
+                Assert.IsTrue(view.elemBg[e].raycastTarget);
+                Assert.AreSame(view.elemBg[e],view.elemButtons[e].targetGraphic);
+                Assert.IsNotNull(view.elemText[e]);
+                Assert.IsNotNull(view.elemObjects[e].GetComponent<UnityEngine.EventSystems.EventTrigger>());
+            }
+            Assert.AreSame(view.elemBg[a].material,view.elemBg[b].material);
+            Assert.AreEqual("Search",view.elemText[a].text);
+        }
+
+        [Test]
         public void AtmosphereVisualIterationsKeepControllerAndOptionReferences()
         {
             string path=SamplePath("AtmosphereControlsDemo");

@@ -1346,7 +1346,23 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = elem; _AuiStart(); elem = _auiStashI; }
             if (elemKind == null || elem < 0 || elem >= elemKind.Length || elemKind[elem] != KIND_INPUT) return;
+            int signal=elemSignal[elem];
+            if(signal>=0&&signal<_signalCount&&_disabled[signal])return;
             ArmInput(elem);
+        }
+
+        /// <summary>Input adapters report accepted edit sessions through the existing selection cascade.
+        /// Legacy fields retain their original styling; this does not commit a value or dispatch a handler.</summary>
+        public void SetInputEditing(int elem, bool editing)
+        {
+            if (!_started || elemKind == null || elemSignal == null ||
+                elem < 0 || elem >= elemKind.Length || elem >= elemSignal.Length ||
+                elemKind[elem] != KIND_INPUT || !IsProcedural(elem)) return;
+            int id=elemSignal[elem];
+            if(id<0||id>=_signalCount)return;
+            if(editing&&_disabled[id])return;
+            if(!editing){_press[id]=false;_hover[id]=false;}
+            SetSelected(id,editing);
         }
 
         private void ArmInput(int e)

@@ -120,7 +120,12 @@ namespace Armagan.AUI.Managed.Tests
                 view.EnsureStarted();
                 int input = Element(view, "statusInput"), status = Element(view, "status");
                 Assert.IsNull(view.inputPanel);
+                Assert.IsTrue(view.elemProcedural[input]);
+                Assert.IsNull(view.elemBg[input].sprite);
+                int signal=view.elemSignal[input];
+                Assert.IsFalse(view.IsSelected(signal));
                 view.elemButtons[input].onClick.Invoke();
+                Assert.IsTrue(view.IsSelected(signal));
                 var field = root.GetComponentInChildren<TMP_InputField>(true);
                 Assert.IsNotNull(field);
                 Assert.AreEqual(16, field.characterLimit);
@@ -129,12 +134,14 @@ namespace Armagan.AUI.Managed.Tests
                 field.SetTextWithoutNotify("0123456789abcdefgh");
                 field.onSubmit.Invoke(field.text);
                 Assert.AreEqual("0123456789abcdef", view.GetText(status));
+                Assert.IsFalse(view.IsSelected(signal));
                 yield return null;
                 view.elemButtons[input].onClick.Invoke();
                 field = root.GetComponentInChildren<TMP_InputField>(true);
                 Assert.AreEqual("0123456789abcdef", field.text);
                 field.SetTextWithoutNotify("Cancelled");
                 view.inputPanel.Cancel();
+                Assert.IsFalse(view.IsSelected(signal));
                 Assert.AreEqual("0123456789abcdef", view.GetText(status));
                 yield return null;
                 view.elemButtons[input].onClick.Invoke();
@@ -152,7 +159,12 @@ namespace Armagan.AUI.Managed.Tests
                 view.elemButtons[Element(view,"ping")].onClick.Invoke();
                 field.onSubmit.Invoke(field.text);
                 Assert.AreEqual("ping",view.GetText(status));
+                Assert.IsFalse(view.IsSelected(signal));
                 yield return null;
+                view.SetEnabledElem(input,false);
+                view.OpenInput(input);
+                Assert.IsFalse(view.IsSelected(signal));
+                view.SetEnabledElem(input,true);
 
                 int accent = Element(view, "accentPicker");
                 var picker = view.GetColorPicker(accent);

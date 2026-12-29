@@ -74,6 +74,8 @@ namespace Armagan.AUI.Managed
             field.characterLimit = limit;
             field.SetTextWithoutNotify(initial ?? "");
             panel.SetActive(true);
+            target.SetInputEditing(elem,true);
+            RefreshInlineTint();
             field.Select();
             field.ActivateInputField();
         }
@@ -174,7 +176,18 @@ namespace Armagan.AUI.Managed
                 if (editing || inlineEditor != null) Close();
                 return;
             }
-            if (!CanEditTarget()) Cancel();
+            if (!CanEditTarget()) { Cancel(); return; }
+            RefreshInlineTint();
+        }
+
+        private void RefreshInlineTint()
+        {
+            if (!inline || label == null || field == null || field.textComponent == null) return;
+            Color tint = label.color;
+            if(field.textComponent.color != tint) field.textComponent.color = tint;
+            if(field.caretColor != tint) field.caretColor = tint;
+            tint.a *= .55f;
+            if(field.placeholder != null && field.placeholder.color != tint) field.placeholder.color = tint;
         }
 
         private bool CanEditTarget()
@@ -225,6 +238,7 @@ namespace Armagan.AUI.Managed
             // Deactivation can synchronously raise TMP end-edit again. Clear the
             // target before touching the field so a result is dispatched only once.
             closing = true;
+            if(target != null) target.SetInputEditing(elem,false);
             target = null;
             editing = false;
             invalidated = false;

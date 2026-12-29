@@ -300,7 +300,7 @@ namespace Armagan.AUI.Core
                 }
                 if(sdf)
                 {
-                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle"&&n.Tag!="select")Error("Procedural chrome requires a supported panel or native authoring control.");
+                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle"&&n.Tag!="select"&&n.Tag!="input")Error("Procedural chrome requires a supported panel or native authoring control.");
                     if(n.Tag=="slider"&&s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var trackShadows)&&trackShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("A slider track supports inset shadows only; wrap in a panel for exterior shadows.");
                     if(bg.Sprite!=null||bg.HasMaterial||n.HasAttribute("material"))Error("Procedural and sprite/custom-material backgrounds are separate paths; wrap the material/image in a styled panel.");

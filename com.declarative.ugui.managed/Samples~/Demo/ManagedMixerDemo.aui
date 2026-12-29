@@ -7,6 +7,10 @@
     .native-list { gap: 6; }
     .native-item { height: 36; align: stretch; padding: 6 10; background: sprite(Rounded8) var(--card); }
     .native-button { width: 110; height: 36; }
+    .native-field { background: #192734; border-radius: 6; border: #718c9c; border-width: 1; color: #b9d5e5;
+      transition: background .12s linear, color .12s linear; }
+    .native-field:hover { background: #263e50; }
+    .native-field:selected { background: #324e63; color: #fff; }
   </style>
   <text id="heading" class="title">Native runtime qualification</text>
   <panel id="volumeLine" class="native-line">
@@ -32,7 +36,7 @@
   </scroll>
   <panel class="native-line">
     <text>Status text</text>
-    <input id="statusInput" bind="{status}" maxlength="16" placeholder="Enter status" style="grow: 1; height: 36"/>
+    <input id="statusInput" class="native-field" bind="{status}" maxlength="16" placeholder="Enter status" style="grow: 1; height: 36"/>
   </panel>
   <panel class="native-line">
     <text class="native-value">Accent colour</text>

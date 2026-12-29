@@ -248,12 +248,14 @@ namespace Armagan.AUI
             if (c != null) c.enabled = true;
             if (col != null) col.enabled = true;
             _open = true;
+            if(_target!=null)_target.SetInputEditing(_targetId,true);
             _armedAt = Time.time;
             enabled = true;
         }
 
         private void CloseInternal(bool dropFocus)
         {
+            if(_target!=null)_target.SetInputEditing(_targetId,false);
             if (dropFocus)
             {
                 if (field != null) field.enabled = false;
@@ -280,6 +282,7 @@ namespace Armagan.AUI
 
         private void ClearTarget()
         {
+            if(_target!=null)_target.SetInputEditing(_targetId,false);
             _target = null;
             _targetId = -1;
         }

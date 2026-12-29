@@ -3,7 +3,7 @@ Editor/Armagan.AUI.Managed.Editor.asmdef	-	new	MPL-2.0	164ed541f7391a230f24fe8fa
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	10ae5f2c729ad94af6958b4f9006b51a909ae7bec233c861e1150c65b9fa55bc
 Editor/Build/AuiBuildReport.cs	AUI/Editor/Build/AuiBuildReport.cs	modified	MPL-2.0	e2738c3aa925b985661348a923668b32aacda00b5152c09c212d90ff5a6b0be8
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	modified	MPL-2.0	a8c89f604e18d2f55952cf1b62f58f182c3ab2d4d298926fd1c236a75e891638
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	10975183898dc43062f1b9467a9c7ee273fcd8a2f75a256a491d5020c4af8ef5
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	2adfe960bdc63fc433085b97b2e3d274f0e90450e031ba275e5b38158eb3af15
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	2847f6616ba49299d949cc3b73815cda91d0889dd1ccdc2f3ac672f17c0d884f
 Editor/Build/ImportedRuntimeBackend.cs	-	modified	MPL-2.0	eb075a00bd150921441658fcf91b9c1a16ea817e27872a1e3e35e93dc324763e
 Editor/Build/RuntimeBuildQueue.cs	-	modified	MPL-2.0	13bf872b3110af56508a142d608a7791ce04adf7f4f90be24170cf447fd4aae2
@@ -65,7 +65,7 @@ README.md	-	new	MPL-2.0	266e2794c8fa9fda6e3614ba20c5e94f4c751410267d8f843de3aa4f
 Runtime/Armagan.AUI.Managed.asmdef	-	new	MPL-2.0	2b3492f84d78ffaf9478e2a5c8f0ccfa4ed5b2bb0b483a9dc2cae7291f6885a2
 Runtime/AuiColorPicker.cs	AUI/Runtime/AuiColorPicker.cs	modified	MPL-2.0	21091ca9656b233b4a36f170eaedd17b95b6d41646767be902acd2e3cc40295b
 Runtime/AuiFontSet.cs	AUI/Runtime/AuiFontSet.cs	modified	MPL-2.0	79945a4790a351bf031208181358a5506611947558f4764ea234400c18eaa329
-Runtime/AuiInputPanel.cs	-	new	MPL-2.0	69a3e900520d903f64ca9c4966426a02a98030f3a464a414311f47aa2642a20a
+Runtime/AuiInputPanel.cs	-	new	MPL-2.0	3d3bf9c52f45bddb0c55f98d019daef6061aa687e62890da061d692898eb557e
 Runtime/AuiLanguageService.cs	AUI/Runtime/AuiLanguageService.cs	modified	MPL-2.0	93a872f5ace95c3317c149a7426465ee2760d05eb416681ceb0a95ec23c647f2
 Runtime/AuiManagedMotion.cs	-	new	MPL-2.0	210caeb42fd3b016788e1df848dc5e0e18060f971c0849d8e2fc41d3ad5d5759
 Runtime/AuiManagedScheduler.cs	-	new	MPL-2.0	5a48a99b4dfa594f320454de98fbb4f1a4a5bad7cd4fce0576a3464e0d280941
@@ -77,7 +77,7 @@ Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	15447b0
 Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	6bac67cefb593e5a3e9bbc9f4f02a22f9bd65ddf3f26d2cabbc34cad3b840476
 Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	7d32dcc33759c1f772e5a5c4e6c594d446cb8a5866051635c99bfcb138d34531
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	d19b63d94a2c3b27f967c7c9965e2b3bd9a309ee8508fc9dfc6e5083550b82ad
-Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	6dd5421dc6a343c10fb50c1eca6d415a7d23f59d3794cc8d9af4ae59893df9ce
+Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	5e0ce02bba952f2ac69c7b92d2e495b5148eb792426d76ac4f60e203f8879d9c
 Runtime/Shaders/AuiCircleMask.shader	AUI/Runtime/Shaders/AuiCircleMask.shader	modified	MPL-2.0	5c93c9ebeb04aa245973a3c58bbd32bcbb9792bdc5b306a4ca8927efb820eafd
 Samples~/Demo/ManagedAudioRack.aui	-	modified	MPL-2.0	164baedff3f8167cb2694127b3cf6096dc44f3c6d6375b7dd91c1c31786ccef7
 Samples~/Demo/ManagedAudioRack.aui.meta	-	new	MPL-2.0	740ec5209b7e371c0f40919527ee052454c9adf492faaa0383aedbeb548bb06b
@@ -89,7 +89,7 @@ Samples~/Demo/ManagedChannelStrip.cs.txt	-	modified	MPL-2.0	457e13e1ffcd4fa8ab5b
 Samples~/Demo/ManagedChannelStrip.cs.txt.meta	-	new	MPL-2.0	5ff9abcfd8050789f4c0a55333d7c5ed5478c1272ab23411730080470f0bcd55
 Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	0251b4947afacafee358ea193a6c10e7a11fc4f208feb7179c691c7932b2da14
 Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	efa709014a819b9d5739d820646b20ec016582cb1ea90864589ae0b8bac9fdae
-Samples~/Demo/ManagedMixerDemo.aui	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.aui	modified	MPL-2.0	da7a0a66d5fce9fd1f2afd32af82ee92021b1d92639ebdc69cf940d1e2586fa6
+Samples~/Demo/ManagedMixerDemo.aui	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.aui	modified	MPL-2.0	956882c03bdc5f34cef4841d555f57661a16506a9b16864f62ed98a18a178df2
 Samples~/Demo/ManagedMixerDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.cs	modified	MPL-2.0	26399cd7c8899372b6e1f1ecea586010e5f07aad4399ab1e5c86c67af9327919
 Samples~/Demo/ManagedVirtualListDemo.aui	-	modified	MPL-2.0	7fbd34eefcdb889d38a2cb1980053be2bf1328b7a7fe2fbdafa3389dfd9f075c
 Samples~/Demo/ManagedVirtualListDemo.cs.txt	-	modified	MPL-2.0	e4bb0d90773590857e67ff3f1071078a50e255334a1ffb8e4daeec31ce8a30bd
@@ -98,7 +98,7 @@ Samples~/Demo/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbat
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	e084a27264ac65048b9e70c9ff01b79d080ad6a39491cabb58f7c9fc4c00a00c
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	8d192701030e8f61c587febb7eb43cf7f5feeebaa112a87eaa062c7217ea4742
-Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	577c690ab5ec49ff4b6fa6c8bd05708c48609bcc00f2dac8f2a0253b6ba6075b
+Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	cec0b45b21a136deb427858f109983aef79eeaef4bef9c38ebfd485abdd14b45
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
 Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	c53ede479af25c9a38b8b920116cdc995fb3df0dd39c99e300757e2c82d12cdc
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
