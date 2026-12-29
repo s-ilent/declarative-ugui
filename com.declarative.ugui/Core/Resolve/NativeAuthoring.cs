@@ -53,7 +53,7 @@ namespace Armagan.AUI.Core
                 foreach (var a in n.Attributes)
                 {
                     bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
-                        (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich")) ||
+                        (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich" || a.Name == "sprite-asset" || a.Name == "valign")) ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider") && a.Name == "disabled") || (n.Tag=="toggle" && a.Name=="checked") || (n.Tag=="slider" && (a.Name=="min" || a.Name=="max" || a.Name=="step" || a.Name=="value")) || (n.Tag == "spacer" && a.Name == "size") ||
                         ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode");
                     if (!allowed || (a.Name != "style" && a.Value.Contains("{"))) r.Diagnostics.Error("DUI007", "Unsupported authoring attribute or runtime binding: " + a.Name, a.Line, a.Column, a.Name.Length);
@@ -61,7 +61,14 @@ namespace Armagan.AUI.Core
                 foreach (var k in (n.Get("keep") ?? "").Split(new[] {' ', ','}, StringSplitOptions.RemoveEmptyEntries))
                     if (k != "layout" && k != "visual" && k != "text" && k != "active" && k != "control") Error(r, n, "DUI008", "Unknown keep group: " + k);
                 if ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && string.IsNullOrEmpty(n.Get("src"))) Error(r, n, "DUI009", "src must reference a local asset.");
-                if (baked && Flag(n,"rich")) Error(r,n,"DUI009","Baked mode currently measures plain text only.");
+                if (n.Tag == "text")
+                {
+                    if (n.HasAttribute("sprite-asset") && (!Flag(n,"rich") || string.IsNullOrWhiteSpace(n.Get("sprite-asset"))))
+                        Error(r,n,"DUI103","sprite-asset requires rich text and a local TMP Sprite Asset path or default.");
+                    string valign=n.Get("valign","middle");
+                    if (valign!="top" && valign!="middle" && valign!="bottom")
+                        Error(r,n,"DUI103","valign must be top, middle or bottom.");
+                }
                 if (n.HasAttribute("font-asset") && n.Tag != "text" && n.Tag != "button" && n.Tag != "toggle") Error(r, n, "DUI009", "font-asset applies to text and control labels.");
                 if (n.HasAttribute("material") && (n.Tag == "spacer" || n.Tag == "prefab")) Error(r, n, "DUI009", "material is unsupported on a spacer or opaque prefab wrapper.");
                 var s = r.Styles[n.Index];

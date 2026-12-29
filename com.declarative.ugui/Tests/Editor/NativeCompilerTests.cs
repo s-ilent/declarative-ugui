@@ -24,6 +24,27 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI011"&&d.Line==1&&d.Column>0));
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
         }
+        [TestCase("native")]
+        [TestCase("baked")]
+        public void RichTextAndInlineSpriteReferenceAreAccepted(string backend)
+        {
+            var r=Compile("<view name=\"Test\" id=\"root\" backend=\""+backend+"\"><text id=\"body\" rich=\"true\" wrap=\"true\" sprite-asset=\"Icons.asset\" valign=\"top\">&lt;size=36&gt;Title&lt;/size&gt; &lt;sprite index=0&gt;</text></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.AreEqual("<size=36>Title</size> <sprite index=0>",r.Doc.FindById("body").Text);
+        }
+        [Test]
+        public void InlineSpriteRequiresRichTextAndValidAlignment()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><text id=""body"" sprite-asset=""Icons.asset"" valign=""invalid"">Plain</text></view>");
+            Assert.IsTrue(r.Diagnostics.Items.Count(d=>d.Code=="DUI103")>=2);
+        }
+        [Test]
+        public void OriginalRuntimeRejectsEditorOnlyMultimediaAttributes()
+        {
+            var r=AuiCompiler.Compile(@"<view name=""Test"" id=""root""><text id=""body"" rich=""true"" sprite-asset=""Icons.asset"" valign=""top"">Text</text></view>","Test.aui",new AuiCompileOptions{ReadFile=_=>null});
+            Assert.IsTrue(r.HasErrors);
+            Assert.AreEqual(2,r.Diagnostics.Items.Count(d=>d.Message.Contains("editor-only native/baked text backend")));
+        }
         [Test]
         public void AuthoringProfileAcceptsLiteralTextAndSharedStylesWithoutNoise()
         {

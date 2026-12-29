@@ -40,6 +40,79 @@ namespace DeclarativeUGUI.Tests
             canvasGo=new GameObject("Test Canvas",typeof(RectTransform),typeof(Canvas),typeof(GraphicRaycaster));
             var c=canvasGo.GetComponent<Canvas>();c.renderMode=RenderMode.WorldSpace;return c;
         }
+        [Test]
+        public void BakedRichTextMeasuresFormattingAndExplicitBreaks()
+        {
+            const string markup=@"<view name=""Regen"" id=""root"" backend=""baked"" width=""300"" height=""280"" style=""gap: 8; padding: 8""><text id=""plain"" style=""font-size: 14; width: 200"">Heading Body</text><text id=""rich"" rich=""true"" wrap=""true"" valign=""top"" style=""font-size: 14; width: 200"">&lt;size=36&gt;Heading&lt;/size&gt;&lt;br&gt;Body</text></view>";
+            Write(markup);
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.NotNull(asset);
+            var rich=Find(asset,"rich").GetComponent<TextMeshProUGUI>();
+            var plain=Find(asset,"plain").GetComponent<TextMeshProUGUI>();
+            Assert.IsTrue(rich.richText);
+            Assert.IsFalse(plain.richText);
+            Assert.AreEqual(TextAlignmentOptions.TopLeft,rich.alignment);
+            Assert.Greater(rich.rectTransform.sizeDelta.y,plain.rectTransform.sizeDelta.y+10);
+            var measured=rich.GetPreferredValues(rich.text,200,Mathf.Infinity);
+            Assert.GreaterOrEqual(rich.rectTransform.sizeDelta.y,measured.y-.5f);
+        }
+
+        [TestCase("native")]
+        [TestCase("baked")]
+        public void InlineSpriteAssetIsBoundAndRenderedAsSprite(string backend)
+        {
+            var sprites=TMP_Settings.defaultSpriteAsset;
+            if(sprites==null || sprites.spriteCharacterTable.Count==0)
+                Assert.Ignore("Configure a TMP default sprite asset (TMP Essential Resources).");
+            string spritePath=folder+"/Inline.asset";
+            Assert.IsTrue(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(sprites),spritePath));
+            var local=AssetDatabase.LoadAssetAtPath<TMP_SpriteAsset>(spritePath);
+            Write("<view name=\"Regen\" id=\"root\" backend=\""+backend+"\"><text id=\"body\" rich=\"true\" sprite-asset=\"Inline.asset\" style=\"width: 200; font-size: 20\">A &lt;sprite index=0&gt; B</text></view>");
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.NotNull(asset);
+            var label=Find(asset,"body").GetComponent<TextMeshProUGUI>();
+            Assert.AreEqual(local,label.spriteAsset);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            label=Find(instance,"body").GetComponent<TextMeshProUGUI>();
+            Canvas.ForceUpdateCanvases();
+            label.ForceMeshUpdate(true,true);
+            Assert.IsTrue(label.textInfo.characterInfo.Take(label.textInfo.characterCount).Any(c=>c.elementType==TMP_TextElementType.Sprite));
+            Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
+        }
+
+        [Test]
+        public void RichGuideImportsAsSinglePrefabWithFormattedLabels()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            Assert.NotNull(package);
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            foreach(var name in new[]{"Backdrop.png","Sheet.png","Section.png","Watermark.png","Title.png"})
+            {
+                File.Copy(Path.Combine(source,name),folder+"/"+name);
+                AssetDatabase.ImportAsset(folder+"/"+name,ImportAssetOptions.ForceSynchronousImport);
+                var importer=(TextureImporter)AssetImporter.GetAtPath(folder+"/"+name);
+                importer.textureType=TextureImporterType.Sprite;
+                importer.spriteImportMode=SpriteImportMode.Single;
+                importer.SaveAndReimport();
+            }
+            path=folder+"/RichGuide.aui";
+            Write(File.ReadAllText(Path.Combine(source,"RichGuide.aui")));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.NotNull(asset);
+            Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
+            Assert.AreEqual(1,Find(asset,"intro").GetComponentsInChildren<TextMeshProUGUI>(true).Length);
+            Assert.IsTrue(Find(asset,"intro").GetComponent<TextMeshProUGUI>().richText);
+            Assert.AreEqual(TextAlignmentOptions.TopLeft,Find(asset,"intro").GetComponent<TextMeshProUGUI>().alignment);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var canvas=(RectTransform)instance.GetComponentInChildren<Canvas>().transform;
+            Assert.AreEqual(new Vector2(640,480),canvas.rect.size);
+            var panel=(RectTransform)canvas.GetChild(0);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+            var intro=Find(instance,"intro").GetComponent<TextMeshProUGUI>();
+            Assert.Greater(intro.rectTransform.rect.width,400);
+            Assert.Greater(intro.rectTransform.rect.height,25);
+        }
+
         [Test] public void SceneInsertReorderResizeDeleteAndKeepUserComponents()
         {
             Write(Source(""));var canvas=MakeCanvas();var root=PrefabAuthoring.ApplyToCanvas(path,canvas);

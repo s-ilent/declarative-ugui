@@ -15,6 +15,13 @@ namespace Armagan.AUI.Core
         void Measure(AuiNode node, AuiResolvedStyle style, string text, float fontSize, int weight, float maxWidth, bool wrap, out float width, out float height);
     }
 
+    /// <summary>Opt-in for hosts that measure formatted text including inline sprites.
+    /// Other hosts retain the upstream tag-stripping approximation.</summary>
+    public interface IAuiRichTextMeasurer : IAuiStyledTextMeasurer
+    {
+        bool MeasuresRichText { get; }
+    }
+
     /// <summary>
     /// A character-count heuristic good enough for the language server and the unit tests.
     /// Latin glyphs are ~0.55 em wide in Inter at these sizes, CJK glyphs a full em.

@@ -13,7 +13,7 @@ namespace DeclarativeUGUI.Editor
 {
     public enum ViewOutput { WorldCanvas, Component }
 
-    [ScriptedImporter(9,"aui", 100)]
+    [ScriptedImporter(10,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]

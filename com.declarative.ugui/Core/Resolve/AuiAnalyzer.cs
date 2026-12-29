@@ -707,6 +707,11 @@ namespace Armagan.AUI.Core
                 case "view":
                 case "views":
                     break;   // handled by the pool synthesizer
+                case "sprite-asset":
+                case "valign":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, a.Name + " is supported by the editor-only native/baked text backend.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "checked":
                 case "value":
                     if (!ctx.AuthoringOnly)

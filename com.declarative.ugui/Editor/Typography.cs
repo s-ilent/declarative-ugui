@@ -71,6 +71,29 @@ namespace DeclarativeUGUI.Editor
             tmp.fontStyle=s.Get("font-style")=="italic"&&!italicFace?FontStyles.Italic:FontStyles.Normal;
             tmp.characterSpacing=s.Number("letter-spacing",0);tmp.lineSpacing=s.Number("line-spacing",0);
         }
+        // TMP owns span formatting, fallback glyphs, inline sprite mesh generation and line breaking.
+        // Do not construct independent label GameObjects for inline runs.
+        public TMP_SpriteAsset SpriteAsset(AuiNode n)
+        {
+            if (!AuiAnalyzer.IsRichText(n)) return null;
+            string reference=n.Get("sprite-asset");
+            return string.IsNullOrEmpty(reference)||reference=="default"
+                ? TMP_Settings.defaultSpriteAsset
+                : AuthoringCompiler.Load<TMP_SpriteAsset>(source,reference);
+        }
+        public void ApplyRichText(TextMeshProUGUI tmp,AuiNode n,AuiResolvedStyle s,bool button)
+        {
+            tmp.richText=AuiAnalyzer.IsRichText(n);
+            tmp.spriteAsset=SpriteAsset(n);
+            string align=s.Get("text-align")??(button?"center":"left");
+            string vertical=n.Get("valign","middle");
+            if(vertical=="top")
+                tmp.alignment=align=="center"?TextAlignmentOptions.Top:align=="right"?TextAlignmentOptions.TopRight:TextAlignmentOptions.TopLeft;
+            else if(vertical=="bottom")
+                tmp.alignment=align=="center"?TextAlignmentOptions.Bottom:align=="right"?TextAlignmentOptions.BottomRight:TextAlignmentOptions.BottomLeft;
+            else
+                tmp.alignment=align=="center"?TextAlignmentOptions.Center:align=="right"?TextAlignmentOptions.Right:TextAlignmentOptions.Left;
+        }
         public IEnumerable<string> Dependencies()
         {
             foreach(var face in result.Sheets.SelectMany(sheet=>sheet.FontFaces))
@@ -83,6 +106,10 @@ namespace DeclarativeUGUI.Editor
                 yield return FontPath(n,s,out _,out _);yield return MaterialPath(n,s);
                 var font=Font(n,s,out _,out _);
                 if(font!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(font);
+                if(n.HasAttribute("sprite-asset") && n.Get("sprite-asset")!="default")
+                    yield return AuthoringCompiler.AssetPath(source,n.Get("sprite-asset"));
+                var sprites=SpriteAsset(n);
+                if(sprites!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(sprites);
             }
         }
         public void Validate()
@@ -103,6 +130,12 @@ namespace DeclarativeUGUI.Editor
                 var font=Font(n,s,out _,out _);
                 if(font==null||explicitFont&&FontPath(n,s,out _,out _)==null)
                     result.Diagnostics.Error("DUI100","TMP font asset or family not found: "+(n.Get("font-asset")??family??"default"),n.Line,n.Column,n.Tag.Length+1);
+                if(n.HasAttribute("sprite-asset"))
+                {
+                    var sprites=SpriteAsset(n);
+                    if(sprites==null||sprites.spriteSheet==null||sprites.material==null)
+                        result.Diagnostics.Error("DUI102","TMP Sprite Asset with atlas and material not found: "+n.Get("sprite-asset"),n.Line,n.Column,n.Tag.Length+1);
+                }
                 string material=n.Tag=="text"&&n.HasAttribute("material")?n.Get("material"):Unquote(s.Get("font-material"));
                 if(material!=null&&material!="none")
                 {

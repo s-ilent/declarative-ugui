@@ -12,4 +12,4 @@ Tests/Editor/ImportTests.cs	-	new	MPL-2.0	0e70d10944bd6a585a184b138903510b29290d
 Tests/Runtime/Declarative.UGUI.LitMotion.Tests.asmdef	-	new	MPL-2.0	6a1a2cb203ab747f6efd1feb858a1259489a0ccbfd232eda526d54907f464c5d
 Tests/Runtime/PresentationTests.cs	-	new	MPL-2.0	84618da70bc3af10f2c9539ea3c34c72bc102896934896cfe49d4603a415f5f4
 Tests/Runtime/StateMotionTests.cs	-	new	MPL-2.0	2c626017a3d42b856c85078c366635a8a1e484076a3d8919339d0b2e8b5c9dca
-package.json	-	new	MPL-2.0	008c1f580181d114b492414bdf80c5873ae3c85483fe3eaa91fac74d9e17ff28
+package.json	-	new	MPL-2.0	6be6673400b0e3b94a8c8e467e7dc065bca774214ce66bfc0d7a585e10b28bf8

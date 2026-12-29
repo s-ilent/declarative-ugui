@@ -36,19 +36,22 @@ namespace DeclarativeUGUI.Editor
             AuthoringCompiler.ValidateAssets(path,r,font);
             if(!r.HasErrors && r.Doc.Root.Get("backend")=="baked")
             {
-                using(var metrics=new TmpMetrics(path,r,font))r=AuthoringCompiler.Compile(path,text,metrics);
+                using(var metrics=new TmpMetrics(path,r,font,true))r=AuthoringCompiler.Compile(path,text,metrics);
                 AuthoringCompiler.ValidateAssets(path,r,font);
             }
             return r;
         }
-        public sealed class TmpMetrics:IAuiStyledTextMeasurer,IDisposable
+        public sealed class TmpMetrics:IAuiRichTextMeasurer,IDisposable
         {
             readonly GameObject go;
             readonly TextMeshProUGUI tmp;
             readonly Typography typography;
             readonly AuiCompileResult first;
-            public TmpMetrics(string path,AuiCompileResult first,TMP_FontAsset font)
+            public bool MeasuresRichText { get; }
+            // Preserve the optional original AUI runtime host's existing measurement policy.
+            public TmpMetrics(string path,AuiCompileResult first,TMP_FontAsset font,bool measureRichText=false)
             {
+                MeasuresRichText=measureRichText;
                 this.first=first;typography=new Typography(path,first,font);
                 go=new GameObject("DUI metrics",typeof(RectTransform));go.hideFlags=HideFlags.HideAndDontSave;
                 tmp=go.AddComponent<TextMeshProUGUI>();tmp.richText=false;
@@ -58,6 +61,7 @@ namespace DeclarativeUGUI.Editor
                 // First pass has identical expanded IDs and retains original declaration provenance.
                 var n=first.Doc.Nodes[node.Index];
                 typography.Apply(tmp,n,first.Styles[n.Index]);
+                if(MeasuresRichText)typography.ApplyRichText(tmp,n,first.Styles[n.Index],n.Tag=="button");
                 Measure(text,fontSize,weight,maxWidth,wrap,out width,out height);
             }
             public void Measure(string text,float fontSize,int weight,float maxWidth,bool wrap,out float width,out float height)

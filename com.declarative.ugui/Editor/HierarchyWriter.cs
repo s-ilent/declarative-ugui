@@ -551,11 +551,9 @@ namespace DeclarativeUGUI.Editor
             var tmp=Ensure<TextMeshProUGUI>(go);
             typography.Apply(tmp,n,s);
             tmp.text=n.Text??""; tmp.raycastTarget=false;
-            tmp.richText=NativeAuthoring.Flag(n,"rich");
+            typography.ApplyRichText(tmp,n,s,button);
             tmp.enableWordWrapping=!button&&NativeAuthoring.Flag(n,"wrap");
             tmp.overflowMode=NativeAuthoring.Flag(n,"ellipsis")?TextOverflowModes.Ellipsis:TextOverflowModes.Overflow;
-            string align=s.Get("text-align")??(button?"center":"left");
-            tmp.alignment=align=="center"?TextAlignmentOptions.Center:align=="right"?TextAlignmentOptions.Right:TextAlignmentOptions.Left;
             tmp.color=s.Color("color",out var color)?ColorOf(color):Color.white;
             Dirty(tmp);
         }

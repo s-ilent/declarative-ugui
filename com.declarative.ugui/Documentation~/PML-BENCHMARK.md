@@ -54,3 +54,7 @@ Reopened the supplied `help/in02.pml`. All eleven category sheets specify an arr
 ## Preview.13 — combined interactive presentation
 
 `InteractiveGuide.aui` combines the MotionGuide's eleven original-art category controls with ancestor-sheet/title/column entrance and exit motion. Existing artwork and layout dimensions are unchanged. Import with Animator, VRCTween or LitMotion to exercise the same declarative state and lifecycle schedule. The latter two generate one state driver and one lifecycle driver, not per-control Animators. The state driver observes native Selectable state tokens once per frame and only dispatches changed tweens; sprite frames are discrete and elapsed-time indexed. See PRESENTATION-BACKENDS.md for the qualification and profiling procedure. No original PML artwork is bundled and no Unity rendering or performance claims are made for this preview.
+
+## Multimedia text benchmark (preview.15)
+
+`RichGuide.aui` reuses the original sample sheet and title art and adds mixed-size emphasis, colour spans, explicit line breaks and an inline icon. Unlike a row of separate Image/Text components, the icon is part of the same TMP text flow. The project supplies its TMP default sprite asset or a local atlas of its choice. Baked layout now passes the formatted string to TMP rather than stripping tags for measurement. This is an authoring improvement, not a reproduction of PML's exact font rendering or line-breaking semantics. Unity import and visual comparison remain to be executed.
