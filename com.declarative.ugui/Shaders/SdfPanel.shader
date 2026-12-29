@@ -61,6 +61,10 @@ Shader "Declarative uGUI/SDF Panel"
             #pragma target 3.0
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
+            // The importer selects one mutually exclusive cost tier. The default
+            // remains the complete shader for hand-authored materials. Keep all
+            // tiers available to build-time imported subassets and stencil copies.
+            #pragma multi_compile_local_fragment _ DUI_SDF_FLAT DUI_SDF_ROUNDED
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
 
@@ -130,6 +134,9 @@ Shader "Declarative uGUI/SDF Panel"
                 r=clamp(r,0,min(b.x,b.y));
                 float2 q=abs(p)-b+r;
                 float circle=length(max(q,0))+min(max(q.x,q.y),0)-r;
+                #if defined(DUI_SDF_ROUNDED)
+                return circle;
+                #else
                 UNITY_BRANCH if(_CornerType<.5||r<1e-5||max(q.x,q.y)<=0)return circle;
                 float2 z=float2(abs(q.x-q.y),q.x+q.y-r)/r;
                 float lo=0,hi=1;
@@ -146,6 +153,7 @@ Shader "Declarative uGUI/SDF Panel"
                 float side=min(length(float2(q.x-r,max(q.y,0))),length(float2(max(q.x,0),q.y-r)));
                 bool outside=max(q.x,q.y)>r || (min(q.x,q.y)>0 && z.y>=Curve(saturate(z.x)));
                 return min(len,side)*(outside?1:-1);
+                #endif
             }
             float Coverage(float d,float aa){return saturate(.5-d/max(aa,1e-5));}
             float4 Premul(float4 c){return float4(c.rgb*c.a,c.a);}
@@ -190,10 +198,18 @@ Shader "Declarative uGUI/SDF Panel"
             float4 frag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                #if defined(DUI_SDF_FLAT)
+                // The Image quad is the rectangle. Rasterization supplies its
+                // straight edges; no distance, derivatives or extra opacity ramp.
+                float4 c=Premul(_Fill)*float4(i.color.rgb,1)*i.color.a;
+                #else
                 float2 size=QuadSize(i.local,i.uv),b=max(size*.5-_ShadowPadding,0);
                 float2 p=(i.uv-.5)*size;
                 float d=Distance(p,b,_Radii);
                 float aa=max(fwidth(d),max(_Softness,1e-5)),shape=Coverage(d,aa);
+                #if defined(DUI_SDF_ROUNDED)
+                float4 c=Premul(_Fill)*float4(i.color.rgb,1)*shape;
+                #else
                 float4 c=0;
                 UNITY_BRANCH if(_ShadowOnly>.5)
                 {
@@ -231,8 +247,10 @@ Shader "Declarative uGUI/SDF Panel"
                     }
                     c*=shape;
                 }
+                #endif // decorated tiers
                 // Premultiplied output: the vertex/CanvasGroup alpha affects all layers once.
                 c*=i.color.a*(min(b.x,b.y)>1e-5?1:0);
+                #endif // geometry tiers
                 #ifdef UNITY_UI_CLIP_RECT
                 float2 m=saturate((_ClipRect.zw-_ClipRect.xy-abs(i.mask.xy))*i.mask.zw);
                 c*=m.x*m.y;

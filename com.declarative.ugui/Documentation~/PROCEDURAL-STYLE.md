@@ -35,13 +35,18 @@ The shader reconstructs quad axes by inverting the screen-space UV Jacobian agai
 
 One material is shared by identical normalized decoration recipes within the same imported .aui; dimensions and vertex tint are not in the key. Distinct views have separate subassets. Stencil depth creates Unity's normal modified materials. Exterior shadows use one expanded non-raycasting child with ignoreLayout and a separate shared material that draws only outside the contour; sibling order can influence overlapping shadows. Ancestor masks and CanvasGroup alpha are supported by the implementation. Fade the group rather than only its Image tint to fade an exterior shadow with its panel. Rounded corners are visual only; RectMask2D and raycasts remain rectangular.
 
-No draw-call reduction is promised. Batching depends on material, texture, masks, ordering and compatible adjacent graphics. Distinct recipes, shadows, masks and text may split batches. Layer computations are guarded by uniform conditions; GPU branch efficiency requires measurement.
+No draw-call reduction is promised. Batching depends on material, texture, masks, ordering and compatible adjacent graphics. Distinct recipes, shadows, masks and text may split batches. Layer computations are guarded by uniform conditions. Two inexpensive imported material tiers are selected after typed overrides:
+- `DUI_SDF_FLAT`: undecorated square fills with no extra softness. Uses native quad rasterization, no UV Jacobian or SDF evaluation. This intentionally omits the full shader's straight-edge alpha ramp.
+- `DUI_SDF_ROUNDED`: undecorated circular rounded fills (or zero-radius shapes with softness). One distance evaluation and no gradient, shadow, border, HSV or radial layer code.
+- No tier keyword: full shader, including alternative corners and all decorations. This remains the default for manually authored materials. Do not add tier keywords to hand-authored materials unless the entire configuration satisfies their restrictions.
+
+The three mutually exclusive fragment variants multiply the existing stencil/clip combinations (12 combinations before platform/stereo expansion, rather than a separate keyword for each decorative effect). Material keys and asset identifiers are unchanged. Stencil copies retain the material's keywords. GPU branch efficiency and real draw-call counts still require measurement.
 
 ## Qualification
 
 Import Presentation/ProceduralGuide.aui or Demo/Views/Gallery/ProceduralRuntimeDemo.aui (the latter requires AUI preparation). Hover/press the two differently sized gold controls, resize their row, and scroll the clipped list. In the runtime example, both buttons update the bound heading through original generated handlers. Check both eyes in single-pass instanced stereo, different world scales, stencil and soft RectMask2D clipping, CanvasGroup alpha and Frame Debugger batching.
 
-The Unity EditMode tests inspect the imported prefab's material sharing, state transitions, outer shadow and mask hierarchy; a camera test probes actual rendered pixels at three canvas scales and resizing. The runtime sample test checks the original Image references and guard on sprite/material setters. No Unity Editor or shader compiler was available here; these tests, rendered appearance, stereo, Udon compilation and performance remain unexecuted.
+The Unity EditMode tests inspect the imported prefab's material sharing, state transitions, outer shadow and mask hierarchy; camera tests compare specialized and full shader pixels, check stencil and soft rectangular clipping, CanvasGroup alpha and keyword preservation, and probe three canvas scales and resizing. The runtime sample test checks the original Image references and guard on sprite/material setters. Unity Editor and Unity shader compilation were unavailable here; these Unity tests, stereo, Udon compilation and hardware GPU performance remain unexecuted.
 
 ## Provenance
 
@@ -50,3 +55,20 @@ The consolidated shader adapts the supplied SilentUISDF.shader, SilentUISDF 1.sh
 ## Executed numerical checks
 
 CPU reference equations: 28,125 distance evaluations, 144 corner and 144 straight-edge checks, and 4,958 nonsingular UV Jacobians passed. Maximum relative dimension reconstruction error was 2.93e-12 in double precision; the curve-boundary distance change was 0.0002 for a 0.0002-unit probe. Premultiplied source-over of alpha 0.4 and 0.25 yielded 0.55. These are numerical checks, not Unity or GPU results.
+
+## Layered procedural state transitions
+
+ProceduralGuide's wide gold button now demonstrates a different hover gradient rather than only changing tint. The original `animate="true"` and `state-owner="button"` contract drives opacity on a non-raycasting, fill-anchored SDF panel above its base and below its label. Its gradient and borders are shared immutable material recipes. Existing Animator/VRCTween/LitMotion state backends drive the fade; no material instances are animated or allocated at runtime. This is an authored overlay blend, not interpolation of individual gradient stop/radius uniforms. The original AUI runtime sample continues using its own existing tint transitions. The extra overlay is one additional graphic and can split batching.
+
+## Software fragment qualification
+
+Executed on Mesa 25.0.7 llvmpipe (LLVM 19.1.7), an OpenGL 4.5 software renderer. The shader's fragment functions were mechanically translated to GLSL for a headless EGL test, with vertex-interpolated tint/UV/mesh position. This exercises the shader equations and variant preprocessor, not Unity's ShaderLab compiler, UGUI batching, stereo macros, mask plumbing, or physical GPU.
+
+- Six rounded-tier comparisons at three logical rectangle dimensions (180x80, 52x130, 360x45) with orthographic and projectively skewed quads were pixel-identical to the full shader (RGBA8).
+- Six flat-tier interior comparisons were pixel-identical. At the raster boundary the expected removal of the distance ramp produced differences of up to 106/255 in alpha (not asserted as equivalent). The flat tier uses ordinary rectangle rasterization.
+- Full decorated output with half vertex alpha matched premultiplied half-opacity to within one byte per channel. The rendered review includes circular/cubic bevels, asymmetrical circular corners, parabolic translucent glass, a flat fill, and a narrow-height cubic panel.
+- Median wall-clock milliseconds per repeated 640x480 software draw (5 trials of 80 draws, including synchronization): flat full 0.3918, flat specialized 0.1257; rounded full 0.5144, rounded specialized 0.3770. These are CPU software-renderer measurements, not RDNA ISA costs or VR frame times. A separate circular-decorated prototype rendered identically but was slower (0.6296 vs 0.7587 ms/draw in one run), so it was not retained.
+
+Run the real Unity EditMode suite before claiming shader variant build support, mask correctness or stereo compatibility. Use Frame Debugger for batches and a graphics profiler on the target GPU for actual hardware costs.
+
+To reproduce the offline comparison on Linux with Python, NumPy and Mesa EGL/OpenGL, run `python com.declarative.ugui/Tools~/sdf-reference/verify.py`. It translates the current checked-in fragment functions rather than maintaining a second copy of the shader. It does not require a Unity project or write assets.

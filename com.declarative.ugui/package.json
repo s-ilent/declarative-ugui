@@ -1,7 +1,7 @@
 {
   "name": "com.declarative.ugui",
   "displayName": "Declarative uGUI",
-  "version": "0.1.0-preview.21",
+  "version": "0.1.0-preview.22",
   "unity": "2022.3",
   "description": "AUI compiler and native/baked uGUI ScriptedImporter. Optional original AUI UdonSharp runtime integration.",
   "dependencies": {
@@ -16,7 +16,7 @@
     },
     {
       "displayName": "Layered presentation guide",
-      "description": "Layered BasicGuide, MotionGuide state animation, ArrivalGuide lifecycle, InteractiveGuide, RichGuide multimedia text and PageGuide navigation, ModalGuide and PopupGuide overlays and TooltipGuide contextual guidance; original artwork",
+      "description": "Layered BasicGuide, MotionGuide state animation, ArrivalGuide lifecycle, InteractiveGuide, RichGuide multimedia text and PageGuide navigation, ModalGuide and PopupGuide overlays and TooltipGuide contextual guidance and ProceduralGuide SDF panels; original artwork",
       "path": "Samples~/Presentation"
     }
   ],

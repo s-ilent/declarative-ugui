@@ -23,4 +23,4 @@ Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
 Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	c99a28a3a3d0439d1c99e8df3994507496c1ee623e6c99452c3672d183d03aa9
 Tools~/sync-runtime.mjs	-	new	MPL-2.0	4a62089ffa8874a643e14137d9ab463774148b6723f3ec13213125e7e0138316
-package.json	-	new	MPL-2.0	d39c2b5e25594c96d9708086b109ad94b35258a9bcf9e2b211ebe8ac1737101c
+package.json	-	new	MPL-2.0	03172594785ee6a736e02552d5fe550ccdf4352bd263aadb7a02685d452bb5b7

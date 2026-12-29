@@ -1,11 +1,11 @@
 {
   "name": "com.declarative.ugui.litmotion",
   "displayName": "Declarative uGUI — LitMotion Presentation",
-  "version": "0.1.0-preview.21",
+  "version": "0.1.0-preview.22",
   "unity": "2022.3",
   "description": "Optional LitMotion lifecycle, state motion and sprite sequence backend for imported AUI views.",
   "dependencies": {
-    "com.declarative.ugui": "0.1.0-preview.21",
+    "com.declarative.ugui": "0.1.0-preview.22",
     "com.annulusgames.lit-motion": "2.0.2",
     "com.unity.ugui": "1.0.0"
   },

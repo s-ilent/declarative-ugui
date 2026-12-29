@@ -18,6 +18,8 @@ namespace DeclarativeUGUI.Editor
     public sealed class SdfPanelMaterials
     {
         public const string ShaderPath="Packages/com.declarative.ugui/Shaders/SdfPanel.shader";
+        public const string FlatKeyword="DUI_SDF_FLAT";
+        public const string RoundedKeyword="DUI_SDF_ROUNDED";
         readonly string path;
         readonly AssetImportContext context;
         readonly bool preview;
@@ -65,6 +67,33 @@ namespace DeclarativeUGUI.Editor
                 foreach(var v in Vectors)m.SetVector(v.Key,v.Value);
                 foreach(var c in Colors)m.SetColor(c.Key,c.Value);
             }
+            // Classify the final material, AFTER typed overrides. Values that
+            // are irrelevant to disabled effects must not promote a recipe.
+            public void SelectPanelTier(Material m)
+            {
+                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword})
+                    m.DisableKeyword(keyword);
+
+                bool circular=m.GetFloat("_CornerType")<.5f;
+                bool shadow=m.GetFloat("_ShadowOnly")>.5f;
+                var widths=m.GetVector("_BorderWidths");
+                var hsv=m.GetVector("_HSVShift");
+                bool decorated=shadow||m.GetFloat("_StopCount")>1.5f||
+                    Mathf.Abs(hsv.x)>1e-6f||Mathf.Abs(hsv.y)>1e-6f||Mathf.Abs(hsv.z)>1e-6f||
+                    m.GetColor("_RadialColor").a>0||m.GetColor("_Shadow1Color").a>0||
+                    m.GetColor("_Shadow2Color").a>0||m.GetColor("_HighlightColor").a>0||
+                    widths.x>0&&m.GetColor("_Border1Color").a>0||
+                    widths.y>0&&m.GetColor("_Border2Color").a>0;
+                var radii=m.GetVector("_Radii");
+                bool square=radii.x<=0&&radii.y<=0&&radii.z<=0&&radii.w<=0;
+                if(!decorated&&square&&m.GetFloat("_Softness")<=0)
+                    m.EnableKeyword(FlatKeyword);
+                else if(!decorated&&(circular||square))
+                    m.EnableKeyword(RoundedKeyword);
+                // Decorative recipes stay on the full shader. A circular-only
+                // decorated variant did not win the software rasterizer benchmark.
+            }
+
             public void Override(AuiResolvedStyle s,Shader shader)
             {
                 if(!s.Has("shader-properties")||!AuiSdfStyle.TryOverrides(s.Get("shader-properties"),out var list))return;
@@ -108,6 +137,7 @@ namespace DeclarativeUGUI.Editor
             }
             var material=original==null?new Material(shader):new Material(original);
             material.name=key;config.Apply(material);
+            if(original==null)config.SelectPanelTier(material);
             if(context!=null)
             {
                 context.DependsOnArtifact(original==null?ShaderPath:AssetDatabase.GetAssetPath(original));

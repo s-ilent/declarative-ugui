@@ -1,11 +1,11 @@
 {
   "name": "com.declarative.ugui.managed",
   "displayName": "Declarative uGUI — Managed AUI Runtime",
-  "version": "0.1.0-preview.21",
+  "version": "0.1.0-preview.22",
   "unity": "2022.3",
   "description": "Shared AUI runtime algorithms projected for ordinary Unity with LitMotion. Runtime foundation; importer integration pending.",
   "dependencies": {
-    "com.declarative.ugui": "0.1.0-preview.21",
+    "com.declarative.ugui": "0.1.0-preview.22",
     "com.annulusgames.lit-motion": "2.0.2",
     "com.unity.ugui": "1.0.0",
     "com.unity.textmeshpro": "3.0.6"

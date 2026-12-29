@@ -5,7 +5,8 @@
     .title { font-size: 24; color: #d2c39b; }
     .row { flex-direction: row; align: center; gap: 12; }
     .flat { background: #41536b; height: 40; border-radius: 0; }
-    .rounded { background: #426786; border-radius: 5 18 6 12; height: 50; hsv-gradient: 180 0 0 -.13; }
+    .rounded { background: #426786; border-radius: 5 18 6 12; height: 50; }
+    .item-hsv { hsv-gradient: 180 0 0 -.13; }
     .bevel { height: 54; border-radius: 12; corner-curve: cubic;
       background: linear-gradient(180deg, #85704c 0%, #30291e 50%, #15171c 100%);
       border: #d7c18a; border-width: 1.5; border2-color: #504832; border2-width: 2;
@@ -16,6 +17,16 @@
     }
     .bevel:hover { background: #ffedbf; }
     .bevel:pressed { background: #b5a489; }
+    .state-glow { anchor: fill; border-radius: 12; corner-curve: cubic;
+      background: linear-gradient(180deg, #d5b974, #7f6239 45%, #373024);
+      opacity: 0;
+      border: #ffedb1; border-width: 1.5;
+      radial-overlay: .5 .1 .65 .8 .25 #fff1b744;
+    }
+    .state-glow:hover { opacity: .72; }
+    .state-glow:selected { opacity: .42; }
+    .state-glow:pressed { opacity: .18; }
+    .state-caption { anchor: fill; text-align: center; color: #f4ead0; }
     .glass { height: 46; border-radius: 15; corner-curve: parabolic;
       background: linear-gradient(180deg, #a2d8ef55, #294861bb);
       border: #bfd9e9aa; border-width: 1; bevel: 0 2 3 #ffffff44; }
@@ -29,7 +40,10 @@
   </panel>
   <panel id="row2" class="row">
     <button id="small" class="bevel" style="width: 166">Confirm</button>
-    <button id="wide" class="bevel" style="grow: 1">Duty selection</button>
+    <button id="wide" class="bevel" animate="true" style="grow: 1; transition: all .12s linear">
+      <panel id="wideGlow" class="state-glow" state-owner="button"/>
+      <text id="wideLabel" class="state-caption">Duty selection</text>
+    </button>
   </panel>
   <panel id="glass" class="glass" style="padding: 8; justify: center">
     <text id="glassLabel">Translucent / parabolic</text>
@@ -40,5 +54,6 @@
     <button id="item3" class="item">Third entry</button>
     <button id="item4" class="item">Fourth entry</button>
     <button id="item5" class="item">Fifth entry</button>
+    <button id="item6" class="item item-hsv">HSV gradient</button>
   </scroll>
 </view>
