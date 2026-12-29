@@ -16,6 +16,7 @@ namespace Armagan.AUI.Core
         public static AuiNode Owner(AuiNode n)
         {
             if(Button(n))return n;
+            if(NativeTooltip.IsTooltip(n))return n.Parent!=null&&Button(n.Parent)?n.Parent:null;
             if(n.Get("state-owner")!="button")return null;
             for(var p=n.Parent;p!=null;p=p.Parent)if(p.Tag=="button")return Button(p)?p:null;
             return null;

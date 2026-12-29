@@ -38,6 +38,7 @@ namespace Armagan.AUI.Core
                         r.Diagnostics.Items.Add(new AuiDiagnostic(AuiSeverity.Error,"DUI101","@font-face requires font-family, local src, supported font-weight and normal/italic font-style.",sheet.File,face.Line,face.Column,10));
                 }
             var baked = root.Get("backend") == "baked";
+            NativeTooltip.Resolve(r,baked);
             if (root.Get("backend", "native") != "native" && !baked) Error(r, root, "DUI001", "backend must be native or baked.");
             if (r.Doc.Props.Count != 0 || r.Doc.Events.Count != 0) Error(r, root, "DUI002", "Runtime props/events require a separate runtime adapter; use UnityEvents in the inspector.");
             if (r.Info.Width <= 0 || r.Info.Height <= 0) Error(r, root, "DUI003", "View width and height must be positive.");
@@ -65,6 +66,7 @@ namespace Armagan.AUI.Core
                 {
                     bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
                         (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich" || a.Name == "sprite-asset" || a.Name == "valign")) ||
+                        ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap")) ||
                         (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration")) || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || (n.Tag=="slider" && (a.Name=="min" || a.Name=="max" || a.Name=="step" || a.Name=="value")) || (n.Tag == "spacer" && a.Name == "size") ||

@@ -265,3 +265,22 @@ Animator, VRCTween and LitMotion use the same authoring model. The Animator back
 The first native overlay profile supports one direct-child modal per view. Popups use authored view-relative anchors/offsets (not pointer tracking, automatic trigger placement or viewport flipping); the shield captures outside clicks only within the view. No nested menus, modal stacks or explicit keyboard focus restoration yet. Editor-only modal action attributes are not available in the original AUI runtime, whose existing modal API is unchanged. Do not combine independent lifecycle animations inside the overlay with its visibility tracks. No generated prefab sidecars. Try ModalGuide.aui and PopupGuide.aui in the presentation samples.
 
 See [Procedural panel styling](Documentation~/PROCEDURAL-STYLE.md) for SDF panels and the ProceduralGuide sample.
+
+
+## Contextual tooltips
+
+A tooltip is a decorative panel at the end of an animated composite button:
+
+```xml
+<button id="info" animate="true" style="width: 120; height: 40; transition: all 140ms linear; background: #334F70">
+  <text id="caption">Information</text>
+  <panel id="tip" tooltip-side="above" tooltip-gap="8"
+         style="width: 180; height: 64; padding: 8; background: #E6EEF6; color: #21334A">
+    <text id="hint" wrap="true">Open the information page.</text>
+  </panel>
+</button>
+```
+
+Use above, below, left or right with a nonnegative gap in layout units (default 6). The tooltip uses fixed positive dimensions, stays out of normal flow and follows the button's native RectTransform anchors. It never accepts raycasts or interaction. The compiler generates opacity targets for the existing hover and selected states; normal, pressed and disabled states hide it. A selected button may retain its tooltip until selection changes. The same state blend duration and existing Animator, VRCTween or LitMotion state driver apply; no separate tooltip driver is introduced.
+
+Use one tooltip per animated button and decorative content only. Avoid clipped/scrolling ancestors and leave sufficient room on the chosen side. There is no hover delay, automatic flipping, viewport clamping or separate global overlay layer in this profile. It is not supported in baked or original runtime mode. Try TooltipGuide.aui.

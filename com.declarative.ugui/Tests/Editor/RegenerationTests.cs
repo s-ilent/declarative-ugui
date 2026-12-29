@@ -84,6 +84,35 @@ namespace DeclarativeUGUI.Tests
             Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
         }
 
+        [TestCase("above",.5f,1f,.5f,0f,0f,8f)]
+        [TestCase("below",.5f,0f,.5f,1f,0f,-8f)]
+        [TestCase("left",0f,.5f,1f,.5f,-8f,0f)]
+        [TestCase("right",1f,.5f,0f,.5f,8f,0f)]
+        public void TooltipUsesRelativeAnchorsAndNativeStateClips(string side,float ax,float ay,float px,float py,float x,float y)
+        {
+            Write(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""SIDE"" tooltip-gap=""8"" style=""width: 180; height: 60; padding: 8; background: #E6EEF6""><text id=""message"" wrap=""true"">Context</text></panel></button></view>".Replace("SIDE",side));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var owner=Find(instance,"owner");var tip=Find(instance,"tip");
+            var rect=(RectTransform)tip.transform;var group=tip.GetComponent<CanvasGroup>();
+            Assert.NotNull(group);
+            Assert.AreEqual(owner.transform,rect.parent);
+            Assert.AreEqual(new Vector2(ax,ay),rect.anchorMin);Assert.AreEqual(rect.anchorMin,rect.anchorMax);
+            Assert.AreEqual(new Vector2(px,py),rect.pivot);Assert.AreEqual(new Vector2(x,y),rect.anchoredPosition);
+            Assert.AreEqual(new Vector2(180,60),rect.sizeDelta);
+            Assert.IsTrue(tip.GetComponent<LayoutElement>().ignoreLayout);
+            Assert.IsFalse(group.interactable);Assert.IsFalse(group.blocksRaycasts);Assert.AreEqual(0,group.alpha);
+            var clips=owner.GetComponent<Animator>().runtimeAnimatorController.animationClips;
+            Assert.AreEqual(5,clips.Length);
+            foreach(var state in new[]{"hover","selected","pressed","disabled","normal"})
+            {
+                clips.Single(c=>c.name=="motion-owner-clip-"+state).SampleAnimation(owner,0);
+                Assert.AreEqual(state=="hover"||state=="selected"?1:0,group.alpha,.001f,state);
+                Assert.IsFalse(group.blocksRaycasts);
+            }
+            Assert.IsFalse(Directory.GetFiles(folder,"*.prefab").Any());
+        }
+
         [TestCase("dialog","anchor: center",.6f)]
         [TestCase("popup","position: absolute; right: 12; top: 64",0f)]
         public void NativeOverlayImportsRealRaycastShieldAndFades(string mode,string geometry,float dim)

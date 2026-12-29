@@ -13,7 +13,7 @@ namespace DeclarativeUGUI.Editor
 {
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
 
-    [ScriptedImporter(16,"aui", 100)]
+    [ScriptedImporter(17,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -26,7 +26,7 @@ namespace DeclarativeUGUI.Editor
         public TMP_FontAsset defaultFont;
         [Tooltip("Enable the original AUI runtime through an installed runtime integration.")]
         public bool auiRuntime;
-        [Tooltip("Presentation backend for entrance/exit, animated button states, sprite sequences, page navigation and overlays.")]
+        [Tooltip("Presentation backend for entrance/exit, animated button states, sprite sequences, page navigation, overlays and contextual tooltips.")]
         public PresentationBackend presentationBackend=PresentationBackend.Animator;
 
         public override void OnImportAsset(AssetImportContext ctx)

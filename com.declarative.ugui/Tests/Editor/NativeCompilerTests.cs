@@ -8,6 +8,35 @@ namespace DeclarativeUGUI.Tests
     public sealed class NativeCompilerTests
     {
         static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+        [TestCase("above")]
+        [TestCase("below")]
+        [TestCase("left")]
+        [TestCase("right")]
+        public void TooltipLowersIntoExistingStateTargets(string side)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""SIDE"" tooltip-gap=""8"" style=""width: 180; height: 60; padding: 8; background: #E6EEF6""><text id=""message"" wrap=""true"">Context</text></panel></button></view>".Replace("SIDE",side));
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var tip=r.Doc.FindById("tip");var owner=r.Doc.FindById("owner");
+            Assert.AreEqual(owner,NativeMotion.Owner(tip));
+            var style=r.Styles[tip.Index];
+            Assert.IsTrue(style.IsAbsolute);Assert.AreEqual(0,style.Opacity);
+            Assert.AreEqual("1",style.States["hover"]["opacity"]);
+            Assert.AreEqual("1",style.States["selected"]["opacity"]);
+            Assert.IsFalse(style.States.ContainsKey("disabled"));
+            Assert.AreEqual(8,NativeTooltip.Gap(tip));
+        }
+
+        [TestCase("animate=\"true\"","animate=\"false\"")]
+        [TestCase("animate=\"true\"","animate=\"true\" clip=\"true\"")]
+        [TestCase("tooltip-gap=\"8\"","tooltip-gap=\"-1\"")]
+        [TestCase("tooltip-side=\"above\"","tooltip-side=\"auto\"")]
+        [TestCase("tooltip-side=\"above\"","")]
+        public void InvalidTooltipIsDiagnosed(string from,string to)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""SIDE"" tooltip-gap=""8"" style=""width: 180; height: 60; padding: 8; background: #E6EEF6""><text id=""message"" wrap=""true"">Context</text></panel></button></view>".Replace("SIDE","above").Replace(from,to));
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI106"));
+        }
+
         [TestCase("dialog","anchor: center")]
         [TestCase("popup","position: absolute; right: 12; top: 64")]
         public void NativeOverlaysReuseModalModel(string mode,string geometry)

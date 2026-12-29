@@ -231,6 +231,7 @@ namespace DeclarativeUGUI.Editor
                     var rect=(RectTransform)go.transform; var le=Ensure<LayoutElement>(go);
                     Record(rect); HorizonLayout.FillOverlay(rect,le,result.Styles[n.Parent.Index]); Dirty(rect); Dirty(le);
                 }
+                else if(NativeTooltip.IsTooltip(n)) PlaceTooltip(n,go,s);
                 else if(s.IsAbsolute||s.Anchor!="none") PlaceOverlay(n,go,s);
                 else Size(n,go,s);
             }
@@ -323,7 +324,12 @@ namespace DeclarativeUGUI.Editor
                     if (baked || n.Tag=="pages") RemoveGroups(go); else Group(go,n,s);
                 }
             }
-            if(visual && s.Has("opacity")) { var alpha=Ensure<CanvasGroup>(go); alpha.alpha=s.Opacity; Dirty(alpha); }
+            if(visual && s.Has("opacity"))
+            {
+                var alpha=Ensure<CanvasGroup>(go);alpha.alpha=s.Opacity;
+                if(NativeTooltip.IsTooltip(n)){alpha.interactable=false;alpha.blocksRaycasts=false;}
+                Dirty(alpha);
+            }
             if(layout && n.HasAttribute("clip"))
             {
                 var mask=go.GetComponent<RectMask2D>();
@@ -539,6 +545,23 @@ namespace DeclarativeUGUI.Editor
                 HorizontalOrVerticalLayoutGroup g=s.IsRow ? (HorizontalOrVerticalLayoutGroup)Ensure<HorizontalLayoutGroup>(go) : Ensure<VerticalLayoutGroup>(go);
                 HorizonLayout.Flow(g,s); Dirty(g);
             }
+        }
+        void PlaceTooltip(AuiNode n,GameObject go,AuiResolvedStyle s)
+        {
+            var le=Ensure<LayoutElement>(go);le.ignoreLayout=true;Dirty(le);
+            var rect=(RectTransform)go.transform;Record(rect);
+            float gap=NativeTooltip.Gap(n);
+            Vector2 anchor,pivot,offset;
+            switch(n.Get("tooltip-side"))
+            {
+                case "above":anchor=new Vector2(.5f,1);pivot=new Vector2(.5f,0);offset=new Vector2(0,gap);break;
+                case "left":anchor=new Vector2(0,.5f);pivot=new Vector2(1,.5f);offset=new Vector2(-gap,0);break;
+                case "right":anchor=new Vector2(1,.5f);pivot=new Vector2(0,.5f);offset=new Vector2(gap,0);break;
+                default:anchor=new Vector2(.5f,0);pivot=new Vector2(.5f,1);offset=new Vector2(0,-gap);break;
+            }
+            rect.anchorMin=rect.anchorMax=anchor;rect.pivot=pivot;
+            rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);rect.anchoredPosition3D=new Vector3(offset.x,offset.y,0);
+            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;Dirty(rect);
         }
         void PlaceOverlay(AuiNode n,GameObject go,AuiResolvedStyle s)
         {

@@ -105,6 +105,30 @@ namespace Armagan.AUI.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void TooltipReusesExistingTweenStateDriver()
+        {
+            string folder="Assets/DUI-TipTest-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                File.WriteAllText(path,@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""SIDE"" tooltip-gap=""8"" style=""width: 180; height: 60; padding: 8; background: #E6EEF6""><text id=""message"" wrap=""true"">Context</text></panel></button></view>".Replace("SIDE","above"));
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var program=AuiProgramAssets.Find("Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcStateMotion.cs");
+                Assert.IsTrue(AuiProgramAssets.HasProgram(program),"Prepare VRCTween runtime programs first.");
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);
+                settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentInChildren<AuiVrcStateMotion>(true);Assert.NotNull(driver);
+                Assert.AreEqual(1,driver.alphaTargets.Length);
+                var tip=driver.alphaTargets[0];Assert.IsTrue(tip.name.StartsWith("DUI|tip|"));
+                CollectionAssert.AreEqual(new float[]{0,1,0,1,0},driver.alpha);
+                Assert.AreEqual(0,tip.alpha);Assert.IsFalse(tip.blocksRaycasts);Assert.IsFalse(tip.interactable);
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+                Assert.IsEmpty(AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>());
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void ImportsStateMotionAndSequencesWithoutAnimator()
         {
             string folder="Assets/DUI-StateTest-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

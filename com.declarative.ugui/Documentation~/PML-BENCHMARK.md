@@ -70,3 +70,7 @@ PageGuide now uses the selected presentation backend for chapter fades as well a
 ## Overlay benchmarks
 
 ModalGuide and PopupGuide reuse the existing presentation artwork and AUI modal model, with dimmed dialog and transparent outside-click shield variants respectively. Both retain underlying controls and use the selected presentation backend. The popup placement is explicitly authored relative to the view; this is not a complete PML cascading-menu engine. Verify rendering and interaction in Unity before claiming presentation parity.
+
+## Contextual guidance benchmark
+
+TooltipGuide adds button-relative contextual panels, using the existing state-motion pipeline instead of an independent animation system. The panels follow their owner RectTransform, stay out of flow and do not intercept input. This is a fixed-side tooltip benchmark; delayed hover, global overlay positioning and cascading menus remain outstanding. Unity visual qualification is required.

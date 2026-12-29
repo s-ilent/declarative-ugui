@@ -739,6 +739,11 @@ namespace Armagan.AUI.Core
                     else if (a.Value != "false" && (ctx.AuthoringOnly || info.Doc.Root.Get("backend") != "native"))
                         d.Error(AuiCodes.BadAttributeValue, "virtual repeats require the native AUI runtime backend.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "tooltip-side":
+                case "tooltip-gap":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only tooltip presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "open-modal":
                 case "close-modal":
                 case "modal-duration":

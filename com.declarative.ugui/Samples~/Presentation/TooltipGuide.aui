@@ -1,0 +1,36 @@
+<view name="TooltipGuide" id="guide" width="640" height="480" style="background: sprite(Backdrop.png)">
+  <style>
+    view { color: #21334A; font-size: 16; }
+    .sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; padding: 88 34 24 34; gap: 18; align: stretch; background: sprite(Sheet.png); }
+    .title-art { position: absolute; left: 30; top: 53; width: 594; height: 78; }
+    .title { position: absolute; left: 55; top: 71; width: 510; height: 28; color: #FFFFFF; font-size: 19; font-weight: 700; }
+    .bar { height: 42; flex-direction: row; justify: center; align: center; gap: 48; }
+    .trigger { width: 180; height: 42; align: stretch; justify: center; background: #334F70; color: #FFFFFF; transition: all 140ms linear; }
+    .trigger:hover { background: #547DA0; }
+    .trigger:pressed { background: #20394F; }
+    .caption { text-align: center; font-weight: 700; }
+    .tip { width: 206; height: 72; padding: 8; background: #F2F7FA; border: 1 #6C8EAC; color: #21334A; }
+    .tip-copy { font-size: 14; line-spacing: 2; }
+  </style>
+  <panel id="sheet" class="sheet">
+    <text id="heading" style="font-size: 20; font-weight: 700">Context-sensitive guidance</text>
+    <panel id="hintSpaceTop" style="height: 68"/>
+    <panel id="toolbar" class="bar">
+      <button id="library" class="trigger" animate="true">
+        <text id="libraryLabel" class="caption">Library</text>
+        <panel id="libraryTip" class="tip" tooltip-side="above" tooltip-gap="8">
+          <text id="libraryHint" class="tip-copy" wrap="true" rich="true">&lt;b&gt;Browse the catalogue&lt;/b&gt;&lt;br&gt;Find albums and track information.</text>
+        </panel>
+      </button>
+      <button id="settings" class="trigger" animate="true">
+        <text id="settingsLabel" class="caption">Settings</text>
+        <panel id="settingsTip" class="tip" tooltip-side="below" tooltip-gap="8">
+          <text id="settingsHint" class="tip-copy" wrap="true" rich="true">&lt;b&gt;Display preferences&lt;/b&gt;&lt;br&gt;Adjust sound and presentation.</text>
+        </panel>
+      </button>
+    </panel>
+    <panel id="hintSpaceBottom" style="height: 72"/>
+  </panel>
+  <image id="titleArt" class="title-art" src="Title.png"/>
+  <text id="title" class="title">Contextual tooltips</text>
+</view>
