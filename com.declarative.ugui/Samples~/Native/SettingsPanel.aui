@@ -1,0 +1,28 @@
+<view name="SettingsPanel" id="settingsRoot" width="520" height="300">
+  <link href="Common.auis"/>
+  <style>
+    .setting { flex-direction: row; align: center; gap: 12; height: 42; }
+    .setting-label { width: 138; font-size: 17; }
+    .field { grow: 1; height: 38; padding: 4 10; background: #263748; radius: 4; border: #446F81; font-size: 17; }
+  </style>
+  <text id="title" class="heading">Audio settings</text>
+  <panel id="nameRow" class="setting">
+    <text id="nameLabel" class="setting-label">Preset name</text>
+    <input id="presetName" class="field" placeholder="Name a preset" value="Late night" maxlength="32"/>
+  </panel>
+  <panel id="outputRow" class="setting">
+    <text id="outputLabel" class="setting-label">Output mode</text>
+    <select id="outputMode" class="field" value="1">
+      <option id="mono">Mono</option>
+      <option id="stereo">Stereo</option>
+      <option id="headphones">Headphones</option>
+      <option id="speakers">Speakers</option>
+      <option id="surround">Surround</option>
+    </select>
+  </panel>
+  <panel id="renameRow" class="setting">
+    <text id="renameLabel" class="setting-label">New preset</text>
+    <input id="newPreset" class="field" placeholder="Enter a name" maxlength="32"/>
+  </panel>
+  <text id="note" class="muted">Native TMP controls; wire UnityEvents on a scene instance.</text>
+</view>

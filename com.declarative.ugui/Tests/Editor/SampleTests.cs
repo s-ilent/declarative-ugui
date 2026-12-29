@@ -48,6 +48,7 @@ namespace DeclarativeUGUI.Tests
                 VerifyPlacedGeometry(PrefabAuthoring.Reimport(folder+"/NativeHud.aui"),new Vector2(480,270),"NativeHud");
                 VerifyPlacedGeometry(staticWorld,new Vector2(300,120),"BakedCard");
                 VerifyPlacedGeometry(PrefabAuthoring.Reimport(folder+"/MonitorPanel.aui"),new Vector2(500,300),"MonitorPanel");
+                VerifySettings(PrefabAuthoring.Reimport(folder+"/SettingsPanel.aui"));
             }
             finally {AssetDatabase.DeleteAsset(folder);}
         }
@@ -93,6 +94,34 @@ namespace DeclarativeUGUI.Tests
                 if(instance!=null)UnityEngine.Object.DestroyImmediate(instance);
                 AssetDatabase.DeleteAsset(folder);
             }
+        }
+        static void VerifySettings(GameObject asset)
+        {
+            Assert.IsNotNull(asset);var instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            try
+            {
+                var canvas=instance.GetComponentInChildren<Canvas>();var panel=(RectTransform)canvas.transform.GetChild(0);
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(panel);Canvas.ForceUpdateCanvases();
+                var input=Find(instance,"presetName").GetComponent<TMP_InputField>();
+                var empty=Find(instance,"newPreset").GetComponent<TMP_InputField>();
+                var dropdown=Find(instance,"outputMode").GetComponent<TMP_Dropdown>();
+                Assert.AreEqual("Late night",input.text);Assert.AreEqual(32,input.characterLimit);
+                Assert.AreEqual("Enter a name",((TMP_Text)empty.placeholder).text);Assert.AreEqual("",empty.text);
+                Assert.IsNotNull(input.textViewport.GetComponent<RectMask2D>());
+                Assert.AreEqual(5,dropdown.options.Count);Assert.AreEqual(1,dropdown.value);Assert.AreEqual("Stereo",dropdown.captionText.text);
+                Assert.IsFalse(dropdown.template.gameObject.activeSelf);Assert.IsNotNull(dropdown.template.GetComponentInChildren<Toggle>(true));
+                Assert.IsNotNull(dropdown.template.GetComponent<ScrollRect>().content);Assert.IsFalse(dropdown.itemText.raycastTarget);
+                int changes=0;input.onValueChanged.AddListener(_=>changes++);dropdown.onValueChanged.AddListener(_=>changes++);
+                input.SetTextWithoutNotify("Quiet");dropdown.SetValueWithoutNotify(2);
+                Assert.AreEqual(0,changes);Assert.AreEqual("Headphones",dropdown.captionText.text);
+                input.text="Quiet mix";dropdown.value=0;Assert.AreEqual(2,changes);Assert.AreEqual("Mono",dropdown.captionText.text);
+                foreach(var control in new[]{input.transform,empty.transform,dropdown.transform})Inside(panel,(RectTransform)control);
+                var oldWidth=((RectTransform)input.transform).rect.width;var cr=(RectTransform)canvas.transform;
+                cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,620);
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(panel);Canvas.ForceUpdateCanvases();
+                Assert.Greater(((RectTransform)input.transform).rect.width,oldWidth);Assert.AreEqual("Quiet mix",input.text);Assert.AreEqual(0,dropdown.value);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(instance);}
         }
         static RectTransform Find(GameObject root,string id) => root.GetComponentsInChildren<RectTransform>(true)
             .Single(t=>t.name.StartsWith("DUI|"+id+"|",StringComparison.Ordinal));

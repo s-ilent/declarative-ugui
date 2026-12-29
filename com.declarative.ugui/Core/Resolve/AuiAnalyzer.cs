@@ -529,7 +529,7 @@ namespace Armagan.AUI.Core
                 case "input":
                 case "select":
                 case "colorpicker":
-                    if (n.Get("bind") == null && !(ctx.AuthoringOnly && (n.Tag=="slider" || n.Tag=="toggle")))
+                    if (n.Get("bind") == null && !(ctx.AuthoringOnly && (n.Tag=="slider" || n.Tag=="toggle" || n.Tag=="input" || n.Tag=="select")))
                         d.Warning(AuiCodes.MissingRequiredAttribute, "<" + n.Tag + "> without bind=\"{name}\" has no generated property; only its handler will run.", n.Line, n.Column, n.Tag.Length + 1);
                     break;
                 case "option":
@@ -712,9 +712,10 @@ namespace Armagan.AUI.Core
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " is supported by the editor-only native/baked text backend.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "placeholder":
                 case "checked":
                 case "value":
-                    if (!ctx.AuthoringOnly)
+                    if (!ctx.AuthoringOnly && !(n.Tag=="option" && a.Name=="value"))
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " is an initial value for static native controls; set the original AUI runtime binding in code instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 case "min":

@@ -82,6 +82,15 @@ namespace DeclarativeUGUI.Tests
             var bad=Compile(@"<view name=""Test"" id=""root""><slider id=""gain"" min=""0"" max=""10"" step=""0.5""/><panel id=""bad"" style=""anchor: fill; width: 80%""/></view>");
             Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI023")); Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
         }
+        [Test] public void NativeInputAndSelectReuseExistingAuiTags()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><input id=""name"" placeholder=""Name"" value=""Evening"" maxlength=""24""/><select id=""mode"" value=""1""><option id=""mono"">Mono</option><option id=""stereo"">Stereo</option></select></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsFalse(r.Diagnostics.Items.Any(d=>d.Code==AuiCodes.MissingRequiredAttribute));
+            Assert.AreEqual(2,r.Info.Selects.Single().Options.Count);
+            var bad=Compile(@"<view name=""Test"" id=""root""><input id=""name"" type=""url"" maxlength=""-1""/><select id=""mode"" value=""2""><option id=""a"">Only</option></select></view>");
+            Assert.IsTrue(bad.Diagnostics.Items.Count(d=>d.Code=="DUI027")>=3);
+        }
         [Test] public void IncompleteFontFaceIsAnError()
         {
             var r=Compile(@"<view name=""Test"" id=""root""><style>@font-face { font-family: Interface; }</style></view>");

@@ -101,7 +101,7 @@ namespace DeclarativeUGUI.Editor
             if(result.Styles==null)yield break;
             foreach(var n in result.Doc.Nodes)
             {
-                if(n.Tag!="text"&&n.Tag!="button"&&n.Tag!="toggle")continue;
+                if(!NativeAuthoring.HasLabel(n))continue;
                 var s=result.Styles[n.Index];if(s==null)continue;
                 yield return FontPath(n,s,out _,out _);yield return MaterialPath(n,s);
                 var font=Font(n,s,out _,out _);
@@ -123,7 +123,7 @@ namespace DeclarativeUGUI.Editor
             }
             foreach(var n in result.Doc.Nodes)
             {
-                if(n.Tag!="text"&&n.Tag!="button"&&n.Tag!="toggle")continue;
+                if(!NativeAuthoring.HasLabel(n))continue;
                 var s=result.Styles[n.Index];
                 string family=Unquote(s.Get("font-family"));
                 bool explicitFont=n.HasAttribute("font-asset")||family!=null&&family!="default";

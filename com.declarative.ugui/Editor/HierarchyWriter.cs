@@ -126,9 +126,9 @@ namespace DeclarativeUGUI.Editor
             {
                 if (c == null) throw new InvalidOperationException("Deletion conflict: missing script on " + go.name);
                 Type t=c.GetType();
-                if (t != typeof(RectTransform) && t != typeof(CanvasRenderer) && t != typeof(Image) && t != typeof(RawImage) && t != typeof(TextMeshProUGUI) && t != typeof(LayoutElement) && t != typeof(HorizontalLayoutGroup) && t != typeof(VerticalLayoutGroup) && t != typeof(GridLayoutGroup) && t != typeof(ContentSizeFitter) && t != typeof(RectMask2D) && t != typeof(ScrollRect) && t != typeof(Scrollbar) && t != typeof(Slider) && t != typeof(Toggle) && t != typeof(Button))
+                if (t != typeof(RectTransform) && t != typeof(CanvasRenderer) && t != typeof(Image) && t != typeof(RawImage) && t != typeof(TextMeshProUGUI) && t != typeof(LayoutElement) && t != typeof(HorizontalLayoutGroup) && t != typeof(VerticalLayoutGroup) && t != typeof(GridLayoutGroup) && t != typeof(ContentSizeFitter) && t != typeof(RectMask2D) && t != typeof(ScrollRect) && t != typeof(Scrollbar) && t != typeof(Slider) && t != typeof(Toggle) && t != typeof(Button) && t != typeof(TMP_InputField) && t != typeof(TMP_Dropdown))
                     throw new InvalidOperationException("Deletion conflict: hand-authored component " + t.Name + " on " + go.name + ". Move it or delete explicitly.");
-                if (c is Button b && b.onClick.GetPersistentEventCount() != 0 || c is ScrollRect sc && sc.onValueChanged.GetPersistentEventCount() != 0 || c is Scrollbar sb && sb.onValueChanged.GetPersistentEventCount() != 0 || c is Slider sl && sl.onValueChanged.GetPersistentEventCount()!=0 || c is Toggle tg && tg.onValueChanged.GetPersistentEventCount()!=0)
+                if (c is Button b && b.onClick.GetPersistentEventCount() != 0 || c is ScrollRect sc && sc.onValueChanged.GetPersistentEventCount() != 0 || c is Scrollbar sb && sb.onValueChanged.GetPersistentEventCount() != 0 || c is Slider sl && sl.onValueChanged.GetPersistentEventCount()!=0 || c is Toggle tg && tg.onValueChanged.GetPersistentEventCount()!=0 || c is TMP_Dropdown dd && dd.onValueChanged.GetPersistentEventCount()!=0 || c is TMP_InputField input && (input.onValueChanged.GetPersistentEventCount()!=0 || input.onEndEdit.GetPersistentEventCount()!=0 || input.onSubmit.GetPersistentEventCount()!=0 || input.onSelect.GetPersistentEventCount()!=0 || input.onDeselect.GetPersistentEventCount()!=0))
                     throw new InvalidOperationException("Deletion conflict: persistent UnityEvent on " + go.name + ". Clear or delete explicitly.");
             }
             foreach (var child in Children(go.transform))
@@ -239,6 +239,8 @@ namespace DeclarativeUGUI.Editor
             }
             else if (n.Tag=="slider") BuildSlider(n,go,s,layout,visual,control);
             else if (n.Tag=="toggle") BuildToggle(n,go,s,layout,visual,text,control);
+            else if (n.Tag=="input") BuildInput(n,go,s,layout,visual,text,control);
+            else if (n.Tag=="select") BuildSelect(n,go,s,layout,visual,text,control);
             else if (n.Tag=="rawimage")
             {
                 if(visual||go.GetComponent<RawImage>()==null)
@@ -329,6 +331,7 @@ namespace DeclarativeUGUI.Editor
             var ordered=new List<Transform>();
             foreach (var c in n.Children)
             {
+                if(n.Tag=="select") continue; // options are native dropdown data
                 bool isNew=!existing.TryGetValue(c.Id,out var child);
                 if (isNew) child=New(NodeName(c),childParent); else Reparent(child.transform,childParent);
                 Build(c,child,isNew); ordered.Add(child.transform);
@@ -379,6 +382,94 @@ namespace DeclarativeUGUI.Editor
             }
             if(control){toggle.SetIsOnWithoutNotify(n.Get("checked","false")=="true");toggle.interactable=!NativeAuthoring.Flag(n,"disabled");Dirty(toggle);}
             if(toggle.graphic==mi)mi.canvasRenderer.SetAlpha(toggle.isOn?1f:0f);
+        }
+        // Lower AUI input/select to SDK-free TMP controls. Original AUI runtime retains
+        // its keyboard, URL and binding paths; no independent event system is introduced.
+        void ControlInsets(RectTransform rect,AuiResolvedStyle s,float trailing=0)
+        {
+            Record(rect); HorizonLayout.Stretch(rect);
+            var p=s.Padding; rect.offsetMin=new Vector2(p.Left,p.Bottom);
+            rect.offsetMax=new Vector2(-p.Right-trailing,-p.Top); Dirty(rect);
+        }
+        void ControlText(GameObject go,AuiNode n,AuiResolvedStyle s,bool manage,string value)
+        {
+            if(manage||go.GetComponent<TextMeshProUGUI>()==null)
+            {
+                Label(go,n,s,false);
+                var tmp=go.GetComponent<TextMeshProUGUI>();tmp.text=value;tmp.enableWordWrapping=false;
+                tmp.richText=false;tmp.overflowMode=TextOverflowModes.Overflow;Dirty(tmp);
+            }
+        }
+        void BuildInput(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool text,bool control)
+        {
+            var bg=visual||go.GetComponent<Image>()==null?Paint(go,n,s):Ensure<Image>(go);
+            var viewport=Part(go,n,"text-viewport");var label=Part(viewport,n,"text");var placeholder=Part(viewport,n,"placeholder");
+            ControlText(label,n,s,text,n.Get("value",""));ControlText(placeholder,n,s,text,n.Get("placeholder",""));
+            var tmp=label.GetComponent<TextMeshProUGUI>();var ph=placeholder.GetComponent<TextMeshProUGUI>();
+            if(text){var tint=ph.color;tint.a*=.5f;ph.color=tint;Dirty(ph);}
+            if(layout)
+            {
+                ControlInsets((RectTransform)viewport.transform,s);Ensure<RectMask2D>(viewport);
+                foreach(var part in new[]{label,placeholder}){var rect=(RectTransform)part.transform;Record(rect);HorizonLayout.Stretch(rect);Dirty(rect);}
+            }
+            var input=Ensure<TMP_InputField>(go);
+            if(control||input.textComponent==null)
+            {
+                input.targetGraphic=bg;input.textViewport=(RectTransform)viewport.transform;input.textComponent=tmp;input.placeholder=ph;
+                input.contentType=TMP_InputField.ContentType.Standard;input.lineType=TMP_InputField.LineType.SingleLine;input.richText=false;
+                input.characterLimit=int.Parse(n.Get("maxlength","0"),System.Globalization.CultureInfo.InvariantCulture);
+                input.interactable=!NativeAuthoring.Flag(n,"disabled");input.SetTextWithoutNotify(n.Get("value",""));Dirty(input);
+            }
+            else if(text){tmp.text=input.text;Dirty(tmp);}
+        }
+        void BuildSelect(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool text,bool control)
+        {
+            var bg=visual||go.GetComponent<Image>()==null?Paint(go,n,s):Ensure<Image>(go);
+            var label=Part(go,n,"caption");var arrow=Part(go,n,"arrow");
+            ControlText(label,n,s,text,"");ControlText(arrow,n,s,text,"▾");
+            var arrowText=arrow.GetComponent<TextMeshProUGUI>();if(text){arrowText.alignment=TextAlignmentOptions.Center;Dirty(arrowText);}
+            var template=Part(go,n,"template");var viewport=Part(template,n,"viewport");var content=Part(viewport,n,"content");
+            var item=Part(content,n,"item");var itemLabel=Part(item,n,"label");var check=Part(item,n,"check");
+            ControlText(itemLabel,n,s,text,"");
+            var panel=Ensure<Image>(template);var row=Ensure<Image>(item);var mark=Ensure<Image>(check);
+            var toggle=Ensure<Toggle>(item);var scroll=Ensure<ScrollRect>(template);
+            const float rowHeight=32f;
+            if(layout)
+            {
+                ControlInsets((RectTransform)label.transform,s,28);
+                var ar=(RectTransform)arrow.transform;Record(ar);
+                ar.anchorMin=new Vector2(1,0);ar.anchorMax=new Vector2(1,1);ar.offsetMin=new Vector2(-28,0);ar.offsetMax=Vector2.zero;Dirty(ar);
+                var tr=(RectTransform)template.transform;Record(tr);tr.anchorMin=new Vector2(0,0);tr.anchorMax=new Vector2(1,0);tr.pivot=new Vector2(.5f,1);
+                tr.sizeDelta=new Vector2(0,Mathf.Min(n.Children.Count,4)*rowHeight);tr.anchoredPosition=Vector2.zero;Dirty(tr);
+                var vr=(RectTransform)viewport.transform;Record(vr);HorizonLayout.Stretch(vr);Dirty(vr);Ensure<RectMask2D>(viewport);
+                var cr=(RectTransform)content.transform;Record(cr);cr.anchorMin=new Vector2(0,1);cr.anchorMax=new Vector2(1,1);cr.pivot=new Vector2(.5f,1);
+                cr.sizeDelta=new Vector2(0,rowHeight);cr.anchoredPosition=Vector2.zero;Dirty(cr);
+                var ir=(RectTransform)item.transform;Record(ir);ir.anchorMin=new Vector2(0,.5f);ir.anchorMax=new Vector2(1,.5f);ir.pivot=new Vector2(.5f,.5f);
+                ir.sizeDelta=new Vector2(0,rowHeight);ir.anchoredPosition=Vector2.zero;Dirty(ir);
+                var lr=(RectTransform)itemLabel.transform;Record(lr);HorizonLayout.Stretch(lr);lr.offsetMin=new Vector2(30,0);lr.offsetMax=new Vector2(-8,0);Dirty(lr);
+                var mr=(RectTransform)check.transform;Record(mr);mr.anchorMin=mr.anchorMax=new Vector2(0,.5f);mr.pivot=new Vector2(.5f,.5f);
+                mr.sizeDelta=new Vector2(12,12);mr.anchoredPosition=new Vector2(15,0);Dirty(mr);
+                scroll.viewport=vr;scroll.content=cr;scroll.horizontal=false;scroll.vertical=true;scroll.movementType=ScrollRect.MovementType.Clamped;Dirty(scroll);
+            }
+            if(visual)
+            {
+                panel.sprite=AuiChrome.Rounded(4,false);panel.type=Image.Type.Sliced;panel.color=new Color(.12f,.17f,.22f,1);panel.raycastTarget=true;
+                row.color=new Color(.22f,.3f,.36f,1);row.raycastTarget=true;
+                mark.sprite=AuiChrome.Rounded(4,false);mark.type=Image.Type.Sliced;
+                mark.color=s.Color("color",out var c)?ColorOf(c):Color.white;mark.raycastTarget=false;
+                Dirty(panel);Dirty(row);Dirty(mark);
+            }
+            if(control||toggle.graphic==null){toggle.targetGraphic=row;toggle.graphic=mark;toggle.SetIsOnWithoutNotify(false);Dirty(toggle);}
+            var dropdown=Ensure<TMP_Dropdown>(go);
+            if(control||dropdown.template==null)
+            {
+                dropdown.targetGraphic=bg;dropdown.template=(RectTransform)template.transform;
+                dropdown.captionText=label.GetComponent<TextMeshProUGUI>();dropdown.itemText=itemLabel.GetComponent<TextMeshProUGUI>();
+                dropdown.options=n.Children.Select(o=>new TMP_Dropdown.OptionData(o.Text)).ToList();
+                dropdown.SetValueWithoutNotify(int.Parse(n.Get("value","0"),System.Globalization.CultureInfo.InvariantCulture));
+                dropdown.interactable=!NativeAuthoring.Flag(n,"disabled");
+            }
+            dropdown.RefreshShownValue();Dirty(dropdown);Record(template);template.SetActive(false);Dirty(template);
         }
         void Border(GameObject go,AuiNode n,AuiResolvedStyle s)
         {
@@ -463,6 +554,10 @@ namespace DeclarativeUGUI.Editor
                 if(minW<0)minW=20;
                 if(minH<0)minH=20;
             }
+            if(n.Tag=="input"||n.Tag=="select")
+            {
+                if(prefW<0)prefW=180;if(prefH<0)prefH=36;if(minW<0)minW=64;if(minH<0)minH=24;
+            }
             if(n.Tag=="rawimage")
             {
                 // Same default intrinsic size as AUI's original solver.
@@ -504,7 +599,7 @@ namespace DeclarativeUGUI.Editor
         Image Paint(GameObject go,AuiNode n,AuiResolvedStyle s)
         {
             var image=Ensure<Image>(go); var bg=s.Background;
-            image.raycastTarget=n.Tag=="button"||n.Tag=="toggle"||n.Tag=="slider"||n.Tag=="scroll";
+            image.raycastTarget=n.Tag=="button"||n.Tag=="toggle"||n.Tag=="slider"||n.Tag=="scroll"||n.Tag=="input"||n.Tag=="select";
             image.sprite=n.Tag=="image"?AuthoringCompiler.LoadSprite(path,n.Get("src")):bg.Sprite!=null?AuthoringCompiler.LoadBackgroundSprite(path,bg.Sprite):null;
             image.material=n.HasAttribute("material")?AuthoringCompiler.Load<Material>(path,n.Get("material")):bg.Material!=null?AuthoringCompiler.Load<Material>(path,bg.Material):null;
             image.color=!bg.IsNone?ColorOf(bg.Color):n.Tag=="image"?Color.white:n.Tag=="button"&&!bg.IsSet?new Color(.25f,.29f,.35f,1):Color.clear;

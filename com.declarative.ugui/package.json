@@ -11,7 +11,7 @@
   "samples": [
     {
       "displayName": "Native UI examples",
-      "description": "Audio browser, native HUD, baked card and signal monitor",
+      "description": "Audio browser, native HUD, baked card, signal monitor and audio settings",
       "path": "Samples~/Native"
     },
     {
