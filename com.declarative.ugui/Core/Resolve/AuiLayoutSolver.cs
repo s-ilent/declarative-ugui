@@ -196,6 +196,9 @@ namespace Armagan.AUI.Core
                     }
                     break;
                 }
+                case "progress":
+                    w = 120; h = 12; ln.ContentSized = false;
+                    break;
                 case "slider":
                 case "input":
                 case "colorpicker":

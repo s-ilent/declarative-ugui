@@ -444,6 +444,34 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void ProceduralProgressIsReadOnlyAndSharesRecipes()
+        {
+            var root=Load(SamplePath("ProceduralRuntimeDemo"));
+            var view=root.GetComponentInChildren<AuiView>(true);
+            int a=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="progress#meter");
+            int b=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="progress#reference");
+            Assert.GreaterOrEqual(a,0);Assert.GreaterOrEqual(b,0);
+            var meter=view.elemSliders[a];var reference=view.elemSliders[b];
+            foreach(int e in new[]{a,b})
+            {
+                var slider=view.elemSliders[e];var fill=slider.fillRect.GetComponent<Image>();
+                Assert.IsFalse(slider.interactable);Assert.IsNull(slider.handleRect);
+                Assert.AreEqual(Navigation.Mode.None,slider.navigation.mode);
+                Assert.AreEqual(-1,view.elemSignal[e]);
+                Assert.IsFalse(fill.raycastTarget);Assert.IsFalse(view.elemBg[e].raycastTarget);
+                Assert.IsNull(fill.sprite);Assert.IsNull(view.elemBg[e].sprite);
+                Assert.AreEqual(Image.Type.Simple,fill.type);
+                Assert.AreEqual(0,slider.onValueChanged.GetPersistentEventCount());
+            }
+            Assert.AreSame(view.elemBg[a].material,view.elemBg[b].material);
+            Assert.AreSame(meter.fillRect.GetComponent<Image>().material,reference.fillRect.GetComponent<Image>().material);
+            Assert.AreEqual(.65f,reference.normalizedValue,.001f);
+            meter.SetValueWithoutNotify(.25f);
+            Assert.AreEqual(.25f,meter.normalizedValue,.001f);
+            Assert.AreEqual(.25f,meter.fillRect.anchorMax.x,.001f);
+        }
+
+        [Test]
         public void AtmosphereVisualIterationsKeepControllerAndOptionReferences()
         {
             string path=SamplePath("AtmosphereControlsDemo");

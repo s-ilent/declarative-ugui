@@ -537,6 +537,9 @@ namespace Armagan.AUI.Core
                         switch (n.Tag)
                         {
                             case "toggle": L("SetToggle(" + ex + ", " + valueExpr + ");"); break;
+                            case "progress":
+                                L("if (elemSliders[" + ex + "] != null) elemSliders[" + ex + "].SetValueWithoutNotify(" + valueExpr + ");");
+                                break;
                             case "slider":
                                 L("if (elemSliders[" + ex + "] != null) elemSliders[" + ex + "].SetValueWithoutNotify(" + valueExpr + ");");
                                 L(RenderName(n) + "(" + (row ?? "") + ");");
@@ -840,6 +843,18 @@ namespace Armagan.AUI.Core
                     if (b != null && Stride(n) == 0) lines.Add("if (elemSliders[" + E(n) + "] != null) " + AuiNaming.Field(b.Name) + " = elemSliders[" + E(n) + "].value;");
                     lines.Add(RenderCall(n));
                 }
+                // A read-only meter consumes the binding, never initializes the binding from its baked value.
+                foreach (AuiNode n in _info.Doc.Nodes)
+                {
+                    if (n.Tag != "progress" || E(n) < 0) continue;
+                    AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
+                    if (b == null || b.IsItem) continue;
+                    bool inRow = Stride(n) > 0;
+                    string ex = Ex(n, inRow ? "row" : null);
+                    string apply = "if (elemSliders[" + ex + "] != null) elemSliders[" + ex + "].SetValueWithoutNotify(" + AuiNaming.Field(b.Name) + ");";
+                    if (inRow) apply = "for (int row = 0; row < " + RepeatOf(n).Max + "; row++) " + apply;
+                    lines.Add(apply);
+                }
                 foreach (AuiNode n in _inputs)
                 {
                     if (Stride(n) > 0) continue;
@@ -996,16 +1011,26 @@ namespace Armagan.AUI.Core
                 var toggleBindings = new List<AuiNode>();
                 foreach (AuiNode n in _info.Doc.Nodes) if (n.Tag == "toggle" && n.Get("bind") != null) toggleBindings.Add(n);
 
-                if (click.Count + value.Count + pointer.Count + toggleBindings.Count == 0) return;
+                // A slider feeding a meter must publish changes even without an explicit handler.
+                var meterSources = new List<AuiNode>();
+                foreach (AuiNode n in _sliders)
+                    if (!n.HasAttribute("onchange") && HasProgressConsumer(BindingFor(n, n.Get("bind") ?? ""))) meterSources.Add(n);
+                if (click.Count + value.Count + pointer.Count + toggleBindings.Count + meterSources.Count == 0) return;
                 Open("protected override void _Dispatch(int id, int kind)");
                 Open("if (kind == SIG_CLICK)");
                 EmitClickDispatch(click, toggleBindings);
                 L("return;");
                 Close();
-                if (value.Count > 0)
+                if (value.Count + meterSources.Count > 0)
                 {
                     Open("if (kind == SIG_VALUE)");
                     foreach (AuiHandler h in value) EmitValueCase(h);
+                    foreach (AuiNode n in meterSources)
+                    {
+                        AuiBinding b = BindingFor(n, n.Get("bind"));
+                        string ex = Ex(n, Stride(n) > 0 ? "row" : null);
+                        EmitSignalCase(n, null, b.PropertyName + " = elemSliders[" + ex + "].value", null);
+                    }
                     L("return;");
                     Close();
                 }
@@ -1048,13 +1073,21 @@ namespace Armagan.AUI.Core
                 }
             }
 
+            private static bool HasProgressConsumer(AuiBinding b)
+            {
+                if (b == null || b.IsItem) return false;
+                foreach (AuiBindingUse use in b.Uses)
+                    if (use.Node.Tag == "progress" && use.Attribute == "bind") return true;
+                return false;
+            }
+
             private void EmitValueCase(AuiHandler h)
             {
                 AuiNode n = h.Node;
                 AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
                 string ex = Ex(n, Stride(n) > 0 ? "row" : null);
                 var sb = new StringBuilder();
-                if (b != null && !b.IsItem) sb.Append(AuiNaming.Field(b.Name)).Append(" = elemSliders[").Append(ex).Append("].value; ");
+                if (b != null && !b.IsItem) sb.Append(HasProgressConsumer(b) ? b.PropertyName : AuiNaming.Field(b.Name)).Append(" = elemSliders[").Append(ex).Append("].value; ");
                 sb.Append(RenderName(n)).Append("(").Append(Stride(n) > 0 ? "row" : "").Append("); ");
                 sb.Append(h.Name).Append("(").Append(h.HasRow ? "row, " : "").Append("elemSliders[").Append(ex).Append("].value)");
                 EmitSignalCase(n, null, sb.ToString(), null);

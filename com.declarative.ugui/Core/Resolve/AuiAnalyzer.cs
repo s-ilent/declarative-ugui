@@ -681,7 +681,7 @@ namespace Armagan.AUI.Core
                 case "bind":
                 {
                     if (!IsBindingValue(a.Value)) { d.Error(AuiCodes.BadBindingSyntax, "bind= takes a binding: bind=\"{name}\".", a.ValueLine, a.ValueColumn, a.Value.Length); return; }
-                    AuiBindingType t = n.Tag == "toggle" ? AuiBindingType.Bool : n.Tag == "slider" ? AuiBindingType.Float : n.Tag == "input" ? AuiBindingType.String : n.Tag == "colorpicker" ? AuiBindingType.Color : AuiBindingType.Int;
+                    AuiBindingType t = n.Tag == "toggle" ? AuiBindingType.Bool : (n.Tag == "slider" || n.Tag == "progress") ? AuiBindingType.Float : n.Tag == "input" ? AuiBindingType.String : n.Tag == "colorpicker" ? AuiBindingType.Color : AuiBindingType.Int;
                     AuiBinding b = AddBinding(n, a, t, repeat, info, d);
                     if (b != null)
                     {
@@ -773,7 +773,7 @@ namespace Armagan.AUI.Core
                     break;
                 case "checked":
                 case "value":
-                    if (!ctx.AuthoringOnly && !(n.Tag=="option" && a.Name=="value"))
+                    if (!ctx.AuthoringOnly && !((n.Tag=="option"||n.Tag=="progress") && a.Name=="value"))
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " is an initial value for static native controls; set the original AUI runtime binding in code instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 case "min":

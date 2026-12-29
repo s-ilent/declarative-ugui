@@ -253,16 +253,25 @@ namespace Armagan.AUI.Core
             {
                 var s=r.Styles[n.Index];var bg=s.Background;bool sdf=Uses(s);
                 void Error(string message)=>r.Diagnostics.Error("DUI310",message,n.Line,n.Column,n.Tag.Length+1);
-                if(n.Tag=="progress"&&!authoringOnly)Error("Progress currently requires the native authoring backend.");
+                if(n.Tag=="progress"&&!authoringOnly)
+                {
+                    if(!Number(n.Get("min","0"),out float min)||!Number(n.Get("max","1"),out float max)||
+                        !Number(n.Get("value",n.Get("min","0")),out float value)||min>=max||value<min||value>max)
+                        Error("Progress requires finite min < max and a value within the range.");
+                    if(n.HasAttribute("bind")&&n.HasAttribute("value"))
+                        Error("Use either a progress binding or a literal value, not both.");
+                    if(s.HasStateRules||n.Parent!=null&&n.Parent.Tag=="repeat"&&n.Parent.HasAttribute("onselect"))
+                        Error("Progress is read-only; put interactive state rules or row selection on an enclosing panel.");
+                }
                 foreach(var binding in s.Bound.Keys)
-                    if(PartProperty(binding,out var boundRole,out _)&&(authoringOnly||n.Tag!="slider"||!AllowsPart(n,boundRole)||!s.Has(binding)))
-                        Error("A bound part tint requires an explicit normal-state "+binding+" recipe on a runtime slider.");
+                    if(PartProperty(binding,out var boundRole,out _)&&(authoringOnly||(n.Tag!="slider"&&n.Tag!="progress")||!AllowsPart(n,boundRole)||!s.Has(binding)))
+                        Error("A bound part tint requires an explicit normal-state "+binding+" recipe on a runtime slider or progress indicator.");
                 foreach(var role in ControlRoles)
                 {
                     var part=Part(s,role);
                     if(part==null)continue;
-                    if(!AllowsPart(n,role)||!authoringOnly&&n.Tag!="slider")
-                        Error("Procedural "+role+" decoration requires a matching supported control; runtime parts currently support sliders.");
+                    if(!AllowsPart(n,role)||!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress")
+                        Error("Procedural "+role+" decoration requires a matching supported control; runtime parts currently support sliders and progress indicators.");
                     var partBg=part.Background;
                     if(!partBg.IsSet||partBg.IsNone||partBg.Sprite!=null||partBg.HasMaterial)
                         Error(role+"-background requires an explicit color or gradient.");
@@ -275,7 +284,7 @@ namespace Armagan.AUI.Core
                 }
                 if(sdf)
                 {
-                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider")Error("Procedural chrome requires a supported panel or native authoring control.");
+                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress")Error("Procedural chrome requires a supported panel or native authoring control.");
                     if(n.Tag=="slider"&&s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var trackShadows)&&trackShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("A slider track supports inset shadows only; wrap in a panel for exterior shadows.");
                     if(bg.Sprite!=null||bg.HasMaterial||n.HasAttribute("material"))Error("Procedural and sprite/custom-material backgrounds are separate paths; wrap the material/image in a styled panel.");

@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 33;
+        public const int BuilderVersion = 34;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -324,7 +324,7 @@ namespace Armagan.AUI.Managed.Editor
                 var w=s.Width; var h=s.Height;
                 float pw=w.IsSet&&!w.IsAuto?w.Value:-1, ph=h.IsSet&&!h.IsAuto?h.Value:-1;
                 // Label-based button preferred size is measured by the original solver.
-                if(c.Buttons[e]!=null || n.Tag=="button" || n.Tag=="toggle" || n.Tag=="tab" || n.Tag=="option" || n.Tag=="slider" || n.Tag=="colorpicker" || n.Tag=="input" || n.Tag=="icon" || n.Tag=="prefab" || n.Tag=="image" || n.Tag=="rawimage" || n.Tag=="spacer")
+                if(c.Buttons[e]!=null || n.Tag=="button" || n.Tag=="toggle" || n.Tag=="tab" || n.Tag=="option" || n.Tag=="slider" || n.Tag=="progress" || n.Tag=="colorpicker" || n.Tag=="input" || n.Tag=="icon" || n.Tag=="prefab" || n.Tag=="image" || n.Tag=="rawimage" || n.Tag=="spacer")
                 {
                     // Parked nodes were measured but deliberately not placed by Core.
                     if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=parked?r.Layout[ni].IntrinsicW:r.Layout[ni].Local.W;
@@ -624,6 +624,7 @@ namespace Armagan.AUI.Managed.Editor
                     break;
                 }
                 case "slider": BuildSlider(c, n, e, go, s, local); break;
+                case "progress": BuildProgress(c, n, e, go, s); break;
                 case "colorpicker": BuildColorPicker(c, n, e, go, s, local); break;
                 case "input": BuildInput(c, n, e, go, s, local); break;
                 case "select": BuildSelect(c, n, e, go, s, local, row); return; // options handled inside
@@ -1242,6 +1243,34 @@ namespace Armagan.AUI.Managed.Editor
             var part=AuiSdfStyle.Part(s,role);
             if(part==null)return;
             c.Sdf.Paint(image,part);c.SliderParts[e]|=flag;
+        }
+
+        // A progress indicator shares Slider's native normalized-fill geometry, but never
+        // participates in pointer dispatch, navigation, or value-change events.
+        private static void BuildProgress(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s)
+        {
+            ApplyBackground(c,n,e,go.transform,false,s);
+            RectTransform area=Child(go.transform,"Fill Area");Stretch(area);
+            RectTransform fill=Child(area,"Fill");Stretch(fill);
+            var image=fill.gameObject.AddComponent<Image>();
+            image.sprite=RoundedSprite(c,4,false);
+            image.type=Image.Type.Sliced;
+            image.color=s.Color("color",out var color)?ToColor(color):Color.white;
+            image.raycastTarget=false;
+            PaintSliderPart(c,e,image,s,"fill",1);
+
+            var meter=go.AddComponent<Slider>();
+            meter.interactable=false;
+            meter.transition=Selectable.Transition.None;
+            var nav=meter.navigation;nav.mode=Navigation.Mode.None;meter.navigation=nav;
+            meter.direction=Slider.Direction.LeftToRight;
+            AuiNum.TryParse(n.Get("min","0"),out float min);
+            AuiNum.TryParse(n.Get("max","1"),out float max);
+            AuiNum.TryParse(n.Get("value",n.Get("min","0")),out float value);
+            meter.minValue=min;meter.maxValue=max;
+            meter.fillRect=fill;
+            meter.SetValueWithoutNotify(value);
+            c.Sliders[e]=meter;
         }
 
         private static void BuildSlider(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s, AuiRect local)

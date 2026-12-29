@@ -132,6 +132,29 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(8,AuiRuleTable.AnimIndex(AuiRuleTable.PROP_THUMB_BG));
         }
 
+        [TestCase(AuiRuntimeTarget.Managed)]
+        [TestCase(AuiRuntimeTarget.Udon)]
+        public void RuntimeProgressUsesOneWayFloatBinding(AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"">
+<slider id=""level"" bind=""{amount}"" style=""height: 32""/>
+<progress id=""meter"" bind=""{amount}"" style=""background: #123; border-radius: 6; fill-background: #6cc; fill-border-radius: 6""/>
+<progress id=""constant"" min=""10"" max=""20"" value=""17""/></view>";
+            var opts=new AuiCompileOptions{RuntimeTarget=target,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            int meter=r.Map.Elem(r.Doc.FindById("meter"),0);
+            Assert.AreEqual(-1,r.Map.SignalOf[meter]);
+            StringAssert.Contains("public float Amount",r.GeneratedSource);
+            StringAssert.Contains("elemSliders["+meter+"].SetValueWithoutNotify(",r.GeneratedSource);
+            StringAssert.Contains("Amount = elemSliders[",r.GeneratedSource);
+            CollectionAssert.Contains(r.Rules.DeclProp,AuiRuleTable.PROP_FILL_BG);
+            foreach(var invalid in new[]{fixture.Replace("bind=\"{amount}\" style=\"background","bind=\"{amount}\" value=\".5\" style=\"background"),
+                fixture.Replace("max=\"20\"","max=\"10\""),
+                fixture.Replace("value=\"17\"","value=\"21\"")})
+                Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
+        }
+
         [Test]
         public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
         {
