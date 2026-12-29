@@ -100,7 +100,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             var selected=events.currentSelectedGameObject;
             ownsFocus=selected==null||selected.transform.IsChildOf(transform);
             if(!ownsFocus)return;
-            returnFocus=selected!=null?selected:trigger;
+            returnFocus=focusTrigger!=null?focusTrigger:(selected!=null?selected:trigger);
             events.SetSelectedGameObject(null);
         }
         private void ClearDialogFocus()

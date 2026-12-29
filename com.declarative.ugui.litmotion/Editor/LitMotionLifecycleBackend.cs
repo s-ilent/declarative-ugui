@@ -40,8 +40,9 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
         public override void BakePages(AssetImportContext ctx,PageGroupPlan p)
         {
             var driver=p.Root.AddComponent<AuiLitPages>();
-            driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;
+            driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
+            if(p.Selector!=null)UnityEventTools.AddPersistentListener(p.Selector.onValueChanged,driver.SelectPage);
             for(int i=0;i<p.Tabs.Length;i++)
                 UnityEventTools.AddIntPersistentListener(p.Tabs[i].onClick,driver.Request,i);
         }

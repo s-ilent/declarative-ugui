@@ -13,6 +13,7 @@ namespace Armagan.AUI
     {
         [HideInInspector] public CanvasGroup[] pages;
         [HideInInspector] public Button[] tabs;
+        [HideInInspector] public TMPro.TMP_Dropdown selector;
         [HideInInspector] public CanvasGroup strip;
         [HideInInspector] public int defaultIndex;
         [HideInInspector] public float duration=.24f;
@@ -32,7 +33,7 @@ namespace Armagan.AUI
             if(Configured()&&current>=0)ApplyStable();
         }
         void OnDestroy(){Cancel();}
-        private bool Configured()=>strip!=null&&pages!=null&&tabs!=null&&pages.Length==tabs.Length&&defaultIndex>=0&&defaultIndex<pages.Length;
+        private bool Configured()=>strip!=null&&pages!=null&&tabs!=null&&(selector!=null||pages.Length==tabs.Length)&&defaultIndex>=0&&defaultIndex<pages.Length;
         private void Initialize()
         {
             if(!Configured())return;
@@ -41,6 +42,13 @@ namespace Armagan.AUI
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
         private void Cancel(){Kill(timer);Kill(outgoing);Kill(incoming);}
+
+        public void SelectPage()
+        {
+            if(selector==null)return;
+            if(moving){selector.SetValueWithoutNotify(destination);return;}
+            Request(selector.value);
+        }
 
         public void Page0(){Request(0);}
         public void Page1(){Request(1);}
@@ -61,7 +69,7 @@ namespace Armagan.AUI
             strip.interactable=false;strip.blocksRaycasts=false;
             for(int i=0;i<pages.Length;i++)
             {
-                tabs[i].interactable=false;
+                if(selector==null)tabs[i].interactable=false;
                 pages[i].interactable=false;pages[i].blocksRaycasts=false;
             }
             var from=pages[current];var to=pages[destination];
@@ -89,8 +97,9 @@ namespace Armagan.AUI
                 pages[i].alpha=visible?1:0;
                 pages[i].interactable=visible;pages[i].blocksRaycasts=visible;
                 pages[i].gameObject.SetActive(visible);
-                tabs[i].interactable=!visible;
+                if(selector==null)tabs[i].interactable=!visible;
             }
+            if(selector!=null)selector.SetValueWithoutNotify(current);
             strip.interactable=true;strip.blocksRaycasts=true;
         }
     }

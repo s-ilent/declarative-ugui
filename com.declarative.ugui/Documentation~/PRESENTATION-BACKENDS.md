@@ -74,3 +74,18 @@ Both tween drivers consume the existing Selectable state signals and state-motio
 Optional `click-sound="GuideClick.wav"` on a native button resolves a project AudioClip via the usual relative/Assets/Packages asset path. The importer shares one non-looping, non-autoplay 2D AudioSource per distinct clip in the view and adds AudioSource.Play to the existing Button.onClick event after other presentation listeners. It does not replace callbacks, alter pointer handling or intercept movement. Use the same cue on submenu triggers and close actions if desired. This is an activation cue, not an automatic hover cue. The supplied short, synthesized GuideClick.wav is original sample audio.
 
 CascadeGuide.aui.txt now exercises both options. The local PML reconstruction script accepts `--cascade` to copy this template and its original sample audio alongside the reference chrome; select a tween backend before replacing the working .aui with the template. The source `help/in02.pml` uses separate hover actions to show contextual sheets; its final button uses a 200 ms appearance time. The enhanced tooltip is an authored extension of that pattern, not a claim that the original PML implements the same viewport algorithm or hover delay. The local assets must not be redistributed.
+
+## Question and answer reference
+
+The basis `qa01.pml` in the original archives contains a 524 × 28 category dropdown, a 520 × 150 scrolling question list, a 534 × 290 answer sheet with a separately scrolling body and a 150 ms opening animation. Its data comes from `basis/in03.pml` (two categories, 4 and 7 records). The question action updates a shared question/textbox index, displays the answer sheet, and restores focus to the exact question on closing.
+
+The original-art `QuestionGuide.aui.txt` demonstrates the same interaction using existing native pages, ScrollRects, modal presentation and audio events. New `page-select="category"` on pages references a sibling select instead of tabs. Options must have page IDs as values in page order; the initial select index must match the default page. Both tween backends accept select change events, gate input during transitions and retain page content and scroll positions. LitMotion restores focus to the invoking question, including when another control in the same view had focus. VRCTween deliberately leaves movement unbound. Animator still uses tabs.
+
+The local-only reconstruction uses the user's original archives:
+
+```sh
+python make_pml_reference.py --png original_png.zip --ang original_ang.zip \
+  --qa-pml original_pml.zip --out /path/to/project/Assets/LocalQA
+```
+
+The specialized extractor checks the exact basis layout and record counts, imports the original category/question/answer text and Q/A art into the local template, and does not distribute those assets. Duplicate BasicGuide.aui, select LitMotion or VRCTween, then replace the duplicate's contents with QuestionGuide.aui.txt. A Japanese-capable TMP font/fallback is required for the local comparison. The reference uses real image elements for question markers and a square text glyph for the inline cancel icon; it does not translate all PML rich-text opcodes. The current native presentation lowers each record to one inactive authored modal, rather than binding a single shared answer textbox at runtime. This is a bounded 11-record interaction comparison, not an interpreter or arbitrary runtime data source. Unity import, rendering and actual pointer/controller behavior require qualification.

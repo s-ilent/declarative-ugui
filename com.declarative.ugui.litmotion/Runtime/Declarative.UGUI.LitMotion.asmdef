@@ -1,1 +1,1 @@
-{"name":"Declarative.UGUI.LitMotion","references":["LitMotion","UnityEngine.UI"]}
+{"name":"Declarative.UGUI.LitMotion","references":["LitMotion","UnityEngine.UI","Unity.TextMeshPro"]}

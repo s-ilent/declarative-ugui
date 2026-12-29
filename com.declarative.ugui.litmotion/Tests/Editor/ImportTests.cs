@@ -99,6 +99,42 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void QuestionGuideImportsCategoryNavigationAndEveryAnswer()
+        {
+            string folder="Assets/DUI-QuestionGuide-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Test.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+                foreach(var name in new[]{"Backdrop.png","Sheet.png","Watermark.png","Title.png","Guide.auis","GuideClick.wav"})
+                {
+                    File.Copy(Path.Combine(source,name),folder+"/"+name);
+                    File.WriteAllText(folder+"/"+name+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(source,name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));
+                }
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                File.Copy(Path.Combine(source,"QuestionGuide.aui.txt"),path,true);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var pages=root.GetComponentInChildren<AuiLitPages>(true);Assert.NotNull(pages);
+                Assert.AreEqual(3,pages.pages.Length);Assert.AreEqual(3,pages.selector.options.Count);
+                Assert.IsTrue(pages.pages[0].gameObject.activeSelf);Assert.IsFalse(pages.pages[1].gameObject.activeSelf);
+                var dialogs=root.GetComponentsInChildren<AuiLitModal>(true);
+                Assert.AreEqual(11,dialogs.Length);
+                foreach(var d in dialogs)
+                {
+                    Assert.IsFalse(d.dialog.gameObject.activeSelf);Assert.NotNull(d.focusTrigger);
+                    Assert.NotNull(d.dialog.GetComponentInChildren<ScrollRect>(true));
+                    Assert.AreEqual(10,d.peerDialogs.Length);
+                }
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void EnhancedTooltipAndSoundImportIntoExistingStateAndClickEvents()
         {
             string folder="Assets/DUI-EnhancedTip-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

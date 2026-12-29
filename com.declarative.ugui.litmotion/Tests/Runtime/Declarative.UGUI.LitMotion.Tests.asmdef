@@ -1,1 +1,1 @@
-{"name":"Declarative.UGUI.LitMotion.Tests","references":["Declarative.UGUI.LitMotion","UnityEngine.UI"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}
+{"name":"Declarative.UGUI.LitMotion.Tests","references":["Declarative.UGUI.LitMotion","UnityEngine.UI","Unity.TextMeshPro"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}

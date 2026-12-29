@@ -19,6 +19,7 @@ namespace DeclarativeUGUI.Editor
         public CanvasGroup[] Pages;
         public CanvasGroup Strip;
         public Button[] Tabs;
+        public TMPro.TMP_Dropdown Selector;
         public int DefaultIndex;
         public float Duration;
         public bool Sequential;
@@ -34,7 +35,7 @@ namespace DeclarativeUGUI.Editor
     {
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
-            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,objects,backend);
+            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,group,NativePageGroups.Selector(r,group),objects,backend);
         }
 
         static CanvasGroup Gate(GameObject go)
@@ -56,15 +57,18 @@ namespace DeclarativeUGUI.Editor
         static void Bind(AnimationClip clip,string path,Type type,string property,AnimationCurve curve)
             =>AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve(path,type,property),curve);
 
-        static void BakeGroup(AssetImportContext ctx,AuiPageGroup group,Dictionary<int,GameObject> objects,PresentationBackend backend)
+        static void BakeGroup(AssetImportContext ctx,AuiPageGroup group,AuiNode selectorNode,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
             var root=objects[group.Node.Parent.Index];
             if(root.GetComponent<Animator>()!=null)
                 throw new InvalidOperationException("A page-group host already has an Animator: "+group.Id);
             var pages=group.Pages.Select(n=>Gate(objects[n.Index])).ToArray();
-            var strip=Gate(objects[group.Tabs.Index]);
+            var selector=selectorNode==null?null:objects[selectorNode.Index].GetComponent<TMPro.TMP_Dropdown>();
+            if(selector!=null&&backend==PresentationBackend.Animator)
+                throw new InvalidOperationException("page-select requires LitMotion or VRCTween; Animator supports tabs.");
+            var strip=Gate(objects[(selectorNode??group.Tabs).Index]);
             // Map by authored page ID, not tab order.
-            var tabs=group.Pages.Select(page=>objects[group.TabNodes.Single(t=>t.Get("page")==page.Id).Index].GetComponent<Button>()).ToArray();
+            var tabs=selector!=null?Array.Empty<Button>():group.Pages.Select(page=>objects[group.TabNodes.Single(t=>t.Get("page")==page.Id).Index].GetComponent<Button>()).ToArray();
             var selected=group.DefaultIndex;
             float duration=NativePageGroups.Duration(group);
             bool sequential=group.Mode=="sequential";
@@ -75,9 +79,10 @@ namespace DeclarativeUGUI.Editor
                 pages[i].alpha=show?1:0;
                 pages[i].interactable=show;pages[i].blocksRaycasts=show;
                 pages[i].gameObject.SetActive(show);
-                tabs[i].interactable=!show;
+                if(selector==null)tabs[i].interactable=!show;
             }
             strip.interactable=true;strip.blocksRaycasts=true;
+            if(selector!=null)selector.SetValueWithoutNotify(selected);
 
             if(backend!=PresentationBackend.Animator)
             {
@@ -85,7 +90,7 @@ namespace DeclarativeUGUI.Editor
                 if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
                 adapter.BakePages(ctx,new PageGroupPlan
                 {
-                    Root=root,Pages=pages,Strip=strip,Tabs=tabs,DefaultIndex=selected,
+                    Root=root,Pages=pages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,
                     Duration=duration,Sequential=sequential
                 });
                 return;

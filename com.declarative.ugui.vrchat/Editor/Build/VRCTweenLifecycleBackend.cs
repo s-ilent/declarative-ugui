@@ -69,13 +69,19 @@ namespace Armagan.AUI.Editor
             if(program==null||!AuiProgramAssets.HasProgram(program))
                 throw new InvalidOperationException("VRCTween page program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
             var driver=(AuiVrcPages)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcPages));
-            driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;
+            driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("pages",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Pages.Length)
                 throw new InvalidOperationException("VRCTween program did not receive page targets; recompile the package Udon program.");
+            if(p.Selector!=null)
+            {
+                if(!ub.publicVariables.TryGetVariableValue("selector",out object select)||!Equals(select,p.Selector))
+                    throw new InvalidOperationException("VRCTween program did not receive page selector; recompile the package Udon program.");
+                UnityEventTools.AddStringPersistentListener(p.Selector.onValueChanged,ub.SendCustomEvent,nameof(AuiVrcPages.SelectPage));
+            }
             // Udon UnityEvents use parameterless custom events. Page count is bounded by the compiler.
             for(int i=0;i<p.Tabs.Length;i++)
                 UnityEventTools.AddStringPersistentListener(p.Tabs[i].onClick,ub.SendCustomEvent,"Page"+i);

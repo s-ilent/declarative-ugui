@@ -50,6 +50,19 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(.35f,NativeTooltip.Delay(tip),.001f);Assert.AreEqual(3,NativeTooltip.Side(tip));
         }
 
+        [TestCase("first","second",false)]
+        [TestCase("second","first",true)]
+        [TestCase("first","missing",true)]
+        public void PageSelectUsesExistingPageGroup(string first,string second,bool invalid)
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 300; height: 240; align: stretch""><select id=""category"" style=""height: 32""><option value=""FIRST"">First</option><option value=""SECOND"">Second</option></select><pages id=""groups"" page-select=""category"" default=""first"" style=""height: 160""><page id=""first""><text id=""one"">One</text></page><page id=""second""><text id=""two"">Two</text></page></pages></panel></view>".Replace("FIRST",first).Replace("SECOND",second));
+            if(invalid){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI104"));return;}
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var group=r.Info.PageGroups.Single();
+            Assert.AreEqual("category",NativePageGroups.Selector(r,group).Id);
+            Assert.IsNull(group.Tabs);
+        }
+
         [TestCase("below",0)]
         [TestCase("above",1)]
         [TestCase("left",2)]

@@ -12,6 +12,7 @@ namespace DeclarativeUGUI.LitMotionBackend
     {
         [HideInInspector] public CanvasGroup[] pages;
         [HideInInspector] public Button[] tabs;
+        [HideInInspector] public TMPro.TMP_Dropdown selector;
         [HideInInspector] public CanvasGroup strip;
         [HideInInspector] public int defaultIndex;
         [HideInInspector] public float duration=.24f;
@@ -38,8 +39,15 @@ namespace DeclarativeUGUI.LitMotionBackend
 
         void OnDestroy(){Cancel();}
 
-        bool Configured()=>strip!=null&&pages!=null&&tabs!=null&&pages.Length==tabs.Length&&defaultIndex>=0&&defaultIndex<pages.Length;
+        bool Configured()=>strip!=null&&pages!=null&&tabs!=null&&(selector!=null||pages.Length==tabs.Length)&&defaultIndex>=0&&defaultIndex<pages.Length;
         void Cancel(){timer.TryCancel();outgoing.TryCancel();incoming.TryCancel();}
+
+        public void SelectPage(int index)
+        {
+            if(selector==null)return;
+            if(moving){selector.SetValueWithoutNotify(destination);return;}
+            Request(index);
+        }
 
         public void Request(int index)
         {
@@ -51,7 +59,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             strip.interactable=false;strip.blocksRaycasts=false;
             for(int i=0;i<pages.Length;i++)
             {
-                tabs[i].interactable=false;
+                if(selector==null)tabs[i].interactable=false;
                 pages[i].interactable=false;pages[i].blocksRaycasts=false;
             }
             var from=pages[current];var to=pages[destination];
@@ -79,8 +87,9 @@ namespace DeclarativeUGUI.LitMotionBackend
                 pages[i].alpha=visible?1:0;
                 pages[i].interactable=visible;pages[i].blocksRaycasts=visible;
                 pages[i].gameObject.SetActive(visible);
-                tabs[i].interactable=!visible;
+                if(selector==null)tabs[i].interactable=!visible;
             }
+            if(selector!=null)selector.SetValueWithoutNotify(current);
             strip.interactable=true;strip.blocksRaycasts=true;
         }
     }

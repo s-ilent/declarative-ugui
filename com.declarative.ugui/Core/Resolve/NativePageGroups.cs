@@ -20,6 +20,11 @@ namespace Armagan.AUI.Core
             for(var p=n;p!=null;p=p.Parent)if(p==host)return true;
             return false;
         }
+        public static AuiNode Selector(AuiCompileResult r,AuiPageGroup group)
+        {
+            var id=group.Node.Get("page-select");
+            return id==null?null:r.Doc.Nodes.FirstOrDefault(x=>x.Tag=="select"&&x.Id==id);
+        }
         public static void Validate(AuiCompileResult r,bool baked)
         {
             var hosts=new HashSet<AuiNode>();
@@ -28,11 +33,22 @@ namespace Armagan.AUI.Core
                 var n=group.Node;
                 var host=n.Parent;
                 if(baked)Error(r,n,"Editor-only page groups require native layout. The original AUI runtime retains its baked pages.");
-                if(host==null || (host.Tag!="panel"&&host.Tag!="div") || group.Tabs==null || group.Tabs.Parent!=host)
-                {Error(r,n,"Put the pages and its one tabs strip directly inside the same panel or div.");continue;}
+                var selector=Selector(r,group);
+                bool dropdown=n.HasAttribute("page-select");
+                var navigation=dropdown?selector:group.Tabs;
+                if(host==null || (host.Tag!="panel"&&host.Tag!="div") || navigation==null || navigation.Parent!=host || (dropdown&&group.Tabs!=null))
+                {Error(r,n,"Put pages and exactly one tabs strip or named page-select directly inside the same panel or div.");continue;}
+                if(dropdown)
+                {
+                    if(selector.Children.Count!=group.Pages.Count||!selector.Children.Select(o=>o.Get("value")).SequenceEqual(group.Pages.Select(page=>page.Id)))
+                        Error(r,n,"page-select options must name every page ID in page order using value.");
+                    if(!int.TryParse(selector.Get("value","0"),out var initial)||initial!=group.DefaultIndex)
+                        Error(r,selector,"page-select initial index must match the pages default.");
+                    if(NativeAuthoring.Flag(selector,"disabled"))Error(r,selector,"A page-select must be enabled.");
+                }
                 if(!hosts.Add(host))Error(r,n,"Each page group needs a separate host panel.");
                 if(group.Pages.Count<2||group.Pages.Count>8)Error(r,n,"Native page groups support two to eight pages.");
-                if(group.TabNodes.Count!=group.Pages.Count||group.TabNodes.Select(t=>t.Get("page")).Distinct().Count()!=group.Pages.Count)
+                if(!dropdown&&(group.TabNodes.Count!=group.Pages.Count||group.TabNodes.Select(t=>t.Get("page")).Distinct().Count()!=group.Pages.Count))
                     Error(r,n,"Provide exactly one tab for each page.");
                 if(!AuiNum.TryParse(n.Get("page-duration","0.24"),out var seconds)||float.IsNaN(seconds)||seconds<.04f||seconds>2f)
                     Error(r,n,"page-duration is a number of seconds from 0.04 to 2.");
@@ -51,12 +67,12 @@ namespace Armagan.AUI.Core
                     if(new[]{"width","height","min-width","min-height","max-width","max-height","grow","shrink","position","anchor","left","right","top","bottom"}.Any(ps.Has))
                         Error(r,page,"A page fills the pages viewport. Style its own content layout, not its outer geometry.");
                 }
-                foreach(var target in group.Pages.Concat(group.TabNodes).Concat(new[]{n,group.Tabs,host}))
+                foreach(var target in group.Pages.Concat(group.TabNodes).Concat(new[]{n,navigation,host}))
                 {
                     var ts=r.Styles[target.Index];
                     if(NativeAuthoring.Flag(target,"hidden")||ts.IsDisplayNone||target.HasAttribute("keep"))
                         Error(r,target,"Page navigation owns the visibility and layout of this element.");
-                    if((target.Tag=="page"||target.Tag=="tabs") && ts.Has("opacity"))
+                    if((target.Tag=="page"||target==navigation) && ts.Has("opacity"))
                         Error(r,target,"Page navigation owns this CanvasGroup opacity. Apply opacity to a child instead.");
                 }
                 foreach(var target in r.Doc.Nodes.Where(x=>Within(x,host)))

@@ -10,6 +10,40 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
 {
     public sealed class PresentationTests
     {
+        [UnityTest] public IEnumerator DropdownPagesRetainContentAndRejectMidTransitionChange()
+        {
+            var root=new GameObject("Question groups",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            var strip=Part("Selector");
+            var select=strip.gameObject.AddComponent<TMPro.TMP_Dropdown>();
+            select.options=new System.Collections.Generic.List<TMPro.TMP_Dropdown.OptionData>{
+                new TMPro.TMP_Dropdown.OptionData("Menu"),new TMPro.TMP_Dropdown.OptionData("Controls"),new TMPro.TMP_Dropdown.OptionData("Text")};
+            var pages=new[]{Part("Menu"),Part("Controls"),Part("Text")};
+            var d=root.AddComponent<AuiLitPages>();d.pages=pages;d.tabs=new Button[0];
+            d.strip=strip;d.selector=select;d.duration=.04f;
+            var retained=new GameObject("Retained control",typeof(RectTransform),typeof(Toggle)).GetComponent<Toggle>();
+            retained.transform.SetParent(pages[1].transform,false);
+            select.onValueChanged.AddListener(d.SelectPage);
+            try
+            {
+                root.SetActive(true);Assert.IsTrue(pages[0].gameObject.activeSelf);
+                select.value=1;Assert.IsFalse(strip.interactable);Assert.IsTrue(pages[1].gameObject.activeSelf);
+                select.value=2;Assert.AreEqual(1,select.value);
+                yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(strip.interactable);Assert.IsFalse(pages[0].gameObject.activeSelf);
+                retained.isOn=true;
+                select.value=2;yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(pages[2].gameObject.activeSelf);Assert.IsFalse(pages[1].gameObject.activeSelf);
+                select.value=1;yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(retained.isOn);Assert.AreEqual(1,select.value);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator PopupFlipsAndClampsInViewCoordinatesOnEveryOpen()
         {
             var root=new GameObject("Popup",typeof(RectTransform));root.SetActive(false);

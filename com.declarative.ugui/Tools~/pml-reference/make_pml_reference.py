@@ -12,6 +12,7 @@ p.add_argument('--out',required=True,type=Path,help='A new directory inside the 
 p.add_argument('--motion',action='store_true',help='Also reconstruct the animated category screen using original extracted frames')
 p.add_argument('--context',action='store_true',help='Include the contextual guide using the original shared help chrome')
 p.add_argument('--cascade',action='store_true',help='Include the three-level menu template and original sample audio')
+p.add_argument('--qa-pml',type=Path,help='Reconstruct the local basis Q&A from the original PML ZIP')
 a=p.parse_args()
 source=Path(__file__).resolve().parents[2]/'Samples~'/'Presentation'
 assets={
@@ -29,6 +30,15 @@ if a.motion:
     for i in range(1,12):
         for frame in (0,1):
             assets[f'Category{i:02d}_{frame}.png']=('ang',f'/help/img_s/si{i:02d}s.ang.{frame:04d}.{frame:04d}.png',(198,49))
+if a.qa_pml:
+    from qa_reference import read_questions, render
+    qa_markup=render((source/'QuestionGuide.aui.txt').read_text(encoding='utf-8'),read_questions(a.qa_pml))
+    assets.update({
+        'QaQuestion.png':('png','/help/img_s/qa01s.png',(25,25)),
+        'QaAnswer.png':('png','/help/img_s/qa02s.png',(25,23)),
+        'QaPoint.png':('ang','/help/img_s/qa03s.ang.0000.0000.png',(18,18)),
+        'QaList.png':('png','/help/img_s/qa04s.png',(520,150)),
+    })
 if a.out.exists() and any(a.out.iterdir()):p.error('output must be new or empty; refusing to overwrite authored files')
 resolved={}
 with zipfile.ZipFile(a.png) as png,zipfile.ZipFile(a.ang) as ang:
@@ -42,13 +52,19 @@ with zipfile.ZipFile(a.png) as png,zipfile.ZipFile(a.ang) as ang:
     for name,data in resolved.items():(a.out/name).write_bytes(data)
 views=['BasicGuide.aui','Guide.auis']+(['MotionGuide.aui','MotionGuide.auis'] if a.motion else [])
 if a.context or a.cascade:views.append('ContextGuide.aui')
-if a.cascade:views.extend(['CascadeGuide.aui.txt','GuideClick.wav'])
+if a.cascade:views.append('CascadeGuide.aui.txt')
+if a.qa_pml:views.append('QuestionGuide.aui.txt')
+if a.cascade or a.qa_pml:views.append('GuideClick.wav')
 for name in views:shutil.copyfile(source/name,a.out/name)
 for name in list(assets)+views:
     meta=source/(name+'.meta')
+    if not meta.exists() and name.startswith('Qa') and name.endswith('.png'):meta=source/'Watermark.png.meta'
     # Independent copy of the reference; don't reuse the package sample's GUIDs.
-    target=a.out/meta.name
+    target=a.out/(name+'.meta')
     lines=meta.read_text().splitlines()
     lines=[('guid: '+uuid.uuid4().hex) if line.startswith('guid: ') else line for line in lines]
     target.write_text('\n'.join(lines)+'\n')
+if a.qa_pml:
+    qa_markup=qa_markup.replace('background: #FFFFFFE8; border: 1 #7898B4;', 'background: sprite(QaList.png);')
+    (a.out/'QuestionGuide.aui.txt').write_text(qa_markup,encoding='utf-8')
 print(f'Wrote {len(resolved)} original textures and a reconstructed AUI view to {a.out}')

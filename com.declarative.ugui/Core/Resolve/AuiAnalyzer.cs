@@ -759,6 +759,10 @@ namespace Armagan.AUI.Core
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only overlay presentation; use original runtime modal methods and styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "page-select":
+                    if (!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, "page-select belongs to editor-only page presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "page-duration":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, "page-duration belongs to editor-only page groups; use original runtime page styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
