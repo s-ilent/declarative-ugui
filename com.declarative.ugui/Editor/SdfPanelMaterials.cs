@@ -23,6 +23,9 @@ namespace DeclarativeUGUI.Editor
         public const string MorphKeyword="DUI_SDF_MORPH";
         public const string CircularKeyword="DUI_SDF_CIRCULAR";
         public const string CircularMorphKeyword="DUI_SDF_MORPH_CIRCULAR";
+        public const string ShadowKeyword="DUI_SDF_SHADOW";
+        public const string CircularShadowKeyword="DUI_SDF_SHADOW_CIRCULAR";
+        public const string CircularSurfaceKeyword="DUI_SDF_SURFACE_CIRCULAR";
         readonly string path;
         readonly AssetImportContext context;
         readonly bool preview;
@@ -74,7 +77,7 @@ namespace DeclarativeUGUI.Editor
             // are irrelevant to disabled effects must not promote a recipe.
             public void SelectPanelTier(Material m)
             {
-                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword,MorphKeyword,CircularKeyword,CircularMorphKeyword})
+                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword,MorphKeyword,CircularKeyword,CircularMorphKeyword,ShadowKeyword,CircularShadowKeyword,CircularSurfaceKeyword})
                     m.DisableKeyword(keyword);
 
                 bool circular=m.GetFloat("_CornerType")<.5f;
@@ -86,20 +89,22 @@ namespace DeclarativeUGUI.Editor
                 bool shadow=m.GetFloat("_ShadowOnly")>.5f;
                 var widths=m.GetVector("_BorderWidths");
                 var hsv=m.GetVector("_HSVShift");
-                bool decorated=shadow||m.GetFloat("_StopCount")>1.5f||
-                    Mathf.Abs(hsv.x)>1e-6f||Mathf.Abs(hsv.y)>1e-6f||Mathf.Abs(hsv.z)>1e-6f||
+                bool layered=Mathf.Abs(hsv.x)>1e-6f||Mathf.Abs(hsv.y)>1e-6f||Mathf.Abs(hsv.z)>1e-6f||
                     m.GetColor("_RadialColor").a>0||m.GetColor("_Shadow1Color").a>0||
-                    m.GetColor("_Shadow2Color").a>0||m.GetColor("_HighlightColor").a>0||
+                    m.GetColor("_Shadow2Color").a>0||m.GetColor("_HighlightColor").a>0;
+                bool decorated=layered||m.GetFloat("_StopCount")>1.5f||
                     widths.x>0&&m.GetColor("_Border1Color").a>0||
                     widths.y>0&&m.GetColor("_Border2Color").a>0;
                 var radii=m.GetVector("_Radii");
                 bool square=radii.x<=0&&radii.y<=0&&radii.z<=0&&radii.w<=0;
-                if(!decorated&&square&&m.GetFloat("_Softness")<=0)
+                if(shadow)
+                    m.EnableKeyword(circular||square?CircularShadowKeyword:ShadowKeyword);
+                else if(!decorated&&square&&m.GetFloat("_Softness")<=0)
                     m.EnableKeyword(FlatKeyword);
                 else if(!decorated&&(circular||square))
                     m.EnableKeyword(RoundedKeyword);
                 else if(circular||square)
-                    m.EnableKeyword(CircularKeyword);
+                    m.EnableKeyword(layered?CircularKeyword:CircularSurfaceKeyword);
                 // Native RDNA compilation shows substantially lower register
                 // pressure for circular decoration. Noncircular stays unrestricted.
             }

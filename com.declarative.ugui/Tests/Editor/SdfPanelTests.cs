@@ -301,7 +301,7 @@ namespace DeclarativeUGUI.Tests
                 var flat=Find("flat");var rounded=Find("rounded");var item=Find("item1");
                 Assert.IsTrue(flat.material.IsKeywordEnabled(SdfPanelMaterials.FlatKeyword));
                 Assert.IsTrue(rounded.material.IsKeywordEnabled(SdfPanelMaterials.RoundedKeyword));
-                Assert.IsTrue(item.material.IsKeywordEnabled(SdfPanelMaterials.CircularKeyword));
+                Assert.IsTrue(item.material.IsKeywordEnabled(SdfPanelMaterials.CircularSurfaceKeyword));
                 foreach(var keyword in new[]{SdfPanelMaterials.FlatKeyword,SdfPanelMaterials.RoundedKeyword})
                 {
                     Assert.IsFalse(small.material.IsKeywordEnabled(keyword));
@@ -333,6 +333,7 @@ namespace DeclarativeUGUI.Tests
                 var shadow=small.transform.Find("DUIPART|small|sdf-shadow").GetComponent<Image>();
                 Assert.IsFalse(shadow.raycastTarget);Assert.IsTrue(shadow.GetComponent<LayoutElement>().ignoreLayout);
                 Assert.AreEqual(1,shadow.material.GetFloat("_ShadowOnly"));
+                Assert.IsTrue(shadow.material.IsKeywordEnabled(SdfPanelMaterials.ShadowKeyword),"Cubic exterior uses the general shadow-only tier.");
                 Assert.IsNotNull(root.GetComponentInChildren<RectMask2D>(true));
                 var material=wide.material;float old=wide.rectTransform.rect.width;
                 var canvas=root.GetComponentInChildren<Canvas>(true);
@@ -399,6 +400,7 @@ namespace DeclarativeUGUI.Tests
                 full.DisableKeyword(SdfPanelMaterials.FlatKeyword);
                 full.DisableKeyword(SdfPanelMaterials.RoundedKeyword);
                 full.DisableKeyword(SdfPanelMaterials.CircularKeyword);
+                full.DisableKeyword(SdfPanelMaterials.CircularSurfaceKeyword);
                 image.material=full;
                 var reference=Capture();
                 // Ignore the raster-only straight edges of the flat tier.
@@ -430,7 +432,7 @@ namespace DeclarativeUGUI.Tests
                 Assert.Greater(stencilled[center].a,100);
                 Assert.Less(stencilled[outsideMask].a,4,"Stencil exterior must be clear.");
                 // Do not assume stencil copies share the original Material instance.
-                foreach(var keyword in new[]{SdfPanelMaterials.FlatKeyword,SdfPanelMaterials.RoundedKeyword})
+                foreach(var keyword in new[]{SdfPanelMaterials.FlatKeyword,SdfPanelMaterials.RoundedKeyword,SdfPanelMaterials.CircularSurfaceKeyword})
                     Assert.AreEqual(source.material.IsKeywordEnabled(keyword),image.materialForRendering.IsKeywordEnabled(keyword));
             }
             finally

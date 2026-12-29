@@ -40,7 +40,7 @@ Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	M
 Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	f950bc4a973bd6dee9880e45100ff4bce262bf30e74525438790f8301dceb3bf
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	dba6fc10192eab47000d4ee52c581c5ee0b2bdbbef6ad7b46a23e2a78c6b7174
-Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	e5eeab64b7e7b96cfec7e9880fc1219a1b516808d56c90675cb98bd4840a6518
+Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	dbfbc1746f414e4adae39dfd4234ef064c39552eb28b04263595f8ab04222672
 Documentation~/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5a202b0bc839231476cfd688c329933a55ee18fbe97eb5a733
 Documentation~/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
 Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	f1cfc3e54ef54af3a5dff8392ff73100418b9d32fc965c6981fdf56f99c4d9d1
@@ -59,7 +59,7 @@ Editor/NativeMotionBaker.cs	-	new	MPL-2.0	b79a14e80867578d05fdeb0239d19caf732371
 Editor/PageGroupBaker.cs	-	new	MPL-2.0	6ae777c74f66e36c25168b1df78a7d088b10f5f9f807e0a70519bf3f4beeb9fc
 Editor/PrefabAuthoring.cs	-	new	MPL-2.0	40c32628cf9c29e65cf8b1714f5b5d3514b1bf8514041a4e40cc955ab9a39666
 Editor/SceneAuthoringWindow.cs	-	new	MPL-2.0	47b8b1bde67279bbe192a9cb1e35d6649598c273f5def30bcf4fa5ab27446e81
-Editor/SdfPanelMaterials.cs	-	new	MPL-2.0	edef483d7cf512be52447563a0d49d6147deed2f8524c27eda0aa672a345c994
+Editor/SdfPanelMaterials.cs	-	new	MPL-2.0	9312d1ea6332659382ea75192af6b336c36e865c47e27072c91e7a50488c3ae3
 Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3de9b53879c10a03941c19b
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	5b0a7be6573c8e8f06c3f4f6313c27e821432620f0cd8b1c635d6cb7a8f566df
 Editor/Typography.cs	-	new	MPL-2.0	082b0ee7528d111a1a0cdc2d90bd2598c7fda8418dfddb5240ea3dec0d128bc3
@@ -136,7 +136,7 @@ Samples~/Presentation/Sheet.png	-	new	MPL-2.0	256fbc0439801bbf1faf3e626ed2d7eb7a
 Samples~/Presentation/Title.png	-	new	MPL-2.0	9a4221a7d33a72f79c4692303868053c95810878f4f4c531ebeec7b2d1459422
 Samples~/Presentation/TooltipGuide.aui	-	new	MPL-2.0	6f9c39e22cf4be77dc152aa2a87892fd08b80d03d046cbe78a15a83a7e21e3ec
 Samples~/Presentation/Watermark.png	-	new	MPL-2.0	454910340606826f0a1eb370a38635106d4020abb349fa09f72490439dbf8e66
-Shaders/SdfPanel.shader	-	new	MPL-2.0	98d3abcf0a5371954f87735f8c2fbb0942661ecfec715b2204370370c7587baa
+Shaders/SdfPanel.shader	-	new	MPL-2.0	fb447a37177d90c7fd8006c1a929b95d9ae06557dc4aeb2d0c245b46c56fdd57
 Sprites/Border12.png	AUI/Sprites/Border12.png	verbatim	MPL-2.0	2e671e2979756e7b2096d10fc920a61daf8fd2344311869cd1449439d217a52d
 Sprites/Border16.png	AUI/Sprites/Border16.png	verbatim	MPL-2.0	c2cd6806bbf549c2885b05ca7e1a437ec1a72fa8e936212187a72e933f7a2fa5
 Sprites/Border24.png	AUI/Sprites/Border24.png	verbatim	MPL-2.0	43bc3a4474f7ca1018fba80a1adacbce936d3cc8a1d4ee10c114cb053a6e0a7a
@@ -172,7 +172,7 @@ Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	32c0aebb427bce52e427b0ebdc20af
 Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	e67d42feacfff1fc0a6e31116b097aa915488ffdbea87a46633bdf3306825752
 Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	06b4d1e8e22b201f564463575fa47ae25107b630657b4092349d15f3a0e9f114
 Tests/Editor/SampleTests.cs	-	new	MPL-2.0	ef54e78174b78fe96e4092309c3ae29b152264c8dc1cbb19ab632efa9e5abe79
-Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	797de65ea79b57ced3441cbf376a7088a7a9c9fa25d4a2f0f0bfab9cb59db528
+Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	ef1e2ddbd93efea06d748d931326030c8a7c2576e645e054501edfdd756dd43f
 Tools~/aui-lsp/AuiLsp.csproj	AUI/tools~/aui-lsp/AuiLsp.csproj	verbatim	MPL-2.0	c05f3ff13c1f100b36cf1707a8c37cc47abf2699ce8f2ee692eb7f8b8488082e
 Tools~/aui-lsp/Cursor.cs	AUI/tools~/aui-lsp/Cursor.cs	verbatim	MPL-2.0	e98c1221d68f909485666241e3ea736505d024d47f80260af80a4a87a4fbe743
 Tools~/aui-lsp/Features.cs	AUI/tools~/aui-lsp/Features.cs	verbatim	MPL-2.0	f9f6059978f2556da6fb5a56965c019659f56be94196eeb595af2a377d690f9d
@@ -187,8 +187,8 @@ Tools~/compiler-cli/DuiCompiler.csproj	-	new	MPL-2.0	8d749c544009f4033801b36542d
 Tools~/compiler-cli/Program.cs	-	new	MPL-2.0	8a2ca8cd1b7a28113414d1d99075873c7772e0c0118d1aefaeb5ef962131af6a
 Tools~/presentation-art/make_demo_art.py	-	new	MPL-2.0	5ae3d57d7a5427f8dcfa94542658156da1cd2b0ff9f5a245f9ef73b832b154b4
 Tools~/presentation-art/make_motion_art.py	-	new	MPL-2.0	82204c93dc38d41df0727a19490c5d35f18ea3fd6c6912e094d690f096aeb865
-Tools~/sdf-reference/isa.py	-	new	MPL-2.0	c361bae1ead378c5169a6d7c5c1208fcaf8314725ffff5d5eae47654820b0a9b
-Tools~/sdf-reference/verify.py	-	new	MPL-2.0	eb9bb4d857d5322ce138e3b15ff357b7e23f9d84939f43c84784cff60d213810
+Tools~/sdf-reference/isa.py	-	new	MPL-2.0	1b597c7fea0e77468ccf2b746dcb6b1d5038d3ad0350271d4830afd56755a14b
+Tools~/sdf-reference/verify.py	-	new	MPL-2.0	87751aa1547ccf9e1483996117b9e881a336fc38563ea8e270a49b2a7b8635b5
 Tools~/vscode-aui/.vscodeignore	AUI/tools~/vscode-aui/.vscodeignore	verbatim	MPL-2.0	a7d4cd385ac63776d8423356b25d3be19c7cf04e13f8cf98379d37d01c0e4975
 Tools~/vscode-aui/README.md	AUI/tools~/vscode-aui/README.md	verbatim	MPL-2.0	b90e2a5ba60f0d955f94065d67c2c5948d371888653a14e62d3489e2f2728635
 Tools~/vscode-aui/icons/aui.svg	AUI/tools~/vscode-aui/icons/aui.svg	verbatim	MPL-2.0	9e05bc4ac1f241c815a9862d4f6344e2b98fb0484316b64d6d918df89bccfebf

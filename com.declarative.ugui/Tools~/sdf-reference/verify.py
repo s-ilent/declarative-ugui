@@ -105,10 +105,13 @@ class Renderer:
         print(self.gl("GetString", S, U)(0x1F01).decode())
         vertex = self.shader(0x8B31, VERTEX)
         self.programs = {}
-        for tier in ("FULL", "FLAT", "ROUNDED", "MORPH", "CIRCULAR", "MORPH_CIRCULAR"):
+        for tier in ("FULL", "FLAT", "ROUNDED", "MORPH", "CIRCULAR", "MORPH_CIRCULAR",
+                     "SHADOW", "SHADOW_CIRCULAR", "SURFACE_CIRCULAR"):
             fragment = source if tier == "FULL" else source.replace(
                 "#version 400 core", "#version 400 core\n#define DUI_SDF_" + tier +
-                ("\n#define DUI_SDF_MORPH\n#define DUI_SDF_CIRCULAR" if tier=="MORPH_CIRCULAR" else ""), 1)
+                ("\n#define DUI_SDF_MORPH\n#define DUI_SDF_CIRCULAR" if tier=="MORPH_CIRCULAR" else
+                 "\n#define DUI_SDF_SHADOW\n#define DUI_SDF_CIRCULAR" if tier=="SHADOW_CIRCULAR" else
+                 "\n#define DUI_SDF_CIRCULAR" if tier=="SURFACE_CIRCULAR" else ""), 1)
             program = self.gl("CreateProgram", U)()
             attach = self.gl("AttachShader", None, U, U)
             attach(program, vertex)
@@ -190,8 +193,12 @@ DECOR = {"_Radii":(10,10,10,10), "_StopCount":3, "_Stops":(0,.5,1,1),
          "_HighlightColor":(1,.94,.78,.4), "_Highlight":(0,-2,3,0),
          "_RadialColor":(1,1,1,.13), "_Radial":(.25,.8,.8,.6),
          "_RadialSoftness":.15, "_ColorAffectInner":.2, "tintInput":(1,1,1,1)}
+SHADOW = {"_ShadowOnly":1, "_ShadowPadding":15, "_Outer":(3,-4,8,0),
+          "_OuterColor":(.12,.21,.32,.65), "_Radii":(5,18,6,12)}
+SURFACE = {key:value for key,value in DECOR.items()
+           if key.startswith(("_Stop","_Gradient","_Border")) or key in ("_Radii","_ColorAffectInner","tintInput")}
 DEFAULTS = {key: tuple(0 for _ in value) if isinstance(value, tuple) else 0
-            for key, value in (DECOR | ROUNDED | BASE).items()} | BASE | {"_CornerType":0}
+            for key, value in (DECOR | ROUNDED | BASE | SHADOW).items()} | BASE | {"_CornerType":0}
 
 
 def main():
@@ -257,6 +264,41 @@ def main():
     error=float(np.max(np.abs(half.astype(float)-full.astype(float)*.5)))
     assert error<=1,error
     print("Morph half-opacity maximum byte error:",error)
+    # Shadow-only and simple-surface variants must match the full path, including
+    # alpha, skew, zero blur, asymmetric radii and both gradient/border bands.
+    tier_errors=[]
+    for size in ((180,80),(52,130),(360,45)):
+        for skew in (0,.22):
+            for alpha in (1,.35,0):
+                for curve in (0,1,2):
+                    for blur in (0,8):
+                        params=SHADOW | {"size":size,"skew":skew,"_CornerType":curve,
+                                         "_Outer":(3,-4,blur,0),"tintInput":(.8,.6,.4,alpha)}
+                        baseline=renderer.render("FULL",params)
+                        fast=renderer.render("SHADOW",params)
+                        error=int(np.abs(baseline.astype(int)-fast.astype(int)).max())
+                        assert error<=1,("shadow",size,skew,alpha,curve,blur,error)
+                        tier_errors.append(error)
+                        if curve==0:
+                            fast=renderer.render("SHADOW_CIRCULAR",params)
+                            error=int(np.abs(baseline.astype(int)-fast.astype(int)).max())
+                            assert error<=1,("shadow-circular",size,skew,alpha,blur,error)
+                            tier_errors.append(error)
+                for stops in (0,2,3,4):
+                    params=SURFACE | {"size":size,"skew":skew,"_StopCount":stops,
+                                      "_Stops":(0,.33,.67,1),"_Stop3":(.3,.1,.2,.4),
+                                      "tintInput":(.8,.6,.4,alpha)}
+                    baseline=renderer.render("FULL",params)
+                    fast=renderer.render("SURFACE_CIRCULAR",params)
+                    error=int(np.abs(baseline.astype(int)-fast.astype(int)).max())
+                    assert error<=1,("surface",size,skew,alpha,stops,error)
+                    tier_errors.append(error)
+    print("Specialized shadow/surface equivalence:",len(tier_errors),
+          "comparisons, maximum byte error:",max(tier_errors))
+    for tier, recipe in (("SHADOW",SHADOW | {"_CornerType":2}),
+                         ("SHADOW_CIRCULAR",SHADOW),("SURFACE_CIRCULAR",SURFACE)):
+        for selected in ("FULL",tier):
+            print(tier,selected,"ms/draw (software only):",renderer.benchmark(selected,recipe))
     print("Decorated full ms/draw (software only):",renderer.benchmark("FULL",DECOR))
     print("Decorated morph ms/draw (software only):",renderer.benchmark("MORPH",morph))
     for tier, recipe in (("FLAT",FLAT),("ROUNDED",ROUNDED)):

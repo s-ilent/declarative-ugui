@@ -20,6 +20,9 @@ TIERS = {
     "circular": ["DUI_SDF_CIRCULAR"],
     "morph": ["DUI_SDF_MORPH"],
     "morph-circular": ["DUI_SDF_MORPH", "DUI_SDF_CIRCULAR"],
+    "shadow": ["DUI_SDF_SHADOW"],
+    "shadow-circular": ["DUI_SDF_SHADOW", "DUI_SDF_CIRCULAR"],
+    "surface-circular": ["DUI_SDF_SURFACE_CIRCULAR", "DUI_SDF_CIRCULAR"],
 }
 TARGETS = ("gfx1100", "gfx1151", "gfx1201")
 

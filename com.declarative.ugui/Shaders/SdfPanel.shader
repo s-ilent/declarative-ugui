@@ -68,11 +68,17 @@ Shader "Declarative uGUI/SDF Panel"
             // The importer selects one mutually exclusive cost tier. The default
             // remains the complete shader for hand-authored materials. Keep all
             // tiers available to build-time imported subassets and stencil copies.
-            #pragma multi_compile_local _ DUI_SDF_FLAT DUI_SDF_ROUNDED DUI_SDF_CIRCULAR DUI_SDF_MORPH DUI_SDF_MORPH_CIRCULAR
+            #pragma multi_compile_local _ DUI_SDF_FLAT DUI_SDF_ROUNDED DUI_SDF_CIRCULAR DUI_SDF_MORPH DUI_SDF_MORPH_CIRCULAR DUI_SDF_SHADOW DUI_SDF_SHADOW_CIRCULAR DUI_SDF_SURFACE_CIRCULAR
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
             #if defined(DUI_SDF_MORPH_CIRCULAR)
             #define DUI_SDF_MORPH
+            #define DUI_SDF_CIRCULAR
+            #endif
+            #if defined(DUI_SDF_SHADOW_CIRCULAR)
+            #define DUI_SDF_SHADOW
+            #endif
+            #if defined(DUI_SDF_SHADOW_CIRCULAR) || defined(DUI_SDF_SURFACE_CIRCULAR)
             #define DUI_SDF_CIRCULAR
             #endif
 
@@ -217,6 +223,12 @@ Shader "Declarative uGUI/SDF Panel"
                 }
                 return under;
             }
+            float4 Exterior(float2 p,float2 b,float4 radii,float aa,float shape)
+            {
+                float sd=Distance(p-_Outer.xy,b,radii);
+                float blur=max(_Outer.z,aa*.5);
+                return Premul(float4(_OuterColor.rgb,_OuterColor.a*(1-smoothstep(-blur,blur,sd))*(1-shape)));
+            }
             float4 frag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -243,18 +255,23 @@ Shader "Declarative uGUI/SDF Panel"
                 #if defined(DUI_SDF_ROUNDED)
                 float4 c=Premul(_Fill)*float4(i.color.rgb,1)*shape;
                 #else
+                #if defined(DUI_SDF_SHADOW)
+                // Expanded shadow children never evaluate the surface stack.
+                float4 c=Exterior(p,b,radii,aa,shape);
+                #else
                 float4 c=0;
+                #if !defined(DUI_SDF_SURFACE_CIRCULAR)
                 UNITY_BRANCH if(_ShadowOnly>.5)
                 {
-                    float sd=Distance(p-_Outer.xy,b,radii);
-                    float blur=max(_Outer.z,aa*.5);
-                    c=Premul(float4(_OuterColor.rgb,_OuterColor.a*(1-smoothstep(-blur,blur,sd))*(1-shape)));
+                    c=Exterior(p,b,radii,aa,shape);
                 }
                 else
+                #endif
                 {
                     c=Premul(_Fill);
                     UNITY_BRANCH if(_StopCount>1.5)c=Stops(GradientT(p,b,_GradientDir.xy));
                     c.rgb*=i.color.rgb;
+                    #if !defined(DUI_SDF_SURFACE_CIRCULAR)
                     UNITY_BRANCH if(any(abs(_HSVShift.xyz)>1e-6))
                     {
                         float3 hsv=RGBToHSV(c.rgb/max(c.a,1e-5));
@@ -270,6 +287,10 @@ Shader "Declarative uGUI/SDF Panel"
                     c=Inset(c,_Shadow2Color,_Shadow2,p,b,radii,aa,tint);
                     c=Inset(c,_HighlightColor,_Highlight,p,b,radii,aa,tint);
                     c=Inset(c,_Shadow1Color,_Shadow1,p,b,radii,aa,tint);
+                    #else
+                    // Common circular controls: gradient and inset borders only.
+                    float3 tint=lerp(1,i.color.rgb,_ColorAffectInner);
+                    #endif
                     UNITY_BRANCH if((widths.x>0&&_Border1Color.a>0)||(widths.y>0&&_Border2Color.a>0))
                     {
                         float a=widths.x>0?saturate(.5+(d+widths.x)/aa):0;
@@ -280,6 +301,7 @@ Shader "Declarative uGUI/SDF Panel"
                     }
                     c*=shape;
                 }
+                #endif // shadow-only vs surface
                 #endif // decorated tiers
                 // Premultiplied output: the vertex/CanvasGroup alpha affects all layers once.
                 c*=i.color.a*(min(b.x,b.y)>1e-5?1:0);
