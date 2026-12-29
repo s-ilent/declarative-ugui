@@ -121,6 +121,7 @@ namespace Armagan.AUI.Core
             new AuiElementDef { Name = "slider", Attributes = new[] { "bind", "min", "max", "step", "format-key", "decimals", "disabled", "value" }, Events = new[] { "onchange" }, AllowsChildren = false, AllowsText = false, Doc = "A horizontal slider. Static native output supports literal value and step 0 or 1; runtime uses bind=\"{value}\"; onchange gets the float." },
             new AuiElementDef { Name = "colorpicker", Attributes = new[] { "bind", "min-value", "disabled" }, Events = new[] { "onchange", "oninput" }, AllowsChildren = false, AllowsText = false, Doc = "A colour picker: a saturation/brightness square beside a hue bar, aimed with the laser (desktop: the crosshair). bind=\"{color}\" is a Color; onchange gets the Color when the press is released, oninput gets it on every frame of a drag. min-value (0..1) is the darkest brightness it offers. Not inside a repeat or template." },
             new AuiElementDef { Name = "input", Attributes = new[] { "bind", "type", "placeholder-key", "maxlength", "disabled", "placeholder", "value" }, Events = new[] { "onchange", "onsubmit" }, AllowsChildren = false, AllowsText = false, Doc = "A text box. onchange runs when a committed value changes; onsubmit runs for every accepted edit. Both receive the string. type=\"url\" arms VRChat's own URL field instead and both handlers receive a VRCUrl (the one URL Udon can hold that was not baked)." },
+            new AuiElementDef { Name = "progress", Attributes = new[] { "min", "max", "value" }, Events = NoEvents, AllowsChildren = false, AllowsText = false, Doc = "Native read-only progress indicator, backed by a built-in Slider." },
             new AuiElementDef { Name = "select", Attributes = new[] { "bind", "max", "disabled", "value" }, Events = new[] { "onchange" }, AllowsChildren = true, AllowsText = false, Doc = "A dropdown of <option>s. bind=\"{index}\"; onchange gets the int." },
             // `value` is a name for the reader of the markup only: a select reports the option's INDEX and nothing reads the attribute. Kept because every sample and world uses it.
             new AuiElementDef { Name = "option", Attributes = new[] { "value", "key" }, Events = NoEvents, AllowsChildren = false, AllowsText = true, AllowedParents = new[] { "select" }, Doc = "One entry of a select. The select's value is the option's index; value= is a label for whoever reads the markup and is not baked." },
@@ -138,7 +139,7 @@ namespace Armagan.AUI.Core
             new AuiElementDef { Name = "modal", Attributes = new[] { "enabled", "dismissable", "show", "modal-duration", "modal-presentation", "popup-side", "popup-gap" }, Events = new[] { "onclose", "onopen" }, AllowsChildren = true, AllowsText = false, AllowedParents = new[] { "view" }, Doc = "A dialog over a dimmed backdrop. enabled=\"{flag}\" opens and closes it; a click on the backdrop closes it unless dismissable=\"false\"." },
         };
 
-        public static readonly AuiPropDef[] Props =
+        public static readonly AuiPropDef[] Props = WithControlParts(new AuiPropDef[]
         {
             new AuiPropDef { Name = "width", Kind = AuiPropKind.Length, Doc = "Width in mm, auto, or a percentage of the parent." },
             new AuiPropDef { Name = "height", Kind = AuiPropKind.Length, Doc = "Height in mm, auto, or a percentage of the parent." },
@@ -198,7 +199,20 @@ namespace Armagan.AUI.Core
             new AuiPropDef { Name = "exit-delay", Kind = AuiPropKind.Number, BakeOnly = true },
             new AuiPropDef { Name = "page-transition", Kind = AuiPropKind.Enum, EnumValues = new[] { "none", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "scale" }, BakeOnly = true },
             new AuiPropDef { Name = "show", Kind = AuiPropKind.Enum, EnumValues = new[] { "none", "fade", "fade-scale", "fade-slide" }, BakeOnly = true, Doc = "How the view itself enters and leaves." },
-        };
+        });
+
+        // Part declarations share the types, parsing and cascade of panel decoration.
+        static AuiPropDef[] WithControlParts(AuiPropDef[] source)
+        {
+            var list = new List<AuiPropDef>(source);
+            foreach (var role in AuiSdfStyle.ControlRoles)
+                foreach (var prop in source)
+                    if (AuiSdfStyle.IsPartDecoration(prop.Name))
+                        list.Add(new AuiPropDef { Name = role + "-" + prop.Name, Kind = prop.Kind,
+                            EnumValues = prop.EnumValues, Animatable = prop.Name == "background",
+                            BakeOnly = true, Doc = "Procedural " + role + " graphic: " + prop.Doc });
+            return list.ToArray();
+        }
 
         private static Dictionary<string, AuiElementDef> _elements;
         private static Dictionary<string, AuiPropDef> _props;

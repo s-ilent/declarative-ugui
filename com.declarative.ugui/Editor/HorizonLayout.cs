@@ -134,9 +134,15 @@ namespace DeclarativeUGUI.Editor
             }
             if(visual)
             {
-                if(trackImg.sprite==null)trackImg.sprite=AuiChrome.Rounded(4,false);
-                trackImg.type=Image.Type.Sliced; trackImg.raycastTarget=true;
-                if(style.Background.IsNone)trackImg.color=new Color(1,1,1,.2f);
+                // Procedural materials require full-quad UV0, not a sliced sprite.
+                if(!AuiSdfStyle.Uses(style))
+                {
+                    if(trackImg.sprite==null)trackImg.sprite=AuiChrome.Rounded(4,false);
+                    trackImg.type=Image.Type.Sliced;
+                    if(style.Background.IsNone)trackImg.color=new Color(1,1,1,.2f);
+                }
+                trackImg.raycastTarget=true;
+                fillImg.material=null; handleImg.material=null;
                 fillImg.sprite=AuiChrome.Rounded(4,false); fillImg.type=Image.Type.Sliced;
                 Color tint=style.Color("color",out var c)?new Color(c.R,c.G,c.B,c.A):Color.white;
                 fillImg.color=tint; fillImg.raycastTarget=false;
@@ -165,6 +171,7 @@ namespace DeclarativeUGUI.Editor
             }
             if(visual)
             {
+                box.material=null;checkedImage.material=null;
                 box.sprite=AuiChrome.Rounded(4,false); box.type=Image.Type.Sliced; box.color=new Color(1,1,1,.2f); box.raycastTarget=true;
                 checkedImage.sprite=AuiChrome.Rounded(4,false); checkedImage.type=Image.Type.Sliced;
                 checkedImage.color=style.Color("color",out var c)?new Color(c.R,c.G,c.B,c.A):Color.white;

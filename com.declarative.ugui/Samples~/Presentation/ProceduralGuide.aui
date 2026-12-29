@@ -1,4 +1,4 @@
-<view name="ProceduralGuide" id="procedural" width="660" height="570" backend="native">
+<view name="ProceduralGuide" id="procedural" width="660" height="780" backend="native">
   <style>
     view { background: #141b27; padding: 18; gap: 10; align: stretch; }
     text { color: #e6eaf2; font-size: 17; }
@@ -35,6 +35,35 @@
     .glass { height: 46; border-radius: 15; corner-curve: parabolic;
       background: linear-gradient(180deg, #a2d8ef55, #294861bb);
       border: #bfd9e9aa; border-width: 1; bevel: 0 2 3 #ffffff44; }
+    .section { font-size: 18; color: #91aac3; }
+    .control-label { width: 106; color: #d9e3ec; font-size: 15; }
+    .level { height: 32; background: #0b121d; border-radius: 3; border: #52677c; border-width: 1;
+      fill-background: linear-gradient(90deg, #407e9b, #91d5d2); fill-border-radius: 3;
+      thumb-background: linear-gradient(180deg, #eef4f8, #8caac2); thumb-border-radius: 10;
+      thumb-border: #a8cce4; thumb-border-width: 1; transition: thumb-background .12s linear; }
+    .level:hover { thumb-background: #b8f5f1; }
+    .level:pressed { thumb-background: #75b8cd; }
+    .level:selected { thumb-background: #d7f3ff; }
+    .level:disabled { thumb-background: #6d7a89; }
+    .meter { height: 12; background: #0b121d; border-radius: 6;
+      fill-background: linear-gradient(90deg, #427b99, #8ed6d2); fill-border-radius: 6; }
+    .switch { height: 36; gap: 8; color: #dce6ee;
+      box-background: #26394d; box-border-radius: 6; box-border: #607d95; box-border-width: 1;
+      mark-background: linear-gradient(180deg, #a9e5dc, #439a9e); mark-border-radius: 3;
+      transition: box-background .12s linear; }
+    .switch:hover { box-background: #385773; }
+    .switch:pressed { box-background: #203348; }
+    .switch:selected { box-background: #426783; }
+    .switch:disabled { box-background: #202a36; }
+    .mode { height: 36; padding: 8; background: linear-gradient(180deg, #344b62, #202d3d); border-radius: 8;
+      border: #617a90; border-width: 1; color: #e5eef6;
+      popup-background: #192534; popup-border-radius: 8; popup-border: #617a90; popup-border-width: 1;
+      option-background: #25374a; option-border-radius: 4;
+      selection-background: #92d6cf; selection-border-radius: 6; transition: all .12s linear; }
+    .mode:hover { background: #c5e8ff; option-background: #426783; }
+    .mode:pressed { background: #9db7cd; option-background: #24384b; }
+    .mode:selected { background: #d7ecff; option-background: #4a6d87; }
+    .mode:disabled { background: #84909b; option-background: #27303a; }
     .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
@@ -57,6 +86,23 @@
   </panel>
   <panel id="glass" class="glass" style="padding: 8; justify: center">
     <text id="glassLabel">Translucent / parabolic</text>
+  </panel>
+  <text id="controlHeading" class="section">Signal controls</text>
+  <panel id="levelRow" class="row">
+    <text id="levelLabel" class="control-label">Output level</text>
+    <slider id="level" class="level" min="0" max="100" value="62" step="1" style="grow: 1"/>
+    <slider id="levelDisabled" class="level" disabled="true" value=".35" style="width: 112"/>
+  </panel>
+  <panel id="meterRow" class="row">
+    <text id="meterLabel" class="control-label">Buffer</text>
+    <progress id="meter" class="meter" value=".74" style="grow: 1"/>
+  </panel>
+  <panel id="switchRow" class="row">
+    <toggle id="monitor" class="switch" checked="true" style="grow: 1">Monitor</toggle>
+    <toggle id="locked" class="switch" disabled="true" style="width: 130">Locked</toggle>
+    <select id="mode" class="mode" value="1" style="width: 218">
+      <option id="modeA">Stereo</option><option id="modeB">Direct</option><option id="modeC">Wide</option>
+    </select>
   </panel>
   <scroll id="scroll" class="scroll">
     <button id="item1" class="item">First entry</button>

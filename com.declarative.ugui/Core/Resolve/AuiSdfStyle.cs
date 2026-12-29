@@ -35,7 +35,53 @@ namespace Armagan.AUI.Core
         };
         public static bool Uses(AuiResolvedStyle s)=>s!=null&&(s.Background.Gradient!=null||Properties.Any(s.Has)||AuiSdfMorph.Uses(s));
         public static bool Supports(AuiNode n)=>n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||
-            n.Tag=="button"||n.Tag=="tab"||n.Tag=="page"||n.Tag=="scroll";
+            n.Tag=="button"||n.Tag=="tab"||n.Tag=="page"||n.Tag=="scroll"||IsNativeControl(n);
+        public static bool IsNativeControl(AuiNode n)=>n.Tag=="slider"||n.Tag=="toggle"||
+            n.Tag=="select"||n.Tag=="input"||n.Tag=="progress";
+
+        public static readonly string[] ControlRoles={"fill","thumb","box","mark","popup","option","selection"};
+        public static bool IsPartDecoration(string property)=>property=="background"||property=="border"||Properties.Contains(property);
+        public static bool PartProperty(string name,out string role,out string property)
+        {
+            foreach(var candidate in ControlRoles)
+            {
+                string prefix=candidate+"-";
+                if(name.StartsWith(prefix,StringComparison.Ordinal)&&IsPartDecoration(name.Substring(prefix.Length)))
+                {role=candidate;property=name.Substring(prefix.Length);return true;}
+            }
+            role=property=null;return false;
+        }
+        public static bool AllowsPart(AuiNode n,string role)
+        {
+            switch(n.Tag)
+            {
+                case "slider": return role=="fill"||role=="thumb";
+                case "progress": return role=="fill";
+                case "toggle": return role=="box"||role=="mark";
+                case "select": return role=="popup"||role=="option"||role=="selection";
+                default:return false;
+            }
+        }
+        // Project already-cascaded declarations to the existing panel recipe.
+        public static AuiResolvedStyle Part(AuiResolvedStyle owner,string role)
+        {
+            var part=new AuiResolvedStyle();
+            string prefix=role+"-";
+            foreach(var kv in owner.Values)
+                if(kv.Key.StartsWith(prefix,StringComparison.Ordinal)&&IsPartDecoration(kv.Key.Substring(prefix.Length)))
+                    part.Values[kv.Key.Substring(prefix.Length)]=kv.Value;
+            foreach(var state in owner.States)
+                if(state.Value.TryGetValue(prefix+"background",out var bg))
+                    part.States[state.Key]=new Dictionary<string,string>{{"background",bg}};
+            if(part.Values.Count==0&&!part.HasStateRules)return null;
+            if(!part.Has("border-radius"))part.Values["border-radius"]="0";
+            return part;
+        }
+        public static bool SupportsControlState(AuiNode n,string prop)=>
+            n.Tag=="slider"&&prop=="thumb-background"||
+            n.Tag=="toggle"&&prop=="box-background"||
+            n.Tag=="select"&&(prop=="background"||prop=="option-background")||
+            n.Tag=="input"&&prop=="background";
         static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
         public static bool Number(string s,out float x)=>AuiNum.TryParse(s,out x)&&Finite(x);
         static bool Length(string s,out float x)
@@ -186,6 +232,7 @@ namespace Armagan.AUI.Core
         }
         public static bool Valid(string property,string value)
         {
+            if(PartProperty(property,out _,out var decoration))property=decoration;
             switch(property)
             {
                 case "border-radius":return TryRadii(value,out _);
@@ -206,9 +253,28 @@ namespace Armagan.AUI.Core
             {
                 var s=r.Styles[n.Index];var bg=s.Background;bool sdf=Uses(s);
                 void Error(string message)=>r.Diagnostics.Error("DUI310",message,n.Line,n.Column,n.Tag.Length+1);
+                if(n.Tag=="progress"&&!authoringOnly)Error("Progress currently requires the native authoring backend.");
+                foreach(var role in ControlRoles)
+                {
+                    var part=Part(s,role);
+                    if(part==null)continue;
+                    if(!authoringOnly||!AllowsPart(n,role))
+                        Error("Procedural "+role+" decoration requires its matching native authoring control.");
+                    var partBg=part.Background;
+                    if(!partBg.IsSet||partBg.IsNone||partBg.Sprite!=null||partBg.HasMaterial)
+                        Error(role+"-background requires an explicit color or gradient.");
+                    if(part.Has("box-shadow")&&TryShadows(part.Get("box-shadow"),out var partShadows)&&partShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
+                        Error("Control parts support inset shadows only; wrap in a panel for exterior shadows.");
+                    foreach(var state in part.States.Values)
+                        if(!SupportsControlState(n,role+"-background")||
+                            !AuiBackground.TryParse(state["background"],out var tint)||tint.IsNone||tint.Gradient!=null||tint.Sprite!=null||tint.HasMaterial)
+                            Error("State "+role+"-background must be a plain color on the control's Selectable target.");
+                }
                 if(sdf)
                 {
-                    if(!Supports(n))Error("Procedural chrome belongs on a panel, view, scroll, page or button; wrap this control.");
+                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly)Error("Procedural chrome requires a supported panel or native authoring control.");
+                    if(n.Tag=="slider"&&s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var trackShadows)&&trackShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
+                        Error("A slider track supports inset shadows only; wrap in a panel for exterior shadows.");
                     if(bg.Sprite!=null||bg.HasMaterial||n.HasAttribute("material"))Error("Procedural and sprite/custom-material backgrounds are separate paths; wrap the material/image in a styled panel.");
                     if(!bg.IsSet||bg.IsNone)Error("Procedural chrome requires an explicit background; use transparent gradient stops for an unfilled shape.");
                     if(s.Bound.ContainsKey("border"))Error("Procedural border colour is baked; animate background tint or opacity instead.");

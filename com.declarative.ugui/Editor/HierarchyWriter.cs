@@ -241,6 +241,7 @@ namespace DeclarativeUGUI.Editor
                 if (text || go.GetComponent<TextMeshProUGUI>()==null) Label(go,n,s,false);
             }
             else if (n.Tag=="slider") BuildSlider(n,go,s,layout,visual,control);
+            else if (n.Tag=="progress") BuildProgress(n,go,s,layout,visual,control);
             else if (n.Tag=="toggle") BuildToggle(n,go,s,layout,visual,text,control);
             else if (n.Tag=="input") BuildInput(n,go,s,layout,visual,text,control);
             else if (n.Tag=="select") BuildSelect(n,go,s,layout,visual,text,control);
@@ -363,6 +364,7 @@ namespace DeclarativeUGUI.Editor
                 var rects=new[]{(RectTransform)track.transform,(RectTransform)area.transform,(RectTransform)fill.transform,(RectTransform)slide.transform,(RectTransform)handle.transform};
                 foreach(var rect in rects)Record(rect);
                 HorizonLayout.SliderChrome(slider,rects[0],ti,rects[1],rects[2],fi,rects[3],rects[4],hi,s,layout,visual,control);
+                if(visual){PaintPart(fi,s,"fill");PaintPart(hi,s,"thumb");}
                 foreach(var rect in rects)Dirty(rect); Dirty(ti);Dirty(fi);Dirty(hi);Dirty(slider);
             }
             if(control)
@@ -378,6 +380,51 @@ namespace DeclarativeUGUI.Editor
                 slider.SetValueWithoutNotify(value);
                 slider.interactable=!NativeAuthoring.Flag(n,"disabled"); Dirty(slider);
             }
+            if(visual&&control)ApplyControlStates(slider,hi,AuiSdfStyle.Part(s,"thumb"),s,"thumb-background");
+        }
+        void BuildProgress(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool control)
+        {
+            var track=visual||go.GetComponent<Image>()==null?Paint(go,n,s):Ensure<Image>(go);
+            var fill=Part(go,n,"fill");var image=Ensure<Image>(fill);var slider=Ensure<Slider>(go);
+            if(layout&&slider.fillRect!=(RectTransform)fill.transform)
+            {
+                var rect=(RectTransform)fill.transform;Record(rect);HorizonLayout.Stretch(rect);Dirty(rect);
+            }
+            if(visual)
+            {
+                track.raycastTarget=false;
+                if(s.Background.IsNone)track.color=new Color(1,1,1,.2f);
+                image.sprite=null;image.overrideSprite=null;image.material=null;image.type=Image.Type.Simple;
+                image.color=s.Color("color",out var c)?ColorOf(c):Color.white;image.raycastTarget=false;
+                PaintPart(image,s,"fill");Dirty(track);Dirty(image);
+            }
+            if(control)
+            {
+                slider.transition=Selectable.Transition.None;slider.targetGraphic=null;slider.handleRect=null;
+                slider.direction=Slider.Direction.LeftToRight;slider.fillRect=(RectTransform)fill.transform;
+                var navigation=slider.navigation;navigation.mode=Navigation.Mode.None;slider.navigation=navigation;
+                slider.interactable=false;slider.wholeNumbers=false;
+                AuiNum.TryParse(n.Get("min","0"),out float min);AuiNum.TryParse(n.Get("max","1"),out float max);
+                AuiNum.TryParse(n.Get("value",n.Get("min","0")),out float value);
+                var so=new SerializedObject(slider);
+                so.FindProperty("m_MinValue").floatValue=min;so.FindProperty("m_MaxValue").floatValue=max;so.FindProperty("m_Value").floatValue=value;
+                if(undo)so.ApplyModifiedProperties();else so.ApplyModifiedPropertiesWithoutUndo();
+                slider.SetValueWithoutNotify(value);Dirty(slider);
+            }
+        }
+        void PaintPart(Image image,AuiResolvedStyle owner,string role)
+        {
+            var part=AuiSdfStyle.Part(owner,role);
+            if(part!=null)sdf.Paint(image,part);
+        }
+        void ApplyControlStates(Selectable selectable,Image image,AuiResolvedStyle style,AuiResolvedStyle owner,string property)
+        {
+            // Selectable owns the transitions. Reset stale authored tint on regeneration.
+            selectable.transition=Selectable.Transition.ColorTint;
+            selectable.colors=ColorBlock.defaultColorBlock;
+            image.canvasRenderer.SetColor(selectable.IsInteractable()?selectable.colors.normalColor:selectable.colors.disabledColor);
+            if(style!=null)ApplyButtonStates(selectable,image,style,owner,property);
+            Dirty(selectable);Dirty(image);
         }
         void BuildToggle(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool text,bool control)
         {
@@ -389,9 +436,11 @@ namespace DeclarativeUGUI.Editor
             {
                 var row=Ensure<HorizontalLayoutGroup>(go); var size=Ensure<LayoutElement>(box); var rect=(RectTransform)mark.transform;
                 Record(rect); HorizonLayout.ToggleChrome(toggle,row,size,bi,rect,mi,s,layout,visual,control);
+                if(visual){PaintPart(bi,s,"box");PaintPart(mi,s,"mark");}
                 Dirty(row);Dirty(size);Dirty(bi);Dirty(rect);Dirty(mi);Dirty(toggle);
             }
             if(control){toggle.SetIsOnWithoutNotify(n.Get("checked","false")=="true");toggle.interactable=!NativeAuthoring.Flag(n,"disabled");Dirty(toggle);}
+            if(visual&&control)ApplyControlStates(toggle,bi,AuiSdfStyle.Part(s,"box"),s,"box-background");
             if(toggle.graphic==mi)mi.canvasRenderer.SetAlpha(toggle.isOn?1f:0f);
         }
         // Lower AUI input/select to SDK-free TMP controls. Original AUI runtime retains
@@ -432,6 +481,7 @@ namespace DeclarativeUGUI.Editor
                 input.interactable=!NativeAuthoring.Flag(n,"disabled");input.SetTextWithoutNotify(n.Get("value",""));Dirty(input);
             }
             else if(text){tmp.text=input.text;Dirty(tmp);}
+            if(visual&&control)ApplyControlStates(input,bg,s,s,"background");
         }
         void BuildSelect(AuiNode n,GameObject go,AuiResolvedStyle s,bool layout,bool visual,bool text,bool control)
         {
@@ -464,10 +514,13 @@ namespace DeclarativeUGUI.Editor
             }
             if(visual)
             {
+                panel.material=null;row.material=null;mark.material=null;
+                row.sprite=null;row.overrideSprite=null;row.type=Image.Type.Simple;
                 panel.sprite=AuiChrome.Rounded(4,false);panel.type=Image.Type.Sliced;panel.color=new Color(.12f,.17f,.22f,1);panel.raycastTarget=true;
                 row.color=new Color(.22f,.3f,.36f,1);row.raycastTarget=true;
                 mark.sprite=AuiChrome.Rounded(4,false);mark.type=Image.Type.Sliced;
                 mark.color=s.Color("color",out var c)?ColorOf(c):Color.white;mark.raycastTarget=false;
+                PaintPart(panel,s,"popup");PaintPart(row,s,"option");PaintPart(mark,s,"selection");
                 Dirty(panel);Dirty(row);Dirty(mark);
             }
             if(control||toggle.graphic==null){toggle.targetGraphic=row;toggle.graphic=mark;toggle.SetIsOnWithoutNotify(false);Dirty(toggle);}
@@ -479,6 +532,11 @@ namespace DeclarativeUGUI.Editor
                 dropdown.options=n.Children.Select(o=>new TMP_Dropdown.OptionData(o.Text)).ToList();
                 dropdown.SetValueWithoutNotify(int.Parse(n.Get("value","0"),System.Globalization.CultureInfo.InvariantCulture));
                 dropdown.interactable=!NativeAuthoring.Flag(n,"disabled");
+            }
+            if(visual&&control)
+            {
+                ApplyControlStates(dropdown,bg,s,s,"background");
+                ApplyControlStates(toggle,row,AuiSdfStyle.Part(s,"option"),s,"option-background");
             }
             dropdown.RefreshShownValue();Dirty(dropdown);Record(template);template.SetActive(false);Dirty(template);
         }
@@ -600,6 +658,10 @@ namespace DeclarativeUGUI.Editor
                 if(minW<0)minW=20;
                 if(minH<0)minH=20;
             }
+            if(n.Tag=="progress")
+            {
+                if(prefW<0)prefW=120;if(prefH<0)prefH=12;if(minW<0)minW=1;if(minH<0)minH=1;
+            }
             if(n.Tag=="input"||n.Tag=="select")
             {
                 if(prefW<0)prefW=180;if(prefH<0)prefH=36;if(minW<0)minW=64;if(minH<0)minH=24;
@@ -656,7 +718,7 @@ namespace DeclarativeUGUI.Editor
             else sdf.ApplyCustomOverrides(image,s);
             Dirty(image); return image;
         }
-        void ApplyButtonStates(Button button,Image image,AuiResolvedStyle s)
+        void ApplyButtonStates(Selectable button,Image image,AuiResolvedStyle s,AuiResolvedStyle owner=null,string property="background")
         {
             if(!s.HasStateRules){if(s.Get("transition")=="none") {button.transition=Selectable.Transition.None;image.canvasRenderer.SetColor(Color.white);}return;}
             AuiBackground State(string name)
@@ -684,9 +746,9 @@ namespace DeclarativeUGUI.Editor
                 var colors=new ColorBlock { colorMultiplier=1,normalColor=ColorOf(s.Background.Color),
                     highlightedColor=ColorOf(State("hover").Color),pressedColor=ColorOf(State("pressed").Color),
                     selectedColor=ColorOf(State("selected").Color),disabledColor=ColorOf(State("disabled").Color),
-                    fadeDuration=s.TransitionFor("background",out float duration,out _)?duration:0 };
+                    fadeDuration=(owner??s).TransitionFor(property,out float duration,out _)?duration:0 };
                 button.colors=colors;
-                image.canvasRenderer.SetColor(button.interactable?colors.normalColor:colors.disabledColor);
+                image.canvasRenderer.SetColor(button.IsInteractable()?colors.normalColor:colors.disabledColor);
             }
             Dirty(image);Dirty(button);
         }

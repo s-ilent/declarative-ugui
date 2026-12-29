@@ -103,6 +103,56 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(clips.All(c=>AnimationUtility.GetObjectReferenceCurveBindings(c).All(v=>v.propertyName!="m_Sprite")));
         }
 
+        [Test]
+        public void NativeControlPartsSharePanelGrammarAndRejectUnsupportedTargets()
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"">
+<style>
+.level { height: 32; background: #26394d; border-radius: 3; fill-background: linear-gradient(90deg, #369, #6cc);
+ thumb-background: #ddd; thumb-border-radius: 10; transition: thumb-background .12s linear; }
+.level:hover { thumb-background: #fff; }
+</style><slider id=""level"" class=""level"" value="".5""/></view>";
+            var opts=new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var style=r.Styles[r.Doc.FindById("level").Index];
+            Assert.IsNotNull(AuiSdfStyle.Part(style,"fill").Background.Gradient);
+            Assert.AreEqual("10",AuiSdfStyle.Part(style,"thumb").Get("border-radius"));
+            Assert.AreEqual("#fff",AuiSdfStyle.Part(style,"thumb").GetState("hover","background"));
+            foreach(var invalid in new[]{fixture.Replace("thumb-border-radius: 10","thumb-border-radius: -1"),
+                fixture.Replace("thumb-background: #fff","fill-background: #fff"),
+                fixture.Replace("thumb-background: #ddd;",""),
+                fixture.Replace("thumb-background: #ddd","thumb-background: sprite(Circle) #ddd")})
+                Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
+            Assert.IsTrue(AuiCompiler.Compile(fixture,"Test.aui",new AuiCompileOptions{ReadFile=_=>null}).HasErrors);
+        }
+
+        [Test]
+        public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
+        {
+            var root=Sample();
+            Image Part(string id,string role)=>root.GetComponentsInChildren<Image>(true).Single(i=>i.name=="DUIPART|"+id+"|"+role);
+            var sliders=root.GetComponentsInChildren<Slider>(true);
+            var level=sliders.Single(s=>s.name=="DUI|level|slider");
+            var disabled=sliders.Single(s=>s.name=="DUI|levelDisabled|slider");
+            var progress=sliders.Single(s=>s.name=="DUI|meter|progress");
+            foreach(var image in new[]{Part("level","track"),Part("level","fill"),Part("level","handle"),
+                Part("monitor","checkbox"),Part("monitor","mark"),Part("mode","template"),Part("mode","item"),Part("mode","check"),Part("meter","fill")})
+            {
+                Assert.IsNull(image.sprite,image.name);Assert.AreEqual(Image.Type.Simple,image.type,image.name);
+                Assert.AreEqual(SdfPanelMaterials.ShaderPath,AssetDatabase.GetAssetPath(image.material.shader),image.name);
+            }
+            Assert.AreSame(Part("level","track").material,Part("levelDisabled","track").material);
+            Assert.AreSame(Part("level","handle").material,Part("levelDisabled","handle").material);
+            Assert.AreSame(Part("level","fill").rectTransform,level.fillRect);
+            Assert.AreSame(Part("level","handle"),level.targetGraphic);
+            Assert.IsFalse(disabled.interactable);Assert.AreEqual(62,level.value);
+            Assert.IsFalse(progress.interactable);Assert.IsNull(progress.handleRect);
+            Assert.AreEqual(.74f,progress.normalizedValue,.001f);
+            Assert.IsFalse(Part("meter","fill").raycastTarget);
+            Assert.IsFalse(Part("monitor","mark").raycastTarget);
+        }
+
         static GameObject Sample()
         {
             var path=AssetDatabase.FindAssets("ProceduralGuide",new[]{"Assets"}).Select(AssetDatabase.GUIDToAssetPath)

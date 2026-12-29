@@ -8,7 +8,7 @@ namespace Armagan.AUI.Core
 {
     public static class NativeAuthoring
     {
-        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab", "modal" };
+        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "progress", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab", "modal" };
         static readonly HashSet<string> Common = new HashSet<string> { "id", "class", "style", "hidden", "keep", "font-asset", "material", "clip", "motion-action" };
         static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border", "border-radius", "corner-curve", "border-width", "border2-color", "border2-width", "box-shadow", "bevel", "radial-overlay", "hsv-gradient", "shader-properties" };
         static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
@@ -45,7 +45,7 @@ namespace Armagan.AUI.Core
             foreach (var n in r.Doc.Nodes)
             {
                 if ((n.Tag!="option"||n.Id!=null) && (string.IsNullOrEmpty(n.Id) || !Regex.IsMatch(n.Id, "^[A-Za-z_][A-Za-z0-9_-]*$"))) Error(r, n, "DUI004", "Every emitted element needs a stable explicit id (letters, digits, underscores or hyphens).");
-                if (!Tags.Contains(n.Tag) || (baked && (n.Tag == "scroll" || n.Tag == "prefab" || n.Tag == "slider" || n.Tag == "toggle" || n.Tag=="input" || n.Tag=="select" || n.Tag=="option"))) Error(r, n, "DUI005", "Element <" + n.Tag + "> is not supported by this backend.");
+                if (!Tags.Contains(n.Tag) || (baked && (n.Tag == "scroll" || n.Tag == "prefab" || n.Tag == "slider" || n.Tag=="progress" || n.Tag == "toggle" || n.Tag=="input" || n.Tag=="select" || n.Tag=="option"))) Error(r, n, "DUI005", "Element <" + n.Tag + "> is not supported by this backend.");
                 // Options are dropdown data, not generated GameObjects.
                 if(n.Tag=="option")
                 {
@@ -69,7 +69,7 @@ namespace Armagan.AUI.Core
                         ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap")) ||
                         (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation"||a.Name=="popup-side"||a.Name=="popup-gap")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration")) || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
-                        (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || (n.Tag=="slider" && (a.Name=="min" || a.Name=="max" || a.Name=="step" || a.Name=="value")) || (n.Tag == "spacer" && a.Name == "size") ||
+                        (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || ((n.Tag=="slider" || n.Tag=="progress") && (a.Name=="min" || a.Name=="max" || a.Name=="value" || n.Tag=="slider" && a.Name=="step")) || (n.Tag == "spacer" && a.Name == "size") ||
                         ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode");
                     if (!allowed || (a.Name != "style" && a.Value.Contains("{"))) r.Diagnostics.Error("DUI007", "Unsupported authoring attribute or runtime binding: " + a.Name, a.Line, a.Column, a.Name.Length);
                 }
@@ -93,8 +93,9 @@ namespace Armagan.AUI.Core
                 if(NativeMotion.Owner(n)==null) ValidatePresentation(r,n,s);
                 if(s.Has("opacity")&&(s.Opacity<0||s.Opacity>1||n.Tag=="spacer")) Error(r,n,"DUI022","opacity must be between 0 and 1 on a visual element.");
                 foreach (var kv in s.Values)
-                    if (!(baked ? BakedProps : NativeProps).Contains(kv.Key)) StyleError(r,n,s,kv.Key,"Unsupported " + (baked ? "baked" : "native") + " property: " + kv.Key);
+                    if (!(baked ? BakedProps : NativeProps).Contains(kv.Key) && (baked||!AuiSdfStyle.PartProperty(kv.Key,out _,out _))) StyleError(r,n,s,kv.Key,"Unsupported " + (baked ? "baked" : "native") + " property: " + kv.Key);
                 if (n.Tag=="toggle" && n.Get("checked","false")!="true" && n.Get("checked","false")!="false") Error(r,n,"DUI023","checked must be true or false.");
+                if(n.Tag=="progress")ValidateSlider(r,n);
                 if (n.Tag=="slider")
                 {
                     ValidateSlider(r,n);
@@ -112,7 +113,7 @@ namespace Armagan.AUI.Core
                 if((n.Tag=="input"||n.Tag=="select")&&((Fixed(s.Width)&&s.Width.Value<64)||(Fixed(s.Height)&&s.Height.Value<24)))
                     Error(r,n,"DUI027","Native text and select controls require at least 64 x 24 units.");
                 if (n.Tag == "scroll" && n.Get("scrollbar", "auto") != "auto" && n.Get("scrollbar", "auto") != "hidden") Error(r,n,"DUI017","scrollbar must be auto or hidden.");
-                if ((s.Has("radius") || s.Has("border")) && (n.Tag == "text" || n.Tag == "spacer" || n.Tag == "prefab" || n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "slider")) Error(r,n,"DUI011","Radius/border apply to panels, scrolls and buttons; wrap this element in a panel.");
+                if ((s.Has("radius") || s.Has("border")) && (n.Tag == "text" || n.Tag == "spacer" || n.Tag == "prefab" || n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "slider"&&!AuiSdfStyle.Uses(s))) Error(r,n,"DUI011","Radius/border apply to panels, scrolls and buttons; wrap this element in a panel.");
                 if (s.Has("radius") && (s.Length("radius").IsAuto || s.Length("radius").IsPercent || s.Radius < 0)) Error(r,n,"DUI011","Radius must be a nonnegative absolute length.");
                 if ((n.Tag == "image" || n.Tag == "rawimage") && s.Background.Sprite != null) Error(r,n,"DUI011","Use src for the image sprite, not a background sprite.");
                 if (baked && n.Tag == "image" && (!Fixed(s.Width) || !Fixed(s.Height))) Error(r,n,"DUI011","Baked images need explicit width and height.");
@@ -190,6 +191,25 @@ namespace Armagan.AUI.Core
         static void ValidatePresentation(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
         {
             if(!s.HasStateRules&&(!s.Has("transition")||s.Get("transition")=="none"))return;
+            if(AuiSdfStyle.IsNativeControl(n))
+            {
+                foreach(var state in s.States.Values)
+                    foreach(var kv in state)
+                    {
+                        var part=kv.Key=="background"?s:
+                            AuiSdfStyle.PartProperty(kv.Key,out var role,out _)?AuiSdfStyle.Part(s,role):null;
+                        if(!AuiSdfStyle.SupportsControlState(n,kv.Key)||part==null||
+                            !part.Background.IsSet||part.Background.IsNone||part.Background.HasMaterial||part.Background.Sprite!=null||
+                            n.HasAttribute("material")||!AuiBackground.TryParse(kv.Value,out var tint)||
+                            tint.IsNone||tint.Gradient!=null||tint.Sprite!=null||tint.HasMaterial)
+                            Error(r,n,"DUI024","Native control states require a plain color on the slider thumb, toggle box, select header/option or input background.");
+                    }
+                foreach(var tr in s.Transitions)
+                    if((tr.Property!="all"&&!AuiSdfStyle.SupportsControlState(n,tr.Property))||tr.Duration<0||tr.Ease!="linear")
+                        Error(r,n,"DUI024","Native control transitions support linear background tint only.");
+                if(!s.HasStateRules&&s.Get("transition")!="none")Error(r,n,"DUI024","A control transition needs a state rule.");
+                return;
+            }
             if(!IsButton(n)) { Error(r,n,"DUI010","Native state rules and transitions apply to a button's background only; use AUI Runtime for other state targets.");return; }
             var normal=s.Background; bool sprite=SpriteStates(s);
             if(!normal.IsSet||normal.IsNone||normal.HasMaterial||n.HasAttribute("material")) Error(r,n,"DUI024","Stateful buttons require an explicit background without a custom material.");

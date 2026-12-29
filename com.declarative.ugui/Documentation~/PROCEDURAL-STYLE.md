@@ -132,3 +132,21 @@ python com.declarative.ugui/Tools~/sdf-reference/isa.py --lab /path/to/extracted
 ```
 
 The Unity render regression for intermediate geometry uses both Canvas colour modes and CanvasGroup alpha, comparing the actual shader material against separately assigned static geometry. It has not been executed in Unity.
+
+## Native control parts
+
+The SDK-free native authoring backend accepts the same procedural declarations on built-in Slider, Toggle, TMP_Dropdown and TMP_InputField graphics. The slider's ordinary background is its track; the select/input background is the header, and a toggle's ordinary background is its row. Prefix the existing decoration properties with the part name for independent recipes:
+
+```xml
+<slider id="level" value=".6" style="height: 32; background: #192534; border-radius: 3;
+  fill-background: linear-gradient(90deg, #407e9b, #91d5d2); fill-border-radius: 3;
+  thumb-background: #dde8ef; thumb-border-radius: 10"/>
+<progress id="buffer" value=".74" style="height: 12; background: #192534; border-radius: 6;
+  fill-background: #91d5d2; fill-border-radius: 6"/>
+```
+
+Part names: slider `fill`, `thumb`; progress `fill`; toggle `box`, `mark`; select `popup`, `option`, `selection`. A part requires an explicit color or gradient background. Supported decoration suffixes are background, border, border-radius, corner-curve, border-width, border2-color, border2-width, box-shadow (inset only), bevel, radial-overlay and hsv-gradient. A color-only part uses the square variant. The legacy sprite paths remain the default for untouched parts. Materials are shared by recipe, not control size.
+
+For native hover/pressed/selected/disabled tint use `thumb-background` (slider), `box-background` (toggle), `background` (select or input) and `option-background` (dropdown item). These use Unity's existing Selectable ColorTint and linear transition duration, not a new state machine. The selected state is Unity navigation focus; checked toggles and the current dropdown option use their existing mark graphics, independently of navigation focus. Gradients, geometry and border colors on parts are immutable. A progress control is a built-in non-interactable Slider with no handle or navigation; set its value in normal Unity scripts or via inspector UnityEvents.
+
+The existing ProceduralGuide includes shared slider recipes, disabled controls, a buffer indicator and a styled dropdown. Resize the view and drag slider endpoints, tab through the controls, toggle the checkmark, open the dropdown and change selection. Inspect disabled and pressed tints, and verify full-quad Images, masks, CanvasGroup fade and sharing using Unity's Frame Debugger. The new EditMode tests have not been executed in Unity. Part styling is explicitly rejected by the bound AUI runtime until the shared runtime builder and its generated managed projection are integrated; existing runtime behavior is unchanged.
