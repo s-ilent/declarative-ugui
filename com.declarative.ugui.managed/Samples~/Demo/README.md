@@ -4,7 +4,7 @@ Install the core and managed packages, LitMotion and TMP Essential Resources. Im
 
 Drag the imported GameObject main asset into a scene, face its Canvas with a camera and add an EventSystem with the input module appropriate for your project. Enter Play Mode.
 
-- ManagedMixerDemo: volume, mute, disabled Ping and variable repeat count.
+- ManagedMixerDemo: volume, mute, disabled Ping, variable repeat count and editable status text (maximum 16 characters). Click the status input, type, press Enter to commit to the existing status binding or Escape to cancel.
 - ManagedLibraryDemo: six rows paging 1,003 albums, selection, shortlist and empty state.
 - ManagedVirtualListDemo: ten rows scrolling 10,003 tracks, jump to first/last and selection.
 

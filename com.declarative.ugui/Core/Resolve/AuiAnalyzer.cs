@@ -939,7 +939,7 @@ namespace Armagan.AUI.Core
             switch (a.Name)
             {
                 case "onchange":
-                    h.ParamType = n.Tag == "toggle" ? "bool" : n.Tag == "slider" ? "float" : n.Tag == "colorpicker" ? "Color" : "int";
+                    h.ParamType = n.Tag == "input" ? (IsUrlInput(n) ? "VRCUrl" : "string") : n.Tag == "toggle" ? "bool" : n.Tag == "slider" ? "float" : n.Tag == "colorpicker" ? "Color" : "int";
                     break;
                 case "oninput":
                     h.ParamType = "Color";   // only <colorpicker> has it

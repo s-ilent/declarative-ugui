@@ -1,4 +1,4 @@
-<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="430" backend="native">
+<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="480" backend="native">
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; show: none; }
@@ -30,4 +30,8 @@
       <empty><text>No rows</text></empty>
     </repeat>
   </scroll>
+  <panel class="native-line">
+    <text>Status text</text>
+    <input id="statusInput" bind="{status}" maxlength="16" style="grow: 1; height: 36"/>
+  </panel>
 </view>

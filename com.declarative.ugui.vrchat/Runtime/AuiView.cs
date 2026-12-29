@@ -1357,6 +1357,12 @@ namespace Armagan.AUI
             _OnInputResult();
         }
 
+        /// <summary>Whether a submitted raw text value differs from the currently committed value.</summary>
+        protected bool _AuiInputValueChanged(int elem, string raw)
+        {
+            return _inputValue[elem] != Escape(raw);
+        }
+
         /// <summary>Shows a bound value in an input box, or its translated placeholder when empty.</summary>
         protected void RenderInput(int e, string value)
         {

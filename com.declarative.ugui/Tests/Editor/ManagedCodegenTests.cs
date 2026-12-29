@@ -36,6 +36,24 @@ namespace Armagan.AUI.Tests
             Assert.AreNotEqual(udon.GeneratedSource, managed.GeneratedSource);
         }
 
+        [Test]
+        public void InputEventsAndVisualEditsShareStableController()
+        {
+            const string source = "<view name=\"Demo\" width=\"400\" height=\"300\"><input id=\"query\" bind=\"{queryText}\" onchange=\"Changed\" onsubmit=\"Submitted\" maxlength=\"16\" style=\"height: 36\"/></view>";
+            foreach (var target in new[] { AuiRuntimeTarget.Udon, AuiRuntimeTarget.Managed })
+            {
+                var result = Compile(source, target);
+                var visual = Compile(source.Replace("height: 36", "height: 44; padding: 8"), target);
+                Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+                Assert.IsFalse(visual.HasErrors, string.Join("\n", visual.Diagnostics.Items));
+                StringAssert.Contains("_AuiInputValueChanged(inputResultId, inputResult)", result.GeneratedSource);
+                StringAssert.Contains("if (changed) Changed(submitted);", result.GeneratedSource);
+                StringAssert.Contains("Submitted(submitted);", result.GeneratedSource);
+                Assert.AreEqual(result.GeneratedSource, visual.GeneratedSource);
+                Assert.AreNotEqual(result.Hash, visual.Hash);
+            }
+        }
+
         [TestCase("<view name=\"Demo\" width=\"300\" height=\"200\" attach=\"wrist-left\"/>")]
         [TestCase("<view name=\"Demo\" width=\"300\" height=\"200\"><input type=\"url\" bind=\"{url}\"/></view>")]
         public void RejectsVrchatOnlyMarkup(string source)

@@ -898,7 +898,7 @@ namespace Armagan.AUI.Core
                 foreach (AuiNode n in _inputs)
                 {
                     AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
-                    string h = n.Get("onsubmit");
+                    string h = n.Get("onsubmit"), change = n.Get("onchange");
                     bool inRow = Stride(n) > 0;
                     // A url input's bound string is the URL's text (for display); its handler gets
                     // the VRCUrl the panel read off VRChat's field, which is the only loadable form.
@@ -906,9 +906,17 @@ namespace Armagan.AUI.Core
                     if (!inRow)
                     {
                         Open("if (inputResultId == " + E(n) + ")");
+                        if (change != null) L("bool changed = _AuiInputValueChanged(inputResultId, inputResult);");
                         if (b != null) L(b.PropertyName + " = inputResult;");
                         else L("RenderInput(" + E(n) + ", Escape(inputResult));");
-                        if (h != null) L(h + "(" + (url ? "inputResultUrl" : b != null ? AuiNaming.Field(b.Name) : "Escape(inputResult)") + ");");
+                        string payload = url ? "inputResultUrl" : b != null ? AuiNaming.Field(b.Name) : "Escape(inputResult)";
+                        if (change != null)
+                        {
+                            L((url ? "VRCUrl" : "string") + " submitted = " + payload + ";");
+                            L("if (changed) " + change + "(submitted);");
+                            if (h != null) L(h + "(submitted);");
+                        }
+                        else if (h != null) L(h + "(" + payload + ");");
                         L("return;");
                         Close();
                     }
@@ -918,9 +926,15 @@ namespace Armagan.AUI.Core
                         int b0 = E(n), st = Stride(n);
                         Open("if (inputResultId >= " + b0 + " && inputResultId < " + (b0 + st * r.Max) + " && (inputResultId - " + b0 + ") % " + st + " == 0)");
                         L("int row = (inputResultId - " + b0 + ") / " + st + ";");
+                        if (change != null) L("bool changed = _AuiInputValueChanged(inputResultId, inputResult);");
                         L("string v = Escape(inputResult);");
                         L("RenderInput(inputResultId, v);");
-                        if (h != null) L(h + "(row, " + (url ? "inputResultUrl" : "v") + ");");
+                        if (change != null)
+                        {
+                            if (url) L("VRCUrl submitted = inputResultUrl;");
+                            L("if (changed) " + change + "(row, " + (url ? "submitted" : "v") + ");");
+                        }
+                        if (h != null) L(h + "(row, " + (url ? change != null ? "submitted" : "inputResultUrl" : "v") + ");");
                         L("return;");
                         Close();
                     }

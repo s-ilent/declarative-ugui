@@ -27,6 +27,7 @@ function projectSource(path,source){
   if(path==="Runtime/AuiView.cs"){
    s=replace(s,'GameObject.Find("AUI Language Service")','GameObject.Find("AUI Managed Language Service")');
    s=replace(s,'GameObject.Find("AUI Input Panel")','GameObject.Find("AUI Managed Input Panel")');
+   s=replace(s,"            if (inputPanel == null) return;\n","            if (inputPanel == null) inputPanel = AuiInputPanel.Resolve(this);\n            if (inputPanel == null) return;\n");
    s=replace(s,"        private bool _tweensCached, _tweensOk;","        private readonly AuiManagedMotion _motion = new AuiManagedMotion();");
    s=replace(s,`        /// <summary>&lt;view attach&gt;: the sibling that moves this view's root with the player, null when the markup has no attach (BuilderVersion 21).</summary>
         [HideInInspector] public AuiAttach attach;
@@ -41,7 +42,7 @@ function projectSource(path,source){
 `);
    s=cut(s,"        /// <summary>The VRCUrl a url input last submitted","        /// <summary>\n        /// Arm the keyboard panel");
    s=replace(s,"            if (InputType(e) == INPUT_URL) inputPanel.OpenUrl(InputUrlSeed(e, _inputUrl[e]), this, e);\n            else inputPanel.OpenTextMax","            inputPanel.OpenTextMax");
-   s=cut(s,"        /// <summary>AuiInputPanel's url submit:","        /// <summary>Shows a bound value");
+   s=cut(s,"        /// <summary>AuiInputPanel's url submit:","        /// <summary>Whether a submitted raw text value");
    s=replace(s,`            if (content != null) _motion.KillAllTweens(content);
             KillViewTweens();`,`            if (content != null) _motion.KillAllTweens(content);
             KillViewTweens();

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 using System;
 using System.Linq;
+using System.Collections;
+using TMPro;
+using UnityEngine.EventSystems;
+using UnityEngine.TestTools;
 using Armagan.AUI.Managed.Editor;
 using DeclarativeUGUI.Editor;
 using NUnit.Framework;
@@ -98,6 +102,47 @@ namespace Armagan.AUI.Managed.Tests
                 Assert.Greater(v.elemSliders[volume].GetComponent<RectTransform>().rect.width,100f);
             }
             finally{EditorSceneManager.ClosePreviewScene(scene);}
+        }
+
+        [UnityTest]
+        public IEnumerator MixerTextInputUsesPreparedAssetInPlayMode()
+        {
+            Load("ManagedMixerDemo");
+            yield return new EnterPlayMode();
+            var root = UnityEngine.Object.Instantiate(Load("ManagedMixerDemo"));
+            GameObject eventRoot = null;
+            if (EventSystem.current == null)
+                eventRoot = new GameObject("Test EventSystem", typeof(EventSystem));
+            try
+            {
+                var view = root.GetComponentInChildren<AuiView>(true);
+                yield return null;
+                view.EnsureStarted();
+                int input = Element(view, "statusInput"), status = Element(view, "status");
+                Assert.IsNull(view.inputPanel);
+                view.elemButtons[input].onClick.Invoke();
+                var field = root.GetComponentInChildren<TMP_InputField>(true);
+                Assert.IsNotNull(field);
+                Assert.AreEqual(16, field.characterLimit);
+                Assert.AreEqual("Ready", field.text);
+                Assert.AreSame(field.gameObject, EventSystem.current.currentSelectedGameObject);
+                field.SetTextWithoutNotify("0123456789abcdefgh");
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("0123456789abcdef", view.GetText(status));
+                yield return null;
+                view.elemButtons[input].onClick.Invoke();
+                field = root.GetComponentInChildren<TMP_InputField>(true);
+                Assert.AreEqual("0123456789abcdef", field.text);
+                field.SetTextWithoutNotify("Cancelled");
+                view.inputPanel.Cancel();
+                Assert.AreEqual("0123456789abcdef", view.GetText(status));
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(root);
+                if (eventRoot != null) UnityEngine.Object.Destroy(eventRoot);
+            }
+            yield return new ExitPlayMode();
         }
 
         [Test]

@@ -1249,11 +1249,18 @@ namespace Armagan.AUI.Managed
 
         private void ArmInput(int e)
         {
+            if (inputPanel == null) inputPanel = AuiInputPanel.Resolve(this);
             if (inputPanel == null) return;
             // The stored value is the ESCAPED one (a zero-width space after every '<'). The
             // keyboard gets the raw text back, or every round trip through the bound setter
             // would add one more space: "<3" became "<​3", then "<​​3".
             inputPanel.OpenTextMax(_inputValue[e].Replace("​", ""), this, e, InputMaxLength(e));
+        }
+
+        /// <summary>Whether a submitted raw text value differs from the currently committed value.</summary>
+        protected bool _AuiInputValueChanged(int elem, string raw)
+        {
+            return _inputValue[elem] != Escape(raw);
         }
 
         /// <summary>Shows a bound value in an input box, or its translated placeholder when empty.</summary>
