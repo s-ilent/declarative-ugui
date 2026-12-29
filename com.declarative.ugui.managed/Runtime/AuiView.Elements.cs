@@ -114,7 +114,7 @@ namespace Armagan.AUI.Managed
         public void SetIcon(int elem, string iconName)
         {
             if (!_started) { _auiStashI = elem; _auiStashS = iconName; _AuiStart(); elem = _auiStashI; iconName = _auiStashS; }
-            if (elemIcon == null || elem < 0 || elem >= elemIcon.Length || elemIcon[elem] == null) return;
+            if (elemIcon == null || elem < 0 || elem >= elemIcon.Length || elemIcon[elem] == null || HasSliderPart(elem,2)) return;
             Sprite s = IconSprite(iconName);
             if (s == null) { Debug.LogWarning("[AUI] " + name + ": icon '" + iconName + "' is not baked into this view; list it in <view icons=\"...\">."); return; }
             elemIcon[elem].sprite = s;

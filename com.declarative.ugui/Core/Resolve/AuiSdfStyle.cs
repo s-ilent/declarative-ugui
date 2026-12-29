@@ -254,25 +254,28 @@ namespace Armagan.AUI.Core
                 var s=r.Styles[n.Index];var bg=s.Background;bool sdf=Uses(s);
                 void Error(string message)=>r.Diagnostics.Error("DUI310",message,n.Line,n.Column,n.Tag.Length+1);
                 if(n.Tag=="progress"&&!authoringOnly)Error("Progress currently requires the native authoring backend.");
+                foreach(var binding in s.Bound.Keys)
+                    if(PartProperty(binding,out var boundRole,out _)&&(authoringOnly||n.Tag!="slider"||!AllowsPart(n,boundRole)||!s.Has(binding)))
+                        Error("A bound part tint requires an explicit normal-state "+binding+" recipe on a runtime slider.");
                 foreach(var role in ControlRoles)
                 {
                     var part=Part(s,role);
                     if(part==null)continue;
-                    if(!authoringOnly||!AllowsPart(n,role))
-                        Error("Procedural "+role+" decoration requires its matching native authoring control.");
+                    if(!AllowsPart(n,role)||!authoringOnly&&n.Tag!="slider")
+                        Error("Procedural "+role+" decoration requires a matching supported control; runtime parts currently support sliders.");
                     var partBg=part.Background;
                     if(!partBg.IsSet||partBg.IsNone||partBg.Sprite!=null||partBg.HasMaterial)
                         Error(role+"-background requires an explicit color or gradient.");
                     if(part.Has("box-shadow")&&TryShadows(part.Get("box-shadow"),out var partShadows)&&partShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("Control parts support inset shadows only; wrap in a panel for exterior shadows.");
                     foreach(var state in part.States.Values)
-                        if(!SupportsControlState(n,role+"-background")||
+                        if(!(authoringOnly?SupportsControlState(n,role+"-background"):n.Tag=="slider"&&(role=="fill"||role=="thumb"))||
                             !AuiBackground.TryParse(state["background"],out var tint)||tint.IsNone||tint.Gradient!=null||tint.Sprite!=null||tint.HasMaterial)
                             Error("State "+role+"-background must be a plain color on the control's Selectable target.");
                 }
                 if(sdf)
                 {
-                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly)Error("Procedural chrome requires a supported panel or native authoring control.");
+                    if(!Supports(n)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider")Error("Procedural chrome requires a supported panel or native authoring control.");
                     if(n.Tag=="slider"&&s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var trackShadows)&&trackShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("A slider track supports inset shadows only; wrap in a panel for exterior shadows.");
                     if(bg.Sprite!=null||bg.HasMaterial||n.HasAttribute("material"))Error("Procedural and sprite/custom-material backgrounds are separate paths; wrap the material/image in a styled panel.");

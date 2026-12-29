@@ -33,8 +33,9 @@ namespace Armagan.AUI.Managed
             PROP_WIDTH = 15, PROP_HEIGHT = 16, PROP_MIN_WIDTH = 17, PROP_MIN_HEIGHT = 18, PROP_MAX_WIDTH = 19, PROP_MAX_HEIGHT = 20, PROP_ANCHOR = 21,
             PROP_PADDING = 22, PROP_MARGIN = 23, PROP_GAP = 24, PROP_FLEX_DIRECTION = 25, PROP_JUSTIFY = 26, PROP_ALIGN = 27, PROP_GROW = 28, PROP_WRAP = 29,
             PROP_TOP = 30, PROP_RIGHT = 31, PROP_BOTTOM = 32, PROP_LEFT = 33, PROP_TRANSITION = 34;
-        public const int PROP_COUNT = 35;
-        public const int ANIM_COUNT = 7;
+        public const int PROP_FILL_BG=35, PROP_THUMB_BG=36;
+        public const int PROP_COUNT = 37;
+        public const int ANIM_COUNT = 9;
         private const int MaxStateRules = 16;
 
         [Header("Cascade tables (baked by the AUI builder; see AuiRuleTable)")]
@@ -535,7 +536,7 @@ namespace Armagan.AUI.Managed
         private Vector4 DefaultValue(int e, int prop)
         {
             if (prop == PROP_OPACITY || prop == PROP_SCALE) return new Vector4(1, 0, 0, 0);
-            if (prop == PROP_COLOR) return new Vector4(1, 1, 1, 1);
+            if (prop == PROP_COLOR || prop==PROP_FILL_BG || prop==PROP_THUMB_BG) return new Vector4(1, 1, 1, 1);
             if (prop == PROP_FONT_SIZE || prop == PROP_FONT) return new Vector4(18, SIZE_MM, 0, 0);
             if (prop == PROP_ALIGN) return new Vector4(ALIGN_STRETCH, 0, 0, 0);
             return Vector4.zero;   // transparent colours, zero offsets/boxes, unset lengths, flex/static/none/start/column
@@ -563,7 +564,7 @@ namespace Armagan.AUI.Managed
         private bool ApplyValue(int e, int prop, Vector4 v, int rf, float dur, int easeId, bool set)
         {
             AuiManagedEase ease = (AuiManagedEase)easeId;
-            int anim = prop >= PROP_BG && prop <= PROP_OFFSET ? prop : -1;
+            int anim = prop >= PROP_BG && prop <= PROP_OFFSET ? prop : prop==PROP_FILL_BG?7:prop==PROP_THUMB_BG?8:-1;
             if (anim >= 0)
             {
                 int ch = e * ANIM_COUNT + anim;
@@ -664,13 +665,23 @@ namespace Armagan.AUI.Managed
         private MotionHandle Tween(int e, int prop, Vector4 v, float dur, AuiManagedEase ease)
         {
             MotionHandle none = new MotionHandle();
+            if(prop==PROP_FILL_BG||prop==PROP_THUMB_BG)
+            {
+                if(!HasSliderPart(e,prop==PROP_FILL_BG?1:2)||elemSliders[e]==null)return none;
+                RectTransform rect=prop==PROP_FILL_BG?elemSliders[e].fillRect:elemSliders[e].handleRect;
+                if(rect==null)return none;
+                Image part=rect.GetComponent<Image>();if(part==null)return none;
+                Color tint=new Color(v.x,v.y,v.z,v.w);
+                if(dur<=0f){part.color=tint;return none;}
+                return _motion.TweenColor(part,tint,dur,ease);
+            }
             if (prop == PROP_BG || prop == PROP_COLOR || prop == PROP_ICON || prop == PROP_BORDER)
             {
                 Graphic g = prop == PROP_BG ? (Graphic)elemBg[e] : prop == PROP_COLOR ? (Graphic)elemText[e] : prop == PROP_ICON ? (Graphic)elemIcon[e] : (Graphic)elemBorder[e];
                 Color c = new Color(v.x, v.y, v.z, v.w);
                 // A slider's fill is its "color" too (the value label may not exist). Set, not tweened:
                 // one channel per property, and the fill has no channel of its own.
-                if (prop == PROP_COLOR && elemSliders[e] != null && elemSliders[e].fillRect != null)
+                if (prop == PROP_COLOR && !HasSliderPart(e,1) && elemSliders[e] != null && elemSliders[e].fillRect != null)
                 {
                     Image fill = elemSliders[e].fillRect.GetComponent<Image>();
                     if (fill != null) fill.color = c;
@@ -682,7 +693,7 @@ namespace Armagan.AUI.Managed
                     int pe = SelectPopupOf(e);
                     if (pe >= 0 && elemBg[pe] != null) elemBg[pe].color = c;
                 }
-                if (g == null) return none;
+                if (g == null || prop==PROP_ICON&&HasSliderPart(e,2)) return none;
                 if (dur <= 0f) { g.color = c; return none; }
                 return _motion.TweenColor(g, c, dur, ease);
             }

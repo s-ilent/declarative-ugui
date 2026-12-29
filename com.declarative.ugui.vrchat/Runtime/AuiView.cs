@@ -65,6 +65,8 @@ namespace Armagan.AUI
         [HideInInspector] public CanvasGroup[] elemGroups;
         [HideInInspector] public Image[] elemBg;
         [HideInInspector] public bool[] elemProcedural;
+        [HideInInspector] public int[] elemSliderParts;
+        private bool HasSliderPart(int e,int flag)=>elemSliderParts!=null&&e>=0&&e<elemSliderParts.Length&&(elemSliderParts[e]&flag)!=0;
         private bool IsProcedural(int elem)=>elemProcedural!=null&&elem>=0&&elem<elemProcedural.Length&&elemProcedural[elem];
         [HideInInspector] public Image[] elemBorder;
         [HideInInspector] public Image[] elemIcon;

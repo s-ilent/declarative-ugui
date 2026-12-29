@@ -20,9 +20,10 @@ namespace Armagan.AUI.Core
             PROP_WIDTH = 15, PROP_HEIGHT = 16, PROP_MIN_WIDTH = 17, PROP_MIN_HEIGHT = 18, PROP_MAX_WIDTH = 19, PROP_MAX_HEIGHT = 20, PROP_ANCHOR = 21,
             PROP_PADDING = 22, PROP_MARGIN = 23, PROP_GAP = 24, PROP_FLEX_DIRECTION = 25, PROP_JUSTIFY = 26, PROP_ALIGN = 27, PROP_GROW = 28, PROP_WRAP = 29,
             PROP_TOP = 30, PROP_RIGHT = 31, PROP_BOTTOM = 32, PROP_LEFT = 33, PROP_TRANSITION = 34;
-        public const int PROP_COUNT = 35;
+        public const int PROP_FILL_BG = 35, PROP_THUMB_BG = 36;
+        public const int PROP_COUNT = 37;
         /// <summary>Properties that tween: one VRCTween channel per (element, animatable) at runtime.</summary>
-        public const int ANIM_COUNT = 7; // BG COLOR ICON BORDER OPACITY SCALE OFFSET
+        public const int ANIM_COUNT = 9; // Original seven channels, then FILL_BG and THUMB_BG.
         public const int MAX_CLASSES = 64;
         /// <summary>Star (style-only) classes: 8 int words per element.</summary>
         public const int MAX_STARS = 256, STAR_WORDS = 8;
@@ -110,13 +111,15 @@ namespace Armagan.AUI.Core
                 case "bottom": return PROP_BOTTOM;
                 case "left": return PROP_LEFT;
                 case "transition": return PROP_TRANSITION;
+                case "fill-background": return PROP_FILL_BG;
+                case "thumb-background": return PROP_THUMB_BG;
             }
             return -1;
         }
 
         public static int AnimIndex(int prop)
         {
-            return prop >= PROP_BG && prop <= PROP_OFFSET ? prop : -1;
+            return prop >= PROP_BG && prop <= PROP_OFFSET ? prop : prop==PROP_FILL_BG?7:prop==PROP_THUMB_BG?8:-1;
         }
 
         /// <summary>Encode one validated, substituted value. Returns false for bake-only or unknown properties.</summary>
@@ -126,7 +129,7 @@ namespace Armagan.AUI.Core
             refName = null;
             switch (prop)
             {
-                case "background":
+                case "background": case "fill-background": case "thumb-background":
                 {
                     AuiBackground bg;
                     if (!AuiBackground.TryParse(v, out bg)) return false;

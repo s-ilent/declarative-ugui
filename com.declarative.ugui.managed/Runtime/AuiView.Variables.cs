@@ -290,6 +290,7 @@ namespace Armagan.AUI.Managed
             v = v.Trim();
             if (v.Length == 0) return false;
             r = Vector4.zero;
+            if (prop == PROP_FILL_BG || prop == PROP_THUMB_BG) return ParseColor(v, ref r);
             if (prop == PROP_BG)
             {
                 // sprite() / material() / shader() halves are their own declarations and never come from a variable: skip them.

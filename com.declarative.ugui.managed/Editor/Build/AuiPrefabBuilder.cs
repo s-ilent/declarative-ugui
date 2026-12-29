@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 32;
+        public const int BuilderVersion = 33;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -86,6 +86,7 @@ namespace Armagan.AUI.Managed.Editor
             public CanvasGroup[] Groups;
             public Image[] Bg, Border, Icon;
             public bool[] Procedural;
+            public int[] SliderParts;
             public DeclarativeUGUI.Editor.SdfPanelMaterials Sdf;
             public TextMeshProUGUI[] Text;
             public Button[] Buttons;
@@ -443,6 +444,7 @@ namespace Armagan.AUI.Managed.Editor
             c.Groups = new CanvasGroup[n];
             c.Bg = new Image[n];
             c.Procedural=new bool[n];
+            c.SliderParts=new int[n];
             c.Sdf=new DeclarativeUGUI.Editor.SdfPanelMaterials(AuiEditorEnv.AssetPath(c.R.FilePath),c.ImportContext,c.Preview);
             c.Border = new Image[n];
             c.Icon = new Image[n];
@@ -1235,6 +1237,13 @@ namespace Armagan.AUI.Managed.Editor
             }
         }
 
+        private static void PaintSliderPart(Ctx c,int e,Image image,AuiResolvedStyle s,string role,int flag)
+        {
+            var part=AuiSdfStyle.Part(s,role);
+            if(part==null)return;
+            c.Sdf.Paint(image,part);c.SliderParts[e]|=flag;
+        }
+
         private static void BuildSlider(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s, AuiRect local)
         {
             AuiColor fillCol;
@@ -1252,6 +1261,7 @@ namespace Armagan.AUI.Managed.Editor
             var trackImg = trackRt.gameObject.AddComponent<Image>();
             trackImg.sprite = RoundedSprite(c, 4, false); trackImg.type = Image.Type.Sliced; trackImg.color = track; trackImg.raycastTarget = true;
             c.Bg[e] = trackImg;
+            if(AuiSdfStyle.Uses(s)){c.Sdf.Paint(trackImg,s);c.Procedural[e]=true;}
 
             RectTransform fillArea = Child(go.transform, "Fill Area");
             fillArea.anchorMin = new Vector2(0f, 0.5f); fillArea.anchorMax = new Vector2(1f, 0.5f); fillArea.pivot = new Vector2(0.5f, 0.5f);
@@ -1275,7 +1285,9 @@ namespace Armagan.AUI.Managed.Editor
             AuiColor handleCol;
             handleImg.type = Image.Type.Simple; handleImg.preserveAspect = true; handleImg.raycastTarget = true;
             handleImg.color = s.Color("icon-color", out handleCol) && !handleCol.IsTransparent ? ToColor(handleCol) : fill;
-            c.Icon[e] = handleImg; // icon-color rows tint the handle
+            c.Icon[e] = handleImg; // icon-color rows tint legacy handles
+            PaintSliderPart(c,e,fillImg,s,"fill",1);
+            PaintSliderPart(c,e,handleImg,s,"thumb",2);
 
             slider.fillRect = fillRt;
             slider.handleRect = handleRt;
@@ -1713,7 +1725,7 @@ namespace Armagan.AUI.Managed.Editor
         {
             AuiView v = c.View;
             AuiCompileResult r = c.R;
-            v.elemObjects = c.Objects; v.elemRects = c.Rects; v.elemGroups = c.Groups; v.elemBg = c.Bg; v.elemBorder = c.Border; v.elemProcedural=c.Procedural;
+            v.elemObjects = c.Objects; v.elemRects = c.Rects; v.elemGroups = c.Groups; v.elemBg = c.Bg; v.elemBorder = c.Border; v.elemProcedural=c.Procedural;v.elemSliderParts=c.SliderParts;
             v.elemIcon = c.Icon; v.elemText = c.Text; v.elemButtons = c.Buttons; v.elemSliders = c.Sliders; v.elemRaw = c.Raw; v.elemRawMat = c.RawMat; v.elemColorPickers = c.ColorPickers; v.elemBasePos = c.BasePos;
             v.elemSignal = c.Signal; v.elemKey = c.Key; v.elemKind = c.Kind;
             v.sigElem = c.SigElem; v.signals = c.Signals;

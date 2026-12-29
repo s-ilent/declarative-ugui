@@ -124,7 +124,12 @@ namespace DeclarativeUGUI.Tests
                 fixture.Replace("thumb-background: #ddd;",""),
                 fixture.Replace("thumb-background: #ddd","thumb-background: sprite(Circle) #ddd")})
                 Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
-            Assert.IsTrue(AuiCompiler.Compile(fixture,"Test.aui",new AuiCompileOptions{ReadFile=_=>null}).HasErrors);
+            var runtime=AuiCompiler.Compile(fixture.Replace(" value=\".5\"","").Replace("id=\"level\"","id=\"level\" bind=\"{level}\""),"Test.aui",new AuiCompileOptions{ReadFile=_=>null});
+            Assert.IsFalse(runtime.HasErrors,string.Join("\n",runtime.Diagnostics.Items));
+            CollectionAssert.Contains(runtime.Rules.DeclProp,AuiRuleTable.PROP_FILL_BG);
+            CollectionAssert.Contains(runtime.Rules.DeclProp,AuiRuleTable.PROP_THUMB_BG);
+            Assert.AreEqual(7,AuiRuleTable.AnimIndex(AuiRuleTable.PROP_FILL_BG));
+            Assert.AreEqual(8,AuiRuleTable.AnimIndex(AuiRuleTable.PROP_THUMB_BG));
         }
 
         [Test]

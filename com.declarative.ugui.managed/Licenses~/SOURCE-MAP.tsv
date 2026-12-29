@@ -3,7 +3,7 @@ Editor/Armagan.AUI.Managed.Editor.asmdef	-	new	MPL-2.0	164ed541f7391a230f24fe8fa
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	10ae5f2c729ad94af6958b4f9006b51a909ae7bec233c861e1150c65b9fa55bc
 Editor/Build/AuiBuildReport.cs	AUI/Editor/Build/AuiBuildReport.cs	modified	MPL-2.0	e2738c3aa925b985661348a923668b32aacda00b5152c09c212d90ff5a6b0be8
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	modified	MPL-2.0	a8c89f604e18d2f55952cf1b62f58f182c3ab2d4d298926fd1c236a75e891638
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	32fa2d55a1208c5d03527a48e83ab89ed3dccdec9f9fc10d7f474daf21376600
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	2e15ba2b622185d4448a3744efb874b874656c06512a0c23155c024240048853
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	2847f6616ba49299d949cc3b73815cda91d0889dd1ccdc2f3ac672f17c0d884f
 Editor/Build/ImportedRuntimeBackend.cs	-	modified	MPL-2.0	48b197ea62f45d9a43de4fbf16117ca5bcaaaf7f63de775eac4b5b73f6eae53b
 Editor/Build/RuntimeBuildQueue.cs	-	modified	MPL-2.0	13bf872b3110af56508a142d608a7791ce04adf7f4f90be24170cf447fd4aae2
@@ -72,12 +72,12 @@ Runtime/AuiManagedScheduler.cs	-	new	MPL-2.0	5a48a99b4dfa594f320454de98fbb4f1a4a
 Runtime/AuiSettings.cs	AUI/Runtime/AuiSettings.cs	modified	MPL-2.0	f6b93dda07682b4343eaad845b958ffdd662ef2b52c93a7a3f0a31740a4f0cad
 Runtime/AuiSignal.cs	AUI/Runtime/AuiSignal.cs	modified	MPL-2.0	6ebd6e39de39c7faef649362604d4e49ef15ccf96253cf195d92949c63a535e9
 Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	e8ae6b79e4df8acc272bb65b6d614d517414c8b77437a3f816e0934bc1489ba4
-Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	d696b5727f0f16689e73e3ec09ea47e78f367c97bfc77b6808060d30d07b2dac
+Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	4ee8c7dd7af77ccba2d7b97975d8edfe9a73365ef7839d2cfbbf0ab381a0a277
 Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	4b4b7e45322e7014063b495b1dedd253ae9820868a5bc42fc042f2b3a7a3255a
 Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	f6161904dab482af8da973411505c4254da1c102628191c8bb8e0c96fea7a116
-Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	3edd14b4fa3036e42158a385e8b1941b3e58f75a6dcc931ee57f58b738a07327
-Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	9f470ba9efefa07c8df9f27eb5fc9fb6248f475726c2889269e499da626490b6
-Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	e646d5e040f87bae510da141575b3a12a6e10a57118178fbd5ef45ea360d1ea5
+Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	00b0e873a54e2fcd62f1ad1b8a13f9cd7a6fe5412a6dc979d97bfaeafd1ee185
+Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	f51132276995222dd0a4d18a88f245073d31ada66e1b52c650ee1794ecfca7ed
+Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	daa3e35d5b5db9ce6ed95a6fa2734843d46eec63aeb11bc05e87fdcddefcadec
 Runtime/Shaders/AuiCircleMask.shader	AUI/Runtime/Shaders/AuiCircleMask.shader	modified	MPL-2.0	5c93c9ebeb04aa245973a3c58bbd32bcbb9792bdc5b306a4ca8927efb820eafd
 Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	22654d84de4d962595971ba0e65b8323fda75a5381fa0f920087081d7e6eddcb
 Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	47807e865d295698cb381b358e0ecd3973a3c102a3053b439dba8210d7845cdc

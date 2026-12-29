@@ -1,4 +1,4 @@
-<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="500" backend="native">
+<view name="ProceduralRuntimeDemo" id="proceduralRuntime" width="660" height="580" backend="native">
   <style>
     view { show: none; background: #141b27; padding: 18; gap: 10; align: stretch; }
     text { color: #e6eaf2; font-size: 17; }
@@ -19,6 +19,13 @@
     .glass { height: 46; border-radius: 15; corner-curve: parabolic;
       background: linear-gradient(180deg, #a2d8ef55, #294861bb);
       border: #bfd9e9aa; border-width: 1; bevel: 0 2 3 #ffffff44; }
+    .level { height: 32; background: #111b28; border-radius: 3;
+      fill-background: linear-gradient(90deg, #407e9b, #91d5d2); fill-border-radius: 3;
+      thumb-background: #e4f0f6; thumb-border-radius: 10; thumb-border: #7696b1; thumb-border-width: 1;
+      transition: thumb-background .12s linear, fill-background .12s linear; }
+    .level:hover { thumb-background: #b8f5f1; fill-background: #dbffff; }
+    .level:pressed { thumb-background: #75b8cd; }
+    .level:disabled { thumb-background: #6c7784; fill-background: #7a8490; }
     .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
@@ -34,6 +41,8 @@
   <panel id="glass" class="glass" style="padding: 8; justify: center">
     <text id="glassLabel">Translucent / parabolic</text>
   </panel>
+  <text id="levelLabel">Signal level</text>
+  <slider id="level" class="level" bind="{level}" min="0" max="1"/>
   <scroll id="scroll" class="scroll">
     <button id="item1" class="item">First entry</button>
     <button id="item2" class="item">Second entry</button>
