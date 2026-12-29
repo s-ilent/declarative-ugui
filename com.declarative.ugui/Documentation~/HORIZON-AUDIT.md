@@ -31,3 +31,9 @@ Compared pinned Horizon GUI `62df6c2478b0804788a4d6fc4565d0a501cbde7e` against p
 `NativeHud.aui` and `BakedCard.aui`: retained native grid and original static solver samples with geometry regression coverage. `Samples~/Demo/Views/Gallery/NativeRuntimeDemo.aui`: actual original AUI repeat/binding sample with a scrolling list; runtime gallery tests check imported control connections. Original upstream gallery logic unchanged.
 
 Run the EditMode suites and original gallery self-test in Unity. No Unity executable or C# compiler is available in the packaging environment; no actual rendering, interaction, compilation, or reimport tests have been executed for preview.11. Static checks are recorded separately in STATIC-CHECKS.txt. Preview.9 import/render was confirmed by the user, not this revision.
+
+## Integrated main follow-up
+
+Corrected the shared native scrollbar thumb and static slider thumb geometry. Unity drives the handle anchors but does not clear the RectTransform's size/position offsets; the default scrollbar handle could exceed its track, and a slider thumb could inherit the row's height in addition to its specified diameter. The scrollbar now has zero offsets, and the slider's centered slide area sets the cross-axis diameter using the upstream factory's zero-extra-height handle approach. No extra components, runtime behaviours or imported asset identities change.
+
+The actual AudioBrowser sample regression now checks thumb containment and proportional size at both ends, and checks that the viewport recovers its gutter when a larger Canvas makes all rows fit, then restores the scrollbar when resized back. MonitorPanel checks the slider's thumb and filled track at minimum, midpoint and maximum, before and after a Canvas resize. The original AUI native runtime sample also checks the shared scrollbar's serialized offsets. These are Unity test sources, not executed test results.

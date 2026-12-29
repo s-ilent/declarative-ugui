@@ -52,6 +52,8 @@ namespace Armagan.AUI.Tests
                 Assert.Greater(root.GetComponentsInChildren<HorizontalLayoutGroup>(true).Length, 0);
                 var scroll=root.GetComponentInChildren<ScrollRect>(true);
                 Assert.IsNotNull(scroll); Assert.IsNotNull(scroll.verticalScrollbar); Assert.IsNotNull(scroll.verticalScrollbar.handleRect);
+                Assert.AreEqual(Vector2.zero,scroll.verticalScrollbar.handleRect.sizeDelta,
+                    "The original AUI runtime native scroll uses the same anchor-driven chrome as static imports.");
                 Assert.IsNotNull(scroll.content.GetComponent<ContentSizeFitter>());
                 Assert.IsNotNull(scroll.viewport.GetComponent<RectMask2D>());
                 Assert.IsNotNull(scroll.content.Find("repeat#rows"),"AUI repeat must be inside the native scroll content, not a separate Horizon data grid.");

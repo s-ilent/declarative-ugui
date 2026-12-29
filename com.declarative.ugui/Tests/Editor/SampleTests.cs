@@ -121,6 +121,22 @@ namespace DeclarativeUGUI.Tests
         {
             Assert.LessOrEqual(BoundsIn(left,relativeTo).xMax,BoundsIn(right,relativeTo).xMin+.5f,left.name+" overlaps "+right.name);
         }
+        static void VerifySliderThumb(Slider slider,RectTransform root)
+        {
+            float old=slider.value;
+            foreach(float t in new[]{0f,.5f,1f})
+            {
+                slider.SetValueWithoutNotify(Mathf.Lerp(slider.minValue,slider.maxValue,t));
+                var bounds=BoundsIn(slider.handleRect,root);
+                Assert.AreEqual(20,bounds.width,.5f,"Thumb width");
+                Assert.AreEqual(20,bounds.height,.5f,"Thumb height must not grow with the slider row.");
+                Assert.AreEqual(root.rect.center.y,bounds.center.y,.5f);
+                Assert.AreEqual(Mathf.Lerp(root.rect.xMin+10,root.rect.xMax-10,t),bounds.center.x,.5f);
+                Inside(root,slider.handleRect);
+                Assert.AreEqual((root.rect.width-20)*t,slider.fillRect.rect.width,.5f,"Filled track must meet the thumb center.");
+            }
+            slider.SetValueWithoutNotify(old);
+        }
         static void VerifyPlacedGeometry(GameObject asset,Vector2 size,string example)
         {
             Assert.IsFalse(asset.transform is RectTransform,"Scene placement must not depend on the outermost RectTransform's default overrides.");
@@ -178,11 +194,25 @@ namespace DeclarativeUGUI.Tests
                     Assert.Greater(scroll.content.anchoredPosition.y,before+20,"ScrollRect must move the real list content.");
                     scroll.Rebuild(CanvasUpdate.PostLayout);
                     Assert.AreEqual(0,bar.value,.02,"Scrollbar reflects scroll position.");
-                    bar.value=1; Assert.AreEqual(1,scroll.verticalNormalizedPosition,.02,"Dragging the handle must drive the scroll position.");
+                    var slideArea=(RectTransform)bar.handleRect.parent;
+                    Assert.AreEqual(Vector2.zero,bar.handleRect.sizeDelta,"Scrollbar anchors must be the only source of thumb size.");
+                    Inside(slideArea,bar.handleRect);
+                    Assert.AreEqual(slideArea.rect.height*bar.size,bar.handleRect.rect.height,.5f);
+                    bar.value=1; Assert.AreEqual(1,scroll.verticalNormalizedPosition,.02,"Changing the handle value must drive the scroll position.");
+                    Inside(slideArea,bar.handleRect);
+                    Assert.AreEqual(slideArea.rect.height*bar.size,bar.handleRect.rect.height,.5f);
                     var row=(RectTransform)scroll.content.GetChild(0);
                     Assert.Greater(row.rect.width,600);
                     var copy=(RectTransform)row.GetChild(0);var play=(RectTransform)row.GetChild(1);
                     Before(copy,play,row); Inside(row,play);
+                    // When all seven rows fit, the same viewport must regain the reserved gutter.
+                    cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,size.y+480);
+                    Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(panel); Canvas.ForceUpdateCanvases();
+                    Assert.Greater(scroll.viewport.rect.height,scroll.content.rect.height);
+                    Assert.AreEqual(((RectTransform)scroll.transform).rect.width,scroll.viewport.rect.width,.5f);
+                    cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,size.y);
+                    Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(panel); Canvas.ForceUpdateCanvases();
+                    Assert.Less(scroll.viewport.rect.width,((RectTransform)scroll.transform).rect.width-8);
                 }
                 else if(example=="MonitorPanel")
                 {
@@ -204,11 +234,15 @@ namespace DeclarativeUGUI.Tests
                     slider.onValueChanged.AddListener(v=>changed++); slider.value=85;
                     Assert.AreEqual(1,changed); Assert.Greater(slider.handleRect.anchorMin.x,oldHandle);
                     toggle.onValueChanged.AddListener(v=>changed++); toggle.isOn=true; Assert.IsTrue(toggle.isOn); Assert.AreEqual(2,changed);
+                    var gain=(RectTransform)slider.transform;
+                    VerifySliderThumb(slider,gain);
                     float oldWidth=feed.rect.width;
                     cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,size.x+120);
                     Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(panel); Canvas.ForceUpdateCanvases();
                     Assert.AreEqual(oldWidth+120,feed.rect.width,.5f,"Texture layer must track the native parent resize.");
                     Assert.AreEqual(feed.rect.width,overlay.rect.width,.5f);
+                    VerifySliderThumb(slider,gain);
+                    Assert.AreEqual(2,changed,"Silent geometry probes must not dispatch UnityEvents.");
                 }
                 else
                 {

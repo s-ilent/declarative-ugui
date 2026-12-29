@@ -85,6 +85,11 @@ namespace DeclarativeUGUI.Editor
             track.offsetMin = new Vector2(-20, 4);
             track.offsetMax = new Vector2(-4, -4);
             Stretch(slidingArea, 2);
+            // Scrollbar drives both handle anchors, not its size or position offsets.
+            // Clear the default 100x100 RectTransform dimensions before assigning the handle.
+            handle.pivot = new Vector2(.5f, .5f);
+            handle.sizeDelta = Vector2.zero;
+            handle.anchoredPosition = Vector2.zero;
             if(visual)
             {
                 trackImg.sprite = AuiChrome.Rounded(8, false);
@@ -118,9 +123,14 @@ namespace DeclarativeUGUI.Editor
                 fillArea.anchorMin=track.anchorMin; fillArea.anchorMax=track.anchorMax; fillArea.pivot=track.pivot;
                 fillArea.offsetMin=track.offsetMin; fillArea.offsetMax=track.offsetMax;
                 if(slider.fillRect!=fill)Stretch(fill);
-                Stretch(handleArea); handleArea.offsetMin=new Vector2(thumb/2,0); handleArea.offsetMax=new Vector2(-thumb/2,0);
-                handle.pivot=new Vector2(.5f,.5f); handle.sizeDelta=new Vector2(thumb,thumb); handle.anchoredPosition=Vector2.zero;
-                if(slider.handleRect!=handle)handle.anchorMin=handle.anchorMax=new Vector2(0,.5f);
+                // Slider drives both handle anchors: it stretches the perpendicular axis.
+                // As in the upstream factory, give the handle zero extra height; constrain
+                // the slide area itself to the intended thumb diameter, centered on the track.
+                handleArea.anchorMin=new Vector2(0,.5f); handleArea.anchorMax=new Vector2(1,.5f);
+                handleArea.pivot=new Vector2(.5f,.5f);
+                handleArea.offsetMin=new Vector2(thumb/2,-thumb/2); handleArea.offsetMax=new Vector2(-thumb/2,thumb/2);
+                handle.pivot=new Vector2(.5f,.5f); handle.sizeDelta=new Vector2(thumb,0); handle.anchoredPosition=Vector2.zero;
+                if(slider.handleRect!=handle){handle.anchorMin=Vector2.zero; handle.anchorMax=new Vector2(0,1);}
             }
             if(visual)
             {
