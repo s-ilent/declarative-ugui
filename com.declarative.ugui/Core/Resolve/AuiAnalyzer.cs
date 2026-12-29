@@ -761,6 +761,11 @@ namespace Armagan.AUI.Core
                 case "modal-duration":
                 case "popup-side":
                 case "popup-gap":
+                case "modal-fit":
+                case "modal-margin":
+                case "popup-align":
+                case "popup-flip":
+                case "modal-dim":
                 case "modal-presentation":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only overlay presentation; use original runtime modal methods and styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);

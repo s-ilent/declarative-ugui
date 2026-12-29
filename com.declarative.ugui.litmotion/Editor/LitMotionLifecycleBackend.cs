@@ -31,6 +31,8 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
+            driver.fitViewport=p.FitViewport;driver.preferredSize=p.PreferredSize;
+            driver.margin=p.Margin;driver.popupAlignment=p.Alignment;driver.popupFlip=p.Flip;
             driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
             driver.contextOpeners=p.TextTargets!=null?p.OpenButtons:Array.Empty<UnityEngine.UI.Button>();
             driver.textTargets=p.TextTargets??Array.Empty<TMPro.TMP_Text>();

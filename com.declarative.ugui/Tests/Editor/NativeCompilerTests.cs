@@ -119,6 +119,23 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(Compile(cycle).Diagnostics.Items.Any(d=>d.Code=="DUI105"));
         }
 
+        [TestCase("modal-fit=\"viewport\" modal-margin=\"12\" popup-align=\"start\" popup-flip=\"false\" modal-dim=\"0.2\"",false)]
+        [TestCase("modal-fit=\"viewport\" modal-margin=\"-1\"",true)]
+        [TestCase("modal-fit=\"auto\"",true)]
+        [TestCase("popup-align=\"middle\"",true)]
+        [TestCase("popup-flip=\"maybe\"",true)]
+        [TestCase("modal-dim=\"1.5\"",true)]
+        public void ResponsivePopupValidatesPlacementOptions(string options,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""menu"">Open</button><modal id=""menu"" modal-presentation=""popup"" popup-side=""below"" enabled=""false"" OPTIONS style=""width: 320; height: 200""><button id=""close"" close-modal=""menu"">Close</button></modal></view>".Replace("OPTIONS",options);
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid)return;
+            var m=r.Info.Modals.Single();
+            Assert.IsTrue(NativeModal.FitViewport(m));Assert.AreEqual(12,NativeModal.Margin(m));
+            Assert.AreEqual(1,NativeModal.Alignment(m));Assert.IsFalse(NativeModal.Flip(m));Assert.AreEqual(.2f,NativeModal.Dim(m),.001f);
+        }
+
+        [TestCase("fade-scale-slide 200ms in-out-quad",3,0.2f,3,false)]
         [TestCase("fade-scale 240ms out-quad",1,0.24f,2,false)]
         [TestCase("fade-slide 120ms in-quad",2,0.12f,1,false)]
         [TestCase("none",0,0f,0,false)]

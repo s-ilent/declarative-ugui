@@ -16,11 +16,18 @@ namespace Armagan.AUI.Core
         // Stable serialized order for both presentation adapters.
         public static int Side(AuiModalInfo modal)=>System.Array.IndexOf(new[]{"below","above","left","right"},modal.Node.Get("popup-side"));
         public static float Gap(AuiModalInfo modal)=>AuiNum.TryParse(modal.Node.Get("popup-gap","6"),out var v)?v:6;
+        public static bool FitViewport(AuiModalInfo modal)=>modal.Node.Get("modal-fit")=="viewport";
+        public static float Margin(AuiModalInfo modal)=>AuiNum.TryParse(modal.Node.Get("modal-margin","0"),out var v)?v:0;
+        public static int Alignment(AuiModalInfo modal)=>modal.Node.Get("popup-align")=="start"?1:modal.Node.Get("popup-align")=="end"?2:0;
+        public static bool Flip(AuiModalInfo modal)=>modal.Node.Get("popup-flip","true")!="false";
+        public static float Dim(AuiModalInfo modal)=>AuiNum.TryParse(modal.Node.Get("modal-dim"),out var v)?v:Popup(modal)?0:.6f;
+        public static bool PlacementOptions(AuiModalInfo modal)=>FitViewport(modal)||modal.Node.HasAttribute("modal-margin")||modal.Node.HasAttribute("popup-align")||modal.Node.HasAttribute("popup-flip");
+        static bool Range(string value,float min,float max)=>AuiNum.TryParse(value,out var v)&&!float.IsNaN(v)&&!float.IsInfinity(v)&&v>=min&&v<=max;
         public static float Duration(AuiModalInfo modal)
             => AuiNum.TryParse(modal.Node.Get("modal-duration","0.18"),out var value)?value:.18f;
 
         // Shared style grammar; omitted directions keep the legacy duration and linear fade.
-        // Effect indices: 0 fade, 1 fade-scale, 2 fade-slide. A zero duration means none.
+        // Effect bits: 0 fade, 1 scale, 2 slide, 3 scale and slide. A zero duration means none.
         public static void Motion(AuiModalInfo modal,AuiResolvedStyle style,bool enter,out float seconds,out int effect,out int ease)
         {
             seconds=Duration(modal);effect=0;ease=0;
@@ -29,7 +36,7 @@ namespace Armagan.AUI.Core
             if(!NativeLifecycle.Read(style.Get(key),out var transition,true))return;
             if(transition.Property==null){seconds=0;return;}
             seconds=transition.Duration;
-            effect=transition.Property=="fade-scale"?1:transition.Property=="fade-slide"?2:0;
+            effect=transition.Property=="fade-scale"?1:transition.Property=="fade-slide"?2:transition.Property=="fade-scale-slide"?3:0;
             ease=NativeLifecycle.EaseIndex(transition.Ease);
         }
 
@@ -94,6 +101,20 @@ namespace Armagan.AUI.Core
                     Error(r,n,"modal-presentation must be dialog or popup.");
                 if(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0)
                     Error(r,n,"An overlay requires a positive fixed width and height.");
+                if(n.HasAttribute("modal-fit")&&n.Get("modal-fit")!="fixed"&&!FitViewport(m))
+                    Error(r,n,"modal-fit must be fixed or viewport.");
+                if(FitViewport(m)&&Popup(m)&&!Anchored(m))
+                    Error(r,n,"Viewport fitting requires a centered dialog or trigger-relative popup.");
+                if(FitViewport(m)&&(s.MinWidth.IsSet||s.MinHeight.IsSet||s.MaxWidth.IsSet||s.MaxHeight.IsSet||s.Has("grow")||s.Has("shrink")))
+                    Error(r,n,"Viewport fitting owns size constraints; provide preferred fixed width and height.");
+                if(n.HasAttribute("modal-margin")&&(!FitViewport(m)&&!Anchored(m)||!Range(n.Get("modal-margin"),0,128)))
+                    Error(r,n,"modal-margin requires viewport fitting or a trigger-relative popup and a number from 0 to 128.");
+                if(n.HasAttribute("popup-align")&&(!Anchored(m)||!new[]{"center","start","end"}.Contains(n.Get("popup-align"))))
+                    Error(r,n,"popup-align requires popup-side and center, start or end.");
+                if(n.HasAttribute("popup-flip")&&(!Anchored(m)||!new[]{"true","false"}.Contains(n.Get("popup-flip"))))
+                    Error(r,n,"popup-flip requires popup-side and true or false.");
+                if(n.HasAttribute("modal-dim")&&!Range(n.Get("modal-dim"),0,1))
+                    Error(r,n,"modal-dim must be a number from 0 to 1.");
                 if(!ValidInitialFocus(r,n))
                     Error(r,n,"initial-focus must name an enabled visible control within this overlay.");
                 if(n.HasAttribute("modal-text-to"))
@@ -160,7 +181,7 @@ namespace Armagan.AUI.Core
                     Error(r,n,"Provide an open-modal button outside the dialog.");
                 foreach(var key in new[]{"enter","exit"})
                     if(s.Has(key)&&!NativeLifecycle.Read(s.Get(key),out _,true))
-                        Error(r,n,key+" on a modal accepts fade, fade-scale or fade-slide <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
+                        Error(r,n,key+" on a modal accepts fade, fade-scale, fade-slide or fade-scale-slide <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
                 if(s.Has("stagger")||s.Has("enter-delay")||s.Has("exit-delay")||n.HasAttribute("motion-action"))
                     Error(r,n,"Modal effects are immediate on accepted requests; delays, stagger and view lifecycle actions are not supported on modal roots.");
                 if(NativeMotion.Properties(s).Contains("opacity")||NativeMotion.Properties(s).Contains("scale"))

@@ -28,14 +28,19 @@ namespace Armagan.AUI
         [HideInInspector] public Button[] contextOpeners;
         [HideInInspector] public TMPro.TMP_Text[] textTargets,textSources;
         [HideInInspector] public int popupSide;
-        [HideInInspector] public float popupGap;
+        [HideInInspector] public float popupGap, margin;
+        [HideInInspector] public bool fitViewport, popupFlip=true;
+        [HideInInspector] public int popupAlignment;
+        [HideInInspector] public Vector2 preferredSize;
+        private RectTransform activeAnchor;
+        private bool refreshing;
         [HideInInspector] public bool cascade;
         [HideInInspector] public CanvasGroup parentDialog;
         [HideInInspector] public CanvasGroup[] peerDialogs;
         private bool gateHeld;
 
         private bool initialized,opened,moving,destination,started;
-        private VRCTweenHandle dialogFade,backdropFade,timer,poseTween;
+        private VRCTweenHandle dialogFade,backdropFade,timer,scaleTween,slideTween;
 
         void Start(){started=true;Initialize();}
         void OnEnable(){if(started)Initialize();}
@@ -55,9 +60,10 @@ namespace Armagan.AUI
             if(!Configured())return;
             if(!initialized){opened=startOpen;gateHeld=startOpen;initialized=true;}
             ApplyStable();
+            RefreshPlacement();
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
-        private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);Kill(poseTween);RestorePose();}
+        private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);Kill(scaleTween);Kill(slideTween);RestorePose();}
         public void Open(){Request(true,popupAnchor,contextOpeners!=null&&contextOpeners.Length==1?0:-1);}
         public void Close(){Request(false,null,-1);}
         // Optional explicit Cancel/Back event for a world's own input scheme. Never binds movement.
@@ -97,7 +103,7 @@ namespace Armagan.AUI
                 }
                 else if(anchor!=null&&!anchor.gameObject.activeInHierarchy)return;
                 if(textTargets!=null&&textTargets.Length>0&&!ApplyContext(row))return;
-                PositionPopup(anchor);
+                activeAnchor=anchor;PositionPopup(anchor);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
             destination=show;moving=true;
@@ -123,20 +129,20 @@ namespace Armagan.AUI
             if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
             poseEffect=effect;
-            if(effect==1)
+            if((effect&1)!=0)
             {
                 settledScale=rect.localScale;
                 if(show)rect.localScale=settledScale*.94f;
                 var to=show?settledScale:settledScale*.94f;
-                poseTween=rect.TweenScale(to,seconds,ease);
+                scaleTween=rect.TweenScale(to,seconds,ease);
             }
-            else if(effect==2)
+            if((effect&2)!=0)
             {
                 settledPosition=rect.anchoredPosition;
                 var offset=new Vector2(0,-16);
                 if(show)rect.anchoredPosition=settledPosition+offset;
                 var to=show?settledPosition:settledPosition+offset;
-                poseTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease);
+                slideTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease);
             }
         }
         private void RestorePose()
@@ -144,16 +150,17 @@ namespace Armagan.AUI
             if(dialog!=null&&poseEffect!=0)
             {
                 var rect=(RectTransform)dialog.transform;
-                if(poseEffect==1)rect.localScale=settledScale;
-                else if(poseEffect==2)rect.anchoredPosition=settledPosition;
+                if((poseEffect&1)!=0)rect.localScale=settledScale;
+                if((poseEffect&2)!=0)rect.anchoredPosition=settledPosition;
             }
             poseEffect=0;
         }
         public void Finish()
         {
             if(!moving)return;
-            Kill(dialogFade);Kill(backdropFade);Kill(poseTween);RestorePose();
+            Kill(dialogFade);Kill(backdropFade);Kill(scaleTween);Kill(slideTween);RestorePose();
             opened=destination;moving=false;ApplyStable();
+            if(opened)RefreshPlacement();else activeAnchor=null;
         }
         private bool CanOpen()
         {
@@ -184,12 +191,32 @@ namespace Armagan.AUI
         }
         // Called only when opening, after the native layout has settled.
         // Work in view-local units, not screen coordinates (also works on world canvases).
+        public void RefreshPlacement()
+        {
+            if(refreshing||!initialized||!opened||moving||dialog==null||!dialog.gameObject.activeInHierarchy)return;
+            if(activeAnchor!=null&&!activeAnchor.gameObject.activeInHierarchy)return;
+            refreshing=true;
+            PositionPopup(activeAnchor);
+            refreshing=false;
+        }
         private void PositionPopup(RectTransform anchor)
         {
-            if(anchor==null)return;
+            if(anchor==null&&!fitViewport)return;
             var root=(RectTransform)transform;
             var menu=(RectTransform)dialog.transform;
-            Rect a=anchor.rect,b=root.rect;
+            Rect b=root.rect;
+            if(b.width<=0||b.height<=0)return;
+            // Clamp the inset itself in degenerate viewports, keeping a positive area.
+            float mx=Mathf.Clamp(margin,0,Mathf.Max(0,(b.width-1)*.5f));
+            float my=Mathf.Clamp(margin,0,Mathf.Max(0,(b.height-1)*.5f));
+            b=new Rect(b.xMin+mx,b.yMin+my,b.width-2*mx,b.height-2*my);
+            if(fitViewport)
+            {
+                Vector2 size=new Vector2(Mathf.Min(preferredSize.x,b.width),Mathf.Min(preferredSize.y,b.height));
+                if(size.x>0&&size.y>0&&menu.sizeDelta!=size)menu.sizeDelta=size;
+            }
+            if(anchor==null)return; // Centered dialogs retain their center anchor.
+            Rect a=anchor.rect;
             Vector3 c0=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMin,a.yMin,0)));
             Vector3 c1=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMin,a.yMax,0)));
             Vector3 c2=root.InverseTransformPoint(anchor.TransformPoint(new Vector3(a.xMax,a.yMin,0)));
@@ -203,15 +230,28 @@ namespace Armagan.AUI
             float below=bottom-b.yMin,above=b.yMax-top;
             float toLeft=left-b.xMin,toRight=b.xMax-right;
             // Prefer the requested side. Flip only if it does not fit and the opposite has more room.
-            if(side==0&&below<h+g&&above>below)side=1;
-            else if(side==1&&above<h+g&&below>above)side=0;
-            else if(side==2&&toLeft<w+g&&toRight>toLeft)side=3;
-            else if(side==3&&toRight<w+g&&toLeft>toRight)side=2;
+            if(popupFlip)
+            {
+                if(side==0&&below<h+g&&above>below)side=1;
+                else if(side==1&&above<h+g&&below>above)side=0;
+                else if(side==2&&toLeft<w+g&&toRight>toLeft)side=3;
+                else if(side==3&&toRight<w+g&&toLeft>toRight)side=2;
+            }
             float x=(left+right)*.5f,y=(bottom+top)*.5f;
             if(side==0)y=bottom-g-h*.5f;
             else if(side==1)y=top+g+h*.5f;
             else if(side==2)x=left-g-w*.5f;
             else x=right+g+w*.5f;
+            if(side==0||side==1)
+            {
+                if(popupAlignment==1)x=left+w*.5f;
+                else if(popupAlignment==2)x=right-w*.5f;
+            }
+            else
+            {
+                if(popupAlignment==1)y=top-h*.5f;
+                else if(popupAlignment==2)y=bottom+h*.5f;
+            }
             // Keep the complete rectangle in view when it fits. Oversized menus retain their
             // authored size and align to the left/top edge rather than being stretched.
             x=w<=b.width?Mathf.Clamp(x,b.xMin+w*.5f,b.xMax-w*.5f):b.xMin+w*.5f;

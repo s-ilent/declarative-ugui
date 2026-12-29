@@ -35,14 +35,14 @@
       </page>
     </pages>
   </panel>
-  <modal id="advanced" class="modal" initial-focus="stereo" enabled="false" dismissable="true">
+  <modal id="advanced" class="modal" initial-focus="stereo" enabled="false" dismissable="true" modal-fit="viewport" modal-margin="12" modal-dim="0.48">
     <text id="advancedTitle" class="title">Output preferences</text>
     <panel id="formats" class="row">
       <button id="stereo" class="action half">Stereo</button>
       <button id="mono" class="action half">Mono</button>
     </panel>
     <slider id="balance" min="0" max="1" value="0.5" style="height: 32"/>
-    <scroll id="devices" scrollbar="auto" style="height: 126; gap: 6; align: stretch">
+    <scroll id="devices" scrollbar="auto" style="grow: 1; min-height: 0; gap: 6; align: stretch">
       <button id="nearField" class="action">Near-field monitors</button>
       <button id="headphones" class="action">Headphone amplifier</button>
       <button id="lineOut" class="action">Line output</button>

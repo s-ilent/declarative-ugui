@@ -233,6 +233,73 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [Test] public void ResponsiveOverlayFitsMarginsAndRecoversPreferredSize()
+        {
+            var root=new GameObject("Responsive",typeof(RectTransform));root.SetActive(false);
+            var rootRect=(RectTransform)root.transform;rootRect.sizeDelta=new Vector2(400,240);
+            CanvasGroup Part(string name,Vector2 size)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                var rect=(RectTransform)g.transform;rect.SetParent(root.transform,false);
+                rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.one*.5f;rect.sizeDelta=size;
+                return g;
+            }
+            var trigger=Part("Trigger",new Vector2(60,30));trigger.gameObject.AddComponent<Button>();
+            ((RectTransform)trigger.transform).anchoredPosition=new Vector2(100,50);
+            var d=root.AddComponent<AuiLitModal>();d.dialog=Part("Dialog",new Vector2(320,220));d.backdrop=Part("Shield",new Vector2(400,240));
+            d.underlying=new[]{trigger};d.underlyingInteractable=new[]{true};d.underlyingRaycasts=new[]{true};
+            d.popupAnchor=(RectTransform)trigger.transform;d.popupSide=0;d.popupAlignment=1;d.popupFlip=false;
+            d.fitViewport=true;d.margin=12;d.preferredSize=new Vector2(320,220);
+            d.enterDuration=d.exitDuration=0;
+            var menu=(RectTransform)d.dialog.transform;
+            try
+            {
+                root.SetActive(true);d.Open();
+                Assert.AreEqual(new Vector2(320,216),menu.sizeDelta);
+                Assert.AreEqual(28,menu.anchoredPosition.x,.001f);
+                Assert.AreEqual(0,menu.anchoredPosition.y,.001f);
+                rootRect.sizeDelta=new Vector2(180,110);d.RefreshPlacement();
+                Assert.AreEqual(new Vector2(156,86),menu.sizeDelta);Assert.AreEqual(Vector2.zero,menu.anchoredPosition);
+                Assert.IsFalse(trigger.interactable);Assert.IsTrue(d.dialog.interactable);
+                rootRect.sizeDelta=new Vector2(900,600);d.RefreshPlacement();
+                Assert.AreEqual(d.preferredSize,menu.sizeDelta);
+                Assert.AreEqual(230,menu.anchoredPosition.x,.001f);
+                Assert.AreEqual(-75,menu.anchoredPosition.y,.001f);
+                d.popupAlignment=2;d.RefreshPlacement();Assert.AreEqual(-30,menu.anchoredPosition.x,.001f);
+                d.Close();Assert.IsTrue(trigger.interactable);
+                rootRect.sizeDelta=new Vector2(240,160);d.Open();
+                Assert.AreEqual(new Vector2(216,136),menu.sizeDelta);
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+
+        [UnityTest] public IEnumerator CombinedOverlayMotionRestoresBothChannelsAfterDisable()
+        {
+            var root=new GameObject("Combined",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            var d=root.AddComponent<AuiLitModal>();d.dialog=Part("Dialog");d.backdrop=Part("Shield");
+            var rect=(RectTransform)d.dialog.transform;
+            rect.localScale=new Vector3(.7f,.9f,1);rect.anchoredPosition=new Vector2(15,30);
+            var scale=rect.localScale;var pos=rect.anchoredPosition;
+            d.underlying=new CanvasGroup[0];d.underlyingInteractable=new bool[0];d.underlyingRaycasts=new bool[0];
+            d.enterEffect=d.exitEffect=3;d.enterDuration=d.exitDuration=.06f;
+            try
+            {
+                root.SetActive(true);d.Open();
+                Assert.AreEqual(scale*.94f,rect.localScale);Assert.AreEqual(pos+new Vector2(0,-16),rect.anchoredPosition);
+                yield return new WaitForSeconds(.16f);
+                Assert.AreEqual(scale,rect.localScale);Assert.AreEqual(pos,rect.anchoredPosition);
+                d.Close();root.SetActive(false);
+                Assert.AreEqual(scale,rect.localScale);Assert.AreEqual(pos,rect.anchoredPosition);
+                root.SetActive(true);Assert.IsFalse(d.dialog.gameObject.activeSelf);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator ModalMotionRestoresSettledPoseAndKeepsShieldUntilExitCompletes()
         {
             var root=new GameObject("Motion",typeof(RectTransform));root.SetActive(false);

@@ -44,6 +44,8 @@ namespace Armagan.AUI.Editor
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
+            driver.fitViewport=p.FitViewport;driver.preferredSize=p.PreferredSize;
+            driver.margin=p.Margin;driver.popupAlignment=p.Alignment;driver.popupFlip=p.Flip;
             driver.cascade=p.Cascade;driver.parentDialog=p.ParentDialog;driver.peerDialogs=p.PeerDialogs;
             driver.contextOpeners=p.TextTargets!=null?p.OpenButtons:Array.Empty<UnityEngine.UI.Button>();
             driver.textTargets=p.TextTargets??Array.Empty<TMPro.TMP_Text>();
@@ -63,6 +65,12 @@ namespace Armagan.AUI.Editor
             if(!ub.publicVariables.TryGetVariableValue("enterDuration",out object enterDuration)||!Equals(enterDuration,p.EnterDuration)||
                !ub.publicVariables.TryGetVariableValue("exitEffect",out object exitEffect)||!Equals(exitEffect,p.ExitEffect))
                 throw new InvalidOperationException("VRCTween program did not receive overlay transition settings; recompile the package Udon program.");
+            if(!ub.publicVariables.TryGetVariableValue("fitViewport",out object fit)||!Equals(fit,p.FitViewport)||
+               !ub.publicVariables.TryGetVariableValue("preferredSize",out object preferred)||!Equals(preferred,p.PreferredSize)||
+               !ub.publicVariables.TryGetVariableValue("margin",out object margin)||!Equals(margin,p.Margin)||
+               !ub.publicVariables.TryGetVariableValue("popupAlignment",out object alignment)||!Equals(alignment,p.Alignment)||
+               !ub.publicVariables.TryGetVariableValue("popupFlip",out object flip)||!Equals(flip,p.Flip))
+                throw new InvalidOperationException("VRCTween program did not receive responsive overlay settings; recompile the package Udon program.");
             if(p.PopupAnchor!=null&&(!ub.publicVariables.TryGetVariableValue("popupAnchor",out object anchor)||!Equals(anchor,p.PopupAnchor)))
                 throw new InvalidOperationException("VRCTween program did not receive the popup anchor; recompile the package Udon program.");
             if(p.Cascade&&(!ub.publicVariables.TryGetVariableValue("cascade",out object cascade)||!Equals(cascade,true)

@@ -21,7 +21,7 @@ namespace Armagan.AUI.Core
         {
             t=default;
             if(string.IsNullOrEmpty(value)||value=="none")return true;
-            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale"||overlay&&t.Property=="fade-slide") && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
+            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale"||overlay&&(t.Property=="fade-slide"||t.Property=="fade-scale-slide")) && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
         }
         static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v)&&v>=0&&v<=10;
         static void Error(AuiCompileResult r,AuiNode n,string message)=>r.Diagnostics.Error("DUI026",message,n.Line,n.Column,n.Tag.Length+1);

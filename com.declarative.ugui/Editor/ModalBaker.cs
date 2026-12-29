@@ -27,7 +27,10 @@ namespace DeclarativeUGUI.Editor
         public RectTransform PopupAnchor;
         public RectTransform[] PopupAnchors;
         public int PopupSide;
-        public float PopupGap;
+        public float PopupGap, Margin;
+        public bool FitViewport, Flip;
+        public int Alignment;
+        public Vector2 PreferredSize;
         public bool Cascade;
         public CanvasGroup ParentDialog;
         public CanvasGroup[] PeerDialogs;
@@ -41,8 +44,8 @@ namespace DeclarativeUGUI.Editor
             bool cascade=r.Info.Modals.Count>1;
             if(backend!=PresentationBackend.LitMotion&&r.Info.Modals.Any(m=>m.Node.HasAttribute("initial-focus")))
                 throw new InvalidOperationException("initial-focus on a modal requires LitMotion; other backends do not force selection.");
-            if(backend==PresentationBackend.Animator&&(cascade||r.Info.Modals.Any(m=>NativeModal.Anchored(m)||m.Node.HasAttribute("modal-text-to"))))
-                throw new InvalidOperationException("Cascading, trigger-relative or contextual text overlays require VRCTween or LitMotion. Animator supports a single explicitly placed overlay.");
+            if(backend==PresentationBackend.Animator&&(cascade||r.Info.Modals.Any(m=>NativeModal.Anchored(m)||NativeModal.PlacementOptions(m)||m.Node.HasAttribute("modal-text-to"))))
+                throw new InvalidOperationException("Cascading, responsive, trigger-relative or contextual text overlays require VRCTween or LitMotion. Animator supports a single explicitly placed overlay.");
             var root=objects[r.Doc.Root.Index];
             if(root.GetComponentsInChildren<CanvasGroup>(true).Any(g=>g.ignoreParentGroups))
                 throw new InvalidOperationException("Modal presentation requires descendant CanvasGroups to respect their parents.");
@@ -71,7 +74,7 @@ namespace DeclarativeUGUI.Editor
                 HorizonLayout.Stretch(br);br.offsetMin=br.offsetMax=Vector2.zero;
                 backdrop.GetComponent<LayoutElement>().ignoreLayout=true;
                 var dim=backdrop.GetComponent<Image>();
-                dim.color=new Color(0,0,0,NativeModal.Popup(info)?0f:.6f);dim.raycastTarget=true;
+                dim.color=new Color(0,0,0,NativeModal.Dim(info));dim.raycastTarget=true;
                 var close=r.Doc.Nodes.Where(n=>n.Get("close-modal")==info.Id).Select(n=>objects[n.Index].GetComponent<Button>()).ToList();
                 if(info.Dismissable)
                 {
@@ -93,6 +96,9 @@ namespace DeclarativeUGUI.Editor
                     p.InitialFocus=objects[initial.Index].GetComponent<Selectable>();
                     if(p.InitialFocus==null)throw new InvalidOperationException("initial-focus control was not built: "+initial.Id);
                 }
+                p.FitViewport=NativeModal.FitViewport(info);p.Margin=NativeModal.Margin(info);
+                p.Alignment=NativeModal.Alignment(info);p.Flip=NativeModal.Flip(info);
+                p.PreferredSize=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
                 NativeModal.Motion(info,r.Styles[info.Node.Index],true,out p.EnterDuration,out p.EnterEffect,out p.EnterEase);
                 NativeModal.Motion(info,r.Styles[info.Node.Index],false,out p.ExitDuration,out p.ExitEffect,out p.ExitEase);
                 if(info.Node.HasAttribute("modal-text-to"))
@@ -182,22 +188,22 @@ namespace DeclarativeUGUI.Editor
                     Bind(c,group,typeof(CanvasGroup),"m_BlocksRaycasts",Step(from||to?1:0,to?1:0,time));
                 }
                 var rect=(RectTransform)p.Dialog.transform;
-                if(p.EnterEffect==1||p.ExitEffect==1)
+                if(((p.EnterEffect|p.ExitEffect)&1)!=0)
                 {
                     var scale=rect.localScale;
                     foreach(var axis in new[]{"x","y","z"})
                     {
                         float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
-                        float a=moving&&to&&effect==1?v*.94f:v;
-                        float b=moving&&!to&&effect==1?v*.94f:v;
+                        float a=moving&&to&&(effect&1)!=0?v*.94f:v;
+                        float b=moving&&!to&&(effect&1)!=0?v*.94f:v;
                         Bind(c,rect,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,0,moving?seconds:time,ease,time));
                     }
                 }
-                if(p.EnterEffect==2||p.ExitEffect==2)
+                if(((p.EnterEffect|p.ExitEffect)&2)!=0)
                 {
                     float y=rect.anchoredPosition.y;
-                    float a=moving&&to&&effect==2?y-16:y;
-                    float b=moving&&!to&&effect==2?y-16:y;
+                    float a=moving&&to&&(effect&2)!=0?y-16:y;
+                    float b=moving&&!to&&(effect&2)!=0?y-16:y;
                     Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition.y",LifecycleBaker.Curve(a,b,0,moving?seconds:time,ease,time));
                 }
                 for(int i=0;i<p.Underlying.Length;i++)
