@@ -39,6 +39,21 @@ namespace DeclarativeUGUI.Editor
             foreach(var m in previewCache.Values)if(m!=null)UnityEngine.Object.DestroyImmediate(m);
             previewCache.Clear();
         }
+        // The live preview can stage a new hierarchy while the previous one
+        // remains visible. Retire only recipes no remaining Image references.
+        public static void PrunePreview()
+        {
+            if(previewCache.Count==0)return;
+            var used=new HashSet<Material>();
+            foreach(var image in Resources.FindObjectsOfTypeAll<Image>())
+                if(image!=null&&image.material!=null)used.Add(image.material);
+            foreach(var entry in previewCache.ToArray())
+            {
+                if(entry.Value!=null&&used.Contains(entry.Value))continue;
+                if(entry.Value!=null)UnityEngine.Object.DestroyImmediate(entry.Value);
+                previewCache.Remove(entry.Key);
+            }
+        }
         [InitializeOnLoadMethod]
         static void Hook()
         {

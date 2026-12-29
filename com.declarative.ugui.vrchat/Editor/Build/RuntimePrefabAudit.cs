@@ -47,6 +47,7 @@ namespace Armagan.AUI.Editor
                     children == null || children.Length != objects.Length)
                 { errors.Add(prefix + "Serialized signal, child or control table is missing or mismatched."); continue; }
                 InspectProcedural(ub,objects,sliders,errors,prefix);
+                InspectTooltips(ub,objects,signals,errors,prefix);
                 // Check the actual Udon heap, not just the editor proxy, for native parking.
                 if (Read(ub, "layoutEnabled") is bool baked && !baked &&
                     Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
@@ -136,6 +137,44 @@ namespace Armagan.AUI.Editor
                 }
             }
             return errors;
+        }
+
+        private static void InspectTooltips(UdonBehaviour ub,GameObject[] objects,Array signals,List<string> errors,string prefix)
+        {
+            var tips=Read(ub,"tooltipElem") as int[];
+            if(tips==null||tips.Length==0)return; // optional on old views
+            var delays=Read(ub,"tooltipDelay") as float[];
+            var viewport=Read(ub,"tooltipViewport") as bool[];
+            var roots=Read(ub,"elemTooltipRoot") as bool[];
+            var owners=Read(ub,"sigElem") as int[];
+            if(tips.Length!=signals.Length||delays==null||delays.Length!=tips.Length||
+                viewport==null||viewport.Length!=tips.Length||roots==null||roots.Length!=objects.Length||
+                owners==null||owners.Length!=tips.Length)
+            {errors.Add(prefix+"Missing or mismatched serialized tooltip tables.");return;}
+            var used=new HashSet<int>();
+            for(int id=0;id<tips.Length;id++)
+            {
+                int e=tips[id],owner=owners[id];
+                if(e==-1)continue;
+                if(e<0||e>=objects.Length||owner<0||owner>=objects.Length||objects[e]==null||objects[owner]==null||
+                    !roots[e]||!used.Add(e)||float.IsNaN(delays[id])||float.IsInfinity(delays[id])||delays[id]<0||delays[id]>5)
+                {errors.Add(prefix+"Invalid tooltip target for signal "+id);continue;}
+                var tip=objects[e];
+                var group=tip.GetComponent<CanvasGroup>();
+                var canvas=tip.GetComponent<Canvas>();
+                var layout=tip.GetComponent<LayoutElement>();
+                if(tip.activeSelf||tip.transform.parent!=objects[owner].transform||group==null||group.interactable||group.blocksRaycasts||
+                    canvas==null||!canvas.overrideSorting||tip.GetComponent<GraphicRaycaster>()!=null||
+                    layout==null||!layout.ignoreLayout)
+                    errors.Add(prefix+"Tooltip "+e+" must start hidden, out of flow and non-interactive under its trigger.");
+                var trigger=objects[owner].GetComponent<UnityEngine.EventSystems.EventTrigger>();
+                var signal=Backing(signals.GetValue(id));
+                if(trigger==null||signal==null||!trigger.triggers.Any(t=>t.eventID==UnityEngine.EventSystems.EventTriggerType.PointerEnter&&Wired(t.callback,signal))||
+                    !trigger.triggers.Any(t=>t.eventID==UnityEngine.EventSystems.EventTriggerType.PointerExit&&Wired(t.callback,signal)))
+                    errors.Add(prefix+"Tooltip "+e+" has no serialized enter/exit dispatch.");
+            }
+            for(int e=0;e<roots.Length;e++)
+                if(roots[e]&&!used.Contains(e))errors.Add(prefix+"Unowned serialized tooltip root "+e);
         }
 
         private static void InspectProcedural(UdonBehaviour ub,GameObject[] objects,Slider[] sliders,List<string> errors,string prefix)

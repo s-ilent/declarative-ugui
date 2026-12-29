@@ -138,11 +138,16 @@ namespace Armagan.AUI.Editor
             /// <summary>Native preview-only root dimensions. Zero uses the declaration.</summary>
             public Vector2 NativeSize;
             public bool ShowTooltips;
+            // One validated compile per nested source, shared across its instances.
+            public readonly Dictionary<string,AuiCompileResult> NestedResults=new Dictionary<string,AuiCompileResult>(System.StringComparer.OrdinalIgnoreCase);
             /// <summary>"ViewName/groupId" -> page id to show instead of the group's default.</summary>
             public readonly Dictionary<string, string> Pages = new Dictionary<string, string>();
-            /// <summary>"ViewName/nodeIndex" of every select whose popup is left open.</summary>
+            // Use authored identity when available, rather than document order.
+            public static string NodeKey(string viewName,AuiNode node)
+                =>viewName+"/"+(string.IsNullOrEmpty(node.Id)?"@"+node.Index:"#"+node.Id);
+            /// <summary>Stable keys for open selects. Anonymous nodes fall back to document index.</summary>
             public readonly HashSet<string> OpenSelects = new HashSet<string>();
-            /// <summary>"ViewName/nodeIndex" of every modal shown open.</summary>
+            /// <summary>Stable keys for open modals.</summary>
             public readonly HashSet<string> OpenModals = new HashSet<string>();
         }
 
@@ -155,7 +160,6 @@ namespace Armagan.AUI.Editor
         /// </summary>
         public static void BuildPreview(AuiCompileResult r, AuiSettings settings, AuiWorkspace ws, AuiPreviewOptions opt, GameObject root)
         {
-            DeclarativeUGUI.Editor.SdfPanelMaterials.ClearPreview();
             BuildPreviewTree(r, settings, ws, opt ?? new AuiPreviewOptions(), root, false, 0);
         }
 
@@ -778,7 +782,7 @@ namespace Armagan.AUI.Editor
         /// <summary>A modal is baked open when enabled="true", or when the preview asks for it.</summary>
         private static bool ModalShownAtRest(Ctx c, AuiNode n)
         {
-            if (c.Preview && c.Opt.OpenModals.Contains(c.R.ViewName + "/" + n.Index)) return true;
+            if (c.Preview && c.Opt.OpenModals.Contains(AuiPreviewOptions.NodeKey(c.R.ViewName,n))) return true;
             foreach (AuiModalInfo m in c.R.Info.Modals) if (m.Node == n) return m.StartOpen;
             return false;
         }
@@ -1823,7 +1827,7 @@ namespace Armagan.AUI.Editor
                 if (built++ >= authored) ogo.SetActive(false);
                 y += rowH;
             }
-            if (!(c.Preview && c.Opt.OpenSelects.Contains(c.R.ViewName + "/" + n.Index))) popup.SetActive(false);
+            if (!(c.Preview && c.Opt.OpenSelects.Contains(AuiPreviewOptions.NodeKey(c.R.ViewName,n)))) popup.SetActive(false);
         }
 
         private static void BuildRepeat(Ctx c, AuiNode n, Transform parent)
@@ -1925,14 +1929,15 @@ namespace Armagan.AUI.Editor
             var rt = (RectTransform)go.transform;
             rt.localScale = Vector3.one;
             int e = c.R.Map.Elem(n, row);
-            if (c.Depth < 8)
+            if(c.Depth>=8)throw new System.InvalidOperationException("Nested preview exceeds eight levels: "+childPath);
             {
-                AuiCompileResult cr = AuiEditorEnv.Compile(Path.GetFullPath(childPath), c.Settings, c.Ws, null);
-                if (cr.Doc != null && cr.Doc.Root != null && cr.Map != null && cr.Layout != null)
-                {
-                    if(cr.Doc.Root.Get("backend")=="native")c.NativeNested.Add(go);
-                    BuildPreviewTree(cr, c.Settings, c.Ws, c.Opt, go, true, c.Depth + 1);
-                }
+                string path=Path.GetFullPath(childPath);
+                if(!c.Opt.NestedResults.TryGetValue(path,out AuiCompileResult cr))
+                    cr=AuiEditorEnv.Compile(path,c.Settings,c.Ws,null);
+                if(cr.HasErrors||cr.Doc?.Root==null||cr.Map==null||cr.Layout==null)
+                    throw new System.InvalidOperationException("Nested preview cannot build "+path);
+                if(cr.Doc.Root.Get("backend")=="native")c.NativeNested.Add(go);
+                BuildPreviewTree(cr, c.Settings, c.Ws, c.Opt, go, true, c.Depth + 1);
             }
             AuiLayoutNode ln = c.R.Layout[n.Index];
             AuiLayoutNode pl = c.R.Layout[n.Parent.Index];

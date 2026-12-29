@@ -157,17 +157,17 @@ namespace Armagan.AUI.Editor
                 {
                     AuiNode n = kv.Value;
                     string label = (kv.Key == AuiPreview.ViewName ? "" : kv.Key + ".") + "select" + (n.Id != null ? "#" + n.Id : " (line " + n.Line + ")") + " popup";
-                    bool open = AuiPreview.IsSelectOpen(kv.Key, n.Index);
+                    bool open = AuiPreview.IsSelectOpen(kv.Key,n);
                     bool pick = EditorGUILayout.Toggle(label, open);
-                    if (pick != open) AuiPreview.SetSelectOpen(kv.Key, n.Index, pick);
+                    if (pick != open) AuiPreview.SetSelectOpen(kv.Key,n,pick);
                 }
                 foreach (KeyValuePair<string, AuiNode> kv in modals)
                 {
                     AuiNode n = kv.Value;
                     string label = (kv.Key == AuiPreview.ViewName ? "" : kv.Key + ".") + "modal" + (n.Id != null ? "#" + n.Id : " (line " + n.Line + ")");
-                    bool open = AuiPreview.IsModalOpen(kv.Key, n.Index);
+                    bool open = AuiPreview.IsModalOpen(kv.Key,n);
                     bool pick = EditorGUILayout.Toggle(label, open);
-                    if (pick != open) AuiPreview.SetModalOpen(kv.Key, n.Index, pick);
+                    if (pick != open) AuiPreview.SetModalOpen(kv.Key,n,pick);
                 }
             }
 
@@ -224,7 +224,8 @@ namespace Armagan.AUI.Editor
             EditorGUILayout.Space(6);
             if (AuiPreview.LastResult != null)
             {
-                string status = "compiled " + AuiPreview.LastBuilt.ToString("HH:mm:ss") + ", " + AuiPreview.LastCompileMs + " ms compile, " + AuiPreview.LastBuildMs + " ms build";
+                string status = "Last successful preview: " + (AuiPreview.LastBuilt==default(System.DateTime)?"none":AuiPreview.LastBuilt.ToString("HH:mm:ss")) + ", " + AuiPreview.LastCompileMs + " ms compile, " + AuiPreview.LastBuildMs + " ms build";
+                if(AuiPreview.RetainingLastGood)EditorGUILayout.HelpBox("Showing the last successful preview. Fix the current diagnostics to refresh it.",MessageType.Warning);
                 EditorGUILayout.LabelField(status, EditorStyles.miniLabel);
             }
             List<AuiDiagnostic> diags = AuiPreview.LastDiagnostics;

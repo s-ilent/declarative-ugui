@@ -27,7 +27,7 @@ Core/Resolve/AuiPoolSynthesizer.cs	AUI/Core/Resolve/AuiPoolSynthesizer.cs	verbat
 Core/Resolve/AuiRuleTable.cs	AUI/Core/Resolve/AuiRuleTable.cs	verbatim	MPL-2.0	c54cee1a1f480aa9484d2d9f80235f8282addbc28ca65fb677460fdebde446f8
 Core/Resolve/AuiSdfMorph.cs	-	new	MPL-2.0	a13958465aa0e7ecbade893e68922a3190c4deccad3d4528a4940299f0847d91
 Core/Resolve/AuiSdfStyle.cs	-	new	MPL-2.0	1237e10fd31a18a30b63bf22cc1c3a28dd740f72c78c46008d145addf5dccb41
-Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	402cf59608d9e97c78a89deb24568c48c9c3b99d9614d8386ed69a9387e7ca96
+Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	36494aaddffe402ab1b37c8b54073730c8e4c19c4c17e82ced4a0472760b9334
 Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	2c5d8a5b6a9f3718056f73c033a5a36d79dbc7ad837599674d591727b4d95738
 Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	1734f1ae86ee3c26e242774f8b18d00eadc54ee6c031ab2833cd8cc6ca59b1c5
 Core/Resolve/NativeLifecycle.cs	-	new	MPL-2.0	746a4bbfabc8df7b215e6531a5962c7569dcd4452463418d670baef103f87bdf
@@ -37,7 +37,7 @@ Core/Resolve/NativePageGroups.cs	-	new	MPL-2.0	9a75a7d02e167435154e4f7d00c715bc0
 Core/Resolve/NativeTooltip.cs	-	new	MPL-2.0	6254f6c5f429166288c0ab28b95dfbb85d99e521d7e8771afe2dd3a0b6104343
 Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	329deb96df6f1005eadb578205a2272ad70c8f176bb37d5500e8c55c0af010d7
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
-Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	f950bc4a973bd6dee9880e45100ff4bce262bf30e74525438790f8301dceb3bf
+Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	422adb456b8b571c3254b23931ca324359a0681655dd5887477000cc6d600ab7
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	0422b6ea4a2c429ac737587c90a243e817f5a767d6466d76aab0830627ee88ea
 Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	dbfbc1746f414e4adae39dfd4234ef064c39552eb28b04263595f8ab04222672
@@ -59,12 +59,12 @@ Editor/NativeMotionBaker.cs	-	new	MPL-2.0	b79a14e80867578d05fdeb0239d19caf732371
 Editor/PageGroupBaker.cs	-	new	MPL-2.0	6ae777c74f66e36c25168b1df78a7d088b10f5f9f807e0a70519bf3f4beeb9fc
 Editor/PrefabAuthoring.cs	-	new	MPL-2.0	40c32628cf9c29e65cf8b1714f5b5d3514b1bf8514041a4e40cc955ab9a39666
 Editor/SceneAuthoringWindow.cs	-	new	MPL-2.0	47b8b1bde67279bbe192a9cb1e35d6649598c273f5def30bcf4fa5ab27446e81
-Editor/SdfPanelMaterials.cs	-	new	MPL-2.0	9312d1ea6332659382ea75192af6b336c36e865c47e27072c91e7a50488c3ae3
+Editor/SdfPanelMaterials.cs	-	new	MPL-2.0	be89a8b3be504dee8d032361687254918441f9bd1349f6f2b8bf43a69ee01c9e
 Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3de9b53879c10a03941c19b
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	5b0a7be6573c8e8f06c3f4f6313c27e821432620f0cd8b1c635d6cb7a8f566df
 Editor/Typography.cs	-	new	MPL-2.0	082b0ee7528d111a1a0cdc2d90bd2598c7fda8418dfddb5240ea3dec0d128bc3
 Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	944aa19e9d8902cf918d91a22635c8c2fd30d2edb4a7d73f63367afda933adf7
-Editor/ViewImporter.cs	-	new	MPL-2.0	973ca6e2b1eaa2937fd85c014f823fa2d355c3e9a187283565806d83537ba66e
+Editor/ViewImporter.cs	-	new	MPL-2.0	97fa2369186b358adf55b3dd30f73df35d26ad80bf13e85d59b372c8c5c32d0c
 Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	66f5d7566da4b59dfdbcfe26db5b4b6ea9136ca9bf32675f8a2ffe025836c1e4
 Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
 Editor/ViewSourceInspector.cs	-	new	MPL-2.0	01ad2b3b20cbf0989b35b01ba13d942312d4d054b2bfdac8fa93b40213526315
@@ -115,6 +115,7 @@ Samples~/Presentation/Category10_1.png	-	new	MPL-2.0	f981a8924ed37e382183637dd7d
 Samples~/Presentation/Category11_0.png	-	new	MPL-2.0	554e1dc720caa025576591344d265c67b1b8c31b228a9f3b5ec7a2d6cb9a6306
 Samples~/Presentation/Category11_1.png	-	new	MPL-2.0	8f3dbda7524e9044ab3867a1f097ade8927aa9538f29e83e1c56a3d0a2f1aed8
 Samples~/Presentation/ContextGuide.aui	-	new	MPL-2.0	bd09abef0bb2d6d999adfe09ef1e0014c4a3d49022a0d3b9066da679f2343d3c
+Samples~/Presentation/FocusGuide.aui.txt	-	new	MPL-2.0	509d91619cb1d8587b1a9026b42dcd6aa0d2d14fde91a1a491d937ba0822ddd6
 Samples~/Presentation/Guide.auis	-	new	MPL-2.0	a0b53dc39f0c56c3e8d539dbf9eac22301d6d82aba3e15e6ece4c2d3e06eece3
 Samples~/Presentation/GuideClick.wav	-	new	MPL-2.0	be8f242164d081bf16cacc76cd8d22a96171cab511a478545762040c1f0d48b4
 Samples~/Presentation/InteractiveGuide.aui	-	new	MPL-2.0	613221ee876f2af00f12d31161444c821bf3f47628747fdc6adca3980da46567
@@ -172,7 +173,7 @@ Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	32c0aebb427bce52e427b0ebdc20af
 Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	88457f271c3bcd109995d5a2512fdb4bd1b46845a3053186064f426361a0a3ca
 Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	06b4d1e8e22b201f564463575fa47ae25107b630657b4092349d15f3a0e9f114
 Tests/Editor/SampleTests.cs	-	new	MPL-2.0	ef54e78174b78fe96e4092309c3ae29b152264c8dc1cbb19ab632efa9e5abe79
-Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	ef1e2ddbd93efea06d748d931326030c8a7c2576e645e054501edfdd756dd43f
+Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	ecdf936b9ad78e9bf6f49b1fd01b5c4c92afe143edc60a9c626e7dd86a5d54c3
 Tools~/aui-lsp/AuiLsp.csproj	AUI/tools~/aui-lsp/AuiLsp.csproj	verbatim	MPL-2.0	c05f3ff13c1f100b36cf1707a8c37cc47abf2699ce8f2ee692eb7f8b8488082e
 Tools~/aui-lsp/Cursor.cs	AUI/tools~/aui-lsp/Cursor.cs	verbatim	MPL-2.0	e98c1221d68f909485666241e3ea736505d024d47f80260af80a4a87a4fbe743
 Tools~/aui-lsp/Features.cs	AUI/tools~/aui-lsp/Features.cs	verbatim	MPL-2.0	f9f6059978f2556da6fb5a56965c019659f56be94196eeb595af2a377d690f9d
@@ -207,4 +208,3 @@ Tools~/vscode-aui/syntaxes/aui.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/au
 Tools~/vscode-aui/syntaxes/auis.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/auis.tmLanguage.json	verbatim	MPL-2.0	f1d8b20c92cb1e32884ea3ba20dcd3f1e958629b756bedff10364b42534d276b
 Tools~/vscode-aui/tsconfig.json	AUI/tools~/vscode-aui/tsconfig.json	verbatim	MPL-2.0	3c8ba7f6fcae47cc895f9b806e388c8d4ef439326f6d33b75fe4668eddc6d667
 package.json	AUI/package.json	modified	MPL-2.0	c484b0e12dc94537d60808e23cc582b382fad761d0a4650dbe8f208c94e26f85
-Samples~/Presentation/FocusGuide.aui.txt	-	new	MPL-2.0	509d91619cb1d8587b1a9026b42dcd6aa0d2d14fde91a1a491d937ba0822ddd6

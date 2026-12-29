@@ -37,8 +37,8 @@ namespace Armagan.AUI.Managed.Editor
         private const string KeyHidden = "AUI.Managed.Preview.HiddenId";
         private const string KeyHiddenWas = "AUI.Managed.Preview.HiddenWasHidden";
         private const string KeyPages = "AUI.Managed.Preview.Pages";
-        private const string KeyOpen = "AUI.Managed.Preview.OpenSelects";
-        private const string KeyOpenModals = "AUI.Managed.Preview.OpenModals";
+        private const string KeyOpen = "AUI.Managed.Preview.OpenSelectsById";
+        private const string KeyOpenModals = "AUI.Managed.Preview.OpenModalsById";
         private const string KeyFollow = "AUI.Managed.Preview.Follow";
         private const string KeyPickable = "AUI.Managed.Preview.Pickable";
         private const string RootPrefix = "AUI Managed Preview: ";
@@ -52,6 +52,8 @@ namespace Armagan.AUI.Managed.Editor
         public static long LastCompileMs { get; private set; }
         public static long LastBuildMs { get; private set; }
         public static System.DateTime LastBuilt { get; private set; }
+        public static bool RetainingLastGood { get; private set; }
+        private static string _buildFailure;
         public static GameObject Root { get; private set; }
 
         private static readonly AuiPrefabBuilder.AuiPreviewOptions Options = new AuiPrefabBuilder.AuiPreviewOptions();
@@ -215,27 +217,27 @@ namespace Armagan.AUI.Managed.Editor
             if (Live) Rebuild();
         }
 
-        public static bool IsSelectOpen(string viewName, int nodeIndex)
+        public static bool IsSelectOpen(string viewName,AuiNode node)
         {
-            return Options.OpenSelects.Contains(viewName + "/" + nodeIndex);
+            return Options.OpenSelects.Contains(AuiPrefabBuilder.AuiPreviewOptions.NodeKey(viewName,node));
         }
 
-        public static void SetSelectOpen(string viewName, int nodeIndex, bool open)
+        public static void SetSelectOpen(string viewName,AuiNode node,bool open)
         {
-            string key = viewName + "/" + nodeIndex;
+            string key=AuiPrefabBuilder.AuiPreviewOptions.NodeKey(viewName,node);
             if (open) Options.OpenSelects.Add(key); else Options.OpenSelects.Remove(key);
             SaveOptions();
             if (Live) Rebuild();
         }
 
-        public static bool IsModalOpen(string viewName, int nodeIndex)
+        public static bool IsModalOpen(string viewName,AuiNode node)
         {
-            return Options.OpenModals.Contains(viewName + "/" + nodeIndex);
+            return Options.OpenModals.Contains(AuiPrefabBuilder.AuiPreviewOptions.NodeKey(viewName,node));
         }
 
-        public static void SetModalOpen(string viewName, int nodeIndex, bool open)
+        public static void SetModalOpen(string viewName,AuiNode node,bool open)
         {
-            string key = viewName + "/" + nodeIndex;
+            string key=AuiPrefabBuilder.AuiPreviewOptions.NodeKey(viewName,node);
             if (open) Options.OpenModals.Add(key); else Options.OpenModals.Remove(key);
             SaveOptions();
             if (Live) Rebuild();
@@ -329,7 +331,7 @@ namespace Armagan.AUI.Managed.Editor
             string abs = Path.GetFullPath(auiPath);
             if (!File.Exists(abs)) { AuiLog.Error("preview: " + auiPath + " does not exist."); return; }
             Hook();
-            if (ViewPath != null && Norm(ViewPath) != Norm(abs)) { Teardown(); Options.NativeSize=Vector2.zero; Options.Pages.Clear(); Options.OpenSelects.Clear(); Options.OpenModals.Clear(); SaveOptions(); }
+            if (ViewPath != null && Norm(ViewPath) != Norm(abs)) { Teardown(); LastBuilt=default(System.DateTime); LastResult=null; LastDiagnostics=null; Options.NativeSize=Vector2.zero; Options.Pages.Clear(); Options.OpenSelects.Clear(); Options.OpenModals.Clear(); SaveOptions(); }
             ViewPath = abs;
             Live = true;
             LastText.Clear();
@@ -352,6 +354,10 @@ namespace Armagan.AUI.Managed.Editor
             DestroyRoots(null);
             Root = null;
             SessionState.SetInt(KeyRoot, 0);
+            RetainingLastGood=false;
+            _buildFailure=null;
+            Options.NestedResults.Clear();
+            DeclarativeUGUI.Editor.SdfPanelMaterials.PrunePreview();
             Unhide();
             SceneView.RepaintAll();
         }
@@ -376,33 +382,47 @@ namespace Armagan.AUI.Managed.Editor
             var clock = System.Diagnostics.Stopwatch.StartNew();
             AuiSettings settings = AuiEditorEnv.FindSettings();
             AuiWorkspace ws = AuiEditorEnv.ScanFor(ViewPath, settings);
-            var files = new HashSet<string>();
+            var files = new HashSet<string>{Path.GetFullPath(ViewPath)};
             AuiCompileResult r;
             try
             {
                 string path=AuiEditorEnv.AssetPath(ViewPath);
                 var importer=AssetImporter.GetAtPath(path) as DeclarativeUGUI.Editor.ViewImporter;
                 r=importer!=null&&importer.auiRuntime
-                    ? ImportedRuntimeBackend.Compile(path,importer,out settings,out ws,p=>files.Add(Path.GetFullPath(p)))
+                    ? ImportedRuntimeBackend.Compile(path,importer,out settings,out ws,p=>files.Add(Path.GetFullPath(p)),isolated:false)
                     : AuiEditorEnv.Compile(ViewPath, settings, ws, p => files.Add(Path.GetFullPath(p)));
             }
             catch (System.Exception e)
             {
+                LastDiagnostics=new List<AuiDiagnostic>{new AuiDiagnostic(AuiSeverity.Error,"DUI999","Preview compile failed: "+e.Message,ViewPath,0,0,0)};
+                RetainingLastGood=Root!=null;
                 AuiLog.Error("preview: compile failed: " + e);
+                Watch(files,settings);
+                Raise();
                 return false;
             }
-            LastCompileMs = clock.ElapsedMilliseconds;
             LastResult = r;
+            _buildFailure=null;
             LastDiagnostics = new List<AuiDiagnostic>(r.Diagnostics.Items);
-            string diagText = string.Join("\n", LastDiagnostics.ConvertAll(d => d.ToString()));
-            if (diagText != _lastDiagText) { _lastDiagText = diagText; AuiEditorEnv.Report(r); }
 
             // Watch the entire nested component tree, including linked sheets in
             // other directories. Collect once per source, not once per instance.
             LastPageGroups.Clear();
             LastSelects.Clear();
             LastModals.Clear();
+            Options.NestedResults.Clear();
             Collect(r, LastPageGroups, LastSelects, settings, ws, 0, files, new HashSet<string>());
+            LastCompileMs=clock.ElapsedMilliseconds;
+            string diagText=string.Join("\n",LastDiagnostics.ConvertAll(d=>d.ToString()));
+            if(diagText!=_lastDiagText)
+            {
+                _lastDiagText=diagText;
+                foreach(var d in LastDiagnostics)
+                {
+                    if(d.Severity==AuiSeverity.Error)AuiLog.Error(d.ToString());
+                    else if(d.Severity==AuiSeverity.Warning)AuiLog.Warn(d.ToString());
+                }
+            }
 
             // Snapshot every source the compile read (views and sheets) so the next save can be diffed.
             LastText.Clear();
@@ -422,39 +442,70 @@ namespace Armagan.AUI.Managed.Editor
         {
             AuiCompileResult r = LastResult;
             if (r == null || !CanRun()) return;
-            if (r.HasErrors || r.Doc == null || r.Doc.Root == null || r.Map == null || r.Layout == null)
+            if (r.HasErrors || LastDiagnostics.Exists(d=>d.Severity==AuiSeverity.Error&&d.Message!=_buildFailure) ||
+                r.Doc == null || r.Doc.Root == null || r.Map == null || r.Layout == null)
             {
-                // Nothing buildable: keep the last tree on screen; the window shows the errors.
-                LastBuilt = System.DateTime.Now;
+                // Root and child diagnostics both prevent an invalid replacement.
+                RetainingLastGood=Root!=null;
                 Raise();
                 return;
             }
+            if(_buildFailure!=null)LastDiagnostics.RemoveAll(d=>d.Message==_buildFailure);
+            _buildFailure=null;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             AuiSettings settings = AuiEditorEnv.FindSettings();
             AuiWorkspace ws = AuiEditorEnv.ScanFor(r.FilePath,settings);
+            GameObject candidate=null, previous=null;
             try
             {
-                GameObject root = EnsureRoot(r, settings);
+                previous=EnsureRoot(r,settings);
                 var positions=new Dictionary<string,float>();
                 foreach(var scroll in PreviewScrolls())
                     if(ScrollOverflows(scroll))positions[ScrollKey(scroll)]=ScrollPosition(scroll);
-                for (int i = root.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
-                AuiPrefabBuilder.BuildPreview(r, settings, ws, Options, root);
-                root.name = RootPrefix + r.ViewName;
-                foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.DontSave;
-                ApplyPicking();
+
+                // Stage a complete new hierarchy; neither the old geometry nor its
+                // shared procedural materials are destroyed on a failed build.
+                candidate=new GameObject(RootPrefix+r.ViewName,typeof(RectTransform),typeof(AuiPreviewRoot));
+                candidate.hideFlags=HideFlags.DontSave;
+                candidate.transform.position=previous.transform.position;
+                candidate.transform.rotation=previous.transform.rotation;
+                candidate.transform.localScale=previous.transform.localScale;
+                if(previous.scene.IsValid())UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(candidate,previous.scene);
+                candidate.SetActive(false);
+                AuiPrefabBuilder.BuildPreview(r,settings,ws,Options,candidate);
+                foreach(Transform t in candidate.GetComponentsInChildren<Transform>(true))t.gameObject.hideFlags=HideFlags.DontSave;
+                candidate.SetActive(true);
                 Canvas.ForceUpdateCanvases();
+
+                // Commit only after successful construction and layout.
+                Root=candidate;
+                candidate=null;
+                SessionState.SetInt(KeyRoot,Root.GetInstanceID());
+                Object.DestroyImmediate(previous);
+                previous=null;
+                ApplyPicking();
                 foreach(var scroll in PreviewScrolls())
                     if(positions.TryGetValue(ScrollKey(scroll),out float position))
                         SetScrollPosition(scroll,position);
+                RetainingLastGood=false;
+                LastBuilt=System.DateTime.Now;
                 RepaintSceneViews();
             }
-            catch (System.Exception e)
+            catch(System.Exception e)
             {
-                AuiLog.Error("preview: build failed: " + e);
+                if(candidate!=null)Object.DestroyImmediate(candidate);
+                // On a first-build failure there is no valid preview to retain.
+                if(previous!=null&&previous.transform.childCount==0)Teardown();
+                RetainingLastGood=Root!=null;
+                _buildFailure="Preview build failed: "+e.Message;
+                LastDiagnostics.Add(new AuiDiagnostic(AuiSeverity.Error,"DUI999",_buildFailure,r.FilePath,0,0,0));
+                AuiLog.Error("preview: build failed: "+e);
             }
-            LastBuildMs = clock.ElapsedMilliseconds;
-            LastBuilt = System.DateTime.Now;
+            finally
+            {
+                DeclarativeUGUI.Editor.SdfPanelMaterials.PrunePreview();
+            }
+            LastBuildMs=clock.ElapsedMilliseconds;
             Raise();
         }
 
@@ -659,7 +710,7 @@ namespace Armagan.AUI.Managed.Editor
                 if ((ext == ".aui" || ext == ".svg") && structural) rescan = true;
                 if (ext == ".json") { if (structural) rescan = true; else lang = true; }
                 if (ext == ".auis" && AuiEditorEnv.IsThemePath(p)) theme = true;
-                if (ext == ".svg") { AuiPrefabBuilder.ClearSpriteCache(); continue; }
+                if (ext == ".svg") AuiPrefabBuilder.ClearSpriteCache();
                 any = true;
             }
             PendingKind.Clear();
@@ -693,7 +744,7 @@ namespace Armagan.AUI.Managed.Editor
                 }
             }
             if (!CompileNow()) return;
-            if (FollowEdits && edits.Count > 0) Follow(edits);
+            if (FollowEdits && edits.Count > 0 && !LastDiagnostics.Exists(d=>d.Severity==AuiSeverity.Error)) Follow(edits);
             BuildNow();
         }
 
@@ -766,7 +817,8 @@ namespace Armagan.AUI.Managed.Editor
             if (LastResult != null && LastResult.ViewName == stem) return LastResult;
             string path;
             if (!ws.Views.TryGetValue(stem, out path)) return null;
-            return AuiEditorEnv.Compile(Path.GetFullPath(path), settings, ws, null);   // a cache hit: the preview build compiled it
+            return Options.NestedResults.TryGetValue(Path.GetFullPath(path),out var child)
+                ?child:AuiEditorEnv.Compile(Path.GetFullPath(path),settings,ws,null);
         }
 
         private static AuiNode DeepestNode(AuiMarkupDocument doc, int first, int last)
@@ -801,11 +853,11 @@ namespace Armagan.AUI.Managed.Editor
                 }
                 else if (p.Tag == "option" && p.Parent != null && p.Parent.Tag == "select")
                 {
-                    if (Options.OpenSelects.Add(r.ViewName + "/" + p.Parent.Index)) changed = true;
+                    if (Options.OpenSelects.Add(AuiPrefabBuilder.AuiPreviewOptions.NodeKey(r.ViewName,p.Parent))) changed = true;
                 }
                 else if (p.Tag == "modal")
                 {
-                    if (Options.OpenModals.Add(r.ViewName + "/" + p.Index)) changed = true;
+                    if (Options.OpenModals.Add(AuiPrefabBuilder.AuiPreviewOptions.NodeKey(r.ViewName,p))) changed = true;
                 }
             }
             return changed;
@@ -824,7 +876,8 @@ namespace Armagan.AUI.Managed.Editor
                 {
                     string cp;
                     if (!ws.Views.TryGetValue(n.Tag, out cp)) continue;
-                    AuiCompileResult cr = AuiEditorEnv.Compile(Path.GetFullPath(cp), settings, ws, null);
+                    AuiCompileResult cr=Options.NestedResults.TryGetValue(Path.GetFullPath(cp),out var child)
+                        ?child:AuiEditorEnv.Compile(Path.GetFullPath(cp),settings,ws,null);
                     if (Host(cr, stem, ws, settings, depth + 1)) { WalkUp(r, n); found = true; }
                 }
             }
@@ -877,19 +930,35 @@ namespace Armagan.AUI.Managed.Editor
                 if(visited.Contains(Norm(cp)))continue;
                 try
                 {
-                    Collect(AuiEditorEnv.Compile(Path.GetFullPath(cp), settings, ws, p=>files.Add(Path.GetFullPath(p))), groups, selects, settings, ws, depth + 1, files, visited);
+                    string physical=Path.GetFullPath(cp);
+                    files.Add(physical);
+                    if(depth>=8)
+                    {
+                        LastDiagnostics.Add(new AuiDiagnostic(AuiSeverity.Error,"DUI999","Nested preview exceeds eight levels.",physical,0,0,0));
+                        continue;
+                    }
+                    string asset=AuiEditorEnv.AssetPath(physical);
+                    var importer=AssetImporter.GetAtPath(asset) as DeclarativeUGUI.Editor.ViewImporter;
+                    AuiCompileResult child;
+                    if(importer!=null&&importer.auiRuntime)
+                        child=ImportedRuntimeBackend.Compile(asset,importer,out var childSettings,out var childWorkspace,p=>files.Add(Path.GetFullPath(p)),isolated:false);
+                    else child=AuiEditorEnv.Compile(physical,settings,ws,p=>files.Add(Path.GetFullPath(p)));
+                    Options.NestedResults[physical]=child;
+                    LastDiagnostics.AddRange(child.Diagnostics.Items);
+                    Collect(child,groups,selects,settings,ws,depth+1,files,visited);
                 }
                 catch(System.Exception ex)
                 {
                     files.Add(Path.GetFullPath(cp));
-                    AuiLog.Warn("preview: could not read nested view "+cp+": "+ex.Message);
+                    LastDiagnostics.Add(new AuiDiagnostic(AuiSeverity.Error,"DUI999","Could not compile nested view: "+ex.Message,cp,0,0,0));
                 }
             }
         }
 
         private static string Norm(string p)
         {
-            return Path.GetFullPath(p).Replace('\\', '/').ToLowerInvariant();
+            string full=Path.GetFullPath(p).Replace('\\','/');
+            return Application.platform==RuntimePlatform.WindowsEditor?full.ToLowerInvariant():full;
         }
 
         private static string SafeRead(string path)

@@ -174,7 +174,8 @@ namespace Armagan.AUI.Core
                 var sources = new Dictionary<string, AuiDeclaration>();
                 foreach (Candidate c in kv.Value)
                     ApplyRule(c.Rule, values, sources, d, true, proceduralStates:authoringOnly,
-                        omitLegacyBorder:(node.Tag=="select"||node.Tag=="input")&&AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme);
+                        omitLegacyBorder:(node.Tag=="select"||node.Tag=="input")&&AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme,
+                        proceduralThemeTint:AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme);
                 if (values.Count > 0) rs.States[kv.Key] = values;
             }
 
@@ -224,7 +225,7 @@ namespace Armagan.AUI.Core
             return toks.Length == 1 ? null : "'" + def.Name + "' takes one binding";
         }
 
-        private void ApplyRule(AuiStyleRule rule, Dictionary<string, string> values, Dictionary<string, AuiDeclaration> sources, AuiDiagnosticBag d, bool isState, Dictionary<string, string> bound = null, bool proceduralStates = false, bool omitLegacyBorder = false)
+        private void ApplyRule(AuiStyleRule rule, Dictionary<string, string> values, Dictionary<string, AuiDeclaration> sources, AuiDiagnosticBag d, bool isState, Dictionary<string, string> bound = null, bool proceduralStates = false, bool omitLegacyBorder = false, bool proceduralThemeTint=false)
         {
             foreach (AuiDeclaration decl in rule.Declarations)
             {
@@ -249,6 +250,16 @@ namespace Armagan.AUI.Core
                 string v = Substitute(decl, d, rule.Sheet.File);
                 if (v == null) continue;
                 if (!Validate(def, v, decl, d, rule.Sheet.File)) continue;
+                // The legacy theme's selected tab uses a rounded sprite. A
+                // procedural Image ignores sprite changes in the runtime;
+                // resolve its tint alone here so validation and preview agree.
+                // Explicit user-authored sprite states still produce an error.
+                if(proceduralThemeTint&&decl.Property=="background"&&v.StartsWith("sprite(",System.StringComparison.Ordinal)&&
+                    AuiBackground.TryParse(v,out var legacy)&&legacy.Sprite!=null)
+                {
+                    int end=v.IndexOf(')');
+                    if(end>=0){v=v.Substring(end+1).Trim();if(v.Length==0)v="#ffffff";}
+                }
                 if (decl.Property == "font")
                 {
                     // The shorthand resets the longhands, as in CSS: a later (or more specific)

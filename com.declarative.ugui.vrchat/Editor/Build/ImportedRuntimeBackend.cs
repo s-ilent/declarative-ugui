@@ -20,13 +20,19 @@ namespace Armagan.AUI.Editor
             return pkg!=null ? Path.Combine(pkg.resolvedPath,path.Substring(pkg.assetPath.Length+1)) : Path.GetFullPath(path);
         }
         internal static string ScriptPath(string path,AuiCompileResult r) => Path.Combine(Path.GetDirectoryName(path)??"",(r.ViewName??Path.GetFileNameWithoutExtension(path))+".cs").Replace('\\','/');
-        internal static AuiCompileResult Compile(string path,ViewImporter importer,out AuiSettings settings,out AuiWorkspace ws,Action<string> onRead=null)
+        internal static AuiCompileResult Compile(string path,ViewImporter importer,out AuiSettings settings,out AuiWorkspace ws,Action<string> onRead=null,bool isolated=true)
         {
             settings=AuiEditorEnv.FindSettings();
             // Imports are isolated transactions; don't use stale workspace/language/asset caches.
-            AuiEditorEnv.InvalidateWorkspace("imported AUI source");
-            AuiEditorEnv.ForgetAllCompiles();
-            AuiPrefabBuilder.ClearSpriteCache();
+            // File watchers already invalidate the workspace/language/theme when
+            // needed. Preview may reuse unchanged child compiles within that scan.
+            // Imports keep the original isolation contract.
+            if(isolated)
+            {
+                AuiEditorEnv.InvalidateWorkspace("imported AUI source");
+                AuiEditorEnv.ForgetAllCompiles();
+                AuiPrefabBuilder.ClearSpriteCache();
+            }
             string abs=Physical(path);
             ws=AuiEditorEnv.ScanFor(abs,settings);
             var result=AuiEditorEnv.Compile(abs,settings,ws,onRead);

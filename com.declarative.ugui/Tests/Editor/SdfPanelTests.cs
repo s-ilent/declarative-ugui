@@ -14,6 +14,22 @@ namespace DeclarativeUGUI.Tests
     public sealed class SdfPanelTests
     {
         [Test]
+        public void ProceduralTabsKeepThemeTintWithoutSwappingSprite()
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""160"" backend=""native"">
+<style>tab { background: #234; border-radius: 5; }</style>
+<tabs for=""main""><tab id=""first"" page=""a"">A</tab><tab id=""second"" page=""b"">B</tab></tabs>
+<pages id=""main"" default=""a""><page id=""a""/><page id=""b""/></pages></view>";
+            var opts=new AuiCompileOptions{ReadFile=_=>null,
+                Theme=AuiStyleParser.Parse("tab:selected { background: sprite(Rounded8) #abc; }","theme.auis",AuiStyleTier.Theme)};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.AreEqual("#abc",r.Styles[r.Doc.FindById("first").Index].GetState("selected","background"));
+            var invalid=AuiCompiler.Compile(fixture.Replace("</style>","tab:selected { background: sprite(Rounded4) #fff; }</style>"),"Test.aui",opts);
+            Assert.IsTrue(invalid.Diagnostics.Items.Any(d=>d.Code=="DUI310"));
+        }
+
+        [Test]
         public void GradientAndShadowGrammar()
         {
             Assert.IsTrue(AuiBackground.TryParse("linear-gradient(180deg, rgba(255, 0, 0, .5) 0%, #204060 60%, #102030 100%) #eeeeee",out var bg));
