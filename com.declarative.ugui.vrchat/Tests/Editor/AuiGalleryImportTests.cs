@@ -43,6 +43,7 @@ namespace Armagan.AUI.Tests
         [TestCase("NativeNavigationDemo")]
         [TestCase("NativePoolDemo")]
         [TestCase("NativeLibraryDemo")]
+        [TestCase("NativeVirtualListDemo")]
         public void WorldSampleHasCompiledProgramsAndConnectedHierarchy(string name)
         {
             var root = Load(SamplePath(name));
@@ -114,6 +115,72 @@ namespace Armagan.AUI.Tests
                 Assert.AreEqual(oldPosition,modal.anchoredPosition);
                 Assert.AreEqual(content.rect.size,scrim.rect.size);
                 Assert.AreEqual(new Vector2(210,40),childRect.rect.size);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void NativeVirtualRepeatPreservesExtentAndRecyclesActualRows()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeVirtualListDemo")),scene);
+                var v=instance.GetComponentInChildren<AuiView>(true);
+                int e=Array.FindIndex(v.elemObjects,o=>o!=null&&o.name=="repeat#tracks"),r=v.RepeatIndexForElement(e);
+                Assert.GreaterOrEqual(r,0);Assert.AreEqual(10,v.repeatMax[r]);
+                var scroll=v.repeatVirtualScroll[r];var before=v.repeatVirtualBefore[r];var after=v.repeatVirtualAfter[r];
+                Assert.AreSame(scroll.content,v.elemObjects[e].transform.parent);
+                Assert.AreEqual(40,v.repeatVirtualPitch[r]);Assert.AreEqual(4,v.repeatVirtualGap[r]);
+                Assert.AreEqual(0,before.transform.GetSiblingIndex());
+                Assert.AreEqual(after.transform.parent.childCount-1,after.transform.GetSiblingIndex());
+                Assert.IsFalse(before.gameObject.activeSelf);Assert.IsFalse(after.gameObject.activeSelf);
+                var slots=Enumerable.Range(0,10).Select(i=>v.elemObjects[v.RowElem(r,i,0)]).ToArray();
+                int objects=instance.GetComponentsInChildren<Transform>(true).Length;
+
+                // Run the actual C# runtime methods on the imported proxy without
+                // executing Udon or generated controller bindings in the preview scene.
+                var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(AuiView).GetField("_started",flags).SetValue(v,true);
+                typeof(AuiView).GetField("_repeatCount",flags).SetValue(v,(int[])v.repeatMax.Clone());
+                typeof(AuiView).GetField("_repeatPageStart",flags).SetValue(v,new int[v.repeatMax.Length]);
+                typeof(AuiView).GetField("_repeatDataCount",flags).SetValue(v,(int[])v.repeatMax.Clone());
+                typeof(AuiView).GetField("_hover",flags).SetValue(v,new bool[v.sigElem.Length]);
+                typeof(AuiView).GetField("_press",flags).SetValue(v,new bool[v.sigElem.Length]);
+                var configure=typeof(AuiView).GetMethod("ConfigureVirtualRepeat",flags);
+                var update=typeof(AuiView).GetMethod("UpdateVirtualRepeat",flags);
+                Assert.IsTrue((bool)configure.Invoke(v,new object[]{r,10003,false}));
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(v.contentRect);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(0,v.RepeatDataIndex(r,0));Assert.AreEqual(10,v.GetRepeatCount(r));
+                Assert.AreEqual(400116,LayoutUtility.GetPreferredHeight(scroll.content),.5f);
+                Assert.AreEqual(400116,scroll.content.rect.height,.5f);
+                scroll.content.anchoredPosition=new Vector2(0,4000);
+                update.Invoke(v,new object[]{r,false,false});
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(99,v.RepeatDataIndex(r,0));Assert.AreEqual(108,v.RepeatDataIndex(r,9));
+                Assert.AreEqual(3956,before.preferredHeight,.5f);
+                Assert.AreEqual(400116,scroll.content.rect.height,.5f);
+                Assert.AreEqual(36,((RectTransform)slots[0].transform).rect.height,.5f);
+                Assert.AreEqual(scroll.content.rect.width,((RectTransform)slots[0].transform).rect.width,.5f);
+                scroll.content.anchoredPosition=new Vector2(0,400116-scroll.viewport.rect.height);
+                update.Invoke(v,new object[]{r,false,false});
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(9993,v.RepeatDataIndex(r,0));Assert.AreEqual(10002,v.RepeatDataIndex(r,9));
+                Assert.IsFalse(after.gameObject.activeSelf);
+                Assert.AreEqual(400116,scroll.content.rect.height,.5f);
+                Assert.IsFalse((bool)configure.Invoke(v,new object[]{r,int.MaxValue,false}));
+                Assert.AreEqual(10002,v.RepeatDataIndex(r,9),"Rejected count must leave previous data intact.");
+                Assert.IsTrue((bool)configure.Invoke(v,new object[]{r,3,false}));
+                Assert.AreEqual(3,v.GetRepeatCount(r));Assert.AreEqual(2,v.RepeatDataIndex(r,2));
+                Assert.IsFalse(before.gameObject.activeSelf);Assert.IsFalse(after.gameObject.activeSelf);
+                Assert.IsTrue((bool)configure.Invoke(v,new object[]{r,0,false}));
+                Assert.IsTrue(v.repeatEmpty[r].activeSelf);Assert.AreEqual(-1,v.RepeatDataIndex(r,0));
+                v.SetRepeatPage(r,20,1);
+                Assert.AreEqual(10,v.RepeatDataIndex(r,0));Assert.AreEqual(2,v.GetRepeatPageCount(r));
+                Assert.IsFalse(before.gameObject.activeSelf);Assert.IsFalse(after.gameObject.activeSelf);
+                for(int i=0;i<10;i++)Assert.AreSame(slots[i],v.elemObjects[v.RowElem(r,i,0)]);
+                Assert.AreEqual(objects,instance.GetComponentsInChildren<Transform>(true).Length);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }

@@ -727,6 +727,12 @@ namespace Armagan.AUI.Core
                 case "view":
                 case "views":
                     break;   // handled by the pool synthesizer
+                case "virtual":
+                    if (a.Value != "true" && a.Value != "false" && a.Value != "")
+                        d.Error(AuiCodes.BadAttributeValue, "virtual is a flag: true or false.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    else if (a.Value != "false" && (ctx.AuthoringOnly || info.Doc.Root.Get("backend") != "native"))
+                        d.Error(AuiCodes.BadAttributeValue, "virtual repeats require the native AUI runtime backend.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "page-duration":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, "page-duration belongs to editor-only page groups; use original runtime page styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);

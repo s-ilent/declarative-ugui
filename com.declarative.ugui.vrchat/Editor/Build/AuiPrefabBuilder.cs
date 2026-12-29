@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 27;
+        public const int BuilderVersion = 28;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -272,7 +272,8 @@ namespace Armagan.AUI.Editor
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
                     var host=c.ScrollContent.TryGetValue(go,out var scrollContent)?scrollContent.gameObject:go;
-                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal"))
+                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
+                        !(n.Tag=="scroll"&&n.Children.Count==1&&n.Children[0].Tag=="repeat"&&Flag(n.Children[0],"virtual")))
                         c.View.nativeCreateHosts[e]=host.transform;
                     foreach(Transform child in host.transform)
                         if(!elementObjects.Contains(child.gameObject))
@@ -327,6 +328,8 @@ namespace Armagan.AUI.Editor
                     if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=parked?r.Layout[ni].IntrinsicW:r.Layout[ni].Local.W;
                     if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=parked?r.Layout[ni].IntrinsicH:r.Layout[ni].Local.H;
                 }
+                if(n.Parent.Tag=="repeat"&&Flag(n.Parent,"virtual")&&n.Tag!="empty")
+                    pw=-1; // virtual rows follow the live scroll content width, not the baked button width
                 float fw=parent.IsRow?s.Grow:(parent.Align=="stretch"&&pw<0?1:0);
                 float fh=!parent.IsRow?s.Grow:(parent.Align=="stretch"&&ph<0?1:0);
                 if(n.Tag=="pages")
@@ -360,13 +363,54 @@ namespace Armagan.AUI.Editor
                     }
                 }
             }
-            if(c.View!=null)c.View.layoutEnabled=false;
+            if(c.View!=null)
+            {
+                c.View.layoutEnabled=false;
+                ConfigureVirtualRepeats(c);
+            }
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
             for(int e=0;e<c.Rects.Length;e++) if(c.Rects[e]!=null)c.BasePos[e]=c.Rects[e].anchoredPosition;
             if(c.View!=null)
                 for(int i=0;i<r.Info.Selects.Count;i++) c.View._AuiPlaceNativeSelect(i);
             else
                 foreach(var sel in r.Info.Selects) PositionNativeSelectPreview(c,sel);
+        }
+
+        private static void ConfigureVirtualRepeats(Ctx c)
+        {
+            var repeats=c.R.Info.Repeats;
+            bool any=false;
+            foreach(var rep in repeats) if(!rep.IsTemplate&&Flag(rep.Node,"virtual")) { any=true;break; }
+            if(!any)return;
+            var v=c.View;int count=repeats.Count;
+            v.repeatVirtualScroll=new ScrollRect[count];
+            v.repeatVirtualBefore=new LayoutElement[count];
+            v.repeatVirtualAfter=new LayoutElement[count];
+            v.repeatVirtualPitch=new float[count];
+            v.repeatVirtualGap=new float[count];
+            var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(v);
+            for(int i=0;i<count;i++)
+            {
+                var rep=repeats[i];if(rep.IsTemplate||!Flag(rep.Node,"virtual"))continue;
+                var node=rep.Node;
+                var scroll=c.Objects[c.R.Map.Elem(node.Parent,0)].GetComponent<ScrollRect>();
+                var holder=c.Objects[c.R.Map.Elem(node,0)].transform;
+                var before=Child(holder,"Virtual Before");var after=Child(holder,"Virtual After");
+                before.SetAsFirstSibling();after.SetAsLastSibling();
+                var leading=before.gameObject.AddComponent<LayoutElement>();
+                var trailing=after.gameObject.AddComponent<LayoutElement>();
+                foreach(var item in new[]{leading,trailing})
+                {
+                    item.minHeight=0;item.preferredHeight=0;item.flexibleHeight=0;
+                    item.gameObject.SetActive(false);
+                }
+                var gap=c.R.Styles[node.Index].Gap;
+                v.repeatVirtualScroll[i]=scroll;v.repeatVirtualBefore[i]=leading;v.repeatVirtualAfter[i]=trailing;
+                v.repeatVirtualGap[i]=gap;v.repeatVirtualPitch[i]=c.R.Styles[rep.Template.Index].Height.Value+gap;
+                // A direct existing Udon event target: no per-row runtime behaviour and
+                // no polling when the native ScrollRect has not changed its bounds.
+                UnityEventTools.AddStringPersistentListener(scroll.onValueChanged,ub.SendCustomEvent,"_AuiVirtualScrollChanged");
+            }
         }
 
         private static void PositionNativeSelectPreview(Ctx c,AuiSelectInfo sel)
@@ -2008,7 +2052,7 @@ namespace Armagan.AUI.Editor
             HashSet<string> exports = AuiProgramAssets.ExportedSymbols(program);
             if (exports != null)
             {
-                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
+                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "repeatVirtualScroll", "repeatVirtualBefore", "repeatVirtualAfter", "repeatVirtualPitch", "repeatVirtualGap", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
                     if (!exports.Contains(must)) throw new System.InvalidOperationException(AuiCodes.ExportMissing + " " + c.R.ViewName + ": '" + must + "' is not an exported symbol; a cross-behaviour write to it would be a silent no-op.");
             }
         }

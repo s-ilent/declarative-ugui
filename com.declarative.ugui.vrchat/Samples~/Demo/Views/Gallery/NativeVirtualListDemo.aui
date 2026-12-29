@@ -1,0 +1,38 @@
+<view name="NativeVirtualListDemo" id="trackBrowser" width="600" height="440" backend="native">
+  <link href="Showcase.auis"/>
+  <style>
+    view { align: stretch; show: none; gap: 8; }
+    .track-toolbar { flex-direction: row; align: center; gap: 8; }
+    .track-row { flex-direction: row; align: center; height: 36; padding: 0 12; gap: 12; background: sprite(Rounded8) var(--card); }
+    .track-index { width: 90; font-size: 15; color: var(--muted); }
+    .track-name { grow: 1; }
+    .track-state { width: 80; font-size: 15; color: var(--accent); text-align: right; }
+    .track-action { height: 34; padding: 4 10; }
+  </style>
+  <text class="title">Track browser</text>
+  <panel class="track-toolbar">
+    <button onclick="All" class="track-action">All tracks</button>
+    <button onclick="ShortList" class="track-action">Shortlist</button>
+    <button onclick="EmptyList" class="track-action">Empty</button>
+    <spacer/>
+    <text text="{summary}"/>
+  </panel>
+  <scroll id="tracksScroll" style="height: 252; padding: 0; align: stretch; justify: start; background: var(--panel)" scrollbar="auto">
+    <repeat id="tracks" max="10" virtual="true" onselect="Pick" style="gap: 4; padding: 0; align: stretch; justify: start">
+      <panel class="track-row">
+        <text class="track-index" text="{item.number}"/>
+        <text class="track-name" text="{item.title}"/>
+        <text class="track-state" text="{item.state}"/>
+      </panel>
+      <empty><text>No matching tracks</text></empty>
+    </repeat>
+  </scroll>
+  <panel class="track-toolbar">
+    <button onclick="First" class="track-action">First track</button>
+    <spacer/>
+    <text text="{windowLabel}"/>
+    <spacer/>
+    <button onclick="Last" class="track-action">Last track</button>
+  </panel>
+  <text text="{selection}"/>
+</view>

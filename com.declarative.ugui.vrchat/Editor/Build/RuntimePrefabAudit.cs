@@ -71,6 +71,28 @@ namespace Armagan.AUI.Editor
                                 }
                     }
                 }
+                // Virtual scroll events target the existing view's Udon behaviour.
+                var scrolls=Read(ub,"repeatVirtualScroll") as ScrollRect[];
+                if(scrolls!=null&&scrolls.Length>0)
+                {
+                    var before=Read(ub,"repeatVirtualBefore") as LayoutElement[];
+                    var after=Read(ub,"repeatVirtualAfter") as LayoutElement[];
+                    var pitch=Read(ub,"repeatVirtualPitch") as float[];
+                    var gap=Read(ub,"repeatVirtualGap") as float[];
+                    var repeats=Read(ub,"repeatMax") as int[];
+                    if(before==null||after==null||pitch==null||gap==null||repeats==null||
+                        before.Length!=scrolls.Length||after.Length!=scrolls.Length||pitch.Length!=scrolls.Length||
+                        gap.Length!=scrolls.Length||repeats.Length!=scrolls.Length)
+                        errors.Add(prefix+"Missing native virtual repeat tables in serialized heap.");
+                    else for(int i=0;i<scrolls.Length;i++)
+                    {
+                        if(scrolls[i]==null)continue;
+                        if(before[i]==null||after[i]==null||pitch[i]<=0||gap[i]<0||
+                            before[i].transform.parent!=after[i].transform.parent||
+                            !before[i].transform.IsChildOf(scrolls[i].content)||!Wired(scrolls[i].onValueChanged,ub))
+                            errors.Add(prefix+"Invalid virtual repeat scroll or spacer binding "+i);
+                    }
+                }
                 for (int e = 0; e < objects.Length; e++)
                 {
                     if (objects[e] != null && !objects[e].transform.IsChildOf(view.transform))

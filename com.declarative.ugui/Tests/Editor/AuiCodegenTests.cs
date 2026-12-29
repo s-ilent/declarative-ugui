@@ -68,6 +68,20 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void VirtualRepeatRetainsOriginalGeneratedRowSurface()
+        {
+            const string markup = "<view name=\"Demo\" backend=\"native\"><scroll><repeat id=\"rows\" max=\"10\" virtual=\"true\" onselect=\"Pick\"><panel><text text=\"{item.label}\"/></panel></repeat></scroll></view>";
+            AuiDiagnosticBag bag; AuiIndexMap map;
+            string src = Generate(markup, out bag, out map);
+            Assert.IsFalse(bag.HasErrors, string.Join("\n", bag.Items.Where(x => x.Severity == AuiSeverity.Error)));
+            StringAssert.Contains("public int RowsCount", src);
+            StringAssert.Contains("public void SetRowsLabel(int row, string value)", src);
+            StringAssert.Contains("Pick(row)", src);
+            Generate(markup.Replace("backend=\"native\"","backend=\"baked\""),out bag,out map);
+            Assert.IsTrue(bag.HasErrors,"The baked solver must not silently ignore virtual=true.");
+        }
+
+        [Test]
         public void OutputIsDeterministic()
         {
             AuiDiagnosticBag b1, b2; AuiIndexMap m1, m2;

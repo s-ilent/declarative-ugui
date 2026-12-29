@@ -165,6 +165,13 @@ namespace Armagan.AUI
         private int[] _repeatCount;
         private int[] _repeatPageStart, _repeatDataCount;
         private int _repeatPageStash;
+        [HideInInspector] public ScrollRect[] repeatVirtualScroll;
+        [HideInInspector] public LayoutElement[] repeatVirtualBefore;
+        [HideInInspector] public LayoutElement[] repeatVirtualAfter;
+        [HideInInspector] public float[] repeatVirtualPitch;
+        [HideInInspector] public float[] repeatVirtualGap;
+        private bool[] _repeatVirtualActive;
+        private const float VirtualExtentLimit = 1000000f;
         private int[] _selectValue;
         /// <summary>Keys already warned about once (class names, variable names) so a binding fed a typo does not log every frame.</summary>
         private string _warnedKeys = "";
@@ -858,6 +865,7 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = repeat; _auiStashI2 = count; _AuiStart(); repeat = _auiStashI; count = _auiStashI2; }
             if (!CanPageRepeat(repeat)) return;
+            StopVirtualRepeat(repeat);
             int countClamped = Mathf.Clamp(count, 0, repeatMax[repeat]);
             bool remapped = _repeatPageStart[repeat] != 0;
             _repeatPageStart[repeat] = 0;
@@ -896,6 +904,7 @@ namespace Armagan.AUI
                 _AuiStart(); repeat = _auiStashI; total = _auiStashI2; page = _repeatPageStash;
             }
             if (!CanPageRepeat(repeat)) return -1;
+            StopVirtualRepeat(repeat);
             int capacity = repeatMax[repeat];
             total = Mathf.Max(0, total);
             // Integer ceiling avoids float precision loss and overflow for large catalogs.
@@ -913,14 +922,14 @@ namespace Armagan.AUI
         public int GetRepeatPage(int repeat)
         {
             repeat = EnsureStartedI(repeat);
-            return CanPageRepeat(repeat) ? _repeatPageStart[repeat] / repeatMax[repeat] : -1;
+            return CanPageRepeat(repeat) && !VirtualRepeatActive(repeat) ? _repeatPageStart[repeat] / repeatMax[repeat] : -1;
         }
 
         /// <summary>Number of pages; an empty list has one empty page for navigation.</summary>
         public int GetRepeatPageCount(int repeat)
         {
             repeat = EnsureStartedI(repeat);
-            if (!CanPageRepeat(repeat)) return 0;
+            if (!CanPageRepeat(repeat) || VirtualRepeatActive(repeat)) return 0;
             int total = _repeatDataCount[repeat];
             return total == 0 ? 1 : 1 + (total - 1) / repeatMax[repeat];
         }
@@ -951,6 +960,121 @@ namespace Armagan.AUI
                 repeatEmpty[repeat].SetActive(count == 0);
             MarkLayoutDirty();
         }
+
+        // ================================================================ native repeat virtualization
+
+        private bool CanVirtualRepeat(int repeat)
+        {
+            return !layoutEnabled && CanPageRepeat(repeat) && repeatVirtualScroll != null &&
+                repeatVirtualBefore != null && repeatVirtualAfter != null && repeatVirtualPitch != null && repeatVirtualGap != null &&
+                repeat < repeatVirtualScroll.Length && repeat < repeatVirtualBefore.Length && repeat < repeatVirtualAfter.Length &&
+                repeat < repeatVirtualPitch.Length && repeat < repeatVirtualGap.Length &&
+                repeatVirtualScroll[repeat] != null && repeatVirtualScroll[repeat].content != null &&
+                repeatVirtualScroll[repeat].viewport != null && repeatVirtualBefore[repeat] != null &&
+                repeatVirtualAfter[repeat] != null && repeatVirtualPitch[repeat] > 0f;
+        }
+
+        private bool VirtualRepeatActive(int repeat)
+        {
+            return _repeatVirtualActive != null && repeat >= 0 && repeat < _repeatVirtualActive.Length && _repeatVirtualActive[repeat];
+        }
+
+        /// <summary>Configure a virtual=true repeat for total records and scroll to the beginning.
+        /// The window callback fills the existing local rows. No data or objects are allocated per record.
+        /// False leaves the previous window intact (invalid repeat or excessive physical extent).</summary>
+        public bool SetVirtualRepeatCount(int repeat, int total)
+        {
+            if (!_started) { _auiStashI = repeat; _auiStashI2 = total; _AuiStart(); repeat = _auiStashI; total = _auiStashI2; }
+            return ConfigureVirtualRepeat(repeat, total, true);
+        }
+
+        private bool ConfigureVirtualRepeat(int repeat, int total, bool notify)
+        {
+            if (!CanVirtualRepeat(repeat)) return false;
+            total = Mathf.Max(0, total);
+            if (total * repeatVirtualPitch[repeat] > VirtualExtentLimit) return false;
+            if (_repeatVirtualActive == null) _repeatVirtualActive = new bool[_repeatCount.Length];
+            _repeatVirtualActive[repeat] = true;
+            _repeatDataCount[repeat] = total;
+            var scroll = repeatVirtualScroll[repeat];
+            scroll.velocity = Vector2.zero;
+            scroll.content.anchoredPosition = Vector2.zero;
+            UpdateVirtualRepeat(repeat, true, notify);
+            return true;
+        }
+
+        /// <summary>Scroll a configured virtual repeat to a record (clamped to the scroll bounds).</summary>
+        public bool ScrollVirtualRepeatTo(int repeat, int dataIndex)
+        {
+            if (!_started) { _auiStashI = repeat; _auiStashI2 = dataIndex; _AuiStart(); repeat = _auiStashI; dataIndex = _auiStashI2; }
+            if (!CanVirtualRepeat(repeat) || !VirtualRepeatActive(repeat)) return false;
+            int total = _repeatDataCount[repeat];
+            var scroll = repeatVirtualScroll[repeat];
+            float offset = Mathf.Clamp(dataIndex, 0, Mathf.Max(0,total-1)) * repeatVirtualPitch[repeat];
+            scroll.velocity = Vector2.zero;
+            scroll.content.anchoredPosition = new Vector2(0f, Mathf.Min(offset, VirtualMaxOffset(repeat)));
+            UpdateVirtualRepeat(repeat, false, true);
+            return true;
+        }
+
+        private float VirtualMaxOffset(int repeat)
+        {
+            float extent = Mathf.Max(0f, _repeatDataCount[repeat] * repeatVirtualPitch[repeat] - repeatVirtualGap[repeat]);
+            return Mathf.Max(0f, extent - repeatVirtualScroll[repeat].viewport.rect.height);
+        }
+
+        /// <summary>Persistent ScrollRect listener. Work is bounded by authored repeat count
+        /// and only rebinds rows when their data window changes.</summary>
+        public void _AuiVirtualScrollChanged()
+        {
+            if (!_started || _broken || _repeatVirtualActive == null) return;
+            for (int r = 0; r < _repeatVirtualActive.Length; r++)
+                if (_repeatVirtualActive[r] && CanVirtualRepeat(r) && repeatVirtualScroll[r].gameObject.activeInHierarchy)
+                    UpdateVirtualRepeat(r, false, true);
+        }
+
+        private void UpdateVirtualRepeat(int repeat, bool force, bool notify)
+        {
+            int total = _repeatDataCount[repeat], capacity = repeatMax[repeat];
+            float pitch = repeatVirtualPitch[repeat], gap = repeatVirtualGap[repeat];
+            var scroll = repeatVirtualScroll[repeat];
+            float offset = Mathf.Clamp(scroll.content.anchoredPosition.y, 0f, VirtualMaxOffset(repeat));
+            // Keep an overscan row above the viewport, except at either end.
+            int first = Mathf.Clamp(Mathf.FloorToInt(offset / pitch) - 1, 0, Mathf.Max(0, total - capacity));
+            int count = Mathf.Min(capacity, total - first);
+            if (!force && first == _repeatPageStart[repeat] && count == _repeatCount[repeat]) return;
+            _repeatPageStart[repeat] = first;
+            // Each spacer replaces hidden rows AND their intervening gaps. The native
+            // VerticalLayoutGroup supplies the boundary gap itself.
+            SetVirtualSpacer(repeatVirtualBefore[repeat], first, pitch, gap);
+            SetVirtualSpacer(repeatVirtualAfter[repeat], total - first - count, pitch, gap);
+            ApplyRepeatCount(repeat, count, true);
+            if (notify) OnVirtualRepeatWindowChanged(repeat, first, count);
+        }
+
+        private void SetVirtualSpacer(LayoutElement item, int rows, float pitch, float gap)
+        {
+            float height = rows > 0 ? rows * pitch - gap : 0f;
+            if (item.preferredHeight != height) item.preferredHeight = height;
+            if (item.minHeight != height) item.minHeight = height;
+            if (item.gameObject.activeSelf != (rows > 0)) item.gameObject.SetActive(rows > 0);
+        }
+
+        private void StopVirtualRepeat(int repeat)
+        {
+            if (!VirtualRepeatActive(repeat)) return;
+            _repeatVirtualActive[repeat] = false;
+            SetVirtualSpacer(repeatVirtualBefore[repeat], 0, 0, 0);
+            SetVirtualSpacer(repeatVirtualAfter[repeat], 0, 0, 0);
+            var scroll = repeatVirtualScroll[repeat];
+            scroll.velocity = Vector2.zero;
+            scroll.content.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>Override in the view's controller. Rebind local slots 0..count-1 using
+        /// the original generated item setters, with data indices first..first+count-1.
+        /// Selection and data are controller-owned, as with paginated repeats.</summary>
+        protected virtual void OnVirtualRepeatWindowChanged(int repeat, int first, int count) { }
 
         /// <summary>Element index of a template node in a given row.</summary>
         public int RowElem(int repeat, int row, int offset)

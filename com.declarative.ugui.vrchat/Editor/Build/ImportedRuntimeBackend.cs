@@ -119,6 +119,7 @@ namespace Armagan.AUI.Editor
                 if(n.Parent.Tag=="template"&&(s.Anchor!="none"||s.IsAbsolute||s.IsDisplayNone))
                     Error(r,n,"DUI302","A native template instance root must participate in its destination's flow.");
             }
+            if(n.Tag=="repeat"&&NativeAuthoring.Flag(n,"virtual")) ValidateVirtualRepeat(r,n,s);
             if(n.Tag=="select")
             {
                 float rowHeight=0;
@@ -151,6 +152,47 @@ namespace Armagan.AUI.Editor
             foreach(var sheet in r.Sheets)foreach(var rule in sheet.Rules)
                 if(rule.Selectors.Any(sel=>sel.State!=null&&sel.Matches(n.Tag,n.Classes))&&rule.Declarations.Any(decl=>geometry.Contains(decl.Property)))
                     Error(r,n,"DUI302","State-dependent geometry requires the baked solver.");
+        }
+        // A virtual repeat has one vertical flow owner and one fixed pitch. Keep
+        // ordinary repeats, templates and the original solver completely unchanged.
+        static void ValidateVirtualRepeat(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
+        {
+            var repeat=r.Info.Repeats.FirstOrDefault(x=>x.Node==n);
+            var parent=n.Parent;
+            if(repeat==null||repeat.Template==null||parent==null||parent.Tag!="scroll"||parent.Children.Count!=1)
+            {
+                Error(r,n,"DUI303","A virtual repeat must be the sole child of a native scroll with one row template."); return;
+            }
+            for(var p=parent.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="template"||p.Tag=="repeat")
+                    Error(r,n,"DUI303","Virtual repeats cannot be nested in repeated or parked instances.");
+            var host=r.Styles[parent.Index];var row=r.Styles[repeat.Template.Index];
+            if(!NativeAuthoring.Fixed(host.Height)||host.Height.Value<=0||host.Grow!=0||host.Number("shrink",0)!=0||
+                host.Align!="stretch"||host.Padding.Horizontal!=0||host.Padding.Vertical!=0||
+                (host.MinHeight.IsSet&&host.MinHeight.Value>host.Height.Value))
+                Error(r,parent,"DUI303","Virtual scroll requires a fixed viewport height, zero padding, stretch alignment and no vertical flex.");
+            if(s.IsRow||s.Wrap||s.Justify!="start"||s.Align!="stretch"||s.Grow!=0||s.Number("shrink",0)!=0||
+                s.Height.IsSet||s.MinHeight.IsSet||s.Padding.Horizontal!=0||s.Padding.Vertical!=0||s.Gap<0||
+                s.IsAbsolute||s.Anchor!="none"||s.IsDisplayNone)
+                Error(r,n,"DUI303","Virtual repeat must be a start-aligned vertical flow with stretch alignment, zero padding, no height or flex override, and nonnegative gap.");
+            var root=repeat.Template;
+            if((root.Tag!="panel"&&root.Tag!="div")||!NativeAuthoring.Fixed(row.Height)||row.Height.Value<=0||
+                row.Grow!=0||row.Number("shrink",0)!=0||row.Width.IsSet||row.IsAbsolute||row.Anchor!="none"||
+                row.IsDisplayNone||root.HasAttribute("if")||NativeAuthoring.Flag(root,"hidden")||
+                (row.MinHeight.IsSet&&row.MinHeight.Value>row.Height.Value))
+                Error(r,root,"DUI303","Virtual rows must be visible stretch-width panels of fixed positive height without flex or conditional visibility.");
+            else if(NativeAuthoring.Fixed(host.Height)&&repeat.Max<Math.Ceiling(host.Height.Value/(row.Height.Value+s.Gap))+2)
+                Error(r,n,"DUI303","Repeat max must cover the fixed viewport plus two overscan rows.");
+            // Only display/row selection in this first implementation. Stateful controls
+            // need a separate focus and drag lifetime contract when a row changes identity.
+            foreach(var child in r.Doc.Nodes)
+            {
+                bool inside=false;
+                for(var p=child.Parent;p!=null;p=p.Parent) if(p==root){inside=true;break;}
+                if(inside&&(child.IsComponentTag||!(child.Tag=="panel"||child.Tag=="div"||child.Tag=="text"||child.Tag=="icon"||
+                    child.Tag=="image"||child.Tag=="rawimage"||child.Tag=="spacer")))
+                    Error(r,child,"DUI303","Virtual rows support display content and repeat onselect, not independently interactive controls.");
+            }
         }
         public override GameObject Import(AssetImportContext ctx,ViewImporter options,ViewSource metadata)
         {
