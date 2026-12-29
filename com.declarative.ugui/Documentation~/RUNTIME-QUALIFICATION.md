@@ -24,7 +24,7 @@ This pass addresses source-level integration blockers found while following the 
 | Native dynamic geometry, nested runtime views, native pages/modals/selects | Still incomplete |
 | SDK-free equivalent of AUI's runtime | Still incomplete; base package remains SDK-free static authoring |
 
-No PML extensions, migration tooling, generated prefab sidecars or scene references on importer assets added. The package does not claim full upstream runtime parity. See the original gallery's sample README for the precise editor and runtime qualification procedure.
+No migration tooling, generated prefab sidecars or scene references on importer assets added. The package does not claim full upstream runtime parity. See the original gallery's sample README for the precise editor and runtime qualification procedure.
 
 ## Atmosphere controls iteration follow-up
 

@@ -1,4 +1,4 @@
-/* Sheet geometry follows the reference's 640 × 480 coordinate system. */
+/* Shared sample skin in a 640 × 480 logical coordinate system. */
 view { color: #FFFFFF; font-size: 16; }
 .sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: sprite(Sheet.png); }
 .watermark { position: absolute; left: 260; top: -15; width: 380; height: 380; }

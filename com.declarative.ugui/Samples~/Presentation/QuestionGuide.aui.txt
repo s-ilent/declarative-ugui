@@ -25,15 +25,12 @@
     <panel id="qaHost" class="qa-host">
       <text id="intro" class="intro">Choose a category, then select a question.</text>
       <select id="category" class="category" value="0">
-        <!-- OPTIONS BEGIN -->
         <option value="menu">Menu</option>
         <option value="group0">Navigation</option>
         <option value="group1">Text and display</option>
-        <!-- OPTIONS END -->
       </select>
       <pages id="groups" page-select="category" default="menu" page-duration="0.12" style="height: 172">
         <page id="menu" class="question-page"><panel id="empty" style="height: 150; padding: 12; background: #FFFFFFE8"><text id="emptyText" class="copy">Select a category to view its questions.</text></panel></page>
-        <!-- GROUPS BEGIN -->
       <page id="group0" class="question-page">
         <scroll id="list0" class="question-list">
           <button id="q0" class="question" open-modal="q0Answer" click-sound="GuideClick.wav"><text id="q0Mark" class="mark">Q</text><text id="q0Label" class="question-label" wrap="true">How do I move between controls?</text></button>
@@ -53,13 +50,11 @@
           <button id="q10" class="question" open-modal="q10Answer" click-sound="GuideClick.wav"><text id="q10Mark" class="mark">Q</text><text id="q10Label" class="question-label" wrap="true">Why is there a short sound?</text></button>
         </scroll>
       </page>
-        <!-- GROUPS END -->
       </pages>
     </panel>
   </panel>
   <image id="titleArt" class="title-art" src="Title.png"/>
   <text id="title" class="title">Questions and answers</text>
-  <!-- ANSWERS BEGIN -->
   <modal id="q0Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q0Heading" class="answer-heading"><text id="q0Q" class="mark">Q</text><text id="q0Title" class="question-label" wrap="true">How do I move between controls?</text></panel>
     <panel id="q0Body" class="answer-body"><text id="q0A" class="mark">A</text><scroll id="q0Scroll" class="answer-scroll"><text id="q0Copy" class="copy" rich="true" wrap="true" valign="top">Select a control with the directional input or point at it with a pointer. A focused button can be activated without moving the pointer.</text></scroll></panel>
@@ -115,5 +110,4 @@
     <panel id="q10Body" class="answer-body"><text id="q10A" class="mark">A</text><scroll id="q10Scroll" class="answer-scroll"><text id="q10Copy" class="copy" rich="true" wrap="true" valign="top">An optional local sound clip is played by the native activation event. It does not control navigation.</text></scroll></panel>
     <button id="q10Back" class="back" close-modal="q10Answer" click-sound="GuideClick.wav">Back</button>
   </modal>
-  <!-- ANSWERS END -->
 </view>

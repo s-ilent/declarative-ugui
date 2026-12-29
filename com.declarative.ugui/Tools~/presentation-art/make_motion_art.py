@@ -10,7 +10,7 @@ icons=['controls','login','menu','content','navigator','mail','chat','files','ma
 colors=[(121,209,240),(134,218,189),(164,184,249),(227,191,124),(127,215,240),(225,197,134),(176,203,247),(144,214,181),(209,173,242),(151,176,188),(235,211,147)]
 
 def tile(i,frame):
-    # 3x supersampling produces crisp, antialiased curves at original PML-scale dimensions.
+    # 3x supersampling produces crisp, antialiased curves at authored sample dimensions.
     k=3; w,h=198,49
     im=Image.new('RGBA',(w*k,h*k));d=ImageDraw.Draw(im)
     def xy(v): return tuple(round(a*k) for a in v)

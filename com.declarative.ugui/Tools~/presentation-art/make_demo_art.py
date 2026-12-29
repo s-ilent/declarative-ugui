@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate original test skins; no PML assets included. Requires Pillow."""
+"""Generate original presentation sample skins. Requires Pillow."""
 from pathlib import Path
 import math
 from PIL import Image, ImageDraw

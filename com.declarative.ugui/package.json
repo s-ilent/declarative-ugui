@@ -16,7 +16,7 @@
     },
     {
       "displayName": "Layered presentation guide",
-      "description": "Layered BasicGuide, MotionGuide state animation, ArrivalGuide lifecycle, InteractiveGuide, RichGuide multimedia text and PageGuide navigation, ModalGuide and PopupGuide overlays and TooltipGuide contextual guidance and ProceduralGuide SDF panels; original artwork",
+      "description": "Layered skins, state and lifecycle animation, rich text, pages, dialogs, cascading menus, tooltips, sound cues and procedural styling; original sample artwork.",
       "path": "Samples~/Presentation"
     }
   ],

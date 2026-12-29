@@ -1,4 +1,4 @@
-/* Companion benchmark to help/in02.pml: native layout and opt-in per-button Animator. */
+/* Animated tile sample: native layout and opt-in per-button Animator. */
 view { color: #FFFFFF; font-size: 16; }
 .motion-sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: sprite(Sheet.png); }
 .motion-title-art { position: absolute; left: 30; top: 44; width: 594; height: 78; }

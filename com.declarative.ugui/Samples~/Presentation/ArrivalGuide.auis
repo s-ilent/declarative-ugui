@@ -1,4 +1,4 @@
-/* PML-inspired staged sheet and staggered category presentation. No hover Animators. */
+/* Staged sheet and staggered category presentation. No hover Animators. */
 view { color: #FFFFFF; font-size: 16; }
 .arrival-sheet { position: absolute; left: 0; right: 0; top: 60; bottom: 40; background: sprite(Sheet.png); enter: fade 180ms out-quad; exit: fade 160ms in-quad; exit-delay: .32; }
 .arrival-title-art { position: absolute; left: 30; top: 44; width: 594; height: 78; enter: fade-scale 220ms out-quad; exit: fade 150ms in-quad; }

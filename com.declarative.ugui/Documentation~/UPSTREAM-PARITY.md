@@ -24,7 +24,7 @@ Baseline: the supplied pinned AUI and Horizon source archive, compared with prev
 
 ## Outstanding verification and restrictions
 
-No Unity executable or C# compiler is available in the build environment. No C# build, imported prefab output, Udon heap execution, rendering, interaction, fileID/override test or gallery self-test has been executed. Import-worker support for UdonSharp proxy serialization and asset dependency cycles is a particular risk. Original SDK gallery and tests are included for qualification, not represented as passing. Native dynamic layout, advanced controls and the SDK-free runtime are not at full upstream feature parity. PML has not been used to add features before parity qualification. No sidecar prefab generator, migration tool or scene-reference importer field is included.
+No Unity executable or C# compiler is available in the build environment. No C# build, imported prefab output, Udon heap execution, rendering, interaction, fileID/override test or gallery self-test has been executed. Import-worker support for UdonSharp proxy serialization and asset dependency cycles is a particular risk. Original SDK gallery and tests are included for qualification, not represented as passing. Native dynamic layout, advanced controls and the SDK-free runtime are not at full upstream feature parity. No sidecar prefab generator, migration tool or scene-reference importer field is included.
 
 ## Preview.10 follow-up
 
