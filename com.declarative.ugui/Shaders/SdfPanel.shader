@@ -145,8 +145,10 @@ Shader "Declarative uGUI/SDF Panel"
                 scale=max(scale,1e-12);
                 float det=a.x*b.y-a.y*b.x;
                 if(abs(det)<scale*scale*1e-7)return 0;
-                float inv=1.0/det;
-                return float2(length((x*b.y-y*a.y)*inv),length((y*a.x-x*b.x)*inv));
+                // Length is sign-independent. Apply the positive reciprocal
+                // to the two scalar lengths, not the six vector components.
+                float inv=1.0/abs(det);
+                return float2(length(x*b.y-y*a.y),length(y*a.x-x*b.x))*inv;
             }
             // Select the coefficients once for the same two diagonal curves.
             // Horner evaluation and conditional selects avoid eight branch diamonds.
