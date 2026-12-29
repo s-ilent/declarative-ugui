@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Armagan.AUI
 {
@@ -22,6 +23,11 @@ namespace Armagan.AUI
         [HideInInspector] public string[] slotView;
         [HideInInspector] public int[] slotTemplate;
 
+        // Native flow uses the same parked instances and linked element tree. These tables
+        // identify actual Unity flow hosts (including ScrollRect content) and movable roots.
+        [HideInInspector] public Transform[] nativeCreateHosts;
+        [HideInInspector] public LayoutElement[] nativeCreateItems;
+
         private bool[] _instanceLive;   // [repeat row] flattened: repeatFirst offsets differ, so index by (repeat index * 64 + row)
         private const int MaxRows = 64;
 
@@ -29,6 +35,68 @@ namespace Armagan.AUI
         {
             int reps = repeatFirst == null ? 0 : repeatFirst.Length;
             _instanceLive = new bool[Mathf.Max(1, reps * MaxRows)];
+            if (!NativeCreation()) return;
+            // Parked roots are physically under their inactive holders but are not live
+            // logical children. Detach their sibling links before using the free list.
+            for (int t = 0; t < reps; t++)
+                if (IsTemplate(t))
+                    for (int row = 0; row < repeatMax[t]; row++)
+                        Unlink(InstanceElem(t, row));
+        }
+
+        private bool NativeCreation()
+        {
+            return !layoutEnabled && elemObjects != null && layParent != null &&
+                nativeCreateHosts != null && nativeCreateHosts.Length == elemObjects.Length &&
+                nativeCreateItems != null && nativeCreateItems.Length == elemObjects.Length;
+        }
+
+        private bool NativeParent(int parent)
+        {
+            return NativeCreation() && parent >= 0 && parent < nativeCreateHosts.Length && nativeCreateHosts[parent] != null;
+        }
+
+        private bool CountsAsChild(int elem)
+        {
+            return layKind[elem] != LK_IGNORE && (!NativeCreation() || (layFlags[elem] & LF_ABSOLUTE) == 0);
+        }
+
+        private void PlaceNativeInstance(int elem, int parent)
+        {
+            Transform host = nativeCreateHosts[parent];
+            Transform tr = elemObjects[elem].transform;
+            LayoutElement item = nativeCreateItems[elem];
+            // Only flexible axes depend on the destination. The authored preferred and
+            // minimum sizes, chrome, and internal layout stay on the reusable instance.
+            bool row = (layFlags[parent] & LF_ROW) != 0;
+            bool stretch = layAlign[parent] == ALIGN_STRETCH;
+            bool nested = layKind[elem] == LK_NESTED;
+            item.flexibleWidth = nested ? 0f : row ? layGrow[elem] : stretch && laySizeKind[6 * elem + SZ_W] != SIZE_MM ? 1f : 0f;
+            item.flexibleHeight = nested ? 0f : !row ? layGrow[elem] : stretch && laySizeKind[6 * elem + SZ_H] != SIZE_MM ? 1f : 0f;
+            tr.SetParent(host, false);
+            // Resolve logical order against actual siblings, not a count that includes
+            // chrome, modal scrims, parked holders or the scroll viewport.
+            Transform before = null, after = null;
+            bool found = false;
+            for (int c = layFirstChild[parent]; c >= 0; c = layNextSibling[c])
+            {
+                if (c == elem) { found = true; continue; }
+                if (!CountsAsChild(c) || elemObjects[c] == null || elemObjects[c].transform.parent != host) continue;
+                if (found) { after = elemObjects[c].transform; break; }
+                before = elemObjects[c].transform;
+            }
+            int old = tr.GetSiblingIndex();
+            if (after != null)
+            {
+                int at = after.GetSiblingIndex();
+                tr.SetSiblingIndex(old < at ? at - 1 : at);
+            }
+            else if (before != null)
+            {
+                int at = before.GetSiblingIndex();
+                tr.SetSiblingIndex(old < at ? at : at + 1);
+            }
+            else tr.SetAsFirstSibling();
         }
 
         private bool IsTemplate(int repeat)
@@ -73,8 +141,9 @@ namespace Armagan.AUI
         public int CreateElement(int template, int parent, int index)
         {
             if (!_started) { _auiStashI = template; _auiStashI2 = parent; _AuiStart(); template = _auiStashI; parent = _auiStashI2; }
-            if (!IsTemplate(template) || !_layoutReady) return -1;
-            if (parent < 0 || parent >= layParent.Length || layKind[parent] == LK_IGNORE || layKind[parent] == LK_TEXT || layKind[parent] == LK_LEAF)
+            bool native = NativeCreation();
+            if (!IsTemplate(template) || (!_layoutReady && !native)) return -1;
+            if (native ? !NativeParent(parent) : parent < 0 || parent >= layParent.Length || layKind[parent] == LK_IGNORE || layKind[parent] == LK_TEXT || layKind[parent] == LK_LEAF)
             {
                 Debug.LogWarning("[AUI] " + name + ": CreateElement needs a container parent; element " + parent + " is not one.");
                 return -1;
@@ -88,16 +157,21 @@ namespace Armagan.AUI
                 return -1;
             }
             int elem = InstanceElem(template, row);
+            if (native && (elem <= parent || nativeCreateItems[elem] == null || elemObjects[elem] == null)) return -1;
             _instanceLive[template * MaxRows + row] = true;
             Link(elem, parent, index);
             GameObject go = elemObjects[elem];
             if (go != null)
             {
-                go.transform.SetParent(elemObjects[parent].transform, false);
-                go.transform.SetSiblingIndex(SiblingIndexFor(elem, parent));
+                if (native) PlaceNativeInstance(elem, parent);
+                else
+                {
+                    go.transform.SetParent(elemObjects[parent].transform, false);
+                    go.transform.SetSiblingIndex(SiblingIndexFor(elem, parent));
+                }
                 go.SetActive(true);
             }
-            _shown[elem] = true;
+            if (_shown != null) _shown[elem] = true;
             if (_stylesReady) ReResolveSubtree(elem);
             MarkLayoutDirty();
             return elem;
@@ -137,7 +211,7 @@ namespace Armagan.AUI
             _instanceLive[t * MaxRows + row] = false;
             ResetPointerStatesUnder(elem);
             Unlink(elem);
-            _shown[elem] = false;
+            if (_shown != null) _shown[elem] = false;
             GameObject go = elemObjects[elem];
             if (go != null)
             {
@@ -154,14 +228,19 @@ namespace Armagan.AUI
             if (!_started) { _auiStashI = elem; _auiStashI2 = newParent; _AuiStart(); elem = _auiStashI; newParent = _auiStashI2; }
             int t = TemplateOf(elem);
             if (t < 0 || !IsInstanceLive(t, InstanceRow(t, elem))) return;
-            if (newParent < 0 || newParent >= layParent.Length) return;
+            bool native = NativeCreation();
+            if (native ? !NativeParent(newParent) || newParent >= elem : newParent < 0 || newParent >= layParent.Length) return;
             Unlink(elem);
             Link(elem, newParent, index);
             GameObject go = elemObjects[elem];
             if (go != null)
             {
-                go.transform.SetParent(elemObjects[newParent].transform, false);
-                go.transform.SetSiblingIndex(SiblingIndexFor(elem, newParent));
+                if (native) PlaceNativeInstance(elem, newParent);
+                else
+                {
+                    go.transform.SetParent(elemObjects[newParent].transform, false);
+                    go.transform.SetSiblingIndex(SiblingIndexFor(elem, newParent));
+                }
             }
             if (_stylesReady) ReResolveSubtree(elem);
             MarkLayoutDirty();
@@ -228,7 +307,7 @@ namespace Armagan.AUI
         {
             if (layFirstChild == null || parent < 0 || parent >= layFirstChild.Length) return 0;
             int n = 0;
-            for (int c = layFirstChild[parent]; c >= 0; c = layNextSibling[c]) if (layKind[c] != LK_IGNORE) n++;
+            for (int c = layFirstChild[parent]; c >= 0; c = layNextSibling[c]) if (CountsAsChild(c)) n++;
             return n;
         }
 
@@ -238,7 +317,7 @@ namespace Armagan.AUI
             int n = 0;
             for (int c = layFirstChild[parent]; c >= 0; c = layNextSibling[c])
             {
-                if (layKind[c] == LK_IGNORE) continue;
+                if (!CountsAsChild(c)) continue;
                 if (n == index) return c;
                 n++;
             }
@@ -252,6 +331,24 @@ namespace Armagan.AUI
             layParent[elem] = parent;
             layNextSibling[elem] = -1;
             int first = layFirstChild[parent];
+            if (NativeCreation())
+            {
+                // Logical indices exclude out-of-flow elements and inactive parking holders.
+                int previous = -1, count = 0, next = first;
+                while (next >= 0)
+                {
+                    if (CountsAsChild(next))
+                    {
+                        if (index >= 0 && count >= index) break;
+                        count++;
+                    }
+                    previous = next;
+                    next = layNextSibling[next];
+                }
+                layNextSibling[elem] = next;
+                if (previous < 0) layFirstChild[parent] = elem; else layNextSibling[previous] = elem;
+                return;
+            }
             if (first < 0 || index == 0) { layNextSibling[elem] = first; layFirstChild[parent] = elem; return; }
             int prev = first, i = 1;
             while (layNextSibling[prev] >= 0 && (index < 0 || i < index)) { prev = layNextSibling[prev]; i++; }

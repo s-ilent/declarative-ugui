@@ -76,8 +76,8 @@ namespace Armagan.AUI.Editor
             // move them to the last sibling. Their RectTransforms are not layout-driven.
             bool page=n.Tag=="page", modal=n.Tag=="modal";
             bool edges=s.Top.IsSet||s.Right.IsSet||s.Bottom.IsSet||s.Left.IsSet;
-            if(n.Tag=="template"||(!modal&&!page&&(s.IsAbsolute||(s.Anchor!="none"&&!NativeAuthoring.FillOverlay(n,s,n.Parent==null?null:r.Styles[n.Parent.Index])))))
-                Error(r,n,"DUI302","Use backend=\"baked\" for parked templates or unsupported absolute positioning.");
+            if(!modal&&!page&&(s.IsAbsolute||(s.Anchor!="none"&&!NativeAuthoring.FillOverlay(n,s,n.Parent==null?null:r.Styles[n.Parent.Index]))))
+                Error(r,n,"DUI302","Use backend=\"baked\" for unsupported absolute positioning.");
             if(page&&(s.IsAbsolute||(s.Anchor!="fill"&&s.Anchor!="none")||edges||s.Width.IsSet||s.Height.IsSet||s.MinWidth.IsSet||s.MinHeight.IsSet||s.Grow!=0||s.Has("shrink")))
                 Error(r,n,"DUI302","Native page roots fill their pages content box; set sizes and growth on the pages group or its flow children.");
             if(n.Tag=="pages"&&(s.Wrap||s.IsAbsolute||s.Anchor!="none"))
@@ -85,10 +85,22 @@ namespace Armagan.AUI.Editor
             if(modal&&(s.Anchor!="center"||edges||!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0||s.Grow!=0||s.Has("shrink")||
                 (s.MinWidth.IsSet&&s.MinWidth.Value>s.Width.Value)||(s.MinHeight.IsSet&&s.MinHeight.Value>s.Height.Value)))
                 Error(r,n,"DUI302","Native modals require anchor:center and positive fixed width/height, without edge or flex overrides.");
-            if(n.IsComponentTag&&(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0||s.Grow!=0||s.Number("shrink",0)!=0||s.Anchor!="none"||s.IsAbsolute))
+            bool slotRoot=n.IsComponentTag&&n.Parent!=null&&n.Parent.Tag=="template"&&n.Parent.HasAttribute("slot")&&!s.Width.IsSet&&!s.Height.IsSet;
+            if(n.IsComponentTag&&((!slotRoot&&(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0))||s.Grow!=0||s.Number("shrink",0)!=0||s.Anchor!="none"||s.IsAbsolute))
                 Error(r,n,"DUI302","Native nested views need fixed width/height matching their component's declared dimensions; use the baked solver for responsive nested runtime resizing.");
             if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||s.Width.IsPercent||s.Height.IsPercent||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
                 Error(r,n,"DUI302","Native runtime flow does not implement margins, percentage sizing, max constraints or space-between; use the baked solver.");
+            bool parked=false;
+            for(var p=n.Parent;p!=null;p=p.Parent) if(p.Tag=="template"){parked=true;break;}
+            if(parked)
+            {
+                // Template subtrees are prebuilt, never instantiated at runtime. Keep the
+                // first native pass to ordinary flow content and fixed-size child views.
+                if(!n.IsComponentTag&&n.Tag!="panel"&&n.Tag!="div"&&n.Tag!="text"&&n.Tag!="icon"&&n.Tag!="image"&&n.Tag!="rawimage"&&n.Tag!="spacer"&&n.Tag!="button")
+                    Error(r,n,"DUI302","Native parked templates support flow panels, text, images, icons, spacers, buttons and fixed-size nested views; use baked for advanced controls in templates.");
+                if(n.Parent.Tag=="template"&&(s.Anchor!="none"||s.IsAbsolute||s.IsDisplayNone))
+                    Error(r,n,"DUI302","A native template instance root must participate in its destination's flow.");
+            }
             if(n.Tag=="select")
             {
                 float rowHeight=0;

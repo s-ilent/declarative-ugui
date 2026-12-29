@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 25;
+        public const int BuilderVersion = 26;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -205,7 +205,7 @@ namespace Armagan.AUI.Editor
         }
 
         // Native layout shares the same runtime element and signal arrays. Only the geometry owner changes.
-        // Arbitrary dynamic geometry and parked pools remain on the original solver.
+        // Native flow owns geometry; the original runtime owns the linked tree and pools.
         private static void ApplyNativeFlow(Ctx c)
         {
             var r=c.R; var nodes=r.Doc.Nodes;
@@ -214,6 +214,13 @@ namespace Armagan.AUI.Editor
             foreach(var popup in c.Popups)
                 if(popup!=null) Ensure<LayoutElement>(popup).ignoreLayout=true;
             var elementObjects=new HashSet<GameObject>(c.Objects);
+            bool hasParking=false;
+            foreach(var rep in r.Info.Repeats) if(rep.IsTemplate){hasParking=true;break;}
+            if(c.View!=null && hasParking)
+            {
+                c.View.nativeCreateHosts=new Transform[c.Objects.Length];
+                c.View.nativeCreateItems=new LayoutElement[c.Objects.Length];
+            }
             for(int e=0;e<c.Objects.Length;e++)
             {
                 int ni=r.Rules.ElemNode[e];
@@ -221,10 +228,24 @@ namespace Armagan.AUI.Editor
                 var n=nodes[ni]; var s=r.Styles[ni]; var go=c.Objects[e];
                 // Option rows live under the popup, not the header's native flow.
                 if(n.Tag=="option") continue;
+                if(n.Tag=="template")
+                {
+                    Ensure<LayoutElement>(go).ignoreLayout=true;
+                    if(c.View!=null && hasParking)c.View.layKind[e]=AuiView.LK_IGNORE;
+                    continue;
+                }
+                bool parked=false, repeated=false;
+                for(var p=n.Parent;p!=null;p=p.Parent)
+                {
+                    if(p.Tag=="template")parked=true;
+                    if(p.Tag=="repeat")repeated=true;
+                }
                 if(n.Tag=="view" || n.Tag=="panel" || n.Tag=="div" || n.Tag=="repeat" || n.Tag=="empty" || n.Tag=="tabs" || n.Tag=="scroll" || n.Tag=="page" || n.Tag=="modal")
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
                     var host=c.ScrollContent.TryGetValue(go,out var scrollContent)?scrollContent.gameObject:go;
+                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal"))
+                        c.View.nativeCreateHosts[e]=host.transform;
                     foreach(Transform child in host.transform)
                         if(!elementObjects.Contains(child.gameObject))
                             Ensure<LayoutElement>(child.gameObject).ignoreLayout=true;
@@ -244,6 +265,7 @@ namespace Armagan.AUI.Editor
                 if(n.Parent.Tag=="button" || n.Parent.Tag=="toggle" || n.Parent.Tag=="tab" || n.Parent.Tag=="option") continue;
                 var parent=r.Styles[n.Parent.Index];
                 var le=Ensure<LayoutElement>(go);
+                if(c.View!=null&&hasParking&&n.Parent.Tag=="template")c.View.nativeCreateItems[e]=le;
                 if(n.Tag=="page")
                 {
                     var rect=(RectTransform)go.transform;
@@ -272,7 +294,11 @@ namespace Armagan.AUI.Editor
                 float pw=w.IsSet&&!w.IsAuto?w.Value:-1, ph=h.IsSet&&!h.IsAuto?h.Value:-1;
                 // Label-based button preferred size is measured by the original solver.
                 if(c.Buttons[e]!=null || n.Tag=="button" || n.Tag=="toggle" || n.Tag=="tab" || n.Tag=="option" || n.Tag=="slider" || n.Tag=="colorpicker" || n.Tag=="input" || n.Tag=="icon" || n.Tag=="prefab" || n.Tag=="image" || n.Tag=="rawimage" || n.Tag=="spacer")
-                { if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=r.Layout[ni].Local.W; if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=r.Layout[ni].Local.H; }
+                {
+                    // Parked nodes were measured but deliberately not placed by Core.
+                    if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=parked?r.Layout[ni].IntrinsicW:r.Layout[ni].Local.W;
+                    if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=parked?r.Layout[ni].IntrinsicH:r.Layout[ni].Local.H;
+                }
                 float fw=parent.IsRow?s.Grow:(parent.Align=="stretch"&&pw<0?1:0);
                 float fh=!parent.IsRow?s.Grow:(parent.Align=="stretch"&&ph<0?1:0);
                 if(n.Tag=="pages")
@@ -287,6 +313,9 @@ namespace Armagan.AUI.Editor
                 {
                     // Nested baked solvers are initialized with the child's declared
                     // dimensions. Do not let the parent silently resize those dimensions.
+                    if(pw<0)pw=r.Layout[ni].IntrinsicW;
+                    if(ph<0)ph=r.Layout[ni].IntrinsicH;
+                    ((RectTransform)go.transform).sizeDelta=new Vector2(pw,ph);
                     DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,pw,ph,pw,ph,0,0);
                 }
                 else DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,s.MinWidth.IsSet?s.MinWidth.Value:s.Number("shrink",0)==1?0:pw,s.MinHeight.IsSet?s.MinHeight.Value:s.Number("shrink",0)==1?0:ph,pw,ph,fw,fh);
@@ -451,6 +480,16 @@ namespace Armagan.AUI.Editor
             AuiLayoutNode ln = c.R.Layout[n.Index];
             AuiResolvedStyle s = c.R.Styles[n.Index];
             AuiRect local = ln.Local;
+            // Chrome inside parked templates needs meaningful dimensions before activation.
+            if(c.R.Doc.Root.Get("backend")=="native")
+            {
+                for(var p=n.Parent;p!=null;p=p.Parent)
+                    if(p.Tag=="template")
+                    {
+                        local=new AuiRect(0,0,ln.IntrinsicW,ln.IntrinsicH);
+                        break;
+                    }
+            }
             if (row > 0 && c.R.Map.Stride[n.Index] > 0 && n.Parent != null && n.Parent.Tag == "repeat")
             {
                 AuiLayoutNode rl = c.R.Layout[n.Parent.Index];
@@ -1538,7 +1577,9 @@ namespace Armagan.AUI.Editor
             if(c.R.Doc.Root.Get("backend")=="native")
             {
                 var style=c.R.Styles[n.Index];var size=((RectTransform)prefab.transform).rect.size;
-                if(Mathf.Abs(size.x-style.Width.Value)>.01f||Mathf.Abs(size.y-style.Height.Value)>.01f)
+                float expectedW=style.Width.IsSet?style.Width.Value:c.R.Layout[n.Index].IntrinsicW;
+                float expectedH=style.Height.IsSet?style.Height.Value:c.R.Layout[n.Index].IntrinsicH;
+                if(Mathf.Abs(size.x-expectedW)>.01f||Mathf.Abs(size.y-expectedH)>.01f)
                     throw new System.InvalidOperationException("Native nested view "+n.Tag+" must use its declared component dimensions ("+size.x+" x "+size.y+").");
             }
             var inst = Object.Instantiate(prefab, parent, false);
@@ -1927,7 +1968,7 @@ namespace Armagan.AUI.Editor
             HashSet<string> exports = AuiProgramAssets.ExportedSymbols(program);
             if (exports != null)
             {
-                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "repeatIsTemplate", "poolTag", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
+                foreach (string must in new[] { "inputResult", "inputResultId", "elemObjects", "elemRaw", "elemRawMat", "auiBakeHash", "layParent", "layLangW", "elemChildView", "ruleTag", "classNames", "declValue", "idNames", "iconSprites", "modalElem", "repeatIsTemplate", "poolTag", "nativeCreateHosts", "nativeCreateItems", "ruleStar", "starNames", "varNames", "declTemplate", "elemColorPickers", "colorResult", "colorResultElem", "colorResultFinal" })
                     if (!exports.Contains(must)) throw new System.InvalidOperationException(AuiCodes.ExportMissing + " " + c.R.ViewName + ": '" + must + "' is not an exported symbol; a cross-behaviour write to it would be a silent no-op.");
             }
         }

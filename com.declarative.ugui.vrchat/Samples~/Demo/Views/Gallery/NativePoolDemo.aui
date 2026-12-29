@@ -1,0 +1,33 @@
+<view name="NativePoolDemo" id="nativePools" width="640" height="420" backend="native" pool="text:2">
+  <link href="Showcase.auis"/>
+  <style>
+    view { align: stretch; show: none; }
+    .pool-row { flex-direction: row; align: stretch; gap: 10; }
+    .pool-column { grow: 1; align: stretch; gap: 6; }
+    .pool-card { height: 36; padding: 4 8; align: stretch; background: sprite(Rounded8) var(--card); }
+    .pool-action { height: 36; padding: 4 8; }
+  </style>
+  <text class="title">Native session queue</text>
+  <panel class="pool-row">
+    <button class="pool-action" onclick="Add">Queue</button>
+    <button class="pool-action" onclick="Note">Note</button>
+    <button class="pool-action" onclick="Move">Move</button>
+    <button class="pool-action" onclick="Remove">Remove</button>
+    <button class="pool-action" onclick="Deal">Deal card</button>
+  </panel>
+  <text text="{status}"/>
+  <panel class="pool-row" style="grow: 1">
+    <panel class="pool-column">
+      <text class="section">Pending</text>
+      <scroll id="pending" class="pool-column" style="padding: 8; background: var(--panel)"/>
+    </panel>
+    <panel class="pool-column">
+      <text class="section">Completed</text>
+      <panel id="completed" class="pool-column" style="padding: 8; background: var(--panel)"/>
+    </panel>
+  </panel>
+  <template id="entry" max="3">
+    <panel class="pool-card"><text text="{item.label}"/></panel>
+  </template>
+  <slot id="members" views="PlayerCard" max="2"/>
+</view>

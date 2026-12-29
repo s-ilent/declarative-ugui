@@ -42,6 +42,35 @@ namespace Armagan.AUI.Editor
                     buttons == null || buttons.Length != objects.Length || sliders == null || sliders.Length != objects.Length ||
                     children == null || children.Length != objects.Length)
                 { errors.Add(prefix + "Serialized signal, child or control table is missing or mismatched."); continue; }
+                // Check the actual Udon heap, not just the editor proxy, for native parking.
+                if (Read(ub, "layoutEnabled") is bool baked && !baked &&
+                    Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
+                {
+                    var hosts = Read(ub, "nativeCreateHosts") as Transform[];
+                    var items = Read(ub, "nativeCreateItems") as LayoutElement[];
+                    var first = Read(ub, "repeatFirst") as int[];
+                    var stride = Read(ub, "repeatStride") as int[];
+                    var max = Read(ub, "repeatMax") as int[];
+                    if (hosts == null || items == null || hosts.Length != objects.Length || items.Length != objects.Length ||
+                        first == null || stride == null || max == null ||
+                        first.Length != templates.Length || stride.Length != templates.Length || max.Length != templates.Length)
+                        errors.Add(prefix + "Missing native creation tables in serialized heap.");
+                    else
+                    {
+                        for (int e = 0; e < hosts.Length; e++)
+                            if (hosts[e] != null && (!hosts[e].IsChildOf(view.transform) ||
+                                hosts[e].GetComponent<HorizontalOrVerticalLayoutGroup>() == null))
+                                errors.Add(prefix + "Invalid native flow host " + e);
+                        for (int t = 0; t < templates.Length; t++)
+                            if (templates[t])
+                                for (int row = 0; row < max[t]; row++)
+                                {
+                                    int e = first[t] + row * stride[t];
+                                    if (e < 0 || e >= items.Length || items[e] == null || items[e].gameObject != objects[e])
+                                        errors.Add(prefix + "Missing native parked item " + e);
+                                }
+                    }
+                }
                 for (int e = 0; e < objects.Length; e++)
                 {
                     if (objects[e] != null && !objects[e].transform.IsChildOf(view.transform))

@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MPL-2.0
+// Uses the original RuntimeDemo creation APIs, without runtime instantiation.
+using Armagan.AUI;
+
+namespace Armagan.AUI.Generated
+{
+    public partial class NativePoolDemo : AuiView
+    {
+        private int _last = -1;
+        private int _serial;
+        protected override void OnStart() { Refresh(); }
+        public void Add()
+        {
+            int entry = CreateEntry(E_PENDING);
+            if (entry < 0) { Status = "Queue pool exhausted"; return; }
+            SetEntryLabel(entry, "Track " + (++_serial));
+            _last = entry; Refresh();
+        }
+        public void Note()
+        {
+            int note = CreateElementByTag("text", E_PENDING, "", 0);
+            if (note < 0) { Status = "Note pool exhausted"; return; }
+            SetText(note, "Note " + (++_serial));
+            _last = note; Refresh();
+        }
+        public void Move()
+        {
+            if (_last >= 0) MoveElement(_last, ElementParent(_last) == E_PENDING ? E_COMPLETED : E_PENDING, 0);
+            Refresh();
+        }
+        public void Remove()
+        {
+            if (_last >= 0) { DestroyElement(_last); _last = -1; }
+            Refresh();
+        }
+        public void Deal()
+        {
+            var view = CreateViewNamed("members", "PlayerCard", E_COMPLETED);
+            if (view == null) { Status = "Member pool exhausted"; return; }
+            var member = (PlayerCard)view; member.Nick = "Guest"; member.SetPoints(++_serial);
+            // Record the newly appended logical child for the shared Move and Remove actions.
+            _last = ChildAt(E_COMPLETED, ChildCount(E_COMPLETED) - 1);
+            Refresh();
+        }
+        private void Refresh() { Status = ChildCount(E_PENDING) + " pending / " + ChildCount(E_COMPLETED) + " completed"; }
+    }
+}

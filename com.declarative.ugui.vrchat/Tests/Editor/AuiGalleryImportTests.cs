@@ -41,6 +41,7 @@ namespace Armagan.AUI.Tests
         [TestCase("NativeRuntimeDemo")]
         [TestCase("AttachDemo")]
         [TestCase("NativeNavigationDemo")]
+        [TestCase("NativePoolDemo")]
         public void WorldSampleHasCompiledProgramsAndConnectedHierarchy(string name)
         {
             var root = Load(SamplePath(name));
@@ -112,6 +113,69 @@ namespace Armagan.AUI.Tests
                 Assert.AreEqual(oldPosition,modal.anchoredPosition);
                 Assert.AreEqual(content.rect.size,scrim.rect.size);
                 Assert.AreEqual(new Vector2(210,40),childRect.rect.size);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void NativePoolReusesImportedInstancesAndNativeScrollHost()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativePoolDemo")),scene);
+                var v=instance.GetComponentInChildren<AuiView>(true);
+                Assert.IsFalse(v.layoutEnabled);
+                Assert.AreEqual(v.elemObjects.Length,v.nativeCreateHosts.Length);
+                Assert.AreEqual(v.elemObjects.Length,v.nativeCreateItems.Length);
+                int pending=Array.FindIndex(v.elemObjects,o=>o!=null&&o.name=="scroll#pending");
+                int completed=Array.FindIndex(v.elemObjects,o=>o!=null&&o.name=="panel#completed");
+                Assert.GreaterOrEqual(pending,0);Assert.GreaterOrEqual(completed,0);
+                var scroll=v.elemObjects[pending].GetComponent<ScrollRect>();
+                Assert.AreSame(scroll.content,v.nativeCreateHosts[pending]);
+                Assert.AreSame(v.elemObjects[completed].transform,v.nativeCreateHosts[completed]);
+                int entry=Array.FindIndex(v.repeatElem,e=>v.elemObjects[e].name=="template#entry");
+                int notes=v.PoolTemplate("text");
+                int members=v.slotTemplate[Array.IndexOf(v.slotId,"members")];
+                Assert.GreaterOrEqual(entry,0);Assert.GreaterOrEqual(notes,0);
+                Assert.AreEqual(3,v.repeatMax[entry]);Assert.AreEqual(2,v.repeatMax[notes]);Assert.AreEqual(2,v.repeatMax[members]);
+                foreach(int t in new[]{entry,notes,members})
+                    for(int row=0;row<v.repeatMax[t];row++)
+                    {
+                        int e=v.InstanceElem(t,row);
+                        Assert.IsFalse(v.elemObjects[e].activeSelf);
+                        Assert.IsNotNull(v.nativeCreateItems[e]);
+                        Assert.AreSame(v.elemObjects[v.repeatElem[t]].transform,v.elemObjects[e].transform.parent);
+                    }
+                // Run the real C# proxy's allocation-free tree operations in EditMode.
+                // Bypass scene-service startup, generated callbacks and the Udon scheduler;
+                // those require a separate ClientSim / VRChat qualification pass.
+                var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(AuiView).GetField("_started",flags).SetValue(v,true);
+                typeof(AuiView).GetField("_hover",flags).SetValue(v,new bool[v.sigElem.Length]);
+                typeof(AuiView).GetField("_press",flags).SetValue(v,new bool[v.sigElem.Length]);
+                typeof(AuiView).GetMethod("_AuiCreateInit",flags).Invoke(v,null);
+                Assert.AreEqual(0,v.ChildCount(pending));
+                int a=v.CreateElement(entry,pending,-1),b=v.CreateElement(entry,pending,-1);
+                int note=v.CreateElement(notes,pending,0);
+                Assert.AreEqual(note,v.ChildAt(pending,0));Assert.AreEqual(a,v.ChildAt(pending,1));Assert.AreEqual(b,v.ChildAt(pending,2));
+                Assert.AreSame(scroll.content,v.elemObjects[a].transform.parent);
+                Assert.Less(v.elemObjects[note].transform.GetSiblingIndex(),v.elemObjects[a].transform.GetSiblingIndex());
+                v.MoveElement(a,completed,0);Assert.AreSame(v.nativeCreateHosts[completed],v.elemObjects[a].transform.parent);
+                Assert.AreEqual(2,v.ChildCount(pending));Assert.AreEqual(a,v.ChildAt(completed,0));
+                int card=v.CreateElement(members,completed,-1);
+                Assert.IsNotNull(v.elemChildView[card]);Assert.AreSame(v,v.elemChildView[card].parentView);
+                Assert.AreEqual(210,v.nativeCreateItems[card].preferredWidth);Assert.AreEqual(40,v.nativeCreateItems[card].preferredHeight);
+                v.DestroyElement(a);Assert.IsFalse(v.elemObjects[a].activeSelf);
+                Assert.AreEqual(a,v.CreateElement(entry,pending,-1),"Must reuse the same parked GameObject/element.");
+                int c=v.CreateElement(entry,pending,-1);Assert.GreaterOrEqual(c,0);
+                Assert.AreEqual(-1,v.CreateElement(entry,pending,-1));
+                // A leaf or a created instance is not a valid destination.
+                v.MoveElement(a,note,0);Assert.AreEqual(pending,v.ElementParent(a));
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(v.contentRect);Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(36,v.elemRects[a].rect.height,.5f);
+                Assert.Greater(v.elemRects[a].rect.width,100);
+                Assert.AreEqual(210,v.elemRects[card].rect.width,.5f);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
