@@ -102,7 +102,7 @@ namespace Armagan.AUI.Managed.Editor
             bool page=n.Tag=="page", modal=n.Tag=="modal";
             bool edges=s.Top.IsSet||s.Right.IsSet||s.Bottom.IsSet||s.Left.IsSet;
             bool overlay=!modal&&!page&&(s.IsAbsolute||s.Anchor!="none");
-            if(overlay)
+            if(overlay&&!NativeTooltip.IsTooltip(n))
             {
                 // These hosts have their own chrome, repeat, popup or template geometry.
                 // Keep ordinary panel overlays independent of those special owners.
@@ -113,7 +113,7 @@ namespace Armagan.AUI.Managed.Editor
                     Error(r,n,"DUI302","Place this structural element in a normal flow panel, not an overlay.");
                 else NativeAuthoring.ValidateOverlay(r,n,s);
             }
-            else if(!modal&&!page&&edges)
+            else if(!overlay&&!modal&&!page&&edges)
                 Error(r,n,"DUI302","Edges require position:absolute or an anchor.");
             if(page&&(s.IsAbsolute||(s.Anchor!="fill"&&s.Anchor!="none")||edges||s.Width.IsSet||s.Height.IsSet||s.MinWidth.IsSet||s.MinHeight.IsSet||s.Grow!=0||s.Has("shrink")))
                 Error(r,n,"DUI302","Native page roots fill their pages content box; set sizes and growth on the pages group or its flow children.");

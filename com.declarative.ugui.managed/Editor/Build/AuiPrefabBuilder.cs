@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 42;
+        public const int BuilderVersion = 43;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -135,6 +135,7 @@ namespace Armagan.AUI.Managed.Editor
             public string LangCode;
             /// <summary>Native preview-only root dimensions. Zero uses the declaration.</summary>
             public Vector2 NativeSize;
+            public bool ShowTooltips;
             /// <summary>"ViewName/groupId" -> page id to show instead of the group's default.</summary>
             public readonly Dictionary<string, string> Pages = new Dictionary<string, string>();
             /// <summary>"ViewName/nodeIndex" of every select whose popup is left open.</summary>
@@ -732,6 +733,20 @@ namespace Armagan.AUI.Managed.Editor
             if (c.Signal[e] >= 0) AddSignal(c, n, e, go, s, interactive);
 
             foreach (AuiNode child in n.Children) BuildNode(c, child, c.ScrollContent.TryGetValue(go,out var scrollHost)?scrollHost:go.transform, row, n);
+
+            if(NativeTooltip.IsTooltip(n))
+            {
+                DeclarativeUGUI.Editor.HorizonLayout.Tooltip(rt,Ensure<LayoutElement>(go),n,s);
+                c.BasePos[e]=rt.anchoredPosition;
+                var gate=c.Groups[e]!=null?c.Groups[e]:go.AddComponent<CanvasGroup>();
+                gate.blocksRaycasts=false;gate.interactable=false;
+                c.Groups[e]=gate;
+                // Draw above ordinary siblings but below the select popup.
+                // No raycaster: the tooltip cannot steal its trigger's hover.
+                var canvas=go.AddComponent<Canvas>();
+                canvas.overrideSorting=true;canvas.sortingOrder=90;
+                go.SetActive(c.Preview&&c.Opt.ShowTooltips);
+            }
 
             if (n.Tag == "modal" && !ModalShownAtRest(c, n))
             {
@@ -1368,7 +1383,9 @@ namespace Armagan.AUI.Managed.Editor
             Color fill = s.Color("color", out fillCol) ? ToColor(fillCol) : Color.white;
             string fmt = n.Get("format-key");
             float labelW = fmt != null ? Mathf.Min(72f, local.W * 0.35f) : 0f;
-            float trackH = 6f, handle = Mathf.Min(local.H, 20f);
+            float trackH = 6f, handle = c.R.Doc.Root.Get("backend")=="native"?20f:Mathf.Max(0,Mathf.Min(local.H,20f));
+            // The entire control is a hit region, not just the painted track.
+            var hit=go.AddComponent<Image>();hit.color=Color.clear;hit.raycastTarget=true;
 
             var slider = go.AddComponent<Slider>();
             RectTransform trackRt = Child(go.transform, "Track");
@@ -1388,12 +1405,14 @@ namespace Armagan.AUI.Managed.Editor
             fillImg.sprite = RoundedSprite(c, 4, false); fillImg.type = Image.Type.Sliced; fillImg.color = fill; fillImg.raycastTarget = false;
 
             RectTransform handleArea = Child(go.transform, "Handle Slide Area");
-            handleArea.anchorMin = new Vector2(0f, 0f); handleArea.anchorMax = new Vector2(1f, 1f); handleArea.pivot = new Vector2(0.5f, 0.5f);
-            handleArea.offsetMin = new Vector2(handle * 0.5f, 0f); handleArea.offsetMax = new Vector2(-(handle * 0.5f + labelW + (labelW > 0 ? s.Gap : 0)), 0f);
+            handleArea.anchorMin = new Vector2(0f, .5f); handleArea.anchorMax = new Vector2(1f, .5f); handleArea.pivot = new Vector2(0.5f, 0.5f);
+            handleArea.offsetMin = new Vector2(handle * 0.5f, -handle*.5f); handleArea.offsetMax = new Vector2(-(handle * 0.5f + labelW + (labelW > 0 ? s.Gap : 0)), handle*.5f);
             RectTransform handleRt = Child(handleArea, "Handle");
-            handleRt.anchorMin = handleRt.anchorMax = new Vector2(0f, 0.5f);
+            // Unity Slider drives both handle anchors, including its cross axis.
+            handleRt.anchorMin = Vector2.zero;handleRt.anchorMax=new Vector2(0,1);
             handleRt.pivot = new Vector2(0.5f, 0.5f);
-            handleRt.sizeDelta = new Vector2(handle, handle);
+            handleRt.sizeDelta = new Vector2(handle, 0);
+            handleRt.anchoredPosition=Vector2.zero;
             var handleImg = handleRt.gameObject.AddComponent<Image>();
             // A dot: the unsliced circle sprite drawn square, never the 9-slice (its corners exceed a 20 mm box).
             handleImg.sprite = PackageSprite("Circle");
@@ -1883,7 +1902,7 @@ namespace Armagan.AUI.Managed.Editor
                 c.Buttons[e] = btn;
             }
 
-            bool pointer = partPointer || s.HasState("hover") || s.HasState("pressed") ||
+            bool pointer = partPointer || n.Children.Exists(NativeTooltip.IsTooltip) || s.HasState("hover") || s.HasState("pressed") ||
                            n.HasAttribute("onhover") || n.HasAttribute("onleave") || n.HasAttribute("onpress") || n.HasAttribute("onrelease");
             sig.pointerEvents = pointer;
         }
@@ -1899,6 +1918,30 @@ namespace Armagan.AUI.Managed.Editor
             v.elemSignal = c.Signal; v.elemKey = c.Key; v.elemKind = c.Kind;
             v.sigElem = c.SigElem; v.signals = c.Signals;
             v.auiBakeHash = BakeStamp(r);
+
+            // Optional parallel tables reuse the trigger's existing signal.
+            // Views without tooltips allocate none of these arrays.
+            if(r.Doc.Nodes.Any(NativeTooltip.IsTooltip))
+            {
+                v.tooltipElem=new int[c.Signals.Length];
+                v.tooltipDelay=new float[c.Signals.Length];
+                v.tooltipViewport=new bool[c.Signals.Length];
+                v.elemTooltipRoot=new bool[c.N];
+                for(int id=0;id<v.tooltipElem.Length;id++)v.tooltipElem[id]=-1;
+                for(int e=0;e<c.N;e++)
+                {
+                    var node=r.Map.NodeOf[e];
+                    if(node==null||!NativeTooltip.IsTooltip(node))continue;
+                    int owner=r.Map.Elem(node.Parent,Mathf.Max(0,r.Map.RowOf[e]));
+                    if(owner<0)continue;
+                    int id=c.Signal[owner];
+                    if(id<0)continue;
+                    v.tooltipElem[id]=e;
+                    v.tooltipDelay[id]=NativeTooltip.Delay(node);
+                    v.tooltipViewport[id]=NativeTooltip.Viewport(node);
+                    v.elemTooltipRoot[e]=true;
+                }
+            }
 
             // ---- <input maxlength> (-1 = no limit) and <input type> (0 text, 1 url), indexed like every elem* table.
             var inputMax = new int[c.N];

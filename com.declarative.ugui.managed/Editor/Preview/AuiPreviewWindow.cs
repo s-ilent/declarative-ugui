@@ -173,6 +173,12 @@ namespace Armagan.AUI.Managed.Editor
                 }
             }
 
+            if(AuiPreview.Live)
+            {
+                bool tips=EditorGUILayout.Toggle("Show contextual tooltips",AuiPreview.ShowTooltips);
+                if(tips!=AuiPreview.ShowTooltips)AuiPreview.ShowTooltips=tips;
+            }
+
             // ---- ScrollRect inspection, without entering Play Mode or rebuilding.
             var scrolls=AuiPreview.PreviewScrolls();
             if(scrolls.Length>0)

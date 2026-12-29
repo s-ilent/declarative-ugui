@@ -57,6 +57,11 @@ namespace Armagan.AUI.Managed.Editor
         private static readonly AuiPrefabBuilder.AuiPreviewOptions Options = new AuiPrefabBuilder.AuiPreviewOptions();
 
         public static bool NativeSizeAvailable => Live&&LastResult?.Doc?.Root?.Get("backend")=="native";
+        public static bool ShowTooltips
+        {
+            get => Options.ShowTooltips;
+            set { if(Options.ShowTooltips==value)return;Options.ShowTooltips=value;BuildNow(); }
+        }
         public static Vector2 NativePreviewSize => Options.NativeSize.x>0&&Options.NativeSize.y>0
             ? Options.NativeSize : LastResult?.Info!=null
                 ? new Vector2(LastResult.Info.Width,LastResult.Info.Height) : Vector2.zero;
