@@ -8,6 +8,68 @@ namespace DeclarativeUGUI.Tests
     public sealed class NativeCompilerTests
     {
         static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+        [Test]
+        public void NativeFlowSlotsAcceptCrossPercentAndMargins()
+        {
+            const string markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"">
+<style>view { align: stretch; padding: 10; }</style>
+<panel id=""card"" style=""width: 75%; height: 80; margin: 2 8 6 12""/>
+<panel id=""fixed"" style=""width: 100; height: 30; margin: 4""/>
+</view>";
+            var result=Compile(markup);
+            Assert.IsFalse(result.HasErrors,string.Join("\n",result.Diagnostics.Items));
+            Assert.IsTrue(NativeAuthoring.NeedsFlowSlot(result.Styles[result.Doc.FindById("card").Index]));
+            foreach(var invalid in new[]{markup.Replace("height: 80","height: 80%"),
+                markup.Replace("width: 75%","width: 101%"),markup.Replace("margin: 4","margin: -4"),
+                markup.Replace("width: 75%","width: 75%; min-width: 20")})
+                Assert.IsTrue(Compile(invalid).HasErrors,invalid);
+        }
+        [TestCase(false,"start")]
+        [TestCase(false,"center")]
+        [TestCase(false,"end")]
+        [TestCase(true,"start")]
+        [TestCase(true,"center")]
+        [TestCase(true,"end")]
+        public void NativeFlowSlotFollowsResizing(bool row,string align)
+        {
+            var root=new UnityEngine.GameObject("Root",typeof(UnityEngine.RectTransform));
+            try
+            {
+                var rect=(UnityEngine.RectTransform)root.transform;
+                var slot=new UnityEngine.GameObject("Slot",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement),typeof(UnityEngine.UI.HorizontalLayoutGroup));
+                slot.transform.SetParent(rect,false);
+                var item=new UnityEngine.GameObject("Item",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement));
+                item.transform.SetParent(slot.transform,false);
+                var child=(UnityEngine.RectTransform)item.transform;
+                var layout=item.GetComponent<UnityEngine.UI.LayoutElement>();
+                var slotLayout=slot.GetComponent<UnityEngine.UI.LayoutElement>();
+                var markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"" style=""padding: 10; flex-direction: DIR; align: ALIGN""><panel id=""item"" style=""DIM; margin: 2 8 6 12""/></view>"
+                    .Replace("DIR",row?"row":"column").Replace("ALIGN",align)
+                    .Replace("DIM",row?"width: 80; height: 75%":"width: 75%; height: 80");
+                var compiled=Compile(markup);
+                Assert.IsFalse(compiled.HasErrors,string.Join("\n",compiled.Diagnostics.Items));
+                var parent=compiled.Styles[compiled.Doc.Root.Index];
+                var style=compiled.Styles[compiled.Doc.FindById("item").Index];
+                var group=row?(UnityEngine.UI.HorizontalOrVerticalLayoutGroup)root.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>():root.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+                DeclarativeUGUI.Editor.HorizonLayout.Flow(group,parent);
+                DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(layout,row?80:0,row?0:80,row?80:0,row?0:80,0,0);
+                DeclarativeUGUI.Editor.HorizonLayout.FlowSlot(child,layout,slotLayout,style,parent);
+                foreach(float width in new[]{400f,560f})
+                {
+                    rect.sizeDelta=new UnityEngine.Vector2(width,width-100);
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                    float extent=(row?rect.rect.height:rect.rect.width)-20;
+                    Assert.AreEqual(extent*.75f,row?child.rect.height:child.rect.width,.01f);
+                    Assert.AreEqual(80,row?child.rect.width:child.rect.height,.01f);
+                    float factor=align=="center"?.5f:align=="end"?1:0;
+                    float expected=10+factor*(extent*.25f-(row?8:20))+(row?2:12);
+                    var local=rect.InverseTransformPoint(child.TransformPoint(new UnityEngine.Vector3(child.rect.xMin,child.rect.yMax,0)));
+                    Assert.AreEqual(expected,row?rect.rect.yMax-local.y:local.x-rect.rect.xMin,.01f);
+                }
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [TestCase("above")]
         [TestCase("below")]
         [TestCase("left")]
@@ -264,10 +326,10 @@ namespace DeclarativeUGUI.Tests
         [Test]
         public void UnsupportedNativePropertiesAndDuplicateIdsAreErrors()
         {
-            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""x"" style=""margin: 8; width: 50%""/><text id=""x"">Text</text></view>");
+            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""x"" style=""offset: 1 2; width: 50%""/><text id=""x"">Text</text></view>");
             Assert.IsTrue(r.HasErrors);
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI011"&&d.Line==1&&d.Column>0));
-            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
+            Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI028"));
         }
         [TestCase("native")]
         [TestCase("baked")]
@@ -325,7 +387,7 @@ namespace DeclarativeUGUI.Tests
             Assert.IsFalse(r.Diagnostics.Items.Any(d=>d.Code==AuiCodes.MissingRequiredAttribute));
             Assert.IsTrue(NativeAuthoring.FillOverlay(r.Doc.FindById("feed"),r.Styles[r.Doc.FindById("feed").Index],r.Styles[r.Doc.FindById("box").Index]));
             var bad=Compile(@"<view name=""Test"" id=""root""><slider id=""gain"" min=""0"" max=""10"" step=""0.5""/><panel id=""bad"" style=""anchor: fill; width: 80%""/></view>");
-            Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI023")); Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
+            Assert.IsTrue(bad.Diagnostics.Items.Any(d=>d.Code=="DUI023")); Assert.IsFalse(bad.Diagnostics.Items.Any(d=>d.Code=="DUI014"));
         }
         [Test] public void NativeInputAndSelectReuseExistingAuiTags()
         {

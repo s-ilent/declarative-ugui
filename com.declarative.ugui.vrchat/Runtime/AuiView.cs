@@ -61,6 +61,9 @@ namespace Armagan.AUI
 
         [Header("Element tables, index = runtime element index")]
         [HideInInspector] public GameObject[] elemObjects;
+        // Optional outer layout slot. Registered elements remain the original
+        // controls and their IDs are unchanged.
+        [HideInInspector] public GameObject[] nativeFlowSlots;
         [HideInInspector] public RectTransform[] elemRects;
         [HideInInspector] public CanvasGroup[] elemGroups;
         [HideInInspector] public Image[] elemBg;
@@ -827,6 +830,21 @@ namespace Armagan.AUI
             SetEnabled(elemSignal[elem], on);
         }
 
+        private Transform NativeFlowTransform(int e)
+        {
+            if(nativeFlowSlots!=null&&e>=0&&e<nativeFlowSlots.Length&&nativeFlowSlots[e]!=null)
+                return nativeFlowSlots[e].transform;
+            return elemObjects[e].transform;
+        }
+
+        private void SetFlowActive(int e,bool on)
+        {
+            GameObject slot=nativeFlowSlots!=null&&e>=0&&e<nativeFlowSlots.Length?nativeFlowSlots[e]:null;
+            if(on&&slot!=null&&!slot.activeSelf)slot.SetActive(true);
+            if(elemObjects[e].activeSelf!=on)elemObjects[e].SetActive(on);
+            if(!on&&slot!=null&&slot.activeSelf)slot.SetActive(false);
+        }
+
         public void SetActiveElem(int elem, bool on)
         {
             // Before the start, _AuiLayoutInit would reset _shown from the baked flags and the
@@ -834,7 +852,7 @@ namespace Armagan.AUI
             if (!_started) { _auiStashI = elem; _auiStashB = on; _AuiStart(); elem = _auiStashI; on = _auiStashB; }
             if (elemObjects == null || elem < 0 || elem >= elemObjects.Length || elemObjects[elem] == null) return;
             if(!on)CancelTooltipUnder(elem);
-            elemObjects[elem].SetActive(on);
+            SetFlowActive(elem,on);
             _AuiLayoutShown(elem, on);
         }
 

@@ -28,6 +28,8 @@ namespace DeclarativeUGUI.Editor
         readonly Dictionary<string, GameObject> existing = new Dictionary<string, GameObject>(StringComparer.Ordinal);
         readonly Dictionary<string, AuiNode> desired = new Dictionary<string, AuiNode>(StringComparer.Ordinal);
         readonly List<GameObject> obsolete = new List<GameObject>();
+        readonly Dictionary<string,GameObject> flowSlots=new Dictionary<string,GameObject>(StringComparer.Ordinal);
+        readonly HashSet<GameObject> retainedSlots=new HashSet<GameObject>();
         public HierarchyWriter(string path, AuiCompileResult result, bool undo, TMP_FontAsset defaultFont = null, string sourceGuid = null, UnityEditor.AssetImporters.AssetImportContext importContext = null)
         {
             if (result.HasErrors) throw new InvalidOperationException("Cannot emit a view with diagnostics.");
@@ -77,7 +79,15 @@ namespace DeclarativeUGUI.Editor
                     if (existing.ContainsKey(id)) throw new InvalidOperationException("Duplicate generated ID in hierarchy: " + id);
                     existing.Add(id,child); Collect(child.transform);
                 }
-                else if (IsPart(child) && !IsOpaquePart(child)) Collect(child.transform);
+                else if (IsPart(child) && !IsOpaquePart(child))
+                {
+                    if(child.name.EndsWith("|flow-slot",StringComparison.Ordinal))
+                    {
+                        if(flowSlots.ContainsKey(child.name))throw new InvalidOperationException("Duplicate native flow slot "+child.name);
+                        flowSlots.Add(child.name,child);
+                    }
+                    Collect(child.transform);
+                }
                 // Hand-authored children and nested prefab interiors are opaque.
             }
         }
@@ -89,7 +99,7 @@ namespace DeclarativeUGUI.Editor
         }
         public void Preflight(GameObject root)
         {
-            existing.Clear(); obsolete.Clear();
+            existing.Clear(); obsolete.Clear();flowSlots.Clear();retainedSlots.Clear();
             if (root == null) return;
             if ((root.name != RootName && FindPart(root,SourceMarker)==null) || !(root.transform is RectTransform)) throw new InvalidOperationException("Output root belongs to a different source or root ID. Do not rename generated objects.");
             Collect(root.transform);
@@ -105,6 +115,12 @@ namespace DeclarativeUGUI.Editor
                 }
             }
             foreach (var go in obsolete) CheckDelete(go);
+            foreach(var pair in flowSlots)
+            {
+                var id=pair.Key.Split('|')[1];
+                if(baked||!desired.TryGetValue(id,out var owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
+                    CheckDelete(pair.Value);
+            }
             foreach (var n in result.Doc.Nodes)
             {
                 var go = n==result.Doc.Root ? root : existing.TryGetValue(n.Id,out var g) ? g : null;
@@ -196,6 +212,9 @@ namespace DeclarativeUGUI.Editor
                 bool below=false; for (Transform t=go.transform.parent;t!=null;t=t.parent) if (stale.Contains(t.gameObject)) { below=true; break; }
                 if (!below) { Debug.Log("[DUI] Removing explicitly deleted ID: " + go.name); Delete(go); }
             }
+            // Retire obsolete generated slots only after moving surviving controls.
+            foreach(var slot in flowSlots.Values)
+                if(slot!=null&&!retainedSlots.Contains(slot))Delete(slot);
             // Adding graphics/layout components may initialize a RectTransform. Finalize
             // the root dimensions AFTER creation; children must lay out against this size.
             if (manageRootSize) SetRootSize(rect,authoredSize,false);
@@ -344,8 +363,34 @@ namespace DeclarativeUGUI.Editor
             {
                 if(n.Tag=="select") continue; // options are native dropdown data
                 bool isNew=!existing.TryGetValue(c.Id,out var child);
-                if (isNew) child=New(NodeName(c),childParent); else Reparent(child.transform,childParent);
-                Build(c,child,isNew); ordered.Add(child.transform);
+                var style=result.Styles[c.Index];
+                bool slotted=!baked&&NativeAuthoring.NeedsFlowSlot(style);
+                GameObject slot=null;
+                Transform host=childParent;
+                if(slotted)
+                {
+                    string name=PartName(c,"flow-slot");
+                    if(!flowSlots.TryGetValue(name,out slot))slot=New(name,childParent);
+                    else Reparent(slot.transform,childParent);
+                    retainedSlots.Add(slot);
+                    host=slot.transform;
+                }
+                if (isNew) child=New(NodeName(c),host); else Reparent(child.transform,host);
+                Build(c,child,isNew);
+                if(slot!=null)
+                {
+                    var rect=(RectTransform)child.transform;
+                    var item=Ensure<LayoutElement>(child);var slotItem=Ensure<LayoutElement>(slot);
+                    // Keep recursive layout control connected through the transparent slot.
+                    // The anchored child is ignored by this empty native group.
+                    var slotGroup=Ensure<HorizontalLayoutGroup>(slot);Dirty(slotGroup);
+                    Record(rect);
+                    HorizonLayout.FlowSlot(rect,item,slotItem,style,s);
+                    Record(slot);slot.SetActive(child.activeSelf);
+                    Dirty(slot);Dirty(rect);Dirty(item);Dirty(slotItem);
+                    ordered.Add(slot.transform);
+                }
+                else ordered.Add(child.transform);
             }
             Order(childParent,ordered);
             if (visual && n.Tag!="text" && n.Tag!="spacer" && n.Tag!="prefab" && n.Tag!="image" && n.Tag!="rawimage" && n.Tag!="slider")

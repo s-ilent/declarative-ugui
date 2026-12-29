@@ -45,7 +45,7 @@ function projectSource(path,source){
    // Invalidate edit transactions before a physical slot changes identity.
    s=replace(s,"                if (remapped || (!on && go.activeSelf)) ResetPointerStatesUnder(elem);","                if (remapped || (!on && go.activeSelf))\n                {\n                    if (inputPanel != null) inputPanel.InvalidateRange(this, elem, repeatStride[repeat]);\n                    ResetPointerStatesUnder(elem);\n                }");
    s=replace(s,"            _inputValue[e] = value;\n","            if (_inputValue[e] != value && inputPanel != null) inputPanel.InvalidateRange(this, e, 1);\n            _inputValue[e] = value;\n");
-   s=replace(s,"            elemObjects[elem].SetActive(on);\n","            if (!on && inputPanel != null) inputPanel.InvalidateSubtree(this, elemObjects[elem]);\n            elemObjects[elem].SetActive(on);\n");
+   s=replace(s,"            SetFlowActive(elem,on);\n","            if (!on && inputPanel != null) inputPanel.InvalidateSubtree(this, elemObjects[elem]);\n            SetFlowActive(elem,on);\n");
    s=replace(s,"            _disabled[id] = !on;\n","            if (!on && inputPanel != null) inputPanel.InvalidateRange(this, sigElem[id], 1);\n            _disabled[id] = !on;\n");
    s=replace(s,"            _visible = false;\n            CloseSelect();","            _visible = false;\n            if (inputPanel != null) inputPanel.InvalidateRange(this, 0, elemObjects.Length);\n            CloseSelect();");
    s=replace(s,'GameObject.Find("AUI Language Service")','GameObject.Find("AUI Managed Language Service")');

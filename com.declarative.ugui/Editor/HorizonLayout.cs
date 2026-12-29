@@ -126,6 +126,53 @@ namespace DeclarativeUGUI.Editor
             flexible=0;
         }
 
+        // The outer layout element owns flow; the original control retains its
+        // identity, graphics and events. Anchors give the inner rect the exact
+        // margin or cross-axis percentage of the allocated content box.
+        public static void FlowSlot(RectTransform rect,LayoutElement item,LayoutElement slot,AuiResolvedStyle s,AuiResolvedStyle parent)
+        {
+            var margin=s.Margin;
+            float minW=Mathf.Max(0,item.minWidth)+margin.Horizontal;
+            float minH=Mathf.Max(0,item.minHeight)+margin.Vertical;
+            float prefW=Mathf.Max(0,item.preferredWidth)+margin.Horizontal;
+            float prefH=Mathf.Max(0,item.preferredHeight)+margin.Vertical;
+            float flexW=Mathf.Max(0,item.flexibleWidth),flexH=Mathf.Max(0,item.flexibleHeight);
+            bool row=parent.IsRow;
+            var cross=row?s.Height:s.Width;
+            if(cross.IsPercent)
+            {
+                if(row){minH=prefH=0;flexH=1;}
+                else{minW=prefW=0;flexW=1;}
+            }
+            SetLayoutSize(slot,minW,minH,prefW,prefH,flexW,flexH);
+            item.ignoreLayout=true;
+            var a=Vector2.zero;var b=Vector2.one;
+            var low=new Vector2(margin.Left,margin.Bottom);
+            var high=new Vector2(-margin.Right,-margin.Top);
+            if(cross.IsPercent)
+            {
+                float f=cross.Value/100f;
+                float alignment=parent.Align=="center"?.5f:parent.Align=="end"?1f:0f;
+                float start=(1-f)*alignment;
+                if(row)
+                {
+                    a.y=1-start-f;b.y=1-start;
+                    float offset=margin.Top-alignment*margin.Vertical;
+                    low.y=high.y=-offset;
+                }
+                else
+                {
+                    a.x=start;b.x=start+f;
+                    float offset=margin.Left-alignment*margin.Horizontal;
+                    low.x=high.x=offset;
+                }
+            }
+            rect.anchorMin=a;rect.anchorMax=b;rect.pivot=new Vector2(.5f,.5f);
+            rect.offsetMin=low;rect.offsetMax=high;
+            rect.localRotation=Quaternion.identity;rect.localScale=Vector3.one;
+            var position=rect.anchoredPosition3D;position.z=0;rect.anchoredPosition3D=position;
+        }
+
         public static RectOffset Padding(AuiResolvedStyle s)
         {
             var p = s.Padding;

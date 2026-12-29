@@ -615,7 +615,7 @@ namespace Armagan.AUI
                 bool hidden = v.x > 0.5f;
                 if (_cssHidden[e] == hidden) return false;
                 _cssHidden[e] = hidden;
-                if (elemObjects[e] != null) elemObjects[e].SetActive(!hidden && (_shown == null || _shown[e]));
+                if (elemObjects[e] != null) SetFlowActive(e,!hidden && (_shown == null || _shown[e]));
                 return true;
             }
             if (!_layoutReady) return false;

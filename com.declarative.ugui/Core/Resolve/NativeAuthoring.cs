@@ -10,7 +10,7 @@ namespace Armagan.AUI.Core
     {
         static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "progress", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab", "modal" };
         static readonly HashSet<string> Common = new HashSet<string> { "id", "class", "style", "hidden", "keep", "font-asset", "material", "clip", "motion-action" };
-        static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border", "border-radius", "corner-curve", "border-width", "border2-color", "border2-width", "box-shadow", "bevel", "radial-overlay", "hsv-gradient", "shader-properties" };
+        static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "margin", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border", "border-radius", "corner-curve", "border-width", "border2-color", "border2-width", "box-shadow", "bevel", "radial-overlay", "hsv-gradient", "shader-properties" };
         static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
         public static bool Fixed(AuiLength l) => l.IsSet && !l.IsAuto && !l.IsPercent;
         public static bool Flag(AuiNode n, string attr) => n.HasAttribute(attr) && n.Get(attr) != "false";
@@ -128,8 +128,10 @@ namespace Armagan.AUI.Core
                 if (n == root && (s.Has("width") || s.Has("height") || s.Has("min-width") || s.Has("min-height") || s.Has("max-width") || s.Has("max-height") || s.Has("grow") || s.Has("shrink") || s.IsDisplayNone || Flag(n,"hidden") || s.IsAbsolute || s.Anchor!="none" || HasEdges(s))) Error(r,n,"DUI012","Use root width/height attributes; root sizing and visibility cannot use flow properties.");
                 if (s.Has("shrink") && (baked || (s.Number("shrink", 0) != 0 && s.Number("shrink", 0) != 1))) Error(r,n,"DUI013","shrink is native-only and accepts 0 or 1.");
                 if (baked) continue;
-                foreach (var key in new[] { "width", "height", "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
-                    if ((s.Length(key).IsPercent && !((s.IsAbsolute||s.Anchor!="none")&&(key=="width"||key=="height"))) || ((key != "width" && key != "height") && s.Length(key).IsAuto)) Error(r,n,"DUI014", "Native flow " + key + " must be an absolute number" + (key == "width" || key == "height" ? " or auto; percentages require an overlay or baked layout." : "."));
+                foreach (var key in new[] { "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
+                    if(s.Length(key).IsPercent||s.Length(key).IsAuto)Error(r,n,"DUI014","Native "+key+" must be an absolute number.");
+                if(HasMargin(s)||(!(s.IsAbsolute||s.Anchor!="none")&&(s.Width.IsPercent||s.Height.IsPercent)))
+                    ValidateFlowSlot(r,n,s);
                 var pad = s.Padding;
                 if (pad.Top != Math.Round(pad.Top) || pad.Right != Math.Round(pad.Right) || pad.Bottom != Math.Round(pad.Bottom) || pad.Left != Math.Round(pad.Left)) Error(r,n,"DUI015","Native RectOffset padding requires integral units.");
                 if (s.Justify == "space-between") Error(r,n,"DUI016","Native groups cannot distribute space-between; use growing spacers.");
@@ -164,6 +166,57 @@ namespace Armagan.AUI.Core
             NativeLifecycle.Validate(r);
             NativePageGroups.Validate(r,baked);
             NativeModal.Validate(r,baked);
+        }
+        public static bool HasMargin(AuiResolvedStyle s)
+        {
+            var m=s.Margin;
+            return m.Left!=0||m.Right!=0||m.Top!=0||m.Bottom!=0;
+        }
+        public static bool NeedsFlowSlot(AuiResolvedStyle s)
+            => !s.IsAbsolute&&s.Anchor=="none"&&(HasMargin(s)||s.Width.IsPercent||s.Height.IsPercent);
+
+        // A transparent native layout slot can absorb fixed margins and express
+        // a percentage of its allocated cross axis using ordinary anchors.
+        // It is not a general flexbox solver: no main-axis percentages, grids,
+        // structural roots, or independently animated/parked slot geometry.
+        public static void ValidateFlowSlot(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
+        {
+            var host=n.Parent;
+            if(host==null||s.IsAbsolute||s.Anchor!="none"||n.IsComponentTag||
+                !(host.Tag=="view"||host.Tag=="panel"||host.Tag=="div"||host.Tag=="page"||host.Tag=="modal"||host.Tag=="scroll")||
+                n.Tag=="page"||n.Tag=="modal"||n.Tag=="pages"||n.Tag=="tabs"||n.Tag=="tab"||n.Tag=="repeat"||n.Tag=="template"||n.Tag=="empty"||n.Tag=="option"||n.Tag=="spacer")
+            {Error(r,n,"DUI028","Native margins and flow percentages require an ordinary flow item inside a view, panel, div, page, modal or scroll.");return;}
+            var parent=r.Styles[host.Index];
+            for(var p=n.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="repeat"||p.Tag=="template")
+                    {Error(r,n,"DUI028","Native flow slots are not supported inside repeated or parked templates.");break;}
+            if(parent.Wrap||Keep(n,"layout")||Keep(n,"active")||NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,s))
+                Error(r,n,"DUI028","Native flow slots require ordinary non-wrapping layout and generated geometry/visibility.");
+            var m=s.Margin;
+            if(m.Left<0||m.Right<0||m.Top<0||m.Bottom<0)
+                Error(r,n,"DUI028","Native margins must be nonnegative.");
+            var main=parent.IsRow?s.Width:s.Height;
+            var cross=parent.IsRow?s.Height:s.Width;
+            if(!Fixed(main)||main.Value<=0)
+                Error(r,n,"DUI028","Native flow slots require a positive fixed main-axis basis. Main-axis percentages require baked layout.");
+            if(cross.IsPercent)
+            {
+                if(cross.Value<=0||cross.Value>100||
+                    (parent.IsRow?s.MinHeight.IsSet||s.MaxHeight.IsSet:s.MinWidth.IsSet||s.MaxWidth.IsSet))
+                    Error(r,n,"DUI028","Cross-axis percentage must be in (0,100] without min/max constraints on that axis.");
+                // Percentages refer to the live allocated content box. An
+                // unconstrained auto parent cannot derive its size from a fraction.
+                if(host.Parent!=null)
+                {
+                    var outer=r.Styles[host.Parent.Index];
+                    var size=parent.IsRow?parent.Height:parent.Width;
+                    bool axisIsMain=outer.IsRow!=parent.IsRow;
+                    bool allocated=Fixed(size)||size.IsPercent||(axisIsMain?parent.Grow>0:outer.Align=="stretch")||parent.Anchor=="fill";
+                    if(!allocated)Error(r,n,"DUI028","A percentage needs an allocated parent cross axis (fixed size, stretch, or growth).");
+                }
+            }
+            else if(!Fixed(cross)&&parent.Align!="stretch")
+                Error(r,n,"DUI028","Native margins need a fixed cross size or stretch alignment.");
         }
         static bool HasEdges(AuiResolvedStyle s)=>s.Left.IsSet||s.Right.IsSet||s.Top.IsSet||s.Bottom.IsSet;
         static bool Concrete(AuiLength length)=>length.IsSet&&!length.IsAuto;

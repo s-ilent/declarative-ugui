@@ -48,6 +48,7 @@ namespace Armagan.AUI.Editor
                 { errors.Add(prefix + "Serialized signal, child or control table is missing or mismatched."); continue; }
                 InspectProcedural(ub,objects,sliders,errors,prefix);
                 InspectTooltips(ub,objects,signals,errors,prefix);
+                InspectFlowSlots(ub,objects,errors,prefix);
                 // Check the actual Udon heap, not just the editor proxy, for native parking.
                 if (Read(ub, "layoutEnabled") is bool baked && !baked &&
                     Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
@@ -137,6 +138,26 @@ namespace Armagan.AUI.Editor
                 }
             }
             return errors;
+        }
+
+        private static void InspectFlowSlots(UdonBehaviour ub,GameObject[] objects,List<string> errors,string prefix)
+        {
+            var slots=Read(ub,"nativeFlowSlots") as GameObject[];
+            if(slots==null||slots.Length==0)return;
+            if(slots.Length!=objects.Length)
+            {errors.Add(prefix+"Native flow slot table length differs from elements.");return;}
+            var used=new HashSet<GameObject>();
+            for(int e=0;e<slots.Length;e++)
+            {
+                var slot=slots[e];if(slot==null)continue;
+                var item=objects[e];
+                var outer=slot.GetComponent<LayoutElement>();
+                var inner=item!=null?item.GetComponent<LayoutElement>():null;
+                if(!used.Add(slot)||item==null||item.transform.parent!=slot.transform||
+                    outer==null||outer.ignoreLayout||inner==null||!inner.ignoreLayout||
+                    slot.activeSelf!=item.activeSelf||slot.GetComponent<Graphic>()!=null)
+                    errors.Add(prefix+"Invalid native flow slot at element "+e);
+            }
         }
 
         private static void InspectTooltips(UdonBehaviour ub,GameObject[] objects,Array signals,List<string> errors,string prefix)

@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 43;
+        public const int BuilderVersion = 44;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -413,6 +413,33 @@ namespace Armagan.AUI.Managed.Editor
                         le.minHeight=Mathf.Max(le.minHeight,safe);
                         le.preferredHeight=Mathf.Max(safe,label.preferredHeight);
                     }
+                }
+            }
+            // Wrap after ordinary flow sizing. The actual element retains
+            // its registered identity, graphics, controls and events.
+            for(int e=0;e<c.Objects.Length;e++)
+            {
+                int ni=r.Rules.ElemNode[e];
+                if(ni<0||ni>=nodes.Count||c.Objects[e]==null)continue;
+                var style=r.Styles[ni];
+                if(!NativeAuthoring.NeedsFlowSlot(style))continue;
+                var n=nodes[ni];var go=c.Objects[e];
+                var rect=(RectTransform)go.transform;
+                var host=rect.parent;
+                int sibling=rect.GetSiblingIndex();
+                var slot=Child(host,"Flow Slot "+go.name);
+                slot.SetSiblingIndex(sibling);
+                rect.SetParent(slot,false);
+                var slotItem=Ensure<LayoutElement>(slot.gameObject);
+                // Keep recursive layout passes connected through the host;
+                // the anchored child ignores the empty native group.
+                Ensure<HorizontalLayoutGroup>(slot.gameObject);
+                DeclarativeUGUI.Editor.HorizonLayout.FlowSlot(rect,Ensure<LayoutElement>(go),slotItem,style,r.Styles[n.Parent.Index]);
+                slot.gameObject.SetActive(go.activeSelf);
+                if(c.View!=null)
+                {
+                    if(c.View.nativeFlowSlots==null)c.View.nativeFlowSlots=new GameObject[c.N];
+                    c.View.nativeFlowSlots[e]=slot.gameObject;
                 }
             }
             if(c.View!=null)

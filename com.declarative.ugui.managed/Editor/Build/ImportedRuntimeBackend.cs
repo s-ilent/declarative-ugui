@@ -152,8 +152,10 @@ namespace Armagan.AUI.Managed.Editor
                         Error(r,n,"DUI302","Fixed nested dimensions must match "+child.ViewName+" ("+child.ChildInfo.Width+" x "+child.ChildInfo.Height+").");
                 }
             }
-            if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent)))
-                Error(r,n,"DUI302","Native runtime flow does not implement margins, in-flow percentage sizing or space-between; use an anchored overlay for percentages or the baked solver.");
+            if(s.Justify=="space-between"||s.MinWidth.IsPercent||s.MinHeight.IsPercent)
+                Error(r,n,"DUI302","Native runtime flow does not implement percentage min sizes or space-between.");
+            if(NativeAuthoring.HasMargin(s)||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent)))
+                NativeAuthoring.ValidateFlowSlot(r,n,s);
             if(s.Has("shrink")&&s.Number("shrink",0)!=0&&s.Number("shrink",0)!=1)
                 Error(r,n,"DUI302","Native shrink accepts 0 or 1.");
             bool capped=s.MaxWidth.IsSet||s.MaxHeight.IsSet;

@@ -83,9 +83,11 @@ namespace Armagan.AUI.Managed
             for (int c = layFirstChild[parent]; c >= 0; c = layNextSibling[c])
             {
                 if (c == elem) { found = true; continue; }
-                if (!CountsAsChild(c) || elemObjects[c] == null || elemObjects[c].transform.parent != host) continue;
-                if (found) { after = elemObjects[c].transform; break; }
-                before = elemObjects[c].transform;
+                if (!CountsAsChild(c) || elemObjects[c] == null) continue;
+                Transform sibling=NativeFlowTransform(c);
+                if(sibling.parent!=host)continue;
+                if (found) { after = sibling; break; }
+                before = sibling;
             }
             int old = tr.GetSiblingIndex();
             if (after != null)
@@ -379,7 +381,7 @@ namespace Armagan.AUI.Managed
             for (int c = layFirstChild[parent]; c >= 0; c = layNextSibling[c])
             {
                 if (c == elem) return i;
-                if (elemObjects[c] != null && elemObjects[c].transform.parent == elemObjects[parent].transform) i++;
+                if (elemObjects[c] != null && NativeFlowTransform(c).parent == elemObjects[parent].transform) i++;
             }
             return i;
         }
