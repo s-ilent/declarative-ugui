@@ -40,6 +40,7 @@ namespace Armagan.AUI.Tests
         [TestCase("AuiGallery")]
         [TestCase("NativeRuntimeDemo")]
         [TestCase("AttachDemo")]
+        [TestCase("NativeNavigationDemo")]
         public void WorldSampleHasCompiledProgramsAndConnectedHierarchy(string name)
         {
             var root = Load(SamplePath(name));
@@ -58,6 +59,61 @@ namespace Armagan.AUI.Tests
                 Assert.IsNotNull(scroll.viewport.GetComponent<RectMask2D>());
                 Assert.IsNotNull(scroll.content.Find("repeat#rows"),"AUI repeat must be inside the native scroll content, not a separate Horizon data grid.");
             }
+        }
+
+        [Test]
+        public void NativeNavigationSharesOriginalRuntimeTablesAndOverlayGeometry()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeNavigationDemo")),scene);
+                var view=instance.GetComponentInChildren<AuiView>(true);
+                Assert.IsFalse(view.layoutEnabled,"The original layout solver must not drive native flow.");
+                Assert.AreEqual(1,view.pageGroupCount.Length);Assert.AreEqual(2,view.pageElem.Length);
+                Assert.AreEqual(0,view.pageGroupDefault[0]);Assert.AreEqual(1,view.modalElem.Length);
+                Assert.IsTrue(view.modalDismissable[0]);Assert.IsFalse(view.modalStartOpen[0]);
+                Assert.That(view.pageTabSig,Has.All.GreaterThanOrEqualTo(0));
+                var first=view.elemRects[view.pageElem[0]];var second=view.elemRects[view.pageElem[1]];
+                Assert.AreSame(first.parent,second.parent);
+                Assert.IsNull(first.parent.GetComponent<LayoutGroup>());
+                foreach(var page in new[]{first,second})
+                {
+                    Assert.AreEqual(Vector2.zero,page.anchorMin);Assert.AreEqual(Vector2.one,page.anchorMax);
+                    Assert.AreEqual(new Vector2(8,8),page.offsetMin);Assert.AreEqual(new Vector2(-8,-8),page.offsetMax);
+                    Assert.IsTrue(page.GetComponent<LayoutElement>().ignoreLayout);
+                    Assert.IsNotNull(page.GetComponent<VerticalLayoutGroup>());
+                }
+                Assert.IsTrue(first.gameObject.activeSelf);Assert.IsFalse(second.gameObject.activeSelf);
+                var modal=view.elemRects[view.modalElem[0]];var scrim=view.elemRects[view.modalScrimElem[0]];
+                Assert.IsFalse(modal.gameObject.activeSelf);Assert.IsFalse(scrim.gameObject.activeSelf);
+                Assert.IsTrue(modal.GetComponent<LayoutElement>().ignoreLayout);Assert.IsTrue(scrim.GetComponent<LayoutElement>().ignoreLayout);
+                Assert.AreEqual(new Vector2(.5f,.5f),modal.anchorMin);Assert.AreEqual(modal.anchorMin,modal.anchorMax);
+                Assert.AreEqual(new Vector2(300,160),modal.sizeDelta);
+                Assert.AreEqual(Vector2.zero,scrim.anchorMin);Assert.AreEqual(Vector2.one,scrim.anchorMax);
+                Assert.AreEqual(scrim.GetSiblingIndex()+1,modal.GetSiblingIndex());
+                var child=view.elemChildView.Single(v=>v!=null);Assert.AreSame(view,child.parentView);
+                Assert.IsNull(child.GetComponent<Canvas>());
+                var childRect=(RectTransform)child.transform;
+                Assert.AreEqual(210,childRect.GetComponent<LayoutElement>().preferredWidth);
+                Assert.AreEqual(40,childRect.GetComponent<LayoutElement>().preferredHeight);
+                // Activate both pages and modal as the original runtime does while crossfading.
+                // This is an editor geometry check, not execution of Udon's page/modal state machine.
+                second.gameObject.SetActive(true);modal.gameObject.SetActive(true);scrim.gameObject.SetActive(true);
+                var content=(RectTransform)modal.parent;var canvas=(RectTransform)view.GetComponent<Canvas>().transform;
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(content);Canvas.ForceUpdateCanvases();
+                var oldSize=first.rect.size;var oldPosition=modal.anchoredPosition;
+                canvas.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,canvas.rect.width+120);
+                canvas.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,canvas.rect.height+80);
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(content);Canvas.ForceUpdateCanvases();
+                Assert.Greater(first.rect.width,oldSize.x+100);Assert.Greater(first.rect.height,oldSize.y+60);
+                Assert.AreEqual(first.rect.size,second.rect.size);
+                Assert.AreEqual(new Vector2(300,160),modal.rect.size);
+                Assert.AreEqual(oldPosition,modal.anchoredPosition);
+                Assert.AreEqual(content.rect.size,scrim.rect.size);
+                Assert.AreEqual(new Vector2(210,40),childRect.rect.size);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
         [Test]

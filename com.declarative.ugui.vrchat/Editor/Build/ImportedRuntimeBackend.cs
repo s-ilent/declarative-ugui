@@ -71,8 +71,22 @@ namespace Armagan.AUI.Editor
         static void ValidateNative(AuiCompileResult r,AuiNode n)
         {
             var s=r.Styles[n.Index];
-            if(n.Tag=="modal"||n.Tag=="select"||n.Tag=="pages"||n.Tag=="page"||n.Tag=="template"||n.IsComponentTag||s.IsAbsolute||(s.Anchor!="none"&&!NativeAuthoring.FillOverlay(n,s,n.Parent==null?null:r.Styles[n.Parent.Index])))
-                Error(r,n,"DUI302","Use backend=\"baked\" for this advanced AUI layout. Native flow does not own overlays, page geometry, nested runtime views or parked templates yet.");
+            // Pages occupy the group's content box simultaneously during crossfades.
+            // Modals and their scrims remain out of root flow so the original runtime can
+            // move them to the last sibling. Their RectTransforms are not layout-driven.
+            bool page=n.Tag=="page", modal=n.Tag=="modal";
+            bool edges=s.Top.IsSet||s.Right.IsSet||s.Bottom.IsSet||s.Left.IsSet;
+            if(n.Tag=="select"||n.Tag=="template"||(!modal&&!page&&(s.IsAbsolute||(s.Anchor!="none"&&!NativeAuthoring.FillOverlay(n,s,n.Parent==null?null:r.Styles[n.Parent.Index])))))
+                Error(r,n,"DUI302","Use backend=\"baked\" for select popup geometry, parked templates or unsupported absolute positioning.");
+            if(page&&(s.IsAbsolute||(s.Anchor!="fill"&&s.Anchor!="none")||edges||s.Width.IsSet||s.Height.IsSet||s.MinWidth.IsSet||s.MinHeight.IsSet||s.Grow!=0||s.Has("shrink")))
+                Error(r,n,"DUI302","Native page roots fill their pages content box; set sizes and growth on the pages group or its flow children.");
+            if(n.Tag=="pages"&&(s.Wrap||s.IsAbsolute||s.Anchor!="none"))
+                Error(r,n,"DUI302","Native pages is a stacked host, not a wrapping or absolute flow.");
+            if(modal&&(s.Anchor!="center"||edges||!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0||s.Grow!=0||s.Has("shrink")||
+                (s.MinWidth.IsSet&&s.MinWidth.Value>s.Width.Value)||(s.MinHeight.IsSet&&s.MinHeight.Value>s.Height.Value)))
+                Error(r,n,"DUI302","Native modals require anchor:center and positive fixed width/height, without edge or flex overrides.");
+            if(n.IsComponentTag&&(!NativeAuthoring.Fixed(s.Width)||!NativeAuthoring.Fixed(s.Height)||s.Width.Value<=0||s.Height.Value<=0||s.Grow!=0||s.Number("shrink",0)!=0||s.Anchor!="none"||s.IsAbsolute))
+                Error(r,n,"DUI302","Native nested views need fixed width/height matching their component's declared dimensions; use the baked solver for responsive nested runtime resizing.");
             if(s.Justify=="space-between"||s.Margin.Top!=0||s.Margin.Bottom!=0||s.Margin.Left!=0||s.Margin.Right!=0||s.MinWidth.IsPercent||s.MinHeight.IsPercent||s.Width.IsPercent||s.Height.IsPercent||s.MaxWidth.IsSet||s.MaxHeight.IsSet)
                 Error(r,n,"DUI302","Native runtime flow does not implement margins, percentage sizing, max constraints or space-between; use the baked solver.");
             if(n.Tag=="scroll"&&n.Get("scrollbar","auto")!="auto"&&n.Get("scrollbar","auto")!="hidden")Error(r,n,"DUI302","scrollbar must be auto or hidden.");

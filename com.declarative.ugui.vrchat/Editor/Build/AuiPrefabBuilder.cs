@@ -205,19 +205,23 @@ namespace Armagan.AUI.Editor
         }
 
         // Native layout shares the same runtime element and signal arrays. Only the geometry owner changes.
-        // Advanced overlays, arbitrary dynamic geometry and pools remain on the original solver.
+        // Arbitrary dynamic geometry, select popups and parked pools remain on the original solver.
         private static void ApplyNativeFlow(Ctx c)
         {
             var r=c.R; var nodes=r.Doc.Nodes;
+            // Synthetic backdrop elements have no document node, so the normal flow pass
+            // would otherwise never visit them. Do this even for inactive modal pairs.
+            foreach(var popup in c.Popups)
+                if(popup!=null) Ensure<LayoutElement>(popup).ignoreLayout=true;
+            var elementObjects=new HashSet<GameObject>(c.Objects);
             for(int e=0;e<c.Objects.Length;e++)
             {
                 int ni=r.Rules.ElemNode[e];
                 if(ni<0 || ni>=nodes.Count || c.Objects[e]==null) continue;
                 var n=nodes[ni]; var s=r.Styles[ni]; var go=c.Objects[e];
-                if(n.Tag=="view" || n.Tag=="panel" || n.Tag=="div" || n.Tag=="repeat" || n.Tag=="empty" || n.Tag=="tabs" || n.Tag=="scroll")
+                if(n.Tag=="view" || n.Tag=="panel" || n.Tag=="div" || n.Tag=="repeat" || n.Tag=="empty" || n.Tag=="tabs" || n.Tag=="scroll" || n.Tag=="page" || n.Tag=="modal")
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
-                    var elementObjects=new HashSet<GameObject>(c.Objects);
                     var host=c.ScrollContent.TryGetValue(go,out var scrollContent)?scrollContent.gameObject:go;
                     foreach(Transform child in host.transform)
                         if(!elementObjects.Contains(child.gameObject))
@@ -238,6 +242,25 @@ namespace Armagan.AUI.Editor
                 if(n.Parent.Tag=="button" || n.Parent.Tag=="toggle" || n.Parent.Tag=="tab" || n.Parent.Tag=="option") continue;
                 var parent=r.Styles[n.Parent.Index];
                 var le=Ensure<LayoutElement>(go);
+                if(n.Tag=="page")
+                {
+                    var rect=(RectTransform)go.transform;
+                    rect.pivot=new Vector2(.5f,.5f);
+                    DeclarativeUGUI.Editor.HorizonLayout.FillOverlay(rect,le,parent);
+                    continue;
+                }
+                if(n.Tag=="modal")
+                {
+                    // Anchor at the center of the root content box. The original modal
+                    // transition owns anchoredPosition; its base remains constant on resize.
+                    var rect=(RectTransform)go.transform;
+                    var p=parent.Padding;
+                    le.ignoreLayout=true;
+                    rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
+                    rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);
+                    rect.anchoredPosition=new Vector2((p.Left-p.Right)*.5f,(p.Bottom-p.Top)*.5f);
+                    continue;
+                }
                 if(s.Anchor=="fill")
                 {
                     DeclarativeUGUI.Editor.HorizonLayout.FillOverlay((RectTransform)go.transform,le,parent);
@@ -250,7 +273,21 @@ namespace Armagan.AUI.Editor
                 { if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=r.Layout[ni].Local.W; if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=r.Layout[ni].Local.H; }
                 float fw=parent.IsRow?s.Grow:(parent.Align=="stretch"&&pw<0?1:0);
                 float fh=!parent.IsRow?s.Grow:(parent.Align=="stretch"&&ph<0?1:0);
-                DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,s.MinWidth.IsSet?s.MinWidth.Value:s.Number("shrink",0)==1?0:pw,s.MinHeight.IsSet?s.MinHeight.Value:s.Number("shrink",0)==1?0:ph,pw,ph,fw,fh);
+                if(n.Tag=="pages")
+                {
+                    // No LayoutGroup on a pages host: its overlapping page children are
+                    // sized by anchors, not counted as sequential items. Use upstream
+                    // intrinsic measurements only when the axis isn't allocated by flow.
+                    if(pw<0&&fw<=0)pw=r.Layout[ni].IntrinsicW;
+                    if(ph<0&&fh<=0)ph=r.Layout[ni].IntrinsicH;
+                }
+                if(n.IsComponentTag)
+                {
+                    // Nested baked solvers are initialized with the child's declared
+                    // dimensions. Do not let the parent silently resize those dimensions.
+                    DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,pw,ph,pw,ph,0,0);
+                }
+                else DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,s.MinWidth.IsSet?s.MinWidth.Value:s.Number("shrink",0)==1?0:pw,s.MinHeight.IsSet?s.MinHeight.Value:s.Number("shrink",0)==1?0:ph,pw,ph,fw,fh);
             }
             if(c.View!=null)c.View.layoutEnabled=false;
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
@@ -1470,6 +1507,12 @@ namespace Armagan.AUI.Editor
             string prefabPath = AuiEditorEnv.AssetPath(cp);
             var prefab = prefabPath != null ? AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) : null;
             if (prefab == null || !(prefab.transform is RectTransform)) throw new System.InvalidOperationException("Nested view "+n.Tag+" requires imported Component output at "+prefabPath);
+            if(c.R.Doc.Root.Get("backend")=="native")
+            {
+                var style=c.R.Styles[n.Index];var size=((RectTransform)prefab.transform).rect.size;
+                if(Mathf.Abs(size.x-style.Width.Value)>.01f||Mathf.Abs(size.y-style.Height.Value)>.01f)
+                    throw new System.InvalidOperationException("Native nested view "+n.Tag+" must use its declared component dimensions ("+size.x+" x "+size.y+").");
+            }
             var inst = Object.Instantiate(prefab, parent, false);
             inst.name = Name(n);
             var rt = (RectTransform)inst.transform;

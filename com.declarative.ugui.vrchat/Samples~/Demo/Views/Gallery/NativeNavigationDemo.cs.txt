@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Qualification fixture using the original AUI generated modal and child event APIs.
+using Armagan.AUI;
+
+namespace Armagan.AUI.Generated
+{
+    public partial class NativeNavigationDemo : AuiView
+    {
+        protected override void OnStart() { Status = "Ready"; }
+        public void Cancelled() { Status = "Cancelled"; }
+        public void Accept() { CloseConfirm(); Status = "Accepted"; }
+        public void MemberKicked(int points) { Status = "Member event: " + points; }
+    }
+}

@@ -1,0 +1,39 @@
+<view name="NativeNavigationDemo" id="nativeNavigation" width="560" height="400" backend="native">
+  <link href="Showcase.auis"/>
+  <style>
+    view { align: stretch; show: none; }
+    tabs { align: center; }
+    tab { width: 152; height: 38; }
+    pages { grow: 1; padding: 8; }
+    page { align: stretch; page-transition: fade; }
+    .native-nav-row { flex-direction: row; align: center; gap: 8; }
+    .native-dialog { width: 300; height: 160; align: stretch; }
+  </style>
+  <text id="title" class="title">Native navigation</text>
+  <tabs for="main">
+    <tab id="summaryTab" page="summary">Summary</tab>
+    <tab id="memberTab" page="members">Members</tab>
+  </tabs>
+  <pages id="main" default="summary" mode="crossfade">
+    <page id="summary">
+      <text id="summaryHeading" class="section">Session settings</text>
+      <text text="{status}"/>
+      <button id="openDialog" onclick="OpenConfirm">Open confirmation</button>
+    </page>
+    <page id="members">
+      <text id="memberHeading" class="section">Session members</text>
+      <panel id="memberRow" class="native-nav-row">
+        <PlayerCard id="member" nick="Guest" score="0" on-kicked="MemberKicked" style="width: 210; height: 40"/>
+        <text text="{status}" style="grow: 1"/>
+      </panel>
+    </page>
+  </pages>
+  <modal id="confirm" class="native-dialog" show="fade-scale" onclose="Cancelled">
+    <text class="section">Confirm changes?</text>
+    <text>This is an original AUI modal on a native flow canvas.</text>
+    <panel class="native-nav-row">
+      <button id="cancel" onclick="CloseConfirm">Cancel</button>
+      <button id="accept" onclick="Accept">Accept</button>
+    </panel>
+  </modal>
+</view>

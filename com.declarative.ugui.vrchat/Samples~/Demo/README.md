@@ -37,7 +37,9 @@ Press the **Run tests** button in the gallery. The upstream `AuiGallery.RunTests
 - Hover and press the buttons; verify the original state styles (and animations when available).
 - Resize the child Canvas RectTransform horizontally; verify the fixed-width slider stays fixed and the growing text region absorbs the difference. Do not resize by scaling the Transform.
 
-To compare the original solver, temporarily change only `backend="native"` to `backend="baked"` in this fixture, let the same code and `.aui` reimport, and exercise the same interactions. Restore the native setting afterwards. The full gallery deliberately uses the original solver, since pages/modals/select geometry, arbitrary state-dependent layout, nested runtime views and parked templates are not yet qualified in native flow. This fixture does not establish parity for those features.
+To compare the original solver, temporarily change only `backend="native"` to `backend="baked"` in this fixture, let the same code and `.aui` reimport, and exercise the same interactions. Restore the native setting afterwards. The full gallery deliberately uses the original solver. Select geometry, arbitrary state-dependent layout and parked templates still require it. 
+
+The additional `NativeNavigationDemo.aui` exercises the existing runtime's page tables, tab signals, modal stack and a fixed-size nested PlayerCard component with a typed child event. Prepare it together with the gallery. Click Summary/Members repeatedly (including during crossfades); check the selected tab, child event status, and unchanged header. Open the confirmation, dismiss via Cancel/backdrop, reopen and Accept; check that the underlying controls do not respond through the scrim. Resize the Canvas and repeat. The pages share a stretched content box; the centered 300×160 modal and 210×40 nested view remain fixed-size. Use the baked solver for general modal placement and responsive nested solver resizing. EditMode tests inspect the actual hierarchy, original serialized tables, and resize geometry with both pages and modal active; they do not execute Udon state transitions.
 
 ## Tests
 
