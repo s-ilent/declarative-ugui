@@ -105,7 +105,7 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
-        public IEnumerator MixerTextInputUsesPreparedAssetInPlayMode()
+        public IEnumerator MixerTextAndColorInputUsePreparedAssetInPlayMode()
         {
             Load("ManagedMixerDemo");
             yield return new EnterPlayMode();
@@ -145,6 +145,68 @@ namespace Armagan.AUI.Managed.Tests
                 Assert.AreEqual("Enter status", view.GetText(input));
                 view._Retranslate();
                 Assert.AreEqual("Enter status", view.GetText(input));
+
+                int accent = Element(view, "accentPicker");
+                var picker = view.GetColorPicker(accent);
+                Assert.IsNotNull(picker);
+                Assert.IsEmpty(picker.GetComponentsInChildren<Slider>(true));
+                Assert.IsEmpty(picker.GetComponentsInChildren<EventTrigger>(true));
+                // Give the real world-space canvas an event camera for coordinate conversion.
+                var cameraObject = new GameObject("Test UI camera",typeof(Camera));
+                var camera = cameraObject.GetComponent<Camera>();
+                camera.enabled = false;
+                camera.orthographic = true;
+                camera.orthographicSize = 1f;
+                camera.transform.position = view.transform.position - Vector3.forward * 2f;
+                try
+                {
+                    var canvas = view.GetComponent<Canvas>();
+                    canvas.worldCamera = camera;
+                    Canvas.ForceUpdateCanvases();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                    var raycaster = view.GetComponent<GraphicRaycaster>();
+                    var raycast = new RaycastResult { module = raycaster };
+                    var pointer = new PointerEventData(EventSystem.current) {
+                        button = PointerEventData.InputButton.Left, pointerId = -1,
+                        pointerCurrentRaycast = raycast, pointerPressRaycast = raycast
+                    };
+                    Vector2 ScreenPoint(RectTransform rect, float x, float y)
+                    {
+                        var bounds = rect.rect;
+                        return RectTransformUtility.WorldToScreenPoint(camera,rect.TransformPoint(
+                            new Vector3(Mathf.LerpUnclamped(bounds.xMin,bounds.xMax,x),
+                                        Mathf.LerpUnclamped(bounds.yMin,bounds.yMax,y),0)));
+                    }
+
+                    view.SetColorPicker(accent,Color.red);
+                    pointer.position = ScreenPoint(picker.square,.63f,.413f);
+                    ExecuteEvents.Execute(picker.gameObject,pointer,ExecuteEvents.pointerEnterHandler);
+                    Assert.IsTrue(picker.squareHover.gameObject.activeSelf);
+                    Assert.AreSame(picker.gameObject,ExecuteEvents.ExecuteHierarchy(picker.squareBase.gameObject,pointer,ExecuteEvents.pointerDownHandler));
+                    Assert.AreEqual(accent,view.colorResultElem);
+                    Assert.IsFalse(view.colorResultFinal);
+                    var chosen = picker.GetColor();
+                    Assert.AreEqual(.1f+.9f*.413f,chosen.r,.003f);
+                    Assert.AreEqual(chosen.r*(1f-.63f),chosen.g,.003f);
+                    Assert.AreEqual(chosen,(Color)view.GetType().GetProperty("Accent").GetValue(view));
+
+                    pointer.position = ScreenPoint(picker.square,1.2f,.8f);
+                    ExecuteEvents.Execute(picker.gameObject,pointer,ExecuteEvents.dragHandler);
+                    Assert.AreEqual(.82f,picker.GetColor().r,.003f);
+                    Assert.AreEqual(0f,picker.GetColor().g,.003f);
+                    ExecuteEvents.Execute(picker.gameObject,pointer,ExecuteEvents.pointerUpHandler);
+                    Assert.IsTrue(view.colorResultFinal);
+                    Assert.AreEqual(1f,picker.squareCursor.anchorMin.x,.003f);
+                    Assert.AreEqual(.8f,picker.squareCursor.anchorMin.y,.003f);
+
+                    // Disabled picker cannot start another edit.
+                    view.SetEnabledElem(accent,false);
+                    chosen = picker.GetColor();
+                    pointer.position = ScreenPoint(picker.square,.2f,.2f);
+                    ExecuteEvents.Execute(picker.gameObject,pointer,ExecuteEvents.pointerDownHandler);
+                    Assert.AreEqual(chosen,picker.GetColor());
+                }
+                finally { UnityEngine.Object.Destroy(cameraObject); }
             }
             finally
             {

@@ -1,4 +1,4 @@
-<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="480" backend="native">
+<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="620" backend="native">
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; show: none; }
@@ -33,5 +33,9 @@
   <panel class="native-line">
     <text>Status text</text>
     <input id="statusInput" bind="{status}" maxlength="16" placeholder="Enter status" style="grow: 1; height: 36"/>
+  </panel>
+  <panel class="native-line">
+    <text class="native-value">Accent colour</text>
+    <colorpicker id="accentPicker" bind="{accent}" min-value="0.1" style="width: 210; height: 118; padding: 4; gap: 8"/>
   </panel>
 </view>

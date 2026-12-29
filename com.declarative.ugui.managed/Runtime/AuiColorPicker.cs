@@ -2,47 +2,14 @@
 // Generated from com.declarative.ugui.vrchat/Runtime/AuiColorPicker.cs by Tools~/sync-runtime.mjs. Edit the canonical source, not this projection.
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Armagan.AUI.Managed
 {
-    /// <summary>
-    /// The runtime half of &lt;colorpicker&gt;: a saturation/brightness square beside a hue bar.
-    /// Added under the element by the builder; reports to its view through the view's exported
-    /// colorResult / colorResultElem / colorResultFinal fields and <c>AuiView._OnColorResult</c>.
-    ///
-    /// HOW THE POINTER POSITION IS OBTAINED, WHICH IS THE WHOLE PROBLEM. Udon has no runtime
-    /// delegates and no exposed PointerEventData, so a uGUI press arrives with no coordinates. The
-    /// position therefore comes from the one uGUI component that turns the pointer into a number by
-    /// itself: a <see cref="Slider"/>. Its OnPointerDown / OnDrag read the event's own position, so
-    /// its value is exactly where VRChat's laser (or the desktop crosshair) is, on any controller.
-    ///   * The HUE BAR is covered by one invisible vertical slider: its value is the hue.
-    ///   * The SQUARE is covered by <see cref="ROWS"/> invisible horizontal sliders stacked bottom
-    ///     to top. The pressed row's value is the saturation (continuous); the row the pointer is
-    ///     in is the brightness (ROWS steps). Each row's PointerEnter calls its own _R&lt;i&gt; event,
-    ///     so the row under the pointer is known during a drag as well.
-    ///
-    /// WHY NOT THE AIM RAY ANY MORE (2026-09-29). This used to intersect the tracked hand's ray
-    /// with the canvas plane. In the real client the VR laser does not leave the hand along
-    /// <c>TrackingData.rotation * forward</c>: the angle between them is unexposed and differs per
-    /// controller, and at arm's length a few tens of degrees put the computed point a metre from
-    /// the laser. The symptom was a picker that only answered when the player's finger touched it,
-    /// the one distance at which the direction stops mattering. The desktop head ray IS the
-    /// crosshair, so it is kept there for the hover dot and nothing else.
-    ///
-    /// The press and release still arrive through EventTriggers on the same objects (Down / Up),
-    /// listed AFTER the slider so the slider has already moved when <see cref="_Down"/> reads it.
-    /// uGUI sends the Up and the drags to the object that took the Down even when the pointer has
-    /// left it, so a drag that ends outside the picker still ends.
-    ///
-    /// IT RUNS PER FRAME ONLY ON DESKTOP, AND ONLY WHILE HOVERED, for the hover dot. Everything
-    /// else is event driven. AuiView's contract is that nothing in it runs per frame; this is the
-    /// same escape hatch AuiInputPanel and AuiAttach use.
-    ///
-    /// THE COLOUR IS KEPT AS HSV, and only converted on the way out. A value set from code arrives
-    /// as RGB and is converted once; the picker never round-trips its own state through RGB,
-    /// because a grey has no hue and the cursor would jump to red on every repaint.
-    /// </summary>
-    public class AuiColorPicker : MonoBehaviour
+    /// <summary>Managed pointer adapter for the canonical AUI HSV picker.
+    /// The view receives the same live/final colour events as the original runtime.
+    /// Older serialized slider-based instances retain their original event methods.</summary>
+    public class AuiColorPicker : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
     {
         /// <summary>
         /// Rows over the square, and so brightness steps. The builder makes exactly this many and
@@ -91,7 +58,7 @@ namespace Armagan.AUI.Managed
         {
             if (!_painted) Paint();
             HideHover();
-            enabled = false;
+            if (!NativePointer) enabled = false;
         }
 
         // ================================================================ API
@@ -119,7 +86,7 @@ namespace Armagan.AUI.Managed
                     if (rows[i] != null) rows[i].interactable = on;
             if (hueSlider != null) hueSlider.interactable = on;
             if (!on && _dragging) { _dragging = false; Report(true); }
-            if (!on) HideHover();
+            if (!on) { _nativePointer = int.MinValue; HideHover(); }
         }
 
         // ================================================================ pointer events (EventTrigger, slider)
@@ -170,8 +137,7 @@ namespace Armagan.AUI.Managed
             if (row >= 0) _overRow = row;
             // During a drag the brightness follows the row under the pointer.
             if (_dragging && _dragPart == PART_SQUARE && row >= 0) _Moved();
-            // Native pointer hover presentation is a separate adapter; retain the
-            // original slider-driven HSV interaction without sampling a VR player ray.
+
         }
 
         // One PointerEnter per row. Udon events carry no argument, so each row names its own.
@@ -245,6 +211,139 @@ namespace Armagan.AUI.Managed
             view._OnColorResult();
         }
 
+        // Managed uGUI supplies exact coordinates, including the camera for world-space
+        // canvases. The legacy slider path remains callable on older imported instances.
+        private int _nativePointer = int.MinValue;
+        private bool NativePointer => rows == null || rows.Length == 0;
+
+        private bool CanPoint()
+        {
+            return NativePointer && interactable && isActiveAndEnabled &&
+                view != null && view.IsVisible();
+        }
+
+        private bool Coordinates(RectTransform rect, PointerEventData data, Camera camera, out Vector2 uv)
+        {
+            uv = Vector2.zero;
+            if (rect == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, data.position, camera, out var local))
+                return false;
+            var bounds = rect.rect;
+            if (bounds.width <= 0f || bounds.height <= 0f) return false;
+            uv = new Vector2((local.x - bounds.xMin) / bounds.width, (local.y - bounds.yMin) / bounds.height);
+            return true;
+        }
+
+        private bool InsideUV(Vector2 uv)
+        {
+            return uv.x >= 0f && uv.x <= 1f && uv.y >= 0f && uv.y <= 1f;
+        }
+
+        private int PartAt(PointerEventData data, Camera camera, out Vector2 uv)
+        {
+            if (Coordinates(square, data, camera, out uv) && InsideUV(uv)) return PART_SQUARE;
+            if (Coordinates(hueBar, data, camera, out uv) && InsideUV(uv)) return PART_HUE;
+            return PART_NONE;
+        }
+
+        private void ShowHover(int part, Vector2 uv)
+        {
+            if (squareHover != null)
+            {
+                squareHover.gameObject.SetActive(part == PART_SQUARE);
+                if (part == PART_SQUARE) PositionMarker(squareHover, new Vector2(Mathf.Clamp01(uv.x), Mathf.Clamp01(uv.y)));
+            }
+            if (hueHover != null)
+            {
+                hueHover.gameObject.SetActive(part == PART_HUE);
+                if (part == PART_HUE) PositionMarker(hueHover, new Vector2(.5f, Mathf.Clamp01(uv.y)));
+            }
+        }
+
+        private void UpdateHover(PointerEventData data)
+        {
+            if (!CanPoint()) { HideHover(); return; }
+            if (_dragging) return;
+            int part = PartAt(data, data.enterEventCamera, out var uv);
+            ShowHover(part, uv);
+        }
+
+        public void OnPointerEnter(PointerEventData data) { if (NativePointer) UpdateHover(data); }
+        public void OnPointerMove(PointerEventData data) { if (NativePointer) UpdateHover(data); }
+        public void OnPointerExit(PointerEventData data) { if (NativePointer && !_dragging) HideHover(); }
+
+        public void OnInitializePotentialDrag(PointerEventData data)
+        {
+            if (NativePointer && _dragging && data.pointerId == _nativePointer) data.useDragThreshold = false;
+        }
+
+        public void OnPointerDown(PointerEventData data)
+        {
+            if (!CanPoint() || _dragging || data.button != PointerEventData.InputButton.Left) return;
+            int part = PartAt(data, data.pressEventCamera, out var uv);
+            if (part == PART_NONE) return;
+            _dragging = true;
+            _dragPart = part;
+            _nativePointer = data.pointerId;
+            ApplyPointer(part, uv);
+            Report(false);
+        }
+
+        private void ApplyPointer(int part, Vector2 uv)
+        {
+            if (part == PART_HUE) _h = Mathf.Clamp(uv.y, 0f, .9999f);
+            else if (part == PART_SQUARE)
+            {
+                _s = Mathf.Clamp01(uv.x);
+                _v = minValue + Mathf.Clamp01(uv.y) * (1f - minValue);
+            }
+            Paint();
+            ShowHover(part, uv);
+        }
+
+        private bool SampleDrag(PointerEventData data)
+        {
+            var rect = _dragPart == PART_SQUARE ? square : hueBar;
+            if (!Coordinates(rect, data, data.pressEventCamera, out var uv)) return false;
+            ApplyPointer(_dragPart, uv);
+            return true;
+        }
+
+        public void OnDrag(PointerEventData data)
+        {
+            if (!NativePointer || !_dragging || data.pointerId != _nativePointer) return;
+            if (!CanPoint()) { ClearNativeDrag(); return; }
+            if (SampleDrag(data) && GetColor() != _lastReported) Report(false);
+        }
+
+        public void OnPointerUp(PointerEventData data)
+        {
+            if (!NativePointer || !_dragging || data.pointerId != _nativePointer) return;
+            if (!CanPoint()) { ClearNativeDrag(); return; }
+            SampleDrag(data);
+            ClearNativeDrag();
+            UpdateHover(data);
+            Report(true);
+        }
+
+        private void ClearNativeDrag()
+        {
+            _dragging = false;
+            _nativePointer = int.MinValue;
+            HideHover();
+        }
+
+        private void OnDisable()
+        {
+            if (NativePointer) ClearNativeDrag();
+        }
+
+        private static void PositionMarker(RectTransform marker, Vector2 uv)
+        {
+            // Normalized anchors keep selection and hover aligned on responsive resize.
+            marker.anchorMin = marker.anchorMax = uv;
+            marker.anchoredPosition = Vector2.zero;
+        }
+
         // ================================================================ paint
 
         private void Paint()
@@ -253,14 +352,12 @@ namespace Armagan.AUI.Managed
             if (squareBase != null) squareBase.color = HsvToRgb(_h, 1f, 1f);
             if (square != null && squareCursor != null)
             {
-                Rect r = square.rect;
                 float f = minValue >= 1f ? 1f : (_v - minValue) / (1f - minValue);
-                squareCursor.anchoredPosition = new Vector2(r.xMin + _s * r.width, r.yMin + Mathf.Clamp01(f) * r.height);
+                PositionMarker(squareCursor, new Vector2(_s, Mathf.Clamp01(f)));
             }
             if (hueBar != null && hueCursor != null)
             {
-                Rect r = hueBar.rect;
-                hueCursor.anchoredPosition = new Vector2(0f, r.yMin + _h * r.height);
+                PositionMarker(hueCursor, new Vector2(.5f, _h));
             }
         }
 

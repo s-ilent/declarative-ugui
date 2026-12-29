@@ -1341,7 +1341,7 @@ namespace Armagan.AUI.Managed.Editor
             RectTransform hue = Child(go.transform, "Hue");
             hue.anchorMin = new Vector2(1f, 0f); hue.anchorMax = new Vector2(1f, 1f); hue.pivot = new Vector2(0.5f, 0.5f);
             hue.offsetMin = new Vector2(-(p.Right + barW), p.Bottom); hue.offsetMax = new Vector2(-p.Right, -p.Top);
-            RampImage(hue, "Bar", PackageSprite("HueBar"), Color.white);
+            Image hueImage = RampImage(hue, "Bar", PackageSprite("HueBar"), Color.white);
             RectTransform hueCursor = Marker(c, hue, "Cursor", barW + 8f, 10f, true);
             RectTransform hueHover = Marker(c, hue, "Hover", barW, 4f, false);
             if (PackageSprite("HueBar") == null) AuiLog.Warn("the colorpicker ramps are missing from the package Sprites; run AUI/Generate Sprites.");
@@ -1361,75 +1361,10 @@ namespace Armagan.AUI.Managed.Editor
             picker.interactable = n.Get("disabled") != "true";
             c.ColorPickers[e] = picker;
 
-            // WHERE THE POINTER IS comes from uGUI, not from a ray (BuilderVersion 25): invisible
-            // sliders over the two parts, whose own OnPointerDown / OnDrag read the event's position.
-            // The VR laser does not leave the hand along TrackingData's forward, so a computed ray
-            // only met the picker where the player's finger touched it. See AuiColorPicker.
-            // The picker takes the raw events itself: it has no AuiSignal, because the view would
-            // only have to hand every one of them straight back.
-            int rowCount = AuiColorPicker.ROWS;
-            var rows = new Slider[rowCount];
-            for (int i = 0; i < rowCount; i++)
-            {
-                // Bottom row first: row i covers [i/N, (i+1)/N] of the square's height.
-                Slider row = PointerSlider(square, "Row " + i, Slider.Direction.LeftToRight,
-                                           new Vector2(0f, (float)i / rowCount), new Vector2(1f, (float)(i + 1) / rowCount));
-                PointerEvents(row.gameObject, picker, "_R" + i);
-                UnityEventTools.AddVoidPersistentListener(row.onValueChanged, picker._Moved);
-                row.interactable = picker.interactable;
-                rows[i] = row;
-            }
-            picker.rows = rows;
-
-            Slider hueSlider = PointerSlider(hue, "Pointer", Slider.Direction.BottomToTop, Vector2.zero, Vector2.one);
-            PointerEvents(hueSlider.gameObject, picker, "_HueEnter");
-            UnityEventTools.AddVoidPersistentListener(hueSlider.onValueChanged, picker._Moved);
-            hueSlider.interactable = picker.interactable;
-            picker.hueSlider = hueSlider;
-        }
-
-        /// <summary>
-        /// An invisible slider over part of a colorpicker, there only to turn the pointer into a
-        /// 0..1 value. Its raycast target is a transparent image; its handle is an empty rect whose
-        /// parent (the slider itself) is the area the value is measured across.
-        /// </summary>
-        private static Slider PointerSlider(RectTransform parent, string name, Slider.Direction dir, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            RectTransform rt = Child(parent, name);
-            rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
-            var img = rt.gameObject.AddComponent<Image>();
-            img.color = new Color(0f, 0f, 0f, 0f);
-            img.raycastTarget = true;
-
-            // The slider BEFORE the EventTrigger added by PointerEvents: uGUI calls a GameObject's
-            // handlers in component order, so the value has moved when the picker's _Down reads it.
-            var slider = rt.gameObject.AddComponent<Slider>();
-            RectTransform handle = Child(rt, "Handle");
-            handle.sizeDelta = Vector2.zero;
-            slider.handleRect = handle;
-            slider.targetGraphic = img;
-            slider.transition = Selectable.Transition.None;
-            var nav = slider.navigation; nav.mode = Navigation.Mode.None; slider.navigation = nav;
-            slider.direction = dir;
-            slider.minValue = 0f;
-            slider.maxValue = 1f;
-            slider.wholeNumbers = false;
-            slider.value = 0f;
-            return slider;
-        }
-
-        /// <summary>Enter (its own event, so the picker knows which part or row), Exit, Down and Up.</summary>
-        private static void PointerEvents(GameObject go, AuiColorPicker picker, string enter)
-        {
-            var trigger = go.AddComponent<EventTrigger>();
-            foreach (var pair in new[] { new { t = EventTriggerType.PointerEnter, m = enter }, new { t = EventTriggerType.PointerExit, m = "_Exit" },
-                                         new { t = EventTriggerType.PointerDown, m = "_Down" }, new { t = EventTriggerType.PointerUp, m = "_Up" } })
-            {
-                var entry = new EventTrigger.Entry { eventID = pair.t, callback = new EventTrigger.TriggerEvent() };
-                WireManaged(entry.callback, picker, pair.m);
-                trigger.triggers.Add(entry);
-            }
+            // Managed pointer events carry coordinates. Only two existing graphics
+            // need raycast targets; no invisible sliders or EventTriggers are required.
+            baseImg.raycastTarget = true;
+            hueImage.raycastTarget = true;
         }
 
         private static Image RampImage(RectTransform parent, string name, Sprite sprite, Color color)

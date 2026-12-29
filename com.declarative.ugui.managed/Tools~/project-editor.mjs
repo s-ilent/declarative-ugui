@@ -24,13 +24,14 @@ export function projectEditor(path,source){
 `);
   R('Shader.Find("AUI/CircleMask")','Shader.Find("AUI/Managed/CircleMask")');
   R('(AuiColorPicker)UdonSharpUndo.AddComponent(go, typeof(AuiColorPicker))','go.AddComponent<AuiColorPicker>()');
-  R("            var ub = UdonSharpEditorUtility.GetBackingUdonBehaviour(picker);\n","");
-  R('PointerEvents(row.gameObject, ub, "_R" + i);','PointerEvents(row.gameObject, picker, "_R" + i);');
-  R('UnityEventTools.AddStringPersistentListener(row.onValueChanged, ub.SendCustomEvent, "_Moved");','UnityEventTools.AddVoidPersistentListener(row.onValueChanged, picker._Moved);');
-  R('PointerEvents(hueSlider.gameObject, ub, "_HueEnter");','PointerEvents(hueSlider.gameObject, picker, "_HueEnter");');
-  R('UnityEventTools.AddStringPersistentListener(hueSlider.onValueChanged, ub.SendCustomEvent, "_Moved");','UnityEventTools.AddVoidPersistentListener(hueSlider.onValueChanged, picker._Moved);');
-  R("VRC.Udon.UdonBehaviour ub, string enter","AuiColorPicker picker, string enter");
-  R("UnityEventTools.AddStringPersistentListener(entry.callback, ub.SendCustomEvent, pair.m);","WireManaged(entry.callback, picker, pair.m);");
+  R('            RampImage(hue, "Bar", PackageSprite("HueBar"), Color.white);','            Image hueImage = RampImage(hue, "Bar", PackageSprite("HueBar"), Color.white);');
+  C("            // WHERE THE POINTER IS comes from uGUI,","        private static Image RampImage",`            // Managed pointer events carry coordinates. Only two existing graphics
+            // need raycast targets; no invisible sliders or EventTriggers are required.
+            baseImg.raycastTarget = true;
+            hueImage.raycastTarget = true;
+        }
+
+`);
   R("inst.GetComponent<VRCUiShape>(), inst.GetComponent<BoxCollider>(), ","");
   C("            // Its attach goes with them","            var child = inst.GetComponent<AuiView>();");
   R("                child.attach = null;\n","");
