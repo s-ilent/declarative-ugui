@@ -1,0 +1,51 @@
+<view name="AtmosphereControlsDemo" id="atmosphere" width="620" height="420" backend="baked">
+  <style>
+    view { background: #162332; padding: 16; gap: 9; align: stretch; show: none; }
+    text { font-size: 17.35; color: #EAF4F9; }
+    .title { font-size: 23.65; font-weight: 600; color: #9CC5D6; }
+    .row { flex-direction: row; align: center; gap: 9; }
+    .field-name { width: 172; font-size: 17.35; }
+    .control { width: 210; height: 38; }
+    tabs { flex-direction: row; gap: 8; }
+    tab { width: 180; height: 36; }
+    pages { grow: 1; padding: 8; }
+    page { align: stretch; gap: 9; }
+    .note { font-size: 15.65; color: #9CC5D6; }
+    option { min-height: 34; }
+  </style>
+  <text id="title" class="title">Atmosphere controls</text>
+  <tabs id="nav" for="settings">
+    <tab id="airTab" page="air">Atmosphere</tab>
+    <tab id="cloudTab" page="clouds">Clouds</tab>
+  </tabs>
+  <pages id="settings" default="air" mode="crossfade">
+    <page id="air">
+      <panel id="aerosolRow" class="row">
+        <text id="aerosolLabel" class="field-name">Aerosol type</text>
+        <select id="aerosol" class="control" bind="{aerosolType}" onchange="AerosolChanged">
+          <option value="automatic">Automatic</option>
+          <option value="continental">Continental</option>
+          <option id="maritimeOption" value="maritime">Maritime</option>
+        </select>
+      </panel>
+      <panel id="speedRow" class="row">
+        <text id="speedLabel" class="field-name">Cloud speed</text>
+        <slider id="speed" class="control" bind="{cloudSpeed}" min="0" max="2" step="0.05" decimals="2" onchange="SpeedChanged"/>
+      </panel>
+      <panel id="qualityRow" class="row">
+        <text id="qualityLabel" class="field-name">Render profile</text>
+        <select id="profile" class="control" bind="{profile}" onchange="ProfileChanged">
+          <option value="automatic">Automatic</option>
+          <option value="quality">High quality</option>
+        </select>
+      </panel>
+      <text id="status" class="note" text="{status}"/>
+      <text id="iterationNote" class="note">Iteration note</text>
+    </page>
+    <page id="clouds">
+      <text id="cloudHeading" class="title">Cloud layers</text>
+      <toggle id="cloudsEnabled" bind="{cloudsEnabled}" onchange="CloudsChanged">Enable clouds</toggle>
+      <text id="cloudNote" class="note">Adjust wind speed on the Atmosphere page.</text>
+    </page>
+  </pages>
+</view>

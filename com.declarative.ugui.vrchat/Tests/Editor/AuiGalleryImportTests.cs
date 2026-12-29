@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 using System;
 using System.Linq;
+using System.IO;
+using Armagan.AUI.Core;
 using Armagan.AUI.Editor;
 using DeclarativeUGUI.Editor;
 using NUnit.Framework;
@@ -44,6 +46,7 @@ namespace Armagan.AUI.Tests
         [TestCase("NativePoolDemo")]
         [TestCase("NativeLibraryDemo")]
         [TestCase("NativeVirtualListDemo")]
+        [TestCase("AtmosphereControlsDemo")]
         public void WorldSampleHasCompiledProgramsAndConnectedHierarchy(string name)
         {
             var root = Load(SamplePath(name));
@@ -420,6 +423,110 @@ namespace Armagan.AUI.Tests
                 EditorSceneManager.ClosePreviewScene(scene);
                 RenderTexture.ReleaseTemporary(target);
             }
+        }
+
+        [Test]
+        public void AtmosphereVisualIterationsKeepControllerAndOptionReferences()
+        {
+            string path=SamplePath("AtmosphereControlsDemo");
+            var source=File.ReadAllText(path);string gen=Path.ChangeExtension(path,".g.cs");
+            var generated=File.ReadAllText(gen);var modified=File.GetLastWriteTimeUtc(gen);
+            var asset=Load(path);
+            Assert.AreEqual("AtmosphereControlsDemo Canvas",asset.GetComponentInChildren<Canvas>(true).name);
+            var view=asset.GetComponentInChildren<AuiView>(true);
+            var option=view.elemObjects[view.selectOptionFirst[0]];
+            Assert.AreEqual(option.name,view.elemObjects[view.selectOptionFirst[1]].name);
+            Assert.AreNotSame(option.transform.parent,view.elemObjects[view.selectOptionFirst[1]].transform.parent);
+            long optionId=LocalId(option),buttonId=LocalId(option.GetComponent<Button>());
+            Assert.AreEqual("option#maritimeOption",view.elemObjects[view.selectOptionFirst[0]+2].name);
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(asset,scene);
+                var label=instance.GetComponentsInChildren<TextMeshProUGUI>(true).Single(t=>t.name=="text#aerosolLabel");
+                label.color=Color.magenta;PrefabUtility.RecordPrefabInstancePropertyModifications(label);
+                foreach(string changed in new[]{source.Replace("Atmosphere controls","Atmosphere controls revised").Replace("#9CC5D6","#B6E0ED"),
+                    source.Replace("gap: 9","gap: 13")})
+                {
+                    var clock=System.Diagnostics.Stopwatch.StartNew();
+                    File.WriteAllText(path,changed);AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+                    asset=Load(path);view=asset.GetComponentInChildren<AuiView>(true);
+                    option=view.elemObjects[view.selectOptionFirst[0]];
+                    Assert.AreEqual(optionId,LocalId(option));Assert.AreEqual(buttonId,LocalId(option.GetComponent<Button>()));
+                    Assert.AreEqual(generated,File.ReadAllText(gen));Assert.AreEqual(modified,File.GetLastWriteTimeUtc(gen));
+                    Assert.AreEqual(Color.magenta,label.color,"Scene instance override must survive visual reimport.");
+                    TestContext.Progress.WriteLine("Visual import: "+clock.ElapsedMilliseconds+" ms; generated source unchanged.");
+                }
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+                File.WriteAllText(path,source);AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+            }
+        }
+
+        [TestCase(.0005f)]
+        [TestCase(.001f)]
+        [TestCase(.002f)]
+        public void AtmosphereFractionalLabelsRenderAllCharacters(float scale)
+        {
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null||
+                UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline!=null)
+                Assert.Ignore("Requires graphics-enabled built-in Unity editor.");
+            var scene=EditorSceneManager.NewPreviewScene();
+            var old=RenderTexture.active;var target=RenderTexture.GetTemporary(1024,768,24,RenderTextureFormat.ARGB32);
+            Texture2D pixels=null;
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("AtmosphereControlsDemo")),scene);
+                var canvas=instance.GetComponentInChildren<Canvas>();canvas.transform.localScale=Vector3.one*scale;
+                var label=instance.GetComponentsInChildren<TextMeshProUGUI>().Single(t=>t.name=="text#aerosolLabel");
+                Assert.AreEqual(17.35f,label.fontSize,.01f);Assert.IsFalse(label.enableWordWrapping);
+                Canvas.ForceUpdateCanvases();label.ForceMeshUpdate();
+                Assert.GreaterOrEqual(label.rectTransform.rect.height,AuiTextMeasurer.SafeLineHeight(label));
+                Assert.AreEqual(label.text.Length,label.textInfo.characterCount);
+                Assert.AreEqual(label.text.Count(c=>!char.IsWhiteSpace(c)),label.textInfo.characterInfo.Take(label.textInfo.characterCount).Count(c=>c.isVisible));
+                var go=new GameObject("Atmosphere text render camera",typeof(Camera));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                var cam=go.GetComponent<Camera>();cam.enabled=false;cam.orthographic=true;
+                cam.transform.position=label.rectTransform.TransformPoint(label.rectTransform.rect.center)-Vector3.forward;
+                cam.aspect=target.width/(float)target.height;
+                cam.orthographicSize=Mathf.Max(label.rectTransform.rect.height*scale*.7f,label.rectTransform.rect.width*scale/(2f*cam.aspect));
+                cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.nearClipPlane=.01f;cam.farClipPlane=3;
+                canvas.worldCamera=cam;cam.targetTexture=target;
+                Canvas.ForceUpdateCanvases();cam.Render();RenderTexture.active=target;
+                pixels=new Texture2D(target.width,target.height,TextureFormat.RGBA32,false);
+                pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);pixels.Apply();
+                Assert.Greater(pixels.GetPixels32().Count(c=>c.r>180&&c.g>190&&c.b>190),50,"Visible TMP glyph pixels required.");
+            }
+            finally
+            {
+                RenderTexture.active=old;if(pixels!=null)UnityEngine.Object.DestroyImmediate(pixels);
+                EditorSceneManager.ClosePreviewScene(scene);RenderTexture.ReleaseTemporary(target);
+            }
+        }
+
+        [Test]
+        public void AtmosphereFixtureSeparatesVisualAndBindingCode()
+        {
+            var path=SamplePath("AtmosphereControlsDemo");string source=File.ReadAllText(path);
+            AuiCompileResult Compile(string text)=>AuiCompiler.Compile(text,path,new AuiCompileOptions{ReadFile=_=>null});
+            var cold=Compile(source);
+            var visual=Compile(source.Replace("Atmosphere controls","Atmosphere controls revised").Replace("#9CC5D6","#B6E0ED"));
+            var layout=Compile(source.Replace("gap: 9","gap: 13"));
+            var binding=Compile(source.Replace("class=\"note\">Iteration note</text>","class=\"note\" text=\"{weatherNote}\"/>"));
+            foreach(var result in new[]{cold,visual,layout,binding})Assert.IsFalse(result.HasErrors,string.Join("\n",result.Diagnostics.Items));
+            Assert.AreEqual(cold.GeneratedSource,visual.GeneratedSource);Assert.AreEqual(cold.GeneratedSource,layout.GeneratedSource);
+            Assert.AreNotEqual(cold.Hash,visual.Hash);Assert.AreNotEqual(cold.Hash,layout.Hash);Assert.AreNotEqual(cold.GeneratedSource,binding.GeneratedSource);
+            Assert.IsTrue(cold.GeneratedSource.Contains("auiControllerSignature"));
+            var a=cold.Info.Selects[0];var q=cold.Info.Selects[1];
+            Assert.AreEqual(AuiAnalyzer.OptionObjectName(a.Node,a.Options[0],0),AuiAnalyzer.OptionObjectName(q.Node,q.Options[0],0));
+            var inserted=Compile(source.Replace("<option value=\"continental\">Continental</option>","<option value=\"dust\">Dust</option><option value=\"continental\">Continental</option>"));
+            Assert.IsFalse(inserted.HasErrors,string.Join("\n",inserted.Diagnostics.Items));
+            var s=inserted.Info.Selects[0];
+            Assert.AreEqual(AuiAnalyzer.OptionObjectName(a.Node,a.Options[1],1),AuiAnalyzer.OptionObjectName(s.Node,s.Options[2],2));
+            var duplicate=Compile(source.Replace("<option value=\"continental\">Continental</option>","<option value=\"automatic\">Continental</option>"));
+            Assert.IsTrue(duplicate.Diagnostics.Items.Any(d=>d.Code==AuiCodes.DuplicateId));
         }
 
         private static long LocalId(UnityEngine.Object obj)

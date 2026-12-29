@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using DeclarativeUGUI.Editor;
 using System.Reflection;
 using UdonSharpEditor;
 using UnityEditor;
@@ -35,6 +37,26 @@ namespace Armagan.AUI.Editor
                     if (GUILayout.Button("Rebuild view")) Rebuild(view);
                     if (GUILayout.Button("Open .aui")) OpenSource(view, ".aui");
                     if (GUILayout.Button("Open .cs")) OpenSource(view, ".cs");
+                }
+                string aui=SourcePath(view,".aui");
+                if(!string.IsNullOrEmpty(aui))
+                {
+                    var metadata=AssetDatabase.LoadAllAssetsAtPath(aui).OfType<ViewSource>().FirstOrDefault();
+                    if(metadata!=null)
+                    {
+                        EditorGUILayout.LabelField("Preparation",metadata.preparationPhase??"Unknown");
+                        EditorGUILayout.LabelField("Geometry",view.layoutEnabled?"AUI solver":"Native uGUI");
+                        using(new EditorGUILayout.HorizontalScope())
+                        {
+                            if(GUILayout.Button("Inspect source & bindings"))Selection.activeObject=AssetDatabase.LoadMainAssetAtPath(aui);
+                            if(GUILayout.Button("Audit runtime wiring"))
+                            {
+                                var issues=RuntimePrefabAudit.Inspect(view.gameObject);
+                                if(issues.Count==0)Debug.Log("[AUI] Runtime wiring audit passed.",view);
+                                else Debug.LogError("[AUI] "+string.Join("\n",issues),view);
+                            }
+                        }
+                    }
                 }
                 EditorGUILayout.Space(4);
             }

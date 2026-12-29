@@ -5,10 +5,11 @@ Documentation~/THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	MPL-2.
 Documentation~/USAGE.md	AUI/USAGE.md	verbatim	MPL-2.0	c25b065e0ff2b0a5e99aac02644532df7156eb1f9e7b6d217721f479ecab4fa6
 Editor/Armagan.AUI.Editor.asmdef	AUI/Editor/Armagan.AUI.Editor.asmdef	modified	MPL-2.0	6ad9a3554ce9ed5ea37e3094de6de068fac6683da33f9f69833f09100b2a9216
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	1c3594113ad37b4165f85b9ff175b9d8f89a3bc5f8e38ef1da6090a375e30b05
-Editor/AuiViewEditor.cs	AUI/Editor/AuiViewEditor.cs	verbatim	MPL-2.0	fc4d46e31720c5d70a681b667a27966ba139d92cc65cd130a03a5433eb657f74
+Editor/AuiViewEditor.cs	AUI/Editor/AuiViewEditor.cs	modified	MPL-2.0	2fa7c1f2861208a9d377e4a94379cf88d5744fa7a61cf0d89e64924595257a10
 Editor/Build/AuiBuildReport.cs	AUI/Editor/Build/AuiBuildReport.cs	verbatim	MPL-2.0	0063facd2267d0edad0e20fb9561eb315b644c2a9bf7b399ffa93158e387d12c
 Editor/Build/AuiCreateMenu.cs	AUI/Editor/Build/AuiCreateMenu.cs	verbatim	MPL-2.0	6caa67925cfa30d60b2e327d98f0ce35fb11d05f516dde332c38d4bbcf7ca16a
 Editor/Build/AuiInputPanelBuilder.cs	AUI/Editor/Build/AuiInputPanelBuilder.cs	verbatim	MPL-2.0	73eaccd89b60e190d23f5e2a1ddcc30494f39044d67ae8139375d7ea2a1fdb57
+Editor/Build/AuiIterationBenchmark.cs	-	new	MPL-2.0	52ca161d714a598dfb1c883e0663da5e7a372f58245640cea318586719fd7c05
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	verbatim	MPL-2.0	2c57e0d375820bb3d8fdc0d2ab2f41e7d4c9b43daf4bcfd90c2655959c628610
 Editor/Build/AuiMenu.cs	AUI/Editor/Build/AuiMenu.cs	modified	MPL-2.0	72efb003ec716f9197bdffdb5eabc28976c06d4b7f88a9bfb0c8a2092a5a30be
 Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	5dff5477b7a96c6fbe5dfb3e283d66a3a334ec5a24a2129908d0b06d9f62080a
@@ -16,7 +17,7 @@ Editor/Build/AuiProgramAssets.cs	AUI/Editor/Build/AuiProgramAssets.cs	modified	M
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	6c95b303d2b92eaa4fe74d3f379818fdbe2a66cbec2769be48537b7fedb44744
 Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modified	MPL-2.0	dd820362d13edb974b6aabf59bc9ad72f838bc56978cd683b8c61824cd398869
 Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	f550d1bf4ee89c978640ed3cb2e5a07ff8b63143966a18e9b1820fd53313110f
-Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	9424562739b8c8ad94f45fcf1bfe60a6b7f97e75db45d3fa9ea86781ab5d69da
+Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	84c91212df229d2fcca10988f0707c7fbd1b05f9244c233eb55b5d09dc3dd1a8
 Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	9e528b147cf80568ae2de4284a79fd2511b1d5e8f1cad5bbde0533c214bf1c24
 Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	ee705fdea6def13819082dab27a07aba8e29f7e80ab1ed603a180fb03fca08a5
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	c9251cda23c3d38540490e7d2f9f371a5473948b2bdcbeb297edc4b6a3c954d1
@@ -113,7 +114,9 @@ Runtime/Views/AuiLanguagePicker.asset	AUI/Runtime/Views/AuiLanguagePicker.asset	
 Runtime/Views/AuiLanguagePicker.aui	AUI/Runtime/Views/AuiLanguagePicker.aui	verbatim	MPL-2.0	d8aff6e4d4b6fb74efa9a0c6ee5ed4c0b09849e5eb7796c4917b00197aee2866
 Runtime/Views/AuiLanguagePicker.cs	AUI/Runtime/Views/AuiLanguagePicker.cs	verbatim	MPL-2.0	c28376d7d3d2599cfd676cf9151a9c2c66139baf5887a53e22a57412fd84ec94
 Runtime/Views/AuiLanguagePicker.g.cs	AUI/Runtime/Views/AuiLanguagePicker.g.cs	modified	MPL-2.0	3d452324e911fe2f26feb8b759c6bb836b438a1527c5000b457eeb7d6c20e637
-Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	ef02c2031c15a3638c2756974601423a6cd91e310f9cf54eb1d8cb8ab3d7f2f6
+Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	90df95c955f2b44e473d536ecd91259e2cf946e1ac5db7cbfdf5f8d215a91f36
+Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.aui	-	new	MPL-2.0	bbe357ad7460339c8a594b6d29df06af5a477cb92f9a2261530af29bfebb783c
+Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.cs.txt	-	new	MPL-2.0	776836269a721625b8f2bd4a19f7b6f72b6c97f8a0125c243913a387ea5b3bfb
 Samples~/Demo/Views/Gallery/AttachDemo.aui	AUI/Samples~/Demo/Views/Gallery/AttachDemo.aui	verbatim	MPL-2.0	f65612f4d4ca2639a874ea1ea0704b2172faee2c46e41f5a773645bdc42b8181
 Samples~/Demo/Views/Gallery/AttachDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/AttachDemo.cs	verbatim	MPL-2.0	c35688d576c21dc11da72db07eebd7b5b3a32876d8a88caa223e68249eae8f8e
 Samples~/Demo/Views/Gallery/AuiGallery.aui	AUI/Samples~/Demo/Views/Gallery/AuiGallery.aui	verbatim	MPL-2.0	680a010a7fc78405ed3b2959d673ea0438f632137397b9f212ffa448f9e47897
@@ -155,7 +158,7 @@ Samples~/Demo/lang/tr.json	AUI/Samples~/Demo/lang/tr.json	verbatim	MPL-2.0	82716
 THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	MPL-2.0	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed
 Tests/Editor/Armagan.AUI.Tests.Editor.asmdef	AUI/Tests/Editor/Armagan.AUI.Tests.Editor.asmdef	modified	MPL-2.0	b879cbd49aed20f047b39f187f7d14dee14387aa02675651e028b49585801aeb
 Tests/Editor/AuiAttachTests.cs	AUI/Tests/Editor/AuiAttachTests.cs	verbatim	MPL-2.0	e9aaa7e5e6e33fd9b2908bf30924f039e12b0eee98f1197e67a02107d4e65855
-Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	4e8fd929122ee96e3634f82be9e583920b588311e1a550e0b4aca2f27e74aa34
+Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	fe06e6e88c4bb22de53ecf4f98c5abbcebf750a1c63d3e7ae0c1d31bdf203910
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	verbatim	MPL-2.0	6ccea221f8f4e35b9987888d9fbb17e8d066a17c8a41623e6af92920a93764df
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	verbatim	MPL-2.0	0efe4208520a6033e2a92b3bddba569bef72f7cb3524ba5359c6bc060db87bd5
 Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	879699341c20d884847aa8dd6c95c010e5f11bf4b6af658f1e0a49ebcab4eada

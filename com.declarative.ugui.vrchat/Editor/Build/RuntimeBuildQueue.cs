@@ -34,9 +34,11 @@ namespace Armagan.AUI.Editor
         }
         static void Request(string p)
         {
+            SessionState.SetBool(ManualKey,true);
+            if(Pending().Contains(p))return; // preserve an in-flight request
             SessionState.EraseString(Key(p,"Failed"));
             SessionState.EraseString(Key(p,"Start"));
-            SessionState.SetBool(ManualKey,true);
+            SessionState.SetBool(Key(p,"WroteSource"),false);
             Enqueue(p);
         }
         static bool PendingImport(ViewSource m)=>m?.diagnostics!=null&&m.diagnostics.Any(d=>d.code=="DUI304");
@@ -44,7 +46,7 @@ namespace Armagan.AUI.Editor
         {
             if(Eligible(p)&&PendingImport(Metadata(p))&&!Failed(p))Enqueue(p);
         }
-        public static bool AutoBuild { get=>EditorPrefs.GetBool("DUI.AuiRuntime.AutoPrepare",true); set { EditorPrefs.SetBool("DUI.AuiRuntime.AutoPrepare",value); if(value) Kick(); } }
+        public static bool AutoBuild { get=>EditorPrefs.GetBool("DUI.AuiRuntime.AutoPrepare",true); set { if(value==AutoBuild)return; EditorPrefs.SetBool("DUI.AuiRuntime.AutoPrepare",value); if(value) Kick(); } }
         static AuiBuildQueue(){EditorApplication.update+=Tick;}
         static void Tick()
         {
@@ -91,7 +93,7 @@ namespace Armagan.AUI.Editor
                 {
                     var path=pending[index];
                     if(!seen.Add(path))continue;
-                    if(!Eligible(path))continue;
+                    if(!Eligible(path)||Failed(path))continue;
                     try
                     {
                         SetStatus(path,"Analyzing markup and dependencies");

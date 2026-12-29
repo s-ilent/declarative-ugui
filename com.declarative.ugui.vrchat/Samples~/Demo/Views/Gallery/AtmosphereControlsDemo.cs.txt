@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+using Armagan.AUI;
+namespace Armagan.AUI.Generated
+{
+    public partial class AtmosphereControlsDemo : AuiView
+    {
+        protected override void OnStart()
+        {
+            AerosolType=1; CloudSpeed=.75f; Profile=0; CloudsEnabled=true;
+            Status="Atmosphere ready";
+        }
+        public void AerosolChanged(int value) { Status="Aerosol: "+value; }
+        public void SpeedChanged(float value) { Status="Cloud speed: "+FormatNumber(value,2); }
+        public void ProfileChanged(int value) { Status="Profile: "+value; }
+        public void CloudsChanged(bool value) { Status=value?"Clouds enabled":"Clouds disabled"; }
+    }
+}
