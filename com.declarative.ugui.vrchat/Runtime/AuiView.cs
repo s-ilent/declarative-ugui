@@ -163,6 +163,8 @@ namespace Armagan.AUI
         /// <summary>When the snap trailing a group's latest page change is due; an earlier snap that fires before it leaves the group alone.</summary>
         private float[] _pageSnapAt;
         private int[] _repeatCount;
+        private int[] _repeatPageStart, _repeatDataCount;
+        private int _repeatPageStash;
         private int[] _selectValue;
         /// <summary>Keys already warned about once (class names, variable names) so a binding fed a typo does not log every frame.</summary>
         private string _warnedKeys = "";
@@ -217,7 +219,9 @@ namespace Armagan.AUI
 
             int repeats = repeatFirst == null ? 0 : repeatFirst.Length;
             _repeatCount = new int[repeats];
-            for (int r = 0; r < repeats; r++) _repeatCount[r] = repeatMax[r];
+            _repeatPageStart = new int[repeats];
+            _repeatDataCount = new int[repeats];
+            for (int r = 0; r < repeats; r++) _repeatDataCount[r] = _repeatCount[r] = repeatMax[r];
 
             int selects = selectElem == null ? 0 : selectElem.Length;
             _selectValue = new int[selects];
@@ -239,6 +243,7 @@ namespace Armagan.AUI
                 _signalCount = 0;
                 _pageCur = new int[0]; _pagePending = new int[0]; _pageSeq = new int[0]; _pageSnapAt = new float[0];
                 _repeatCount = new int[0];
+                _repeatPageStart = new int[0]; _repeatDataCount = new int[0];
                 _selectValue = new int[0]; _selectShown = new int[0];
                 return;
             }
@@ -852,18 +857,98 @@ namespace Armagan.AUI
         public void SetRepeatCount(int repeat, int count)
         {
             if (!_started) { _auiStashI = repeat; _auiStashI2 = count; _AuiStart(); repeat = _auiStashI; count = _auiStashI2; }
-            if (repeatFirst == null || repeat < 0 || repeat >= repeatFirst.Length) return;
-            if (IsTemplate(repeat)) return;   // template instances are created one by one
+            if (!CanPageRepeat(repeat)) return;
+            int countClamped = Mathf.Clamp(count, 0, repeatMax[repeat]);
+            bool remapped = _repeatPageStart[repeat] != 0;
+            _repeatPageStart[repeat] = 0;
+            _repeatDataCount[repeat] = countClamped;
+            ApplyRepeatCount(repeat, countClamped, remapped);
+        }
+
+        private bool CanPageRepeat(int repeat)
+        {
+            return _repeatCount != null && repeatFirst != null && repeatMax != null &&
+                repeat >= 0 && repeat < _repeatCount.Length && repeat < repeatFirst.Length &&
+                repeat < repeatMax.Length && repeatMax[repeat] > 0 && !IsTemplate(repeat);
+        }
+
+        /// <summary>Find the repeat index using its generated E_ID constant, without depending on declaration order.</summary>
+        public int RepeatIndexForElement(int elem)
+        {
+            if (elem < 0 || repeatElem == null) return -1;
+            for (int r = 0; r < repeatElem.Length; r++)
+                if (repeatElem[r] == elem) return r;
+            return -1;
+        }
+
+        /// <summary>
+        /// Display a page of a data set using the repeat's existing max slots. Returns the first
+        /// data index, or -1 for an invalid repeat. A page is zero-based; requests are clamped.
+        /// Generated setters and handler row arguments remain slot-local. Bind each visible slot
+        /// with its new data and use RepeatDataIndex to resolve a click to the data set.
+        /// The view/controller retains ownership of data, stable IDs and item state.
+        /// </summary>
+        public int SetRepeatPage(int repeat, int total, int page)
+        {
+            if (!_started)
+            {
+                _auiStashI = repeat; _auiStashI2 = total; _repeatPageStash = page;
+                _AuiStart(); repeat = _auiStashI; total = _auiStashI2; page = _repeatPageStash;
+            }
+            if (!CanPageRepeat(repeat)) return -1;
+            int capacity = repeatMax[repeat];
+            total = Mathf.Max(0, total);
+            // Integer ceiling avoids float precision loss and overflow for large catalogs.
+            int last = total == 0 ? 0 : (total - 1) / capacity;
+            page = Mathf.Clamp(page, 0, last);
+            int first = page * capacity;
+            bool remapped = first != _repeatPageStart[repeat];
+            _repeatPageStart[repeat] = first;
+            _repeatDataCount[repeat] = total;
+            ApplyRepeatCount(repeat, Mathf.Min(capacity, total - first), remapped);
+            return first;
+        }
+
+        /// <summary>Current zero-based page. Empty lists have page zero.</summary>
+        public int GetRepeatPage(int repeat)
+        {
+            repeat = EnsureStartedI(repeat);
+            return CanPageRepeat(repeat) ? _repeatPageStart[repeat] / repeatMax[repeat] : -1;
+        }
+
+        /// <summary>Number of pages; an empty list has one empty page for navigation.</summary>
+        public int GetRepeatPageCount(int repeat)
+        {
+            repeat = EnsureStartedI(repeat);
+            if (!CanPageRepeat(repeat)) return 0;
+            int total = _repeatDataCount[repeat];
+            return total == 0 ? 1 : 1 + (total - 1) / repeatMax[repeat];
+        }
+
+        /// <summary>Map a visible slot to its current data index, or -1 for an inactive slot.</summary>
+        public int RepeatDataIndex(int repeat, int row)
+        {
+            if (!_started) { _auiStashI = repeat; _auiStashI2 = row; _AuiStart(); repeat = _auiStashI; row = _auiStashI2; }
+            if (!CanPageRepeat(repeat) || row < 0 || row >= _repeatCount[repeat]) return -1;
+            return _repeatPageStart[repeat] + row;
+        }
+
+        private void ApplyRepeatCount(int repeat, int count, bool remapped)
+        {
             int max = repeatMax[repeat];
-            if (count < 0) count = 0;
-            if (count > max) count = max;
             _repeatCount[repeat] = count;
             for (int i = 0; i < max; i++)
             {
-                GameObject go = elemObjects[repeatFirst[repeat] + i * repeatStride[repeat]];
-                if (go != null) go.SetActive(i < count);
+                int elem = repeatFirst[repeat] + i * repeatStride[repeat];
+                GameObject go = elemObjects[elem];
+                if (go == null) continue;
+                // Never carry the last data item's hover/press onto a different item.
+                bool on = i < count;
+                if (remapped || (!on && go.activeSelf)) ResetPointerStatesUnder(elem);
+                if (go.activeSelf != on) go.SetActive(on);
             }
-            if (repeatEmpty != null && repeatEmpty[repeat] != null) repeatEmpty[repeat].SetActive(count == 0);
+            if (repeatEmpty != null && repeatEmpty[repeat] != null && repeatEmpty[repeat].activeSelf != (count == 0))
+                repeatEmpty[repeat].SetActive(count == 0);
             MarkLayoutDirty();
         }
 

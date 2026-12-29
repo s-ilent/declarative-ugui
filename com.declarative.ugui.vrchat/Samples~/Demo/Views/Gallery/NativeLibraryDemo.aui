@@ -1,0 +1,38 @@
+<view name="NativeLibraryDemo" id="library" width="600" height="438" backend="native">
+  <link href="Showcase.auis"/>
+  <style>
+    view { align: stretch; show: none; gap: 6; }
+    .library-bar { flex-direction: row; align: center; gap: 8; }
+    .library-row { flex-direction: row; align: center; height: 36; padding: 4 12; gap: 12; background: sprite(Rounded8) var(--card); }
+    .library-row:hover { background: var(--chip); }
+    .library-id { width: 70; font-size: 15; color: var(--muted); }
+    .library-title { grow: 1; font-size: 18; }
+    .library-state { width: 78; text-align: right; font-size: 15; color: var(--accent); }
+    .library-action { height: 34; padding: 4 10; }
+    .library-list { gap: 4; grow: 1; align: stretch; }
+  </style>
+  <text class="title">Album catalogue</text>
+  <panel class="library-bar">
+    <button class="library-action" onclick="All">All albums</button>
+    <button class="library-action" onclick="ShortList">Shortlist</button>
+    <button class="library-action" onclick="EmptyList">Empty</button>
+    <spacer/>
+    <text text="{summary}"/>
+  </panel>
+  <repeat id="albums" max="6" onselect="Pick" class="library-list">
+    <panel class="library-row">
+      <text class="library-id" text="{item.number}"/>
+      <text class="library-title" text="{item.title}"/>
+      <text class="library-state" text="{item.state}"/>
+    </panel>
+    <empty><text>No matching albums</text></empty>
+  </repeat>
+  <panel class="library-bar">
+    <button class="library-action" id="previous" disabled="{atFirst}" onclick="Previous">Previous</button>
+    <spacer/>
+    <text id="pageIndicator" text="{pageLabel}"/>
+    <spacer/>
+    <button class="library-action" id="next" disabled="{atLast}" onclick="Next">Next</button>
+  </panel>
+  <text id="selection" text="{selection}"/>
+</view>

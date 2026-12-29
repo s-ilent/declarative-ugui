@@ -42,6 +42,7 @@ namespace Armagan.AUI.Tests
         [TestCase("AttachDemo")]
         [TestCase("NativeNavigationDemo")]
         [TestCase("NativePoolDemo")]
+        [TestCase("NativeLibraryDemo")]
         public void WorldSampleHasCompiledProgramsAndConnectedHierarchy(string name)
         {
             var root = Load(SamplePath(name));
@@ -113,6 +114,59 @@ namespace Armagan.AUI.Tests
                 Assert.AreEqual(oldPosition,modal.anchoredPosition);
                 Assert.AreEqual(content.rect.size,scrim.rect.size);
                 Assert.AreEqual(new Vector2(210,40),childRect.rect.size);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void NativeRepeatPagesReuseSlotsAndMapOnlyVisibleRows()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeLibraryDemo")),scene);
+                var v=instance.GetComponentInChildren<AuiView>(true);
+                int elem=Array.FindIndex(v.elemObjects,o=>o!=null&&o.name=="repeat#albums");
+                int r=v.RepeatIndexForElement(elem);
+                Assert.GreaterOrEqual(r,0);Assert.AreEqual(6,v.repeatMax[r]);
+                var slots=Enumerable.Range(0,6).Select(i=>v.elemObjects[v.RowElem(r,i,0)]).ToArray();
+                int originalObjects=instance.GetComponentsInChildren<Transform>(true).Length;
+
+                // Execute the real runtime's C# methods on its imported proxy, without
+                // starting Udon, scene services or scheduled transitions in EditMode.
+                var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(AuiView).GetField("_started",flags).SetValue(v,true);
+                typeof(AuiView).GetField("_repeatCount",flags).SetValue(v,(int[])v.repeatMax.Clone());
+                typeof(AuiView).GetField("_repeatPageStart",flags).SetValue(v,new int[v.repeatMax.Length]);
+                typeof(AuiView).GetField("_repeatDataCount",flags).SetValue(v,(int[])v.repeatMax.Clone());
+                typeof(AuiView).GetField("_hover",flags).SetValue(v,new bool[v.sigElem.Length]);
+                typeof(AuiView).GetField("_press",flags).SetValue(v,new bool[v.sigElem.Length]);
+
+                Assert.AreEqual(0,v.SetRepeatPage(r,1003,0));Assert.AreEqual(168,v.GetRepeatPageCount(r));
+                Assert.AreEqual(6,v.GetRepeatCount(r));Assert.AreEqual(5,v.RepeatDataIndex(r,5));
+                Assert.IsFalse(v.repeatEmpty[r].activeSelf);
+                Assert.AreEqual(12,v.SetRepeatPage(r,1003,2));Assert.AreEqual(17,v.RepeatDataIndex(r,5));
+                Assert.AreEqual(1002,v.SetRepeatPage(r,1003,int.MaxValue));Assert.AreEqual(167,v.GetRepeatPage(r));
+                Assert.AreEqual(1,v.GetRepeatCount(r));Assert.AreEqual(1002,v.RepeatDataIndex(r,0));Assert.AreEqual(-1,v.RepeatDataIndex(r,1));
+                for(int i=0;i<6;i++)Assert.AreEqual(i==0,slots[i].activeSelf);
+                Assert.AreEqual(6,v.SetRepeatPage(r,8,167));Assert.AreEqual(1,v.GetRepeatPage(r));Assert.AreEqual(2,v.GetRepeatCount(r));
+                Assert.AreEqual(0,v.SetRepeatPage(r,0,100));Assert.AreEqual(1,v.GetRepeatPageCount(r));
+                Assert.AreEqual(0,v.GetRepeatCount(r));Assert.IsTrue(v.repeatEmpty[r].activeSelf);Assert.AreEqual(-1,v.RepeatDataIndex(r,0));
+                Assert.IsTrue(slots.All(o=>!o.activeSelf));
+                Assert.AreEqual(0,v.SetRepeatPage(r,1003,-2));Assert.AreEqual(6,v.GetRepeatCount(r));
+                Assert.IsFalse(v.repeatEmpty[r].activeSelf);
+                // Maximum int data count cannot overflow ceil division or page offset.
+                Assert.AreEqual(2147483646,v.SetRepeatPage(r,int.MaxValue,int.MaxValue));
+                Assert.AreEqual(357913942,v.GetRepeatPageCount(r));Assert.AreEqual(1,v.GetRepeatCount(r));
+                Assert.AreEqual(2147483646,v.RepeatDataIndex(r,0));
+                v.SetRepeatCount(r,3);Assert.AreEqual(0,v.GetRepeatPage(r));Assert.AreEqual(1,v.GetRepeatPageCount(r));
+                Assert.AreEqual(2,v.RepeatDataIndex(r,2));Assert.AreEqual(-1,v.RepeatDataIndex(r,3));
+                Assert.AreEqual(-1,v.SetRepeatPage(-1,10,0));Assert.AreEqual(-1,v.RepeatDataIndex(r,-1));
+                for(int i=0;i<6;i++)Assert.AreSame(slots[i],v.elemObjects[v.RowElem(r,i,0)]);
+                Assert.AreEqual(originalObjects,instance.GetComponentsInChildren<Transform>(true).Length);
+                Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(v.contentRect);Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(36,((RectTransform)slots[0].transform).rect.height,.5f);
+                Assert.Greater(((RectTransform)slots[0].transform).rect.width,100f);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }

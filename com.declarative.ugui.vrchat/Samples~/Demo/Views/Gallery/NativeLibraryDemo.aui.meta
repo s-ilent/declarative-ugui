@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 4589a1eb016948138f1eaaae66bc2b45
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 4e462b0f1c305c058a7e2c2b5da0254b, type: 3}
+  auiRuntime: 1
+  output: 0
+  worldScale: 0.001
