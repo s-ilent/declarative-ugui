@@ -1,8 +1,10 @@
-<view name="ManagedLibraryDemo" id="library" width="600" height="438" backend="native">
+<view name="ManagedLibraryDemo" id="library" width="600" height="466" backend="native">
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; show: none; gap: 6; }
     .library-bar { flex-direction: row; align: center; gap: 8; }
+    .library-filters { flex-direction: row; align: center; justify: start; height: 60; padding: 2 4; gap: 8; background: var(--panel); }
+    .library-filter { width: 144; height: 34; padding: 4 10; }
     .library-row { flex-direction: row; align: center; height: 36; padding: 4 12; gap: 12; background: sprite(Rounded8) var(--card); }
     .library-row:hover { background: var(--chip); }
     .library-id { width: 70; font-size: 15; color: var(--muted); }
@@ -12,13 +14,12 @@
     .library-list { gap: 4; grow: 1; align: stretch; }
   </style>
   <text class="title">Album catalogue</text>
-  <panel class="library-bar">
-    <button class="library-action" onclick="All">All albums</button>
-    <button class="library-action" onclick="ShortList">Shortlist</button>
-    <button class="library-action" onclick="EmptyList">Empty</button>
-    <spacer/>
-    <text text="{summary}"/>
-  </panel>
+  <scroll id="filters" class="library-filters" scrollbar="auto">
+    <button class="library-filter" onclick="All">All albums</button>
+    <button class="library-filter" onclick="ShortList">Shortlist</button>
+    <button class="library-filter" onclick="EmptyList">Empty</button>
+    <text text="{summary}" style="width: 156"/>
+  </scroll>
   <repeat id="albums" max="6" onselect="Pick" class="library-list">
     <panel class="library-row">
       <text class="library-id" text="{item.number}"/>

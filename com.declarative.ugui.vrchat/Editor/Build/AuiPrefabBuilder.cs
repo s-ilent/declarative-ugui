@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 37;
+        public const int BuilderVersion = 38;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -341,8 +341,12 @@ namespace Armagan.AUI.Editor
                 if(c.Buttons[e]!=null || n.Tag=="button" || n.Tag=="toggle" || n.Tag=="tab" || n.Tag=="option" || n.Tag=="slider" || n.Tag=="progress" || n.Tag=="colorpicker" || n.Tag=="input" || n.Tag=="icon" || n.Tag=="prefab" || n.Tag=="image" || n.Tag=="rawimage" || n.Tag=="spacer")
                 {
                     // Parked nodes were measured but deliberately not placed by Core.
-                    if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=parked?r.Layout[ni].IntrinsicW:r.Layout[ni].Local.W;
-                    if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=parked?r.Layout[ni].IntrinsicH:r.Layout[ni].Local.H;
+                    // On a scroll's unbounded axis the finite baked viewport is
+                    // not the preferred width/height of its children.
+                    bool scrollChild=n.Parent.Tag=="scroll";
+                    var ln=r.Layout[ni];
+                    if(pw<0 && !(n.Tag=="spacer" && s.Grow>0))pw=parked||(scrollChild&&parent.IsRow)?ln.IntrinsicW:ln.Local.W;
+                    if(ph<0 && !(n.Tag=="spacer" && s.Grow>0))ph=parked||(scrollChild&&!parent.IsRow)?ln.IntrinsicH:ln.Local.H;
                 }
                 if(n.Parent.Tag=="repeat"&&Flag(n.Parent,"virtual")&&n.Tag!="empty")
                     pw=-1; // virtual rows follow the live scroll content width, not the baked button width
@@ -654,15 +658,14 @@ namespace Armagan.AUI.Editor
                     var viewport=Child(go.transform,"Viewport"); Stretch(viewport);
                     viewport.gameObject.AddComponent<RectMask2D>();
                     var scrollContent=Child(viewport,"Content");
-                    scrollContent.anchorMin=new Vector2(0,1);scrollContent.anchorMax=new Vector2(1,1);
-                    scrollContent.pivot=new Vector2(.5f,1);scrollContent.anchoredPosition=Vector2.zero;scrollContent.sizeDelta=Vector2.zero;
+                    scrollContent.sizeDelta=Vector2.zero;
                     var fitter=scrollContent.gameObject.AddComponent<ContentSizeFitter>();
                     var scroll = go.AddComponent<ScrollRect>();
                     // A transparent raycast surface keeps wheel/drag working in list gaps.
                     if(go.GetComponent<Image>()==null)go.AddComponent<Image>().color=Color.clear;
                     go.GetComponent<Image>().raycastTarget=true;
-                    DeclarativeUGUI.Editor.HorizonLayout.Scroll(scroll,viewport,scrollContent,fitter);
-                    var track=Child(go.transform,"Scrollbar Vertical");
+                    DeclarativeUGUI.Editor.HorizonLayout.Scroll(scroll,viewport,scrollContent,fitter,s.IsRow);
+                    var track=Child(go.transform,s.IsRow?"Scrollbar Horizontal":"Scrollbar Vertical");
                     var sliding=Child(track,"Sliding Area");
                     var handle=Child(sliding,"Handle");
                     DeclarativeUGUI.Editor.HorizonLayout.ScrollbarChrome(scroll,track,track.gameObject.AddComponent<Image>(),

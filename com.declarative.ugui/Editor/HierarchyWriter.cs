@@ -307,9 +307,10 @@ namespace DeclarativeUGUI.Editor
                     if (layout)
                     {
                         Record(vr); HorizonLayout.Stretch(vr); Dirty(vr); Ensure<RectMask2D>(view);
-                        Record(cr); cr.anchorMin=new Vector2(0,1); cr.anchorMax=new Vector2(1,1); cr.pivot=new Vector2(.5f,1); cr.anchoredPosition=Vector2.zero; cr.sizeDelta=new Vector2(0,cr.sizeDelta.y); Dirty(cr);
+                        Record(cr);
                         var fit=Ensure<ContentSizeFitter>(content); var sc=Ensure<ScrollRect>(go);
-                        HorizonLayout.Scroll(sc,vr,cr,fit); Dirty(sc); Dirty(fit);
+                        Record(sc);Record(fit);
+                        HorizonLayout.Scroll(sc,vr,cr,fit,s.IsRow); Dirty(cr);Dirty(sc); Dirty(fit);
                         var track=Part(go,n,"scrollbar"); var sliding=Part(track,n,"sliding"); var handle=Part(sliding,n,"handle");
                         var tr=(RectTransform)track.transform; var sr=(RectTransform)sliding.transform; var hr=(RectTransform)handle.transform;
                         var ti=Ensure<Image>(track); var hi=Ensure<Image>(handle); var bar=Ensure<Scrollbar>(track);

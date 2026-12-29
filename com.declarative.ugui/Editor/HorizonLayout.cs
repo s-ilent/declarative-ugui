@@ -126,11 +126,12 @@ namespace DeclarativeUGUI.Editor
         public static void ScrollbarChrome(ScrollRect scroll, RectTransform track, Image trackImg,
             RectTransform slidingArea, RectTransform handle, Image handleImg, Scrollbar bar, bool visible, bool visual=true)
         {
-            track.anchorMin = new Vector2(1, 0);
-            track.anchorMax = new Vector2(1, 1);
-            track.pivot = new Vector2(1, 1);
-            track.offsetMin = new Vector2(-20, 4);
-            track.offsetMax = new Vector2(-4, -4);
+            bool horizontal=scroll.horizontal&&!scroll.vertical;
+            track.anchorMin = horizontal ? Vector2.zero : new Vector2(1, 0);
+            track.anchorMax = horizontal ? new Vector2(1, 0) : Vector2.one;
+            track.pivot = horizontal ? new Vector2(0, 0) : Vector2.one;
+            track.offsetMin = horizontal ? new Vector2(4, 4) : new Vector2(-20, 4);
+            track.offsetMax = horizontal ? new Vector2(-4, 20) : new Vector2(-4, -4);
             Stretch(slidingArea, 2);
             // Scrollbar drives both handle anchors, not its size or position offsets.
             // Clear the default 100x100 RectTransform dimensions before assigning the handle.
@@ -148,11 +149,15 @@ namespace DeclarativeUGUI.Editor
                 handleImg.color = new Color(1, 1, 1, .55f);
                 handleImg.raycastTarget = true;
             }
-            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.direction = horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop;
             bar.handleRect = handle;
             bar.targetGraphic = handleImg;
-            scroll.verticalScrollbar = visible ? bar : null;
+            // Clear the inactive axis when regenerating an existing ScrollRect.
+            scroll.horizontalScrollbar = horizontal&&visible ? bar : null;
+            scroll.verticalScrollbar = !horizontal&&visible ? bar : null;
+            scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+            scroll.horizontalScrollbarSpacing = 4;
             scroll.verticalScrollbarSpacing = 4;
             track.gameObject.SetActive(visible);
         }
@@ -226,16 +231,24 @@ namespace DeclarativeUGUI.Editor
             }
             if(control || toggle.graphic==null){toggle.targetGraphic=box; toggle.graphic=checkedImage;}
         }
-        public static void Scroll(ScrollRect scroll, RectTransform viewport, RectTransform content, ContentSizeFitter fitter)
+        public static void Scroll(ScrollRect scroll, RectTransform viewport, RectTransform content, ContentSizeFitter fitter, bool horizontal=false)
         {
+            // One unconstrained content axis, one stretched viewport axis.
+            // Keep the leading edge as the pivot so fitting never shifts the origin.
+            content.anchorMin = horizontal ? Vector2.zero : new Vector2(0,1);
+            content.anchorMax = horizontal ? new Vector2(0,1) : Vector2.one;
+            content.pivot = horizontal ? new Vector2(0,.5f) : new Vector2(.5f,1);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = horizontal ? new Vector2(Mathf.Max(0,content.sizeDelta.x),0) : new Vector2(0,Mathf.Max(0,content.sizeDelta.y));
             scroll.viewport = viewport;
             scroll.content = content;
-            scroll.horizontal = false;
-            scroll.vertical = true;
+            scroll.StopMovement();
+            scroll.horizontal = horizontal;
+            scroll.vertical = !horizontal;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 25f; // Horizon factory default, in authored layout units.
-            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.horizontalFit = horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = horizontal ? ContentSizeFitter.FitMode.Unconstrained : ContentSizeFitter.FitMode.PreferredSize;
         }
     }
 }

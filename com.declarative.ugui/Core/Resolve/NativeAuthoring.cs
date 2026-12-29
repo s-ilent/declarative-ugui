@@ -144,7 +144,7 @@ namespace Armagan.AUI.Core
                         Axis(r,n,s.Height,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align);
                     }
                 }
-                if (n.Tag == "scroll" && (s.IsRow || s.Wrap || s.Justify != "start")) Error(r,n,"DUI017","Scroll supports vertical start-aligned content only.");
+                if (n.Tag == "scroll" && (s.Wrap || s.Justify != "start")) Error(r,n,"DUI017","Scroll supports a single non-wrapping row or column with justify:start.");
                 if (s.Wrap)
                 {
                     if (!Container(n) || n.Tag == "scroll" || n.Tag == "button" && n.Children.Count==0 || !s.IsRow || n.Children.Count == 0 || s.Align != "start" || s.Justify != "start") Error(r,n,"DUI018","Native wrap requires a nonempty row with align:start and justify:start (uniform grid cells).");
@@ -159,7 +159,7 @@ namespace Armagan.AUI.Core
                     if(w<0) Error(r,n,"DUI018","Grid needs at least one in-flow cell.");
                 }
                 if (n.Tag == "spacer" && n.HasAttribute("size") && (s.Width.IsSet || s.Height.IsSet || s.Grow > 0)) Error(r,n,"DUI019","A fixed spacer size cannot be combined with width, height or grow.");
-                if (n.Parent != null && n.Parent.Tag == "scroll" && (s.Grow > 0 || n.Tag=="spacer" && !n.HasAttribute("size") && !s.Width.IsSet && !s.Height.IsSet && !s.Has("grow"))) Error(r,n,"DUI020","A scroll content child cannot grow on the unconstrained vertical axis.");
+                if (n.Parent != null && n.Parent.Tag == "scroll" && (s.Grow > 0 || n.Tag=="spacer" && !n.HasAttribute("size") && !s.Width.IsSet && !s.Height.IsSet && !s.Has("grow"))) Error(r,n,"DUI020","A scroll content child cannot grow on the unconstrained scrolling axis; give it an intrinsic or explicit size.");
             }
             NativeMotion.ValidateOwners(r);
             NativeLifecycle.Validate(r);

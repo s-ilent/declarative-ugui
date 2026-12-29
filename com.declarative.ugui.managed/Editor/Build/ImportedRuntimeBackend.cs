@@ -164,7 +164,9 @@ namespace Armagan.AUI.Managed.Editor
                     Error(r,n,"DUI302","Native select capacity is too tall for the authored view; reduce max or option height, or use a taller view.");
             }
             if(n.Tag=="scroll"&&n.Get("scrollbar","auto")!="auto"&&n.Get("scrollbar","auto")!="hidden")Error(r,n,"DUI302","scrollbar must be auto or hidden.");
-            if(n.Tag=="scroll"&&(s.IsRow||s.Wrap||s.Justify!="start"))Error(r,n,"DUI302","Native scroll requires a vertical start-aligned content layout.");
+            if(n.Tag=="scroll"&&(s.Wrap||s.Justify!="start"))Error(r,n,"DUI302","Native scroll requires a single non-wrapping row or column with justify:start.");
+            if(n.Parent?.Tag=="scroll"&&r.Styles[n.Parent.Index].IsRow&&s.Grow>0)
+                Error(r,n,"DUI302","Horizontal scroll children need intrinsic or explicit widths, not growth on the unbounded axis.");
             if(s.Wrap)
             {
                 if(!s.IsRow||s.Align!="start"||s.Justify!="start"||n.Children.Count==0) Error(r,n,"DUI302","Native wrapping requires an aligned row of uniform fixed-size cells.");
@@ -206,10 +208,10 @@ namespace Armagan.AUI.Managed.Editor
                 if(p.Tag=="template"||p.Tag=="repeat")
                     Error(r,n,"DUI306","Virtual repeats cannot be nested in repeated or parked instances.");
             var host=r.Styles[parent.Index];var row=r.Styles[repeat.Template.Index];
-            if(!NativeAuthoring.Fixed(host.Height)||host.Height.Value<=0||host.Grow!=0||host.Number("shrink",0)!=0||
+            if(host.IsRow||!NativeAuthoring.Fixed(host.Height)||host.Height.Value<=0||host.Grow!=0||host.Number("shrink",0)!=0||
                 host.Align!="stretch"||host.Padding.Horizontal!=0||host.Padding.Vertical!=0||
                 (host.MinHeight.IsSet&&host.MinHeight.Value>host.Height.Value))
-                Error(r,parent,"DUI306","Virtual scroll requires a fixed viewport height, zero padding, stretch alignment and no vertical flex.");
+                Error(r,parent,"DUI306","Virtual scroll requires a vertical column, fixed viewport height, zero padding, stretch alignment and no vertical flex.");
             if(s.IsRow||s.Wrap||s.Justify!="start"||s.Align!="stretch"||s.Grow!=0||s.Number("shrink",0)!=0||
                 s.Height.IsSet||s.MinHeight.IsSet||s.Padding.Horizontal!=0||s.Padding.Vertical!=0||s.Gap<0||
                 s.IsAbsolute||s.Anchor!="none"||s.IsDisplayNone)
