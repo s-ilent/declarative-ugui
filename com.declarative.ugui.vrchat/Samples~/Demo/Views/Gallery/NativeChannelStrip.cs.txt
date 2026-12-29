@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+using Armagan.AUI;
+
+namespace Armagan.AUI.Generated
+{
+    public partial class NativeChannelStrip : AuiView
+    {
+        public void LevelChanged(float value) { EmitFloat("level-changed", value); }
+        public void MuteChanged(bool value) { EmitBool("mute-changed", value); }
+    }
+}

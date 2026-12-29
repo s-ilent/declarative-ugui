@@ -1,0 +1,27 @@
+<view name="NativeAudioRack" width="720" height="390" backend="native">
+  <link href="Showcase.auis"/>
+  <style>
+    view { align: stretch; gap: 12; }
+    .rack-header { flex-direction: row; align: center; gap: 12; }
+    .rack-title { grow: 1; shrink: 1; }
+    .rack-pair { flex-direction: row; align: stretch; gap: 12; grow: 1; }
+    .rack-channel { grow: 1; shrink: 1; min-width: 172; }
+    .rack-bottom { background: sprite(Rounded8) var(--panel); padding: 12; align: stretch; gap: 6; }
+  </style>
+  <panel class="rack-header">
+    <text class="title rack-title">Listening room mixer</text>
+    <button id="reset" onclick="ResetMix" style="width: 108; height: 36">Reset mix</button>
+  </panel>
+  <text class="hint">Music and voice / local monitor mix</text>
+  <panel id="channels" class="rack-pair">
+    <NativeChannelStrip id="music" class="rack-channel" caption="Music" level="{musicGain}" muted="{musicMuted}" on-level-changed="MusicChanged" on-mute-changed="MusicMutedChanged"/>
+    <NativeChannelStrip id="voice" class="rack-channel" caption="Voice" level="{voiceGain}" muted="{voiceMuted}" on-level-changed="VoiceChanged" on-mute-changed="VoiceMutedChanged"/>
+  </panel>
+  <panel class="rack-bottom">
+    <text id="status" text="{status}"/>
+    <panel class="rack-header">
+      <text style="grow: 1">Monitor level</text>
+      <slider id="monitor" bind="{monitorGain}" min="0" max="1" style="width: 160; height: 28"/>
+    </panel>
+  </panel>
+</view>

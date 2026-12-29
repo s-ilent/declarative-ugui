@@ -1,0 +1,22 @@
+<view name="ManagedChannelStrip" width="300" height="186" backend="native">
+  <link href="Showcase.auis"/>
+  <prop name="caption" default="Channel"/>
+  <prop name="level" type="float" default="0.75"/>
+  <prop name="muted" type="bool" default="false"/>
+  <event name="level-changed" type="float"/>
+  <event name="mute-changed" type="bool"/>
+  <style>
+    view { align: stretch; background: sprite(Rounded8) var(--card); padding: 12; gap: 8; }
+    .channel-header { flex-direction: row; align: center; gap: 8; }
+    .channel-caption { grow: 1; shrink: 1; }
+    .channel-control { width: auto; height: 30; }
+  </style>
+  <panel class="channel-header">
+    <text class="section channel-caption" text="{caption}"/>
+    <toggle id="mute" bind="{muted}" onchange="MuteChanged" style="width: 80; height: 36">Mute</toggle>
+  </panel>
+  <text class="hint">Channel gain</text>
+  <slider id="gain" class="channel-control" bind="{level}" min="0" max="1" onchange="LevelChanged" disabled="{muted}"/>
+  <progress id="meter" bind="{level}" min="0" max="1" style="width: auto; height: 8"/>
+  <text if="{muted}" class="hint">Channel muted</text>
+</view>

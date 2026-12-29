@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+using Armagan.AUI.Managed;
+
+namespace Armagan.AUI.Managed.Generated
+{
+    public partial class ManagedAudioRack : AuiView
+    {
+        protected override void OnStart() { ResetMix(); }
+
+        public void ResetMix()
+        {
+            MusicGain = .75f;
+            VoiceGain = .55f;
+            MusicMuted = false;
+            VoiceMuted = false;
+            MonitorGain = .8f;
+            Status = "Mix ready";
+        }
+
+        public void MusicChanged(float value) { MusicGain = value; Status = "Music gain: " + FormatNumber(value * 100f, 0) + "%"; }
+        public void VoiceChanged(float value) { VoiceGain = value; Status = "Voice gain: " + FormatNumber(value * 100f, 0) + "%"; }
+        public void MusicMutedChanged(bool value) { MusicMuted = value; Status = value ? "Music muted" : "Music enabled"; }
+        public void VoiceMutedChanged(bool value) { VoiceMuted = value; Status = value ? "Voice muted" : "Voice enabled"; }
+    }
+}

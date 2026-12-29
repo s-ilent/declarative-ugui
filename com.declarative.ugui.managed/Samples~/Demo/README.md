@@ -9,3 +9,6 @@ Drag the imported GameObject main asset into a scene, face its Canvas with a cam
 - ManagedVirtualListDemo: ten rows scrolling 10,003 tracks, jump to first/last and selection.
 
 The original AUI logic and styles are adapted from the VRChat demo, not rewritten. Neither the .aui importer nor the preparation queue creates scene references, generated prefab sidecars or Udon program assets. For localization in your own views, use AUI Managed/Rebuild Language Table explicitly in your scene. The shared managed runtime and these imported fixtures still need Unity compilation and Play Mode qualification.
+
+
+- ManagedAudioRack / ManagedChannelStrip: two independent instances of a native child component, with responsive gain sliders, mute, meters and typed events. Prepare both, then drag the rack (not the Component-output strip) into a scene. Open AUI Managed/Preview to compare 720 and 480 layout-unit widths without changing source or generated controllers. See the VRChat Demo documentation for the equivalent manual qualification procedure. The sample does not process audio.

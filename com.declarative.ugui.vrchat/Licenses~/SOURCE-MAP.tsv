@@ -116,7 +116,7 @@ Runtime/Views/AuiLanguagePicker.asset	AUI/Runtime/Views/AuiLanguagePicker.asset	
 Runtime/Views/AuiLanguagePicker.aui	AUI/Runtime/Views/AuiLanguagePicker.aui	verbatim	MPL-2.0	d8aff6e4d4b6fb74efa9a0c6ee5ed4c0b09849e5eb7796c4917b00197aee2866
 Runtime/Views/AuiLanguagePicker.cs	AUI/Runtime/Views/AuiLanguagePicker.cs	verbatim	MPL-2.0	c28376d7d3d2599cfd676cf9151a9c2c66139baf5887a53e22a57412fd84ec94
 Runtime/Views/AuiLanguagePicker.g.cs	AUI/Runtime/Views/AuiLanguagePicker.g.cs	modified	MPL-2.0	3d452324e911fe2f26feb8b759c6bb836b438a1527c5000b457eeb7d6c20e637
-Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	90df95c955f2b44e473d536ecd91259e2cf946e1ac5db7cbfdf5f8d215a91f36
+Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	adb3b3cf8887229657230b9200fbeca8a9a440a56fd12d62e0d353f31e012925
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.aui	-	new	MPL-2.0	bbe357ad7460339c8a594b6d29df06af5a477cb92f9a2261530af29bfebb783c
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.cs.txt	-	new	MPL-2.0	1e95e6e94cc340a012135a50c022cb4d19cf010c2ad04e082a6cf7ac069d29b5
 Samples~/Demo/Views/Gallery/AttachDemo.aui	AUI/Samples~/Demo/Views/Gallery/AttachDemo.aui	verbatim	MPL-2.0	f65612f4d4ca2639a874ea1ea0704b2172faee2c46e41f5a773645bdc42b8181
@@ -133,6 +133,14 @@ Samples~/Demo/Views/Gallery/LayoutDemo.aui	AUI/Samples~/Demo/Views/Gallery/Layou
 Samples~/Demo/Views/Gallery/LayoutDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/LayoutDemo.cs	verbatim	MPL-2.0	545c9c29499d6829bee2f9d7ff632737f715eff9b13329ad66bcedc1502d1fa7
 Samples~/Demo/Views/Gallery/ListDemo.aui	AUI/Samples~/Demo/Views/Gallery/ListDemo.aui	verbatim	MPL-2.0	a9e7dc5bf45f6ee460a2b2e2c01dfb0c9a7f91facef17c96a6cfc567295b6eb0
 Samples~/Demo/Views/Gallery/ListDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ListDemo.cs	verbatim	MPL-2.0	0481a58e9f13ee37aad8a6894e3164fee5e4cd5c6f68809bf3bbd58dc802b43c
+Samples~/Demo/Views/Gallery/NativeAudioRack.aui	-	new	MPL-2.0	c19b2c16dd54ca0ec39d110fdeb3ec6c5d86985b8f35ca93050dccf2ba578b6b
+Samples~/Demo/Views/Gallery/NativeAudioRack.aui.meta	-	new	MPL-2.0	649ec9d41f680843f884dc2b3b8559b34ea56321539d71b5baab571a556d345e
+Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt	-	new	MPL-2.0	3d8d30fcf7a7a8750ec8ecd4751513da1aa0233ab3278333579369f31aa62cc8
+Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt.meta	-	new	MPL-2.0	2d142568a2a65ee273bad5d519470df11de42365b153836e35050ee887270cd2
+Samples~/Demo/Views/Gallery/NativeChannelStrip.aui	-	new	MPL-2.0	ec0a112537f651a718b3795e20032be135772fc87ec1a23e3438a8952b5ea02d
+Samples~/Demo/Views/Gallery/NativeChannelStrip.aui.meta	-	new	MPL-2.0	ac909d3277c2057f263e584370b44fbdd17ebe696bef4bf2ae232842255a327f
+Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt	-	new	MPL-2.0	a4c168dd3ddd2c6fde523d925f64d83dcb1368444c27c8f532dcf29f68e81519
+Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt.meta	-	new	MPL-2.0	53a05b1c6b08323104a22d11cfde387594cb30025158d632552705864530b42d
 Samples~/Demo/Views/Gallery/NativeLibraryDemo.aui	-	new	MPL-2.0	85afcfd464b269511580b9a600db8c07ddb5568250b716f63a51a3b1ab8915e7
 Samples~/Demo/Views/Gallery/NativeLibraryDemo.cs.txt	-	new	MPL-2.0	5f8414cbe699f5cf30bac6fb83fb7886d79c718295be8a38f503b5a88ead7c3f
 Samples~/Demo/Views/Gallery/NativeNavigationDemo.aui	-	new	MPL-2.0	84e419124663a0a402d865b9cf13004af85ae6172244deb43c3996fdca6d3637
