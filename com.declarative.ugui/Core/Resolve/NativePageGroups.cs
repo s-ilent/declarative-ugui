@@ -30,6 +30,13 @@ namespace Armagan.AUI.Core
             for(var p=n;p!=null;p=p.Parent)if(p==host)return true;
             return false;
         }
+        // A nested group is owned by the page branch containing its host, never by
+        // the outer group's navigation strip. Ordered nearest to farthest.
+        public static IEnumerable<AuiNode> AncestorPages(AuiNode node)
+        {
+            for(var parent=node.Parent;parent!=null;parent=parent.Parent)
+                if(parent.Tag=="page")yield return parent;
+        }
         public static AuiNode Selector(AuiCompileResult r,AuiPageGroup group)
         {
             var id=group.Node.Get("page-select");
@@ -38,6 +45,7 @@ namespace Armagan.AUI.Core
         public static void Validate(AuiCompileResult r,bool baked)
         {
             var hosts=new HashSet<AuiNode>();
+            var allHosts=new HashSet<AuiNode>(r.Info.PageGroups.Select(g=>g.Node.Parent).Where(p=>p!=null));
             foreach(var group in r.Info.PageGroups)
             {
                 var n=group.Node;
@@ -101,14 +109,26 @@ namespace Armagan.AUI.Core
                 }
                 foreach(var target in r.Doc.Nodes.Where(x=>Within(x,host)))
                 {
-                    // Avoid two presentation systems writing the same page hierarchy.
+                    // A nested host validates its own subtree. The outer schedule may
+                    // animate the host as a whole, but must not claim inner page tracks.
+                    if(allHosts.Any(other=>other!=host&&Within(other,host)&&Within(target,other)))continue;
                     if(!group.Pages.Contains(target)&&!group.Pages.Contains(NativeLifecycle.Scope(target))&&NativeLifecycle.Uses(target,r.Styles[target.Index]))
                         Error(r,target,"Place lifecycle motion outside the page-group host; page transitions own the host hierarchy.");
                 }
             }
-            foreach(var host in hosts)
+            foreach(var group in r.Info.PageGroups)
+            {
+                var host=group.Node.Parent;
+                if(host==null)continue;
                 for(var parent=host.Parent;parent!=null;parent=parent.Parent)
-                    if(hosts.Contains(parent)) {Error(r,host,"Nested native page groups are not supported yet.");break;}
+                {
+                    if(!hosts.Contains(parent))continue;
+                    var enclosing=r.Info.PageGroups.First(g=>g.Node.Parent==parent);
+                    if(!enclosing.Pages.Any(page=>Within(host,page)))
+                        Error(r,host,"Nest a page-group host inside a page of the enclosing group, not its navigation or parallel content.");
+                    break;
+                }
+            }
         }
     }
 }

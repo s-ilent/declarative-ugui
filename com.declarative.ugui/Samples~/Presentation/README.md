@@ -2,7 +2,7 @@
 
 Start with **00 Start Here/PresentationShowcase.aui**. Drag the imported GameObject into a scene with the project's normal EventSystem and enter Play Mode. The default Animator backend needs no optional SDK or tween adapter.
 
-- **01 Feature Guides** — individual runnable examples of procedural styling, page transitions, modals, tooltips, rich text and state/lifecycle motion. Companion stylesheets stay beside their views.
+- **01 Feature Guides** — individual runnable examples of procedural styling, page transitions (including NestedNavigation.aui), modals, tooltips, rich text and state/lifecycle motion. Companion stylesheets stay beside their views.
 - **02 Advanced Templates** — optional LitMotion/VRCTween features. The .aui.txt files are deliberately not imported as views. Duplicate the showcase, select the desired installed Presentation backend in the Inspector and apply it, then replace the duplicate's source with the template. Keep the duplicate in a first-level folder beside 03 Resources (for example, 02 Advanced Templates). FocusGuide requires LitMotion; the other advanced templates work with either tween adapter.
 - **03 Resources** — shared stylesheet and click sound. Sprite Fixtures contains the original image assets for independent sprite tests and compatibility; the procedural guides do not need them.
 

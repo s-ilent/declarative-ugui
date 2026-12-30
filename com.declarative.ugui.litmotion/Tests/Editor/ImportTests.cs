@@ -99,6 +99,32 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void NestedNavigationSerializesAncestorGate()
+        {
+            string folder="Assets/DUI-Nested-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/NestedNavigation.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/NestedNavigation.aui"),path);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var drivers=root.GetComponentsInChildren<AuiLitPages>(true);
+                Assert.AreEqual(2,drivers.Length);
+                var inner=drivers.Single(d=>d.ancestorPages!=null&&d.ancestorPages.Length==1);
+                var outer=drivers.Single(d=>d!=inner);
+                Assert.AreSame(outer.pages[1],inner.ancestorPages[0]);
+                Assert.AreEqual(1,outer.defaultIndex);Assert.AreEqual(0,inner.defaultIndex);
+                Assert.IsTrue(inner.sequential);
+                Assert.AreSame(outer,inner.parentPages);Assert.AreEqual(1,inner.parentPageIndex);
+                var contrast=root.GetComponentsInChildren<Toggle>(true).Single(x=>x.name.StartsWith("DUI|contrast|"));
+                var relay=contrast.GetComponent<AuiLitFocusRelay>();Assert.AreSame(inner,relay.pages);Assert.AreEqual(1,relay.pageIndex);
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedDetailsImportsOneContextSurface()
         {
             string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

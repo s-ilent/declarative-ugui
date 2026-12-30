@@ -127,6 +127,7 @@ namespace Armagan.AUI.Editor
                 driver.contentExitTime=p.Contents.Select(x=>x==null?0:x.ExitTime).ToArray();
             }
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
+            driver.ancestorPages=p.AncestorPages;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
@@ -135,6 +136,9 @@ namespace Armagan.AUI.Editor
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("pages",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Pages.Length)
                 throw new InvalidOperationException("VRCTween program did not receive page targets; recompile the package Udon program.");
+            if(p.AncestorPages!=null&&p.AncestorPages.Length>0&&
+                (!ub.publicVariables.TryGetVariableValue("ancestorPages",out object ancestors)||!(ancestors is CanvasGroup[] ancestorGroups)||!ancestorGroups.SequenceEqual(p.AncestorPages)))
+                throw new InvalidOperationException("VRCTween program did not receive ancestor page gates; recompile the package Udon program.");
             if(p.Contents!=null&&(!ub.publicVariables.TryGetVariableValue("contents",out object contentRefs)||!(contentRefs is VRC.Udon.UdonBehaviour[] contentArray)||
                !contentArray.SequenceEqual(driver.contents.Select(x=>x==null?null:UdonSharpEditorUtility.GetBackingUdonBehaviour(x)))||
                !ub.publicVariables.TryGetVariableValue("contentEnterTime",out object contentEnter)||!(contentEnter is float[] enterTimes)||!enterTimes.SequenceEqual(driver.contentEnterTime)||

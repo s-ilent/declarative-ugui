@@ -1,0 +1,63 @@
+<view name="NestedNavigation" id="root" width="720" height="460" style="padding: 22; gap: 12; align: stretch; background: linear-gradient(140deg, #15283C, #314E65); border-radius: 0; color: #E5F0FA">
+  <style>
+    .header { height: 58; padding: 10 16; gap: 3; background: #21384F; border-radius: 9; border: #6C91AD; border-width: 1; }
+    .title { font-size: 22; font-weight: 700; }
+    .hint { font-size: 13; color: #BCD2E3; }
+    .host { grow: 1; gap: 8; align: stretch; }
+    .strip { height: 40; flex-direction: row; align: stretch; gap: 8; }
+    .tab { grow: 1; background: linear-gradient(180deg, #486B88, #30495F); border-radius: 6; border: #789BB4; border-width: 1; color: #F2F8FF; transition: background 120ms linear; }
+    .tab:hover { background: #D9EEFF; }
+    .tab:pressed { background: #96B3CA; }
+    .tab:selected { background: #9BDDD2; }
+    .tab:disabled { background: #9BDDD2; }
+    .viewport { grow: 1; background: #1C3144; border-radius: 9; border: #536F88; border-width: 1; }
+    .outer { padding: 14; gap: 10; align: stretch; enter: fade-slide 220ms out-quad; exit: fade 150ms in-quad; }
+    .inner { padding: 12; gap: 10; align: stretch; enter: fade-scale 180ms out-quad; exit: fade 120ms in-quad; stagger: .035; }
+    .reveal { enter: fade 140ms out-quad; exit: fade 80ms in-quad; }
+    .row { height: 38; flex-direction: row; align: center; gap: 10; }
+    .label { width: 150; font-size: 15; }
+    .level { grow: 1; height: 30; background: #101F2D; border-radius: 5; fill-background: linear-gradient(90deg, #4A91AE, #A4DDD5); fill-border-radius: 5; thumb-background: #E3F2F7; thumb-border-radius: 8; }
+    .toggle { height: 34; color: #E5F0FA; box-background: #314C64; box-border-radius: 5; box-border: #789BB4; box-border-width: 1; mark-background: #9BDDD2; mark-border-radius: 3; }
+  </style>
+  <panel id="header" class="header">
+    <text id="title" class="title">Station settings</text>
+    <text id="subtitle" class="hint">Nested navigation / retained local settings</text>
+  </panel>
+  <panel id="outerHost" class="host">
+    <tabs id="outerTabs" class="strip" for="outerPages">
+      <tab id="overviewTab" class="tab" page="overview">Overview</tab>
+      <tab id="settingsTab" class="tab" page="settings">Settings</tab>
+    </tabs>
+    <pages id="outerPages" class="viewport" default="settings" clip="true">
+      <page id="overview" class="outer">
+        <text id="overviewTitle" class="title">Listening station</text>
+        <text id="overviewCopy" class="hint" wrap="true">Choose Settings, switch to Display, change the options, then return here. Opening Settings again retains the selected subpage and its control values.</text>
+        <spacer id="overviewSpace"/>
+      </page>
+      <page id="settings" class="outer">
+        <panel id="innerHost" class="host">
+          <tabs id="innerTabs" class="strip" for="innerPages">
+            <tab id="audioTab" class="tab" page="audio">Audio</tab>
+            <tab id="displayTab" class="tab" page="display">Display</tab>
+          </tabs>
+          <pages id="innerPages" class="viewport" default="audio" mode="sequential" clip="true">
+            <page id="audio" class="inner">
+              <text id="audioTitle" class="title reveal">Audio output</text>
+              <panel id="levelRow" class="row reveal">
+                <text id="levelLabel" class="label">Volume</text>
+                <slider id="volume" class="level" min="0" max="100" value="62" step="1"/>
+              </panel>
+              <toggle id="monitor" class="toggle reveal" checked="true">Monitor output</toggle>
+            </page>
+            <page id="display" class="inner">
+              <text id="displayTitle" class="title reveal">Display options</text>
+              <toggle id="contrast" class="toggle reveal" checked="false">High contrast</toggle>
+              <toggle id="details" class="toggle reveal" checked="true">Show details</toggle>
+            </page>
+          </pages>
+        </panel>
+      </page>
+    </pages>
+  </panel>
+  <text id="footer" class="hint">Both navigation levels use independent presentation schedules. Controls are local demonstrations.</text>
+</view>

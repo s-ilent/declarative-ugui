@@ -401,6 +401,22 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(.2f,NativePageGroups.Duration(group),.0001f);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NestedNavigationRequiresAnEnclosingPageAndPartitionsSchedules(bool outside)
+        {
+            const string nested=@"<panel id=""innerHost"" style=""grow: 1; align: stretch""><tabs id=""innerNav"" for=""inner"" style=""height: 32; flex-direction: row""><tab id=""ix"" page=""x"">X</tab><tab id=""iy"" page=""y"">Y</tab></tabs><pages id=""inner"" style=""grow: 1"" default=""x""><page id=""x""><text id=""innerCopy"" style=""enter: fade 100ms linear"">X</text></page><page id=""y""/></pages></panel>";
+            var markup=@"<view name=""Test"" id=""root""><panel id=""outerHost"" style=""width: 400; height: 300; align: stretch""><tabs id=""outerNav"" for=""outer"" style=""height: 40; flex-direction: row""><tab id=""ta"" page=""a"">A</tab><tab id=""tb"" page=""b"">B</tab></tabs><pages id=""outer"" default=""a"" style=""grow: 1""><page id=""a"" style=""align: stretch""><text id=""outerCopy"" style=""enter: fade 100ms linear"">A</text>INSIDE</page><page id=""b""/></pages>OUTSIDE</panel></view>"
+                .Replace("INSIDE",outside?"":nested).Replace("OUTSIDE",outside?nested:"");
+            var r=Compile(markup);
+            Assert.AreEqual(outside,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(outside){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI104"&&d.Message.Contains("enclosing group")));return;}
+            Assert.AreEqual(2,r.Info.PageGroups.Count);
+            CollectionAssert.AreEqual(new[]{"a"},NativePageGroups.AncestorPages(r.Doc.FindById("inner")).Select(n=>n.Id));
+            CollectionAssert.AreEqual(new[]{"outerCopy"},NativeLifecycle.Build(r,r.Doc.FindById("a")).Select(t=>t.Node.Id));
+            CollectionAssert.AreEqual(new[]{"innerCopy"},NativeLifecycle.Build(r,r.Doc.FindById("x")).Select(t=>t.Node.Id));
+        }
+
         [Test]
         public void PageGroupsRejectMissingTabsAndConflictingPageGeometry()
         {

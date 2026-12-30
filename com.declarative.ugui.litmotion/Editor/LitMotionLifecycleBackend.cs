@@ -72,6 +72,15 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
                 driver.contentExitTime=p.Contents.Select(x=>x==null?0:x.ExitTime).ToArray();
             }
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
+            driver.ancestorPages=p.AncestorPages;
+            if(p.AncestorPages!=null&&p.AncestorPages.Length>0)
+            {
+                var parent=p.AncestorPages[0];
+                driver.parentPages=parent.GetComponentInParent<AuiLitPages>(true);
+                if(driver.parentPages==null)throw new InvalidOperationException("Nested page group has no enclosing driver.");
+                driver.parentPageIndex=Array.IndexOf(driver.parentPages.pages,parent);
+                if(driver.parentPageIndex<0)throw new InvalidOperationException("Nested page group is outside the enclosing driver's page table.");
+            }
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;

@@ -728,6 +728,51 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator NestedPageRequestsRespectAncestorGateAndRetainDestination()
+        {
+            var root=new GameObject("Nested navigation");root.SetActive(false);
+            AuiLitPages Group(GameObject owner,float duration)
+            {
+                var driver=owner.AddComponent<AuiLitPages>();
+                driver.strip=new GameObject("Tabs",typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                driver.strip.transform.SetParent(owner.transform,false);
+                driver.pages=new CanvasGroup[2];driver.tabs=new Button[2];driver.duration=duration;
+                for(int i=0;i<2;i++)
+                {
+                    driver.pages[i]=new GameObject("Page "+i,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                    driver.pages[i].transform.SetParent(owner.transform,false);
+                    driver.tabs[i]=new GameObject("Tab "+i,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                    driver.tabs[i].transform.SetParent(driver.strip.transform,false);
+                }
+                return driver;
+            }
+            var outer=Group(root,.12f);
+            var child=new GameObject("Nested host");child.transform.SetParent(outer.pages[0].transform,false);
+            var inner=Group(child,.4f);inner.ancestorPages=new[]{outer.pages[0]};inner.parentPages=outer;inner.parentPageIndex=0;
+            var toggle=new GameObject("Retained",typeof(RectTransform),typeof(Toggle)).GetComponent<Toggle>();
+            toggle.transform.SetParent(inner.pages[1].transform,false);toggle.isOn=true;
+            try
+            {
+                root.SetActive(true);
+                Assert.IsTrue(inner.pages[0].gameObject.activeInHierarchy);
+                outer.Request(1);inner.Request(1); // rejected even before ancestor becomes inactive
+                Assert.IsFalse(inner.pages[1].gameObject.activeSelf);
+                yield return new WaitForSeconds(.25f);
+                outer.Request(0);inner.Request(1); // rejected during ancestor entry
+                Assert.IsFalse(inner.pages[1].gameObject.activeSelf);
+                yield return new WaitForSeconds(.25f);
+                inner.Request(1);outer.Request(1); // leave while the child is in flight
+                yield return new WaitForSeconds(.25f);
+                Assert.IsFalse(child.activeInHierarchy);
+                outer.Request(0);yield return new WaitForSeconds(.25f);
+                Assert.IsTrue(inner.pages[1].gameObject.activeInHierarchy);
+                Assert.IsFalse(inner.pages[0].gameObject.activeSelf);Assert.AreEqual(1,inner.pages[1].alpha,.001f);
+                Assert.IsTrue(toggle.isOn);Assert.IsTrue(inner.strip.interactable);
+                Assert.IsFalse(inner.tabs[1].interactable);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator CrossfadePages(){yield return ExercisePages(false);}
         [UnityTest] public IEnumerator SequentialPages(){yield return ExercisePages(true);}
         private IEnumerator ExercisePages(bool sequential)

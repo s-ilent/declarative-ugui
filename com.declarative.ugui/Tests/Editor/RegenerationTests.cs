@@ -582,6 +582,31 @@ namespace DeclarativeUGUI.Tests
                 Assert.AreEqual(SdfPanelMaterials.ShaderPath,AssetDatabase.GetAssetPath(image.material.shader),id);
             }
         }
+        [Test] public void NestedNavigationImportsSeparateControllersAndRetainsChildState()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/NestedNavigation.aui");
+            path=folder+"/NestedNavigation.aui";Write(File.ReadAllText(source));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var outer=Find(instance,"outerHost").GetComponent<Animator>();var inner=Find(instance,"innerHost").GetComponent<Animator>();
+            Assert.NotNull(outer);Assert.NotNull(inner);
+            Assert.IsFalse(outer.keepAnimatorStateOnDisable);Assert.IsTrue(inner.keepAnimatorStateOnDisable);
+            Assert.AreEqual(2,instance.GetComponentsInChildren<Animator>(true).Length);
+            var innerClip=inner.runtimeAnimatorController.animationClips.Single(c=>c.name=="pages-innerPages-clip-audio~display");
+            var leave=outer.runtimeAnimatorController.animationClips.Single(c=>c.name=="pages-outerPages-clip-settings~overview");
+            var revisit=outer.runtimeAnimatorController.animationClips.Single(c=>c.name=="pages-outerPages-clip-overview~settings");
+            Assert.IsFalse(AnimationUtility.GetCurveBindings(leave).Any(b=>b.path.Contains("DUI|innerPages|")));
+            innerClip.SampleAnimation(inner.gameObject,innerClip.length);
+            var display=Find(instance,"display");var contrast=Find(instance,"contrast").GetComponent<Toggle>();
+            Assert.IsTrue(display.activeSelf);contrast.isOn=true;
+            leave.SampleAnimation(outer.gameObject,leave.length);Assert.IsFalse(display.activeInHierarchy);
+            revisit.SampleAnimation(outer.gameObject,revisit.length);
+            Assert.IsTrue(display.activeInHierarchy);Assert.IsTrue(contrast.isOn);
+            Assert.IsFalse(Find(instance,"audio").activeSelf);
+        }
+
         [Test] public void PresentationShowcaseImportsWithDefaultBackend()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");

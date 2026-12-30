@@ -33,6 +33,30 @@ namespace Armagan.AUI.Tests
             }
             finally{AssetDatabase.DeleteAsset(folder);}
         }
+        [Test] public void NestedNavigationSerializesAncestorGate()
+        {
+            string folder="Assets/DUI-Nested-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/NestedNavigation.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/NestedNavigation.aui"),path);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var drivers=root.GetComponentsInChildren<AuiVrcPages>(true);
+                Assert.AreEqual(2,drivers.Length);
+                var inner=drivers.Single(d=>d.ancestorPages!=null&&d.ancestorPages.Length==1);
+                var outer=drivers.Single(d=>d!=inner);
+                Assert.AreSame(outer.pages[1],inner.ancestorPages[0]);
+                Assert.AreEqual(1,outer.defaultIndex);Assert.AreEqual(0,inner.defaultIndex);
+                Assert.IsTrue(inner.sequential);
+                
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedDetailsImportsOneContextSurface()
         {
             string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

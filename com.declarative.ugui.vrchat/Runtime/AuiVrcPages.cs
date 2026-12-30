@@ -12,6 +12,7 @@ namespace Armagan.AUI
     public sealed class AuiVrcPages : UdonSharpBehaviour
     {
         [HideInInspector] public CanvasGroup[] pages;
+        [HideInInspector] public CanvasGroup[] ancestorPages;
         [HideInInspector] public AuiVrcPresentation[] contents;
         [HideInInspector] public float[] contentEnterTime,contentExitTime;
         [HideInInspector] public Button[] tabs;
@@ -51,10 +52,21 @@ namespace Armagan.AUI
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
         private void Cancel(){Kill(timer);CancelPair();}
 
+        private bool AncestorsAllowNavigation()
+        {
+            if(ancestorPages==null)return true;
+            for(int i=0;i<ancestorPages.Length;i++)
+            {
+                var gate=ancestorPages[i];
+                if(gate==null||!gate.gameObject.activeInHierarchy||!gate.interactable||!gate.blocksRaycasts)return false;
+            }
+            return true;
+        }
+
         public void SelectPage()
         {
             if(selector==null)return;
-            if(moving){selector.SetValueWithoutNotify(destination);return;}
+            if(moving||!AncestorsAllowNavigation()){selector.SetValueWithoutNotify(moving?destination:current>=0?current:defaultIndex);return;}
             Request(selector.value);
         }
 
@@ -69,7 +81,7 @@ namespace Armagan.AUI
 
         private void Request(int index)
         {
-            if(!gameObject.activeInHierarchy||!enabled||!Configured()||moving||index<0||index>=pages.Length)return;
+            if(!gameObject.activeInHierarchy||!enabled||!Configured()||!AncestorsAllowNavigation()||moving||index<0||index>=pages.Length)return;
             if(current<0)Initialize();
             if(index==current)return;
 

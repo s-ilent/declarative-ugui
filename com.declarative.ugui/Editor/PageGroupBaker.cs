@@ -17,6 +17,7 @@ namespace DeclarativeUGUI.Editor
     {
         public GameObject Root;
         public CanvasGroup[] Pages;
+        public CanvasGroup[] AncestorPages;
         public CanvasGroup Strip;
         public Button[] Tabs;
         public Selectable[] InitialFocus;
@@ -39,7 +40,8 @@ namespace DeclarativeUGUI.Editor
     {
         internal static void Bake(AssetImportContext ctx,AuiCompileResult r,Dictionary<int,GameObject> objects,PresentationBackend backend)
         {
-            foreach(var group in r.Info.PageGroups) BakeGroup(ctx,r,group,NativePageGroups.Selector(r,group),objects,backend);
+            // Parent drivers must exist before nested adapters bind their ancestry.
+            foreach(var group in r.Info.PageGroups.OrderBy(g=>NativePageGroups.AncestorPages(g.Node).Count())) BakeGroup(ctx,r,group,NativePageGroups.Selector(r,group),objects,backend);
         }
 
         static CanvasGroup Gate(GameObject go)
@@ -67,6 +69,7 @@ namespace DeclarativeUGUI.Editor
             if(root.GetComponent<Animator>()!=null)
                 throw new InvalidOperationException("A page-group host already has an Animator: "+group.Id);
             var pages=group.Pages.Select(n=>Gate(objects[n.Index])).ToArray();
+            var ancestorPages=NativePageGroups.AncestorPages(group.Node).Select(n=>Gate(objects[n.Index])).ToArray();
             var selector=selectorNode==null?null:objects[selectorNode.Index].GetComponent<TMPro.TMP_Dropdown>();
             if(selector!=null&&backend==PresentationBackend.Animator)
                 throw new InvalidOperationException("page-select requires LitMotion or VRCTween; Animator supports tabs.");
@@ -114,7 +117,7 @@ namespace DeclarativeUGUI.Editor
                 if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
                 adapter.BakePages(ctx,new PageGroupPlan
                 {
-                    Root=root,Pages=pages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
+                    Root=root,Pages=pages,AncestorPages=ancestorPages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
                     Duration=duration,Sequential=sequential,Contents=contents.Any(x=>x!=null)?contents:null,
                     EnterDuration=enterDuration,ExitDuration=exitDuration,EnterEffect=enterEffect,ExitEffect=exitEffect,EnterEase=enterEase,ExitEase=exitEase
                 });
@@ -243,6 +246,8 @@ namespace DeclarativeUGUI.Editor
             animator.applyRootMotion=false;
             animator.updateMode=AnimatorUpdateMode.UnscaledTime;
             animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            // Retain a nested group's current selection when its enclosing page is hidden.
+            animator.keepAnimatorStateOnDisable=ancestorPages.Length>0;
 
             for(int i=0;i<tabs.Length;i++)
                 UnityEventTools.AddStringPersistentListener(tabs[i].onClick,animator.SetTrigger,Trigger(i));

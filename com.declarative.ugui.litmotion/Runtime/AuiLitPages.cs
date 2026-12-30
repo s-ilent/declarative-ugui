@@ -12,6 +12,9 @@ namespace DeclarativeUGUI.LitMotionBackend
     public sealed class AuiLitPages : MonoBehaviour
     {
         [HideInInspector] public CanvasGroup[] pages;
+        [HideInInspector] public CanvasGroup[] ancestorPages;
+        [HideInInspector] public AuiLitPages parentPages;
+        [HideInInspector] public int parentPageIndex=-1;
         [HideInInspector] public AuiLitPresentation[] contents;
         [HideInInspector] public float[] contentEnterTime,contentExitTime;
         [HideInInspector] public Button[] tabs;
@@ -54,16 +57,27 @@ namespace DeclarativeUGUI.LitMotionBackend
         bool Configured()=>strip!=null&&pages!=null&&tabs!=null&&(selector!=null||pages.Length==tabs.Length)&&defaultIndex>=0&&defaultIndex<pages.Length;
         void Cancel(){timer.TryCancel();CancelPair();}
 
+        private bool AncestorsAllowNavigation()
+        {
+            if(ancestorPages==null)return true;
+            for(int i=0;i<ancestorPages.Length;i++)
+            {
+                var gate=ancestorPages[i];
+                if(gate==null||!gate.gameObject.activeInHierarchy||!gate.interactable||!gate.blocksRaycasts)return false;
+            }
+            return true;
+        }
+
         public void SelectPage(int index)
         {
             if(selector==null)return;
-            if(moving){selector.SetValueWithoutNotify(destination);return;}
+            if(moving||!AncestorsAllowNavigation()){selector.SetValueWithoutNotify(moving?destination:current>=0?current:defaultIndex);return;}
             Request(index);
         }
 
         public void Request(int index)
         {
-            if(!isActiveAndEnabled||!Configured()||moving||index<0||index>=pages.Length)return;
+            if(!isActiveAndEnabled||!Configured()||!AncestorsAllowNavigation()||moving||index<0||index>=pages.Length)return;
             if(current<0){current=defaultIndex;ApplyStable();}
             if(index==current)return;
 
@@ -159,6 +173,7 @@ namespace DeclarativeUGUI.LitMotionBackend
                 !AuiLitFocusRelay.Eligible(item)||!AuiLitFocusRelay.Inside(item.gameObject,pages[page].transform))return;
             if(rememberedFocus==null||rememberedFocus.Length!=pages.Length)rememberedFocus=new Selectable[pages.Length];
             rememberedFocus[page]=item;
+            if(parentPages!=null)parentPages.RememberFocus(parentPageIndex,item);
         }
         private void CaptureFocus()
         {
