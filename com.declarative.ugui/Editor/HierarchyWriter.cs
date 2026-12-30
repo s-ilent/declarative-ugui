@@ -323,7 +323,7 @@ namespace DeclarativeUGUI.Editor
                 {
                     var button=Ensure<Button>(go);
                     if (control) { button.targetGraphic=image; button.interactable=!NativeAuthoring.Flag(n,"disabled"); Dirty(button); }
-                    if(visual&&!NativeMotion.Button(n)) ApplyButtonStates(button,image,s,pageTab:n.Tag=="tab");
+                    if(visual&&!NativeMotion.Button(n)) ApplyButtonStates(button,image,s,pageTab:n.Tag=="tab"||NativePageGroups.IsPrimaryLink(result,n));
                     // The Button's root owns its hit region and onClick; visual children
                     // are decorative (non-raycasting) unless explicitly interactive.
                     if(n.Children.Count!=0)

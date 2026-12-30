@@ -93,6 +93,8 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             if(p.Selector!=null)UnityEventTools.AddPersistentListener(p.Selector.onValueChanged,driver.SelectPage);
             for(int i=0;i<p.Tabs.Length;i++)
                 UnityEventTools.AddIntPersistentListener(p.Tabs[i].onClick,driver.Request,i);
+            for(int i=0;i<p.Links.Length;i++)
+                UnityEventTools.AddIntPersistentListener(p.Links[i].onClick,driver.Request,p.LinkDestinations[i]);
         }
         public override void Bake(AssetImportContext ctx,LifecyclePlan p)
         {

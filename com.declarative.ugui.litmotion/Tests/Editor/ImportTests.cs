@@ -125,6 +125,30 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void MasterDetailUsesExistingPageDriverAndLocalLinks()
+        {
+            string folder="Assets/DUI-MasterDetail-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/MasterDetailGuide.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/MasterDetailGuide.aui"),path);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var driver=root.GetComponentsInChildren<AuiLitPages>(true).Single();
+                Assert.AreEqual(3,driver.pages.Length);Assert.AreEqual(3,driver.tabs.Length);
+                Assert.IsTrue(driver.strip.name.StartsWith("DUI|menu|"));
+                Assert.IsTrue(driver.tabs[0].name.StartsWith("DUI|outputItem|"));
+                Assert.IsFalse(driver.tabs[0].interactable);
+                var next=root.GetComponentsInChildren<Button>(true).Single(b=>b.name.StartsWith("DUI|nextInput|"));
+                Assert.AreEqual(driver,next.onClick.GetPersistentTarget(0));
+                Assert.AreEqual("Request",next.onClick.GetPersistentMethodName(0));
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedDetailsImportsOneContextSurface()
         {
             string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

@@ -1,0 +1,78 @@
+<view name="MasterDetailGuide" id="root" width="800" height="480" style="padding: 20; gap: 12; align: stretch; color: #E7F1FA; background: linear-gradient(135deg, #142537, #30495F); border-radius: 0">
+  <style>
+    .title { font-size: 24; font-weight: 700; }
+    .hint { color: #B9D0E2; font-size: 13; }
+    .host { grow: 1; flex-direction: row; align: stretch; gap: 12; }
+    .menu { width: 236; padding: 12; gap: 7; align: stretch; background: #1C3042; border: #55738D; border-width: 1; border-radius: 10; }
+    .group { gap: 5; align: stretch; }
+    .section { font-size: 12; color: #B9D0E2; }
+    .item { height: 54; padding: 8 12; gap: 2; align: stretch; background: linear-gradient(180deg, #3F627E, #294357); border-radius: 6; border: #7596AD; border-width: 1; color: #F1F7FC; transition: background 100ms linear; }
+    .item:hover { background: #D4EDFF; }
+    .item:pressed { background: #93B1C9; }
+    .item:selected { background: #9FDCD2; }
+    .item-name { font-size: 16; font-weight: 700; }
+    .item-note { font-size: 12; color: #D3E5F1; }
+    .viewport { grow: 1; background: #192B3C; border-radius: 10; border: #56768F; border-width: 1; }
+    .detail { padding: 18; gap: 12; align: stretch; enter: fade-scale-slide 220ms out-quad; exit: fade 130ms in-quad; stagger: .035; }
+    .reveal { enter: fade 160ms out-quad; exit: fade 80ms in-quad; }
+    .row { height: 40; flex-direction: row; align: center; gap: 10; }
+    .label { width: 116; font-size: 14; }
+    .level { grow: 1; height: 30; background: #101D2B; border-radius: 4; fill-background: linear-gradient(90deg, #4B91AA, #9FDCD2); fill-border-radius: 4; thumb-background: #D9EDF6; thumb-border-radius: 9; }
+    .toggle { height: 36; box-background: #294358; box-border-radius: 5; box-border: #7596AD; box-border-width: 1; mark-background: #9FDCD2; mark-border-radius: 3; }
+    .link { height: 36; padding: 6 12; background: #436984; border-radius: 6; color: #F1F7FC; transition: background 100ms linear; }
+    .link:hover { background: #B3DCF6; }
+    .link:pressed { background: #8AA8C0; }
+  </style>
+  <text id="title" class="title">Station configuration</text>
+  <text id="subtitle" class="hint">Grouped navigation, rich menu buttons and page-local shortcuts</text>
+  <panel id="host" class="host">
+    <panel id="menu" class="menu">
+      <panel id="signalGroup" class="group">
+        <text id="signalLabel" class="section">SIGNAL</text>
+        <button id="outputItem" class="item" page-link="output">
+          <text id="outputName" class="item-name">Output</text>
+          <text id="outputNote" class="item-note">Level and monitoring</text>
+        </button>
+        <button id="inputItem" class="item" page-link="input">
+          <text id="inputName" class="item-name">Input</text>
+          <text id="inputNote" class="item-note">Gain and recording</text>
+        </button>
+      </panel>
+      <panel id="systemGroup" class="group">
+        <text id="systemLabel" class="section">SYSTEM</text>
+        <button id="displayItem" class="item" page-link="display">
+          <text id="displayName" class="item-name">Display</text>
+          <text id="displayNote" class="item-note">Interface preferences</text>
+        </button>
+      </panel>
+      <spacer id="menuSpace"/>
+      <text id="menuHint" class="hint" wrap="true">The menu uses ordinary panels and native buttons.</text>
+    </panel>
+    <pages id="details" page-nav="menu" default="output" class="viewport" clip="true">
+      <page id="output" class="detail">
+        <text id="outputTitle" class="title reveal">Output settings</text>
+        <text id="outputCopy" class="hint reveal" wrap="true">Change the level, then navigate to another section. The native control value is retained.</text>
+        <panel id="volumeRow" class="row reveal"><text id="volumeLabel" class="label">Volume</text><slider id="volume" class="level" min="0" max="100" value="62" step="1"/></panel>
+        <toggle id="monitor" class="toggle reveal" checked="true">Monitor output</toggle>
+        <spacer id="outputSpace"/>
+        <button id="nextInput" class="link reveal" page-link="input">Configure input</button>
+      </page>
+      <page id="input" class="detail">
+        <text id="inputTitle" class="title reveal">Input settings</text>
+        <text id="inputCopy" class="hint reveal" wrap="true">Page-local actions can use the same navigation schedule as the primary menu.</text>
+        <panel id="gainRow" class="row reveal"><text id="gainLabel" class="label">Gain</text><slider id="gain" class="level" min="0" max="100" value="40" step="1"/></panel>
+        <toggle id="record" class="toggle reveal" checked="false">Enable recording</toggle>
+        <spacer id="inputSpace"/>
+        <button id="backOutput" class="link reveal" page-link="output">Return to output</button>
+      </page>
+      <page id="display" class="detail">
+        <text id="displayTitle" class="title reveal">Display settings</text>
+        <toggle id="contrast" class="toggle reveal" checked="false">High contrast</toggle>
+        <toggle id="showDetails" class="toggle reveal" checked="true">Show details</toggle>
+        <spacer id="displaySpace"/>
+        <button id="displayBack" class="link reveal" page-link="output">Return to output</button>
+      </page>
+    </pages>
+  </panel>
+  <text id="footer" class="hint">Procedural master-detail layout / local example controls</text>
+</view>

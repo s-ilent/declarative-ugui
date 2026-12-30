@@ -455,6 +455,35 @@ namespace DeclarativeUGUI.Tests
             CollectionAssert.AreEqual(new[]{"innerCopy"},NativeLifecycle.Build(r,r.Doc.FindById("x")).Select(t=>t.Node.Id));
         }
 
+        [TestCase("valid",false)]
+        [TestCase("missing",true)]
+        [TestCase("duplicate",true)]
+        [TestCase("unknown",true)]
+        [TestCase("outside",true)]
+        [TestCase("competing",true)]
+        public void MasterDetailNavigationValidatesPrimaryAndSecondaryLinks(string variant,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 400; height: 300; flex-direction: row; align: stretch"">
+                <panel id=""menu"" style=""width: 120""><panel id=""section""><button id=""itemA"" page-link=""a"">A</button><button id=""itemB"" page-link=""b"">B</button></panel></panel>
+                <pages id=""details"" page-nav=""menu"" default=""a"" style=""grow: 1"">
+                    <page id=""a""><button id=""next"" page-link=""b"">Next</button></page>
+                    <page id=""b""><button id=""back"" page-link=""a"">Back</button></page>
+                </pages>
+            </panel>OUTSIDE</view>";
+            if(variant=="missing")markup=markup.Replace(@"page-link=""b"">B"," >B");
+            if(variant=="duplicate")markup=markup.Replace(@"page-link=""b"">B",@"page-link=""a"">B");
+            if(variant=="unknown")markup=markup.Replace(@"page-link=""b"">Next",@"page-link=""missing"">Next");
+            if(variant=="competing")markup=markup.Replace(@"page-link=""b"">Next",@"page-link=""b"" motion-action=""exit"">Next");
+            markup=markup.Replace("OUTSIDE",variant=="outside"?@"<button id=""outside"" page-link=""a"">Outside</button>":"");
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI104"));return;}
+            var group=r.Info.PageGroups.Single();
+            Assert.AreEqual("menu",NativePageGroups.Menu(r,group).Id);
+            CollectionAssert.AreEquivalent(new[]{"itemA","itemB","next","back"},NativePageGroups.Links(r,group).Select(n=>n.Id));
+            Assert.IsTrue(NativePageGroups.IsPrimaryLink(r,r.Doc.FindById("itemA")));
+            Assert.IsFalse(NativePageGroups.IsPrimaryLink(r,r.Doc.FindById("next")));
+        }
+
         [Test]
         public void PageGroupsRejectMissingTabsAndConflictingPageGeometry()
         {

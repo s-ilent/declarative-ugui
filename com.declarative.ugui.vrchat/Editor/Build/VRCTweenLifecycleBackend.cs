@@ -160,6 +160,8 @@ namespace Armagan.AUI.Editor
             // Udon UnityEvents use parameterless custom events. Page count is bounded by the compiler.
             for(int i=0;i<p.Tabs.Length;i++)
                 UnityEventTools.AddStringPersistentListener(p.Tabs[i].onClick,ub.SendCustomEvent,"Page"+i);
+            for(int i=0;i<p.Links.Length;i++)
+                UnityEventTools.AddStringPersistentListener(p.Links[i].onClick,ub.SendCustomEvent,"Page"+p.LinkDestinations[i]);
         }
         public override void Bake(AssetImportContext ctx,LifecyclePlan p)
         {

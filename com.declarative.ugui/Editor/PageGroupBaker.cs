@@ -20,6 +20,8 @@ namespace DeclarativeUGUI.Editor
         public CanvasGroup[] AncestorPages;
         public CanvasGroup Strip;
         public Button[] Tabs;
+        public Button[] Links;
+        public int[] LinkDestinations;
         public Selectable[] InitialFocus;
         public LifecyclePlan[] Contents;
         public TMPro.TMP_Dropdown Selector;
@@ -73,9 +75,16 @@ namespace DeclarativeUGUI.Editor
             var selector=selectorNode==null?null:objects[selectorNode.Index].GetComponent<TMPro.TMP_Dropdown>();
             if(selector!=null&&backend==PresentationBackend.Animator)
                 throw new InvalidOperationException("page-select requires LitMotion or VRCTween; Animator supports tabs.");
-            var strip=Gate(objects[(selectorNode??group.Tabs).Index]);
-            // Map by authored page ID, not tab order.
-            var tabs=selector!=null?Array.Empty<Button>():group.Pages.Select(page=>objects[group.TabNodes.Single(t=>t.Get("page")==page.Id).Index].GetComponent<Button>()).ToArray();
+            var menu=NativePageGroups.Menu(r,group);
+            var strip=Gate(objects[(selectorNode??menu??group.Tabs).Index]);
+            var primary=menu==null?group.TabNodes.ToArray():NativePageGroups.Links(r,group).Where(n=>NativePageGroups.IsPrimaryLink(r,n)).ToArray();
+            // Map by authored page ID, not visual order. Arbitrary menu layouts reuse
+            // the same primary-selection table and gate as conventional tabs.
+            var tabs=selector!=null?Array.Empty<Button>():group.Pages.Select(page=>
+                objects[primary.Single(t=>t.Get(menu==null?"page":"page-link")==page.Id).Index].GetComponent<Button>()).ToArray();
+            var secondary=NativePageGroups.Links(r,group).Where(n=>!NativePageGroups.IsPrimaryLink(r,n)).ToArray();
+            var links=secondary.Select(n=>objects[n.Index].GetComponent<Button>()).ToArray();
+            var linkDestinations=secondary.Select(n=>group.IndexOfPage(n.Get("page-link"))).ToArray();
             if(backend!=PresentationBackend.LitMotion&&group.Pages.Any(n=>n.HasAttribute("initial-focus")))
                 throw new InvalidOperationException("initial-focus on a page requires LitMotion; other backends do not force selection.");
             var initialFocus=group.Pages.Select(n=>
@@ -117,7 +126,7 @@ namespace DeclarativeUGUI.Editor
                 if(adapter==null)throw new InvalidOperationException("Install the optional "+backend+" presentation backend package.");
                 adapter.BakePages(ctx,new PageGroupPlan
                 {
-                    Root=root,Pages=pages,AncestorPages=ancestorPages,Strip=strip,Tabs=tabs,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
+                    Root=root,Pages=pages,AncestorPages=ancestorPages,Strip=strip,Tabs=tabs,Links=links,LinkDestinations=linkDestinations,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
                     Duration=duration,Sequential=sequential,Contents=contents.Any(x=>x!=null)?contents:null,
                     EnterDuration=enterDuration,ExitDuration=exitDuration,EnterEffect=enterEffect,ExitEffect=exitEffect,EnterEase=enterEase,ExitEase=exitEase
                 });
@@ -251,6 +260,8 @@ namespace DeclarativeUGUI.Editor
 
             for(int i=0;i<tabs.Length;i++)
                 UnityEventTools.AddStringPersistentListener(tabs[i].onClick,animator.SetTrigger,Trigger(i));
+            for(int i=0;i<links.Length;i++)
+                UnityEventTools.AddStringPersistentListener(links[i].onClick,animator.SetTrigger,Trigger(linkDestinations[i]));
         }
     }
 }

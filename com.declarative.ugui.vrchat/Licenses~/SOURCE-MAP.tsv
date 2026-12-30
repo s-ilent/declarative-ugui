@@ -19,7 +19,7 @@ Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modifi
 Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	7ec6b65935a2e923afa356ed3ad18c006d8ae1ec9b604add54b63337847ba929
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	d42c3deadf8608a10a122fd18075ce5f7dc0359b9473214a125b7b06a80e43a4
 Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	89ac27835c2d550f50c6e4b29093ab4df3bc31071d595ef3b8c51e1bdf559705
-Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	f64649c8035dff04486ef37e4ef24a1d5e5ac242a7419e0421b2f304bbbcf306
+Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	a26a58a02430afb780cc2cdf946ba5d7db835b7a4496e73d82f792cd4fbf051c
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	fe36c7e47c9a7a553e98d1ff19035807ebc0b8e8a9b6b2bf09ff3b7cee9163f1
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
 Editor/Fonts/AuiFontBaker.cs	AUI/Editor/Fonts/AuiFontBaker.cs	modified	MPL-2.0	18f90bccd65eb9412c548dffb9d3cabc67c0492d5d9928bd5e2f328faea9189b
@@ -173,7 +173,7 @@ Tests/Editor/AuiAttachTests.cs	AUI/Tests/Editor/AuiAttachTests.cs	verbatim	MPL-2
 Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	666c767199f34c1d547a44077391677280c521e5caf6c28f5ff937bb9b753bb4
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	verbatim	MPL-2.0	6ccea221f8f4e35b9987888d9fbb17e8d066a17c8a41623e6af92920a93764df
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	verbatim	MPL-2.0	0efe4208520a6033e2a92b3bddba569bef72f7cb3524ba5359c6bc060db87bd5
-Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	37413d721029c718d89b6ad3fc7aeb9c21c6a1474aeef5bca4f64cf9e51c1e01
+Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	0b10ba602dfd400dc6be85ee698996cec423c5eeaf659016d43317194aac99c3
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 UpstreamReference~/Editor/Build/AuiBuildQueue.cs	AUI/Editor/Build/AuiBuildQueue.cs	verbatim	MPL-2.0	011d473a5b6881fd7d8cbe9199e47289da8ba0604ff52a8cb97bb7a6805f85c3
 UpstreamReference~/Editor/Build/AuiBuildStatusWindow.cs	AUI/Editor/Build/AuiBuildStatusWindow.cs	verbatim	MPL-2.0	d143f676fc9e4bbbab6e395ab319a6deff32739efd3ae616f184103881eaa5ac

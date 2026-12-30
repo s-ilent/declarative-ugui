@@ -42,6 +42,18 @@ namespace Armagan.AUI.Core
             var id=group.Node.Get("page-select");
             return id==null?null:r.Doc.Nodes.FirstOrDefault(x=>x.Tag=="select"&&x.Id==id);
         }
+        // Optional named panel replaces the tab strip, using the same page-owned
+        // selection and input gates. Page-local links do not participate in its selected skin.
+        public static AuiNode Menu(AuiCompileResult r,AuiPageGroup group)
+        {
+            var id=group.Node.Get("page-nav");
+            return id==null?null:r.Doc.FindById(id);
+        }
+        public static IEnumerable<AuiNode> Links(AuiCompileResult r,AuiPageGroup group)
+            =>r.Doc.Nodes.Where(n=>n.Tag=="button"&&n.HasAttribute("page-link")&&group.IndexOfPage(n.Get("page-link"))>=0);
+        public static bool IsPrimaryLink(AuiCompileResult r,AuiNode node)
+            =>node.Tag=="button"&&node.HasAttribute("page-link")&&r.Info.PageGroups.Any(g=>
+                g.IndexOfPage(node.Get("page-link"))>=0&&Menu(r,g)!=null&&Within(node,Menu(r,g)));
         public static void Validate(AuiCompileResult r,bool baked)
         {
             var hosts=new HashSet<AuiNode>();
@@ -52,10 +64,13 @@ namespace Armagan.AUI.Core
                 var host=n.Parent;
                 if(baked)Error(r,n,"Editor-only page groups require native layout. The original AUI runtime retains its baked pages.");
                 var selector=Selector(r,group);
-                bool dropdown=n.HasAttribute("page-select");
-                var navigation=dropdown?selector:group.Tabs;
-                if(host==null || (host.Tag!="panel"&&host.Tag!="div") || navigation==null || navigation.Parent!=host || (dropdown&&group.Tabs!=null))
-                {Error(r,n,"Put pages and exactly one tabs strip or named page-select directly inside the same panel or div.");continue;}
+                bool dropdown=n.HasAttribute("page-select"),menuMode=n.HasAttribute("page-nav");
+                var menu=Menu(r,group);
+                var navigation=dropdown?selector:menuMode?menu:group.Tabs;
+                int sources=(dropdown?1:0)+(menuMode?1:0)+(group.Tabs!=null?1:0);
+                if(host==null || (host.Tag!="panel"&&host.Tag!="div") || navigation==null || navigation.Parent!=host ||
+                    sources!=1||(menuMode&&menu.Tag!="panel"&&menu.Tag!="div"))
+                {Error(r,n,"Put pages and exactly one tabs strip, named page-select or named page-nav panel/div directly inside the same host panel or div.");continue;}
                 if(dropdown)
                 {
                     if(selector.Children.Count!=group.Pages.Count||!selector.Children.Select(o=>o.Get("value")).SequenceEqual(group.Pages.Select(page=>page.Id)))
@@ -66,7 +81,13 @@ namespace Armagan.AUI.Core
                 }
                 if(!hosts.Add(host))Error(r,n,"Each page group needs a separate host panel.");
                 if(group.Pages.Count<2||group.Pages.Count>8)Error(r,n,"Native page groups support two to eight pages.");
-                if(!dropdown&&(group.TabNodes.Count!=group.Pages.Count||group.TabNodes.Select(t=>t.Get("page")).Distinct().Count()!=group.Pages.Count))
+                if(menuMode)
+                {
+                    var primary=Links(r,group).Where(link=>Within(link,menu)).ToArray();
+                    if(primary.Length!=group.Pages.Count||primary.Select(link=>link.Get("page-link")).Distinct().Count()!=group.Pages.Count)
+                        Error(r,menu,"Provide exactly one primary page-link button for each page in the page-nav panel.");
+                }
+                else if(!dropdown&&(group.TabNodes.Count!=group.Pages.Count||group.TabNodes.Select(t=>t.Get("page")).Distinct().Count()!=group.Pages.Count))
                     Error(r,n,"Provide exactly one tab for each page.");
                 if(!AuiNum.TryParse(n.Get("page-duration","0.24"),out var seconds)||float.IsNaN(seconds)||seconds<.04f||seconds>2f)
                     Error(r,n,"page-duration is a number of seconds from 0.04 to 2.");
@@ -115,6 +136,29 @@ namespace Armagan.AUI.Core
                     if(!group.Pages.Contains(target)&&!group.Pages.Contains(NativeLifecycle.Scope(target))&&NativeLifecycle.Uses(target,r.Styles[target.Index]))
                         Error(r,target,"Place lifecycle motion outside the page-group host; page transitions own the host hierarchy.");
                 }
+            }
+            foreach(var link in r.Doc.Nodes.Where(x=>x.HasAttribute("page-link")))
+            {
+                var target=r.Info.PageGroups.FirstOrDefault(g=>g.IndexOfPage(link.Get("page-link"))>=0);
+                if(link.Tag!="button"||target==null)
+                {Error(r,link,"page-link must name a page ID on a native button.");continue;}
+                var menu=Menu(r,target);
+                bool primary=menu!=null&&Within(link,menu);
+                var scope=AncestorPages(link).FirstOrDefault();
+                // A secondary link belongs to a direct page of the same group, never
+                // an inner group or a different page branch.
+                if(!primary&&!target.Pages.Contains(scope)||
+                    allHosts.Any(host=>host!=target.Node.Parent&&Within(host,target.Node.Parent)&&Within(link,host)))
+                    Error(r,link,"A page-link must be inside its target group's page-nav panel or one of its own pages.");
+                if(NativeAuthoring.Flag(link,"disabled")||NativeAuthoring.Flag(link,"hidden")||
+                    r.Styles[link.Index].IsDisplayNone||link.HasAttribute("keep")||link.HasAttribute("open-modal")||
+                    link.HasAttribute("close-modal")||link.HasAttribute("motion-action"))
+                    Error(r,link,"A page-link button must be visible, enabled, source-owned and have no competing presentation action.");
+                for(var ancestor=link.Parent;ancestor!=null&&ancestor!=target.Node.Parent;ancestor=ancestor.Parent)
+                    if(NativeAuthoring.Flag(ancestor,"hidden")||r.Styles[ancestor.Index].IsDisplayNone)
+                    {Error(r,link,"A page-link cannot be hidden by its authored container.");break;}
+                if(primary&&NativeMotion.Button(link))
+                    Error(r,link,"Primary page-link buttons use native Selectable tint/sprite states; animate separate page contents instead.");
             }
             foreach(var group in r.Info.PageGroups)
             {

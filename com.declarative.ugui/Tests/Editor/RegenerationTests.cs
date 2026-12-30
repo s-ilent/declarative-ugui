@@ -607,6 +607,27 @@ namespace DeclarativeUGUI.Tests
             Assert.IsFalse(Find(instance,"audio").activeSelf);
         }
 
+        [Test] public void MasterDetailImportsMenuAndPageLocalRequests()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            path=folder+"/MasterDetailGuide.aui";
+            Write(File.ReadAllText(Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/MasterDetailGuide.aui")));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var host=Find(instance,"host");var animator=host.GetComponent<Animator>();Assert.NotNull(animator);
+            var menu=Find(instance,"menu").GetComponent<CanvasGroup>();Assert.NotNull(menu);
+            var output=Find(instance,"outputItem").GetComponent<Button>();var input=Find(instance,"inputItem").GetComponent<Button>();
+            var next=Find(instance,"nextInput").GetComponent<Button>();
+            Assert.IsFalse(output.interactable);Assert.IsTrue(input.interactable);
+            Assert.AreEqual(output.colors.selectedColor,output.colors.disabledColor);
+            Assert.AreSame(animator,next.onClick.GetPersistentTarget(0));Assert.AreEqual("SetTrigger",next.onClick.GetPersistentMethodName(0));
+            var clip=animator.runtimeAnimatorController.animationClips.Single(c=>c.name=="pages-details-clip-output~input");
+            clip.SampleAnimation(host,clip.length*.5f);Assert.IsFalse(menu.blocksRaycasts);Assert.IsFalse(output.interactable);Assert.IsFalse(input.interactable);
+            clip.SampleAnimation(host,clip.length);Assert.IsTrue(menu.blocksRaycasts);Assert.IsTrue(output.interactable);Assert.IsFalse(input.interactable);
+            Assert.IsTrue(Find(instance,"input").activeSelf);Assert.IsFalse(Find(instance,"output").activeSelf);
+        }
+
         [Test] public void PresentationShowcaseImportsWithDefaultBackend()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
