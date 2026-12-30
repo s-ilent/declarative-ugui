@@ -427,11 +427,15 @@ namespace Armagan.AUI.Core
                 switch (t)
                 {
                     case AuiBindingType.Bool:
+                        // A bound modal starts closed unless a declared prop supplies a default.
+                        foreach (AuiModalInfo m in _info.Modals) if (m.Binding == b) return "false";
                         // An if= element is baked active, so its binding starts true to match.
                         foreach (AuiBindingUse u in b.Uses) if (u.Attribute == "if") return "true";
                         return "false";
                     case AuiBindingType.Float: return "0f";
-                    case AuiBindingType.Int: return "0";
+                    case AuiBindingType.Int:
+                        foreach (AuiPageGroup g in _info.PageGroups) if (g.Binding == b) return g.DefaultIndex.ToString();
+                        return "0";
                     case AuiBindingType.Color: return "Color.white";
                     case AuiBindingType.Texture: return "null";
                     case AuiBindingType.Rect: return "new Rect(0f, 0f, 1f, 1f)";
@@ -660,7 +664,10 @@ namespace Armagan.AUI.Core
                     for (int i = 0; i < g.Pages.Count; i++)
                         if (g.Pages[i].Id != null) L("public const int " + ConstName(ConstName("", g.Id) + "_", g.Pages[i].Id) + " = " + i + ";");
                     L("public int Get" + P + "Page() { return GetPage(" + gi + "); }");
-                    L("public void Select" + P + "Page(int page) { SelectPage(" + gi + ", page, false); }");
+                    if (g.Binding == null)
+                        L("public void Select" + P + "Page(int page) { SelectPage(" + gi + ", page, false); }");
+                    else
+                        L("public void Select" + P + "Page(int page) { if (page >= 0 && page < " + g.Pages.Count + ") " + g.Binding.PropertyName + " = page; }");
                     L();
                 }
                 if (_info.PageGroups.Count == 0) return;
@@ -669,7 +676,7 @@ namespace Armagan.AUI.Core
                 {
                     int gi = GroupIndex(g);
                     Open("if (group == " + gi + ")");
-                    if (g.Binding != null) L(AuiNaming.Field(g.Binding.Name) + " = page;");
+                    if (g.Binding != null) L(g.Binding.PropertyName + " = page;");
                     string h = g.Tabs != null ? g.Tabs.Get("onchange") : null;
                     if (h == null) h = g.Node.Get("onchange");
                     if (h != null) L(h + "(page);");
@@ -723,7 +730,7 @@ namespace Armagan.AUI.Core
                 {
                     AuiModalInfo m = _info.Modals[i];
                     Open("if (modal == " + i + ")");
-                    if (m.Binding != null) L(AuiNaming.Field(m.Binding.Name) + " = open;");
+                    if (m.Binding != null) L(m.Binding.PropertyName + " = open;");
                     string onOpen = m.Node.Get("onopen"), onClose = m.Node.Get("onclose");
                     if (onOpen != null) L("if (open) " + onOpen + "();");
                     if (onClose != null) L("if (!open) " + onClose + "();");
@@ -836,6 +843,15 @@ namespace Armagan.AUI.Core
                 // whose OnStart defaults land after their own writes.
                 foreach (AuiNestedView nv in _info.NestedViews)
                     if (!InTemplate(nv.Node)) lines.Add("if (" + nv.FieldName + " != null) " + nv.FieldName + ".EnsureStarted();");
+                // Publish each initial presentation property through the same silent setter used
+                // by controllers. This also initializes dependent visibility and selected controls.
+                var presentationBindings = new HashSet<AuiBinding>();
+                foreach (AuiPageGroup g in _info.PageGroups)
+                    if (g.Binding != null && presentationBindings.Add(g.Binding))
+                        lines.Add(g.Binding.PropertyName + " = " + AuiNaming.Field(g.Binding.Name) + ";");
+                foreach (AuiModalInfo m in _info.Modals)
+                    if (m.Binding != null && presentationBindings.Add(m.Binding))
+                        lines.Add(m.Binding.PropertyName + " = " + AuiNaming.Field(m.Binding.Name) + ";");
                 foreach (AuiNode n in _renderTexts) if (n.Get("text") != null && Stride(n) == 0) lines.Add(RenderName(n) + "();");
                 foreach (AuiNode n in _sliders)
                 {
@@ -1015,10 +1031,13 @@ namespace Armagan.AUI.Core
                 var meterSources = new List<AuiNode>();
                 foreach (AuiNode n in _sliders)
                     if (!n.HasAttribute("onchange") && HasProgressConsumer(BindingFor(n, n.Get("bind") ?? ""))) meterSources.Add(n);
-                if (click.Count + value.Count + pointer.Count + toggleBindings.Count + meterSources.Count == 0) return;
+                var presentationActions = new List<AuiNode>();
+                foreach (AuiNode n in _info.Doc.Nodes)
+                    if (PresentationAction(n) != null) presentationActions.Add(n);
+                if (click.Count + value.Count + pointer.Count + toggleBindings.Count + meterSources.Count + presentationActions.Count == 0) return;
                 Open("protected override void _Dispatch(int id, int kind)");
                 Open("if (kind == SIG_CLICK)");
-                EmitClickDispatch(click, toggleBindings);
+                EmitClickDispatch(click, toggleBindings, presentationActions);
                 L("return;");
                 Close();
                 if (value.Count + meterSources.Count > 0)
@@ -1046,7 +1065,29 @@ namespace Armagan.AUI.Core
                 L();
             }
 
-            private void EmitClickDispatch(List<AuiHandler> click, List<AuiNode> toggleBindings)
+            // These calls deliberately use notify=true: the current page/modal hook
+            // publishes typed state and invokes its normal lifecycle handler exactly once.
+            private string PresentationAction(AuiNode n)
+            {
+                if (n.Tag != "button") return null;
+                string page = n.Get("page-link");
+                if (page != null)
+                {
+                    foreach (AuiPageGroup g in _info.PageGroups)
+                    {
+                        int p = g.IndexOfPage(page);
+                        if (p >= 0) return "SelectPage(" + GroupIndex(g) + ", " + p + ", true)";
+                    }
+                }
+                string modal = n.Get("open-modal") ?? n.Get("close-modal");
+                if (modal != null)
+                    for (int i = 0; i < _info.Modals.Count; i++)
+                        if (_info.Modals[i].Id == modal)
+                            return "SetModal(" + i + ", " + (n.HasAttribute("open-modal") ? "true" : "false") + ", true)";
+                return null;
+            }
+
+            private void EmitClickDispatch(List<AuiHandler> click, List<AuiNode> toggleBindings, List<AuiNode> presentationActions)
             {
                 var done = new HashSet<AuiNode>();
                 foreach (AuiHandler h in click)
@@ -1057,11 +1098,17 @@ namespace Armagan.AUI.Core
                     if (h.Node.Tag == "toggle")
                     {
                         AuiBinding b = BindingFor(h.Node, h.Node.Get("bind") ?? "");
-                        string bind = b != null && !b.IsItem ? AuiNaming.Field(b.Name) + " = GetToggle(" + Ex(h.Node, Stride(h.Node) > 0 ? "row" : null) + "); " : "";
+                        string bind = b != null && !b.IsItem ? (b.Uses.Count > 1 ? b.PropertyName : AuiNaming.Field(b.Name)) + " = GetToggle(" + Ex(h.Node, Stride(h.Node) > 0 ? "row" : null) + "); " : "";
                         call = bind + h.Name + "(" + (h.HasRow ? "row, " : "") + "GetToggle(" + Ex(h.Node, Stride(h.Node) > 0 ? "row" : null) + "))";
                         done.Add(h.Node);
                     }
                     else call = h.Name + "(" + (h.HasRow ? "row" : "") + ")";
+                    if (h.Event == "onclick")
+                    {
+                        string action = PresentationAction(n);
+                        // Let the application prepare the bound content before the overlay opens.
+                        if (action != null) { call += "; " + action; done.Add(n); }
+                    }
                     EmitSignalCase(n, null, call, null);
                 }
                 foreach (AuiNode n in toggleBindings)
@@ -1069,8 +1116,10 @@ namespace Armagan.AUI.Core
                     if (done.Contains(n) || Stride(n) > 0) continue;
                     AuiBinding b = BindingFor(n, n.Get("bind"));
                     if (b == null) continue;
-                    EmitSignalCase(n, null, AuiNaming.Field(b.Name) + " = GetToggle(" + E(n) + ")", null);
+                    EmitSignalCase(n, null, (b.Uses.Count > 1 ? b.PropertyName : AuiNaming.Field(b.Name)) + " = GetToggle(" + E(n) + ")", null);
                 }
+                foreach (AuiNode n in presentationActions)
+                    if (!done.Contains(n)) EmitSignalCase(n, null, PresentationAction(n), null);
             }
 
             private static bool HasProgressConsumer(AuiBinding b)

@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Support runtime page links and modal open/close actions in both typed controller targets, including contextual repeat-row handlers. Publish page/modal state through existing bindings and synchronize bound controller page selection, initial state and shared toggle consumers. Add codegen regressions; Unity execution pending.
+
 - Scope inline component presentation references together with instance IDs: navigation, modal actions/context text, focus, disclosure and notices. Preserve ordinary values and typed bindings; support explicit outer-ID forwarding to nested components. Add compiler regressions (execution pending).
 
 - Add native runtime `stack-below` responsive rows with intrinsic and unequal-sized children, stable control identity and shared width-change scheduling. Add responsive mixer samples and regression fixtures; Unity execution pending.

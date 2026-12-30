@@ -88,6 +88,26 @@ The original AUI runtime uses its own state/transition mechanisms when enabled. 
 
 The sample provides styled active tabs, a shared modal dialog, a contextual tooltip and page transitions. Use individual guides for nested navigation, shared overlays and contextual menus, and the optional tween templates for advanced focus or navigation history. Tooltips have rules for their target, position and delay. Check the runtime sample for your target control and backend, as the syntax and support vary.
 
+### Presentation actions with typed application state
+
+With **AUI Runtime** enabled (Managed or VRChat), ordinary buttons can now use `page-link`, `open-modal` and `close-modal` to address existing runtime pages and dialogs. No additional Animator or presentation driver is required.
+
+```xml
+<button id="libraryLink" page-link="library">Browse library</button>
+<button id="inspect" open-modal="details" onclick="PrepareDetails">Track details</button>
+<modal id="details" enabled="{detailsVisible}"
+       style="width: 360; height: 180; anchor: center">
+  <text id="selectedTitle" text="{trackTitle}"/>
+  <button id="dismissDetails" close-modal="details">Close</button>
+</modal>
+```
+
+Declare the target page inside an ordinary runtime `pages` group. Its tabs can retain their integer binding. An action may also appear inside a repeat row, with the normal typed `onclick` row handler. For example, a controller's `PrepareDetails()` or `PrepareDetails(int row)` sets `TrackTitle` before the dialog opens. When both attributes appear on a button, the handler runs first, then the action; the modal's `onopen` or page group's `onchange` follows the state update.
+
+Use the generated page-binding property or `SelectSectionsPage(int page)` method (for a group named sections) from application code. Both keep the binding and displayed page synchronized; controller-driven selection is silent. The generated `OpenDetails()` and `CloseDetails()` methods remain available and notify their normal lifecycle hooks. Setting `DetailsVisible` directly is silent. Dismissing the modal through a user action updates the property and all of its bound consumers, including a toggle or conditional panel that shares it. A bound page starts at its authored default index, and a bound modal starts closed, unless a declared property supplies a different default. Shared toggle bindings propagate changes through the existing property setter.
+
+A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Those advanced profiles are not yet integrated into typed runtime views.
+
 ### Collapsible sections and accordions
 
 In a native imported view (AUI Runtime off), give a toggle the ID of the panel that should expand and collapse:

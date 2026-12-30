@@ -675,6 +675,33 @@ namespace Armagan.AUI.Core
             }
         }
 
+        // Runtime actions lower to the existing typed dispatch, not separate event listeners.
+        // Resolve the whole view before codegen; a link may originate on a different page or in a data row.
+        private static void ValidatePresentationAction(AuiNode n, AuiAttribute a, AuiRepeatInfo repeat, AuiViewInfo info, AuiDiagnosticBag d)
+        {
+            string error = null;
+            int count = (n.HasAttribute("open-modal") ? 1 : 0) + (n.HasAttribute("close-modal") ? 1 : 0) + (n.HasAttribute("page-link") ? 1 : 0);
+            if (n.Tag != "button" || count != 1)
+                error = "A runtime presentation button must declare exactly one of open-modal, close-modal or page-link.";
+            else if (repeat != null && (repeat.IsTemplate || repeat.Template == n && repeat.Node.HasAttribute("onselect")))
+                error = "Use presentation actions on a button inside a repeat row, not a pooled template or a row root with onselect.";
+            else if (a.Name == "page-link")
+            {
+                int matches = 0;
+                foreach (AuiPageGroup g in info.PageGroups)
+                    if (g.IndexOfPage(a.Value) >= 0 && info.RepeatContaining(g.Node) == null) matches++;
+                if (matches != 1) error = "page-link must name one page in a fixed page group.";
+            }
+            else
+            {
+                int matches = 0;
+                foreach (AuiModalInfo m in info.Modals)
+                    if (m.Id == a.Value && m.Node.Parent == info.Doc.Root) matches++;
+                if (matches != 1) error = a.Name + " must name one view-level modal.";
+            }
+            if (error != null) d.Error(AuiCodes.BadAttributeValue, error, a.ValueLine, a.ValueColumn, a.Value.Length);
+        }
+
         private static void ElementAttribute(AuiNode n, AuiAttribute a, AuiRepeatInfo repeat, AuiViewInfo info, AuiAnalysisContext ctx, AuiDiagnosticBag d)
         {
             switch (a.Name)
@@ -765,10 +792,13 @@ namespace Armagan.AUI.Core
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, "initial-focus belongs to native presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
-                case "modal-text-from":
-                case "modal-text-to":
                 case "open-modal":
                 case "close-modal":
+                case "page-link":
+                    if (!ctx.AuthoringOnly) ValidatePresentationAction(n, a, repeat, info, d);
+                    break;
+                case "modal-text-from":
+                case "modal-text-to":
                 case "modal-duration":
                 case "popup-side":
                 case "popup-gap":
@@ -783,7 +813,6 @@ namespace Armagan.AUI.Core
                     break;
                 case "page-select":
                 case "page-nav":
-                case "page-link":
                 case "notice":
                 case "notice-timeout":
                 case "notice-duration":
