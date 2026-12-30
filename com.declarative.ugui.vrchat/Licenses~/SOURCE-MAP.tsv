@@ -21,7 +21,7 @@ Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modifi
 Editor/Build/ImportedRuntimeBackend.cs	-	modified	MPL-2.0	797cd35a3bcc6f15a1e017e4a635c228ae6da72ccb91e164453fe731c1299809
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	d42c3deadf8608a10a122fd18075ce5f7dc0359b9473214a125b7b06a80e43a4
 Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	206f8d409807a7b79582b800f721af8d09baad959d6b6f071822db73a7f44b98
-Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	a3d0e12fb5b2ae5683e9a853289466b409bffcc9eb33fc063c2ae4314af8699c
+Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	395d3f3a53f6466dbf41f3e075d8f29eaeb6c2e97a1d6fab0d65b38da48781af
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	fe36c7e47c9a7a553e98d1ff19035807ebc0b8e8a9b6b2bf09ff3b7cee9163f1
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
 Editor/Fonts/AuiFontBaker.cs	AUI/Editor/Fonts/AuiFontBaker.cs	modified	MPL-2.0	18f90bccd65eb9412c548dffb9d3cabc67c0492d5d9928bd5e2f328faea9189b
@@ -107,13 +107,13 @@ Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	d152d53a595edc77fba0a
 Runtime/AuiVrcDisclosure.asset	-	new	MPL-2.0	298f3c0054c70a682bbb90f6050c2689e8b6ea264f08749210f87e46b060e534
 Runtime/AuiVrcDisclosure.cs	-	new	MPL-2.0	2878680b73f7e742d3e2992d825bbcf1ec82e1a94c22a4184d9ed3ff40e576c4
 Runtime/AuiVrcModal.asset	-	new	MPL-2.0	f4eb15fefc08f143799d525a5954cc9a8751e0a558e53b0a5e48abe41d1967f8
-Runtime/AuiVrcModal.cs	-	new	MPL-2.0	3e49a35c02aefc9c0687ef3478ebb9a93f16c3054abe1074ac5e603b41f55ea1
+Runtime/AuiVrcModal.cs	-	new	MPL-2.0	1d6a8ff7311c60368dbe99d8e694e4bacae5a28501c49b982810959076cf0349
 Runtime/AuiVrcNotice.asset	-	new	MPL-2.0	0b77192b770acb52ddb11629ed7344cf32c59112db561fc61f35d77caef22653
 Runtime/AuiVrcNotice.cs	-	new	MPL-2.0	3e521162b133d4dc4f40df0744e185ccd70203ad5fb3a9e1079311aa9340404b
 Runtime/AuiVrcPages.asset	-	new	MPL-2.0	aacabc6a58de5b53d1efa08a5323a1dcaab232f164eb227fea7e3a8dcc75ab83
-Runtime/AuiVrcPages.cs	-	new	MPL-2.0	970090b5377bb4c10fbc537c2e8c4a32548953ea77fdb309bdb66e055cf63c98
+Runtime/AuiVrcPages.cs	-	new	MPL-2.0	8f31a68a7f097d36ba0d6348785ccbe6df2beb58ba9609dcb342e72ade0354e8
 Runtime/AuiVrcPresentation.asset	-	new	MPL-2.0	40682dcbdda1a87de64faba3d2381c24dfd1fe37dd10fc182b72f77b81962461
-Runtime/AuiVrcPresentation.cs	-	new	MPL-2.0	a40da62c28b5cdb96781133c7b6541987c278342c7134172bfac45318de9dcb4
+Runtime/AuiVrcPresentation.cs	-	new	MPL-2.0	3b97a267e40e052cf65e8824dff6840fe7914011f1008d6ab317ac9acef00c1e
 Runtime/AuiVrcStateMotion.asset	-	new	MPL-2.0	714493de8af1eb81bda28dc1b3c7265f937cd37735cd57415983d418ef8f82d8
 Runtime/AuiVrcStateMotion.cs	-	new	MPL-2.0	c513d0b3bfa39b0f0bcb77345c42e3a02e8371dbfc5a87e144b73590cd94ed86
 Runtime/Shaders/AuiCircleMask.mat	AUI/Runtime/Shaders/AuiCircleMask.mat	verbatim	MPL-2.0	8c7311655a0f7528009f284be3f68b09d429c2f331e9779298dde1e1e9706e2d

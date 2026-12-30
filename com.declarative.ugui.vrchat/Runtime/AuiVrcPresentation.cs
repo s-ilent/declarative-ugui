@@ -14,6 +14,8 @@ namespace Armagan.AUI
         [HideInInspector] public CanvasGroup[] targets;
         [HideInInspector] public float[] alpha,enterDuration,exitDuration,enterDelay,exitDelay;
         [HideInInspector] public Vector3[] scale;
+        [HideInInspector] public float[] scaleFactor;
+        private float Factor(int i)=>scaleFactor!=null&&i<scaleFactor.Length?scaleFactor[i]:.94f;
         [HideInInspector] public bool[] enterScale,exitScale;
         [HideInInspector] public int[] enterEase,exitEase;
         [HideInInspector] public float enterTime,exitTime;
@@ -79,7 +81,7 @@ namespace Armagan.AUI
                 else target.alpha=alpha[i];
                 if(enterScale[i])
                 {
-                    var tr=target.transform;if(!reversing)tr.localScale=scale[i]*.94f;
+                    var tr=target.transform;if(!reversing)tr.localScale=scale[i]*Factor(i);
                     var to=scale[i];
                     scales[i]=ScaleTween(tr,to,seconds,delay,ease);
                 }
@@ -98,7 +100,7 @@ namespace Armagan.AUI
                 float seconds=exitDuration[i],delay=exitDelay[i];int ease=exitEase[i];
                 if(seconds<=0)continue;
                 float to=0;fades[i]=target.TweenFade(to,seconds,EaseFor(ease)).SetDelay(delay);
-                if(exitScale[i])scales[i]=ScaleTween(target.transform,scale[i]*.94f,seconds,delay,ease);
+                if(exitScale[i])scales[i]=ScaleTween(target.transform,scale[i]*Factor(i),seconds,delay,ease);
             }
             if(!scoped)Schedule(false,exitTime);
         }
@@ -117,7 +119,7 @@ namespace Armagan.AUI
         public void FinishExit()
         {
             if(scoped||phase!=3)return;
-            for(int i=0;i<targets.Length;i++)if(targets[i]!=null&&exitDuration[i]>0){targets[i].alpha=0;if(exitScale[i])targets[i].transform.localScale=scale[i]*.94f;}
+            for(int i=0;i<targets.Length;i++)if(targets[i]!=null&&exitDuration[i]>0){targets[i].alpha=0;if(exitScale[i])targets[i].transform.localScale=scale[i]*Factor(i);}
             gate.alpha=0;gate.interactable=false;gate.blocksRaycasts=false;phase=4;
         }
     }

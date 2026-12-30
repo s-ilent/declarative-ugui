@@ -16,7 +16,10 @@ namespace Armagan.AUI.Core
             public bool HasEnter => Enter.Property != null;
             public bool HasExit => Exit.Property != null;
         }
-        public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay"}.Any(s.Has);
+        public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay","motion-scale-factor","motion-slide-x","motion-slide-y"}.Any(s.Has);
+        public static float ScaleFactor(AuiResolvedStyle style)=>style.Number("motion-scale-factor",.94f);
+        public static float SlideX(AuiResolvedStyle style)=>style.Number("motion-slide-x",0f);
+        public static float SlideY(AuiResolvedStyle style)=>style.Number("motion-slide-y",-16f);
         internal static bool Read(string value,out AuiTransition t,bool overlay=false)
         {
             t=default;
@@ -39,8 +42,24 @@ namespace Armagan.AUI.Core
             foreach(var n in r.Doc.Nodes)
             {
                 var s=r.Styles[n.Index];if(s==null||!Uses(n,s))continue;
+                bool overlay=n.Tag=="modal"||n.Tag=="page";
+                if(s.Has("motion-scale-factor")||s.Has("motion-slide-x")||s.Has("motion-slide-y"))
+                {
+                    bool parsed=Read(s.Get("enter"),out var incoming,overlay)&Read(s.Get("exit"),out var outgoing,overlay);
+                    int channels=EffectIndex(incoming.Property)|EffectIndex(outgoing.Property);
+                    foreach(var key in new[]{"motion-scale-factor","motion-slide-x","motion-slide-y"})
+                    {
+                        if(!s.Has(key))continue;
+                        bool scale=key=="motion-scale-factor";
+                        float min=scale?.1f:-2048f,max=scale?2f:2048f;
+                        if(!AuiNum.TryParse(s.Get(key),out var value)||!(value>=min&&value<=max))
+                            Error(r,n,key+" is outside its supported numeric range.");
+                        if(!parsed||(!scale&&!overlay)||(channels&(scale?1:2))==0)
+                            Error(r,n,key+" requires an enter or exit effect that uses its channel; slide offsets are page/modal-only.");
+                    }
+                }
                 // Modal and page root effects belong to their own presentation schedules.
-                if(n.Tag=="modal"||n.Tag=="page")continue;
+                if(overlay)continue;
                 bool valid=Read(s.Get("enter"),out var enter)&Read(s.Get("exit"),out var exit);
                 if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear, quad, cubic, quart or sine easing, or none.");
                 foreach(var key in new[]{"stagger","enter-delay","exit-delay"})if(s.Has(key)&&(!AuiNum.TryParse(s.Get(key),out var v)||!Finite(v)))Error(r,n,key+" takes seconds between 0 and 10.");

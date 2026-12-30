@@ -869,6 +869,20 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(.9375f,NativeLifecycle.Evaluate(8,.5f),.00001f);
         }
 
+        [Test]
+        public void NativeLifecycleUsesAuthoredScaleAndSlideValues()
+        {
+            var r=Compile(@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""details"">Open</button><modal id=""details"" style=""anchor: center; width: 240; height: 180; enter: fade-scale-slide 240ms out-cubic; motion-scale-factor: .8; motion-slide-x: 32; motion-slide-y: 0""><button id=""close"" close-modal=""details"">Close</button></modal></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var style=r.Styles[r.Doc.FindById("details").Index];
+            Assert.AreEqual(.8f,NativeLifecycle.ScaleFactor(style),.0001f);
+            Assert.AreEqual(32f,NativeLifecycle.SlideX(style));
+            Assert.AreEqual(0f,NativeLifecycle.SlideY(style));
+        }
+
+        [TestCase("enter: fade-scale 200ms linear; motion-scale-factor: .05")]
+        [TestCase("enter: fade 200ms linear; motion-scale-factor: .8")]
+        [TestCase("enter: fade-scale 200ms linear; motion-slide-x: 20")]
         [TestCase("enter: fade 0ms linear")]
         [TestCase("enter: slide 200ms out-quad")]
         [TestCase("enter-delay: .3")]

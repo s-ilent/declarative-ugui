@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add configurable native lifecycle scale factors and horizontal/vertical page and modal slide offsets across Animator, LitMotion and VRCTween, preserving defaults for existing assets. Validate effect channel ownership and add compiler fixtures.
+
 - Harden runtime transition completion: ignore settled surfaces, preserve pending exit on repeated Hide, keep popup placement from overriding active motion, and settle visibility on hide or inactive ancestry. Include Signal in both imported-sample audits and add completion regressions.
 
 - Add Signal listening desk, an integrated local multimedia application sample for both typed runtimes: responsive three-page workspace, history, reusable covers, contextual menus, favorites, timed feedback, track information, transport/seek/gain/mute and reduced motion. Include three original short PCM audio sketches and explicit local AudioSource setup.

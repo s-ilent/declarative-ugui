@@ -93,6 +93,7 @@ namespace Armagan.AUI.Editor
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;driver.dismissable=p.Dismissable;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
@@ -176,6 +177,7 @@ namespace Armagan.AUI.Editor
             driver.historyCapacity=p.HistoryCapacity;driver.backButtons=p.BackButtons;driver.forwardButtons=p.ForwardButtons;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);
@@ -223,7 +225,7 @@ namespace Armagan.AUI.Editor
             if(program==null||!AuiProgramAssets.HasProgram(program))throw new InvalidOperationException("VRCTween Udon program is not compiled. Select the .aui Inspector and click Prepare VRCTween runtime program.");
             var driver=(AuiVrcPresentation)UdonSharpUndo.AddComponent(p.Root,typeof(AuiVrcPresentation));
             driver.scoped=p.Scoped;
-            driver.gate=p.Gate;driver.gateAlpha=p.GateAlpha;driver.targets=p.Targets;driver.alpha=p.Alpha;driver.scale=p.Scale;
+            driver.gate=p.Gate;driver.gateAlpha=p.GateAlpha;driver.targets=p.Targets;driver.alpha=p.Alpha;driver.scale=p.Scale;driver.scaleFactor=p.ScaleFactor;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;driver.enterDelay=p.EnterDelay;driver.exitDelay=p.ExitDelay;
             driver.enterScale=p.EnterScale;driver.exitScale=p.ExitScale;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;driver.enterTime=p.EnterTime;driver.exitTime=p.ExitTime;
             AuiProgramAssets.ApplySyncMode(driver);

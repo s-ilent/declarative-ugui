@@ -21,6 +21,8 @@ namespace Armagan.AUI
         [HideInInspector] public float duration=.18f;
         // Negative durations retain compatibility with earlier imported assets.
         [HideInInspector] public float enterDuration=-1,exitDuration=-1;
+        [HideInInspector] public float scaleFactor=.94f;
+        [HideInInspector] public Vector2 slideOffset=new Vector2(0,-16);
         [HideInInspector] public int enterEffect,exitEffect,enterEase,exitEase;
         private Vector3 settledScale;
         private Vector2 settledPosition;
@@ -146,14 +148,14 @@ namespace Armagan.AUI
             if((effect&1)!=0)
             {
                 settledScale=rect.localScale;
-                if(show)rect.localScale=settledScale*.94f;
-                var to=show?settledScale:settledScale*.94f;
+                if(show)rect.localScale=settledScale*scaleFactor;
+                var to=show?settledScale:settledScale*scaleFactor;
                 scaleTween=rect.TweenScale(to,seconds,ease).SetDelay(delay);
             }
             if((effect&2)!=0)
             {
                 settledPosition=rect.anchoredPosition;
-                var offset=new Vector2(0,-16);
+                var offset=slideOffset;
                 if(show)rect.anchoredPosition=settledPosition+offset;
                 var to=show?settledPosition:settledPosition+offset;
                 slideTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease).SetDelay(delay);

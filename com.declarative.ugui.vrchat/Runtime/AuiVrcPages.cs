@@ -25,7 +25,10 @@ namespace Armagan.AUI
         [HideInInspector] public int defaultIndex;
         [HideInInspector] public float duration=.24f;
         [HideInInspector] public bool sequential;
-        [HideInInspector] public float[] enterDuration,exitDuration;
+        [HideInInspector] public float[] enterDuration,exitDuration,scaleFactor;
+        [HideInInspector] public Vector2[] slideOffset;
+        private float Factor(int i)=>scaleFactor!=null&&i>=0&&i<scaleFactor.Length?scaleFactor[i]:.94f;
+        private Vector2 Offset(int i)=>slideOffset!=null&&i>=0&&i<slideOffset.Length?slideOffset[i]:new Vector2(0,-16);
         [HideInInspector] public int[] enterEffect,exitEffect,enterEase,exitEase;
         private RectTransform outgoingRect,incomingRect;
         private Vector3 outgoingBaseScale,incomingBaseScale;
@@ -172,25 +175,25 @@ namespace Armagan.AUI
         {
             outgoingRect=from;incomingRect=to;
             outgoingEffect=Setting(exitEffect,current);incomingEffect=Setting(enterEffect,destination);
-            var offset=new Vector2(0,-16);
+            var outOffset=Offset(current);var inOffset=Offset(destination);
             if((outgoingEffect&1)!=0)
             {
                 outgoingBaseScale=from.localScale;
-                outgoingScale=Scale(from,outgoingBaseScale*.94f,exit,exitDelay,outEase);
+                outgoingScale=Scale(from,outgoingBaseScale*Factor(current),exit,exitDelay,outEase);
             }
             if((incomingEffect&1)!=0)
             {
-                incomingBaseScale=to.localScale;to.localScale=incomingBaseScale*.94f;
+                incomingBaseScale=to.localScale;to.localScale=incomingBaseScale*Factor(destination);
                 incomingScale=Scale(to,incomingBaseScale,enter,delay,inEase);
             }
             if((outgoingEffect&2)!=0)
             {
                 outgoingBasePosition=from.anchoredPosition;
-                outgoingSlide=Slide(from,outgoingBasePosition+offset,exit,exitDelay,outEase);
+                outgoingSlide=Slide(from,outgoingBasePosition+outOffset,exit,exitDelay,outEase);
             }
             if((incomingEffect&2)!=0)
             {
-                incomingBasePosition=to.anchoredPosition;to.anchoredPosition=incomingBasePosition+offset;
+                incomingBasePosition=to.anchoredPosition;to.anchoredPosition=incomingBasePosition+inOffset;
                 incomingSlide=Slide(to,incomingBasePosition,enter,delay,inEase);
             }
         }

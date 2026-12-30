@@ -112,6 +112,20 @@ A button has one presentation action. Use a child button for an action in a repe
 
 The SDK-free Animator baker and optional LitMotion/VRCTween native presentation adapters share thirteen monotone lifecycle easing presets: linear plus in/out/in-out quadratic, cubic, quartic and sine. The same names apply to descendant lifecycle tracks, page roots and modal roots. For example, `enter: fade-scale-slide 240ms out-cubic` and `exit: fade-slide 160ms in-sine` are valid page/modal effects. Overshooting eases are reserved for other motion channels rather than driving native lifecycle alpha outside its authored range.
 
+Native-only lifecycle scale effects accept `motion-scale-factor` (0.1–2, default .94). Native page/modal slide effects accept `motion-slide-x` and `motion-slide-y` (−2048–2048 UI units, default 0 and −16). For example:
+
+```css
+.detail-card {
+  enter: fade-scale-slide 240ms out-cubic;
+  exit: fade-slide 160ms in-sine;
+  motion-scale-factor: .9;
+  motion-slide-x: 32;
+  motion-slide-y: 0;
+}
+```
+
+Apply slide properties to a page or modal root, not its flow children. Scale uses the authored transform pivot; these options do not change layout. A property requires a corresponding scale or slide effect. Animator curves and both optional presentation adapters consume the same authored hidden-end poses. Typed runtime views use their existing view-wide profile below.
+
 ### Typed runtime motion profile
 
 Set a view-wide motion profile on either typed AUI runtime; unmentioned options retain the existing defaults. It controls view, page and modal transitions without changing the page/modal state machines.

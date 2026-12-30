@@ -24,6 +24,8 @@ namespace DeclarativeUGUI.Editor
         public Selectable InitialFocus;
         public LifecyclePlan Contents;
         public float Duration, EnterDuration, ExitDuration;
+        public float ScaleFactor=.94f;
+        public Vector2 SlideOffset=new Vector2(0,-16);
         public int EnterEffect, ExitEffect, EnterEase, ExitEase;
         public RectTransform PopupAnchor;
         public RectTransform[] PopupAnchors;
@@ -100,7 +102,10 @@ namespace DeclarativeUGUI.Editor
                 p.FitViewport=NativeModal.FitViewport(info);p.Margin=NativeModal.Margin(info);
                 p.Alignment=NativeModal.Alignment(info);p.Flip=NativeModal.Flip(info);
                 p.PreferredSize=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
-                NativeModal.Motion(info,r.Styles[info.Node.Index],true,out p.EnterDuration,out p.EnterEffect,out p.EnterEase);
+                var motionStyle=r.Styles[info.Node.Index];
+                p.ScaleFactor=NativeLifecycle.ScaleFactor(motionStyle);
+                p.SlideOffset=new Vector2(NativeLifecycle.SlideX(motionStyle),NativeLifecycle.SlideY(motionStyle));
+                NativeModal.Motion(info,motionStyle,true,out p.EnterDuration,out p.EnterEffect,out p.EnterEase);
                 NativeModal.Motion(info,r.Styles[info.Node.Index],false,out p.ExitDuration,out p.ExitEffect,out p.ExitEase);
                 if(info.Node.HasAttribute("modal-text-to"))
                 {
@@ -198,17 +203,21 @@ namespace DeclarativeUGUI.Editor
                     foreach(var axis in new[]{"x","y","z"})
                     {
                         float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
-                        float a=moving&&to&&(effect&1)!=0?v*.94f:v;
-                        float b=moving&&!to&&(effect&1)!=0?v*.94f:v;
+                        float a=moving&&to&&(effect&1)!=0?v*p.ScaleFactor:v;
+                        float b=moving&&!to&&(effect&1)!=0?v*p.ScaleFactor:v;
                         Bind(c,rect,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
                     }
                 }
                 if(((p.EnterEffect|p.ExitEffect)&2)!=0)
                 {
-                    float y=rect.anchoredPosition.y;
-                    float a=moving&&to&&(effect&2)!=0?y-16:y;
-                    float b=moving&&!to&&(effect&2)!=0?y-16:y;
-                    Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition.y",LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
+                    foreach(var axis in new[]{"x","y"})
+                    {
+                        float v=axis=="x"?rect.anchoredPosition.x:rect.anchoredPosition.y;
+                        float offset=axis=="x"?p.SlideOffset.x:p.SlideOffset.y;
+                        float a=moving&&to&&(effect&2)!=0?v+offset:v;
+                        float b=moving&&!to&&(effect&2)!=0?v+offset:v;
+                        Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition."+axis,LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
+                    }
                 }
                 LifecycleBaker.BindScoped(c,p.Root,p.Contents,moving,to,0,time);
                 for(int i=0;i<p.Underlying.Length;i++)

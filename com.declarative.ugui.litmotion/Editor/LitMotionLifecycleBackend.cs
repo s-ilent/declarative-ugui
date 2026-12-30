@@ -51,6 +51,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
@@ -101,6 +102,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             }
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.initialFocus=p.InitialFocus;
             for(int i=0;i<p.Pages.Length;i++)
@@ -120,7 +122,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
         {
             var driver=p.Root.AddComponent<AuiLitPresentation>();
             driver.scoped=p.Scoped;
-            driver.gate=p.Gate;driver.gateAlpha=p.GateAlpha;driver.targets=p.Targets;driver.alpha=p.Alpha;driver.scale=p.Scale;
+            driver.gate=p.Gate;driver.gateAlpha=p.GateAlpha;driver.targets=p.Targets;driver.alpha=p.Alpha;driver.scale=p.Scale;driver.scaleFactor=p.ScaleFactor;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;driver.enterDelay=p.EnterDelay;driver.exitDelay=p.ExitDelay;
             driver.enterScale=p.EnterScale;driver.exitScale=p.ExitScale;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;driver.enterTime=p.EnterTime;driver.exitTime=p.ExitTime;
             foreach(var button in p.ExitButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Exit);

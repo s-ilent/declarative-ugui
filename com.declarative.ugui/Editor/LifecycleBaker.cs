@@ -22,6 +22,7 @@ namespace DeclarativeUGUI.Editor
         public CanvasGroup[] Targets;
         public float[] Alpha, EnterDuration, ExitDuration, EnterDelay, ExitDelay;
         public Vector3[] Scale;
+        public float[] ScaleFactor;
         public bool[] EnterScale, ExitScale;
         public int[] EnterEase, ExitEase;
         public Button[] ExitButtons;
@@ -75,6 +76,7 @@ namespace DeclarativeUGUI.Editor
                 Targets=tracks.Select(t=>Group(objects[t.Node.Index])).ToArray(),
                 Alpha=tracks.Select(t=>r.Styles[t.Node.Index].Opacity).ToArray(),
                 Scale=tracks.Select(t=>objects[t.Node.Index].transform.localScale).ToArray(),
+                ScaleFactor=tracks.Select(t=>NativeLifecycle.ScaleFactor(r.Styles[t.Node.Index])).ToArray(),
                 EnterDuration=tracks.Select(t=>t.HasEnter?t.Enter.Duration:0).ToArray(),
                 ExitDuration=tracks.Select(t=>t.HasExit?t.Exit.Duration:0).ToArray(),
                 EnterDelay=tracks.Select(t=>t.HasEnter?t.EnterDelay:0).ToArray(),
@@ -109,7 +111,7 @@ namespace DeclarativeUGUI.Editor
                     foreach(var axis in new[]{"x","y","z"})
                     {
                         float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
-                        Set(clip,path,typeof(Transform),"m_LocalScale."+axis,Curve(enter&&scaled?v*.94f:v,!enter&&scaled?v*.94f:v,start,duration,ease,end));
+                        Set(clip,path,typeof(Transform),"m_LocalScale."+axis,Curve(enter&&scaled?v*plan.ScaleFactor[i]:v,!enter&&scaled?v*plan.ScaleFactor[i]:v,start,duration,ease,end));
                     }
                 }
             }
@@ -156,7 +158,7 @@ namespace DeclarativeUGUI.Editor
                     foreach(var axis in new[]{"x","y","z"})
                     {
                         float v=axis=="x"?scale.x:axis=="y"?scale.y:scale.z;
-                        Set(clip,path,typeof(Transform),"m_LocalScale."+axis,Curve(enter&&scaled?v*.94f:v,!enter&&scaled?v*.94f:v,delay,duration,ease,end));
+                        Set(clip,path,typeof(Transform),"m_LocalScale."+axis,Curve(enter&&scaled?v*p.ScaleFactor[i]:v,!enter&&scaled?v*p.ScaleFactor[i]:v,delay,duration,ease,end));
                     }
                 }
             }
