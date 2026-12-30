@@ -78,7 +78,7 @@ namespace Armagan.AUI.Core
                         ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap"||a.Name=="tooltip-delay"||a.Name=="tooltip-viewport")) ||
                         (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation"||a.Name=="popup-side"||a.Name=="popup-gap"||a.Name=="modal-fit"||a.Name=="modal-margin"||a.Name=="popup-align"||a.Name=="popup-flip"||a.Name=="modal-dim"||a.Name=="modal-text-to"||a.Name=="initial-focus")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal"||a.Name=="click-sound"||a.Name=="modal-text-from"||a.Name=="page-link"||a.Name=="page-back"||a.Name=="page-forward")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration"||a.Name=="page-select"||a.Name=="page-nav"||a.Name=="page-history")) || (n.Tag=="page" && a.Name=="initial-focus") || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
-                        (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || ((n.Tag=="slider" || n.Tag=="progress") && (a.Name=="min" || a.Name=="max" || a.Name=="value" || n.Tag=="slider" && a.Name=="step")) || (n.Tag == "spacer" && a.Name == "size") ||
+                        (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && (a.Name=="checked"||a.Name=="disclosure"||a.Name=="disclosure-group"||a.Name=="disclosure-duration")) || ((n.Tag=="slider" || n.Tag=="progress") && (a.Name=="min" || a.Name=="max" || a.Name=="value" || n.Tag=="slider" && a.Name=="step")) || (n.Tag == "spacer" && a.Name == "size") ||
                         ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode") ||
                         (n.Tag=="icon"&&(a.Name=="name"||a.Name=="size"||a.Name=="mode"));
                     if (!allowed || (a.Name != "style" && a.Value.Contains("{"))) r.Diagnostics.Error("DUI007", "Unsupported authoring attribute or runtime binding: " + a.Name, a.Line, a.Column, a.Name.Length);
@@ -166,6 +166,7 @@ namespace Armagan.AUI.Core
             NativeLifecycle.Validate(r);
             NativePageGroups.Validate(r,baked);
             NativeModal.Validate(r,baked);
+            NativeDisclosure.Validate(r,baked);
         }
         // Only ordinary direct flow items take part; overlays and parked
         // holders must not introduce invisible extra gaps.

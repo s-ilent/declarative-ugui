@@ -17,6 +17,7 @@ namespace Armagan.AUI.Editor
         static string ScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPresentation.cs";
         static string PagesScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcPages.cs";
         static string ModalScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcModal.cs";
+        static string DisclosureScriptPath => "Packages/com.declarative.ugui.vrchat/Runtime/AuiVrcDisclosure.cs";
         public override bool NeedsPreparation => true;
         public override void Prepare(string path)
         {
@@ -25,10 +26,33 @@ namespace Armagan.AUI.Editor
             AuiProgramAssets.Ensure(stateScript);
             AuiProgramAssets.Ensure(PagesScriptPath);
             AuiProgramAssets.Ensure(ModalScriptPath);
+            AuiProgramAssets.Ensure(DisclosureScriptPath);
             UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions());
             AuiProgramAssets.ForgetPrograms();
-            if(!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(stateScript))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(PagesScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ModalScriptPath)))throw new InvalidOperationException("UdonSharp compilation did not produce the VRCTween program. Check the Unity Console.");
+            if(!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(stateScript))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(PagesScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(ModalScriptPath))||!AuiProgramAssets.HasProgram(AuiProgramAssets.Find(DisclosureScriptPath)))throw new InvalidOperationException("UdonSharp compilation did not produce the VRCTween program. Check the Unity Console.");
             PrefabAuthoring.Reimport(path);
+        }
+        public override void BakeDisclosure(AssetImportContext ctx,DisclosurePlan p)
+        {
+            string source=DisclosureScriptPath;
+            ctx.DependsOnArtifact(Path.ChangeExtension(source,".asset"));
+            var program=AuiProgramAssets.Find(source);
+            if(program==null||!AuiProgramAssets.HasProgram(program))
+                throw new InvalidOperationException("VRCTween disclosure program is not compiled. Prepare VRCTween runtime programs in the .aui Inspector.");
+            var driver=(AuiVrcDisclosure)UdonSharpUndo.AddComponent(p.Header.gameObject,typeof(AuiVrcDisclosure));
+            driver.header=p.Header;driver.body=p.Body;driver.item=p.Item;driver.gate=p.Gate;
+            driver.measureRoot=(RectTransform)p.Body.parent;driver.duration=p.Duration;
+            driver.naturalMin=p.Item.minHeight;driver.naturalPreferred=p.Item.preferredHeight;driver.naturalFlexible=p.Item.flexibleHeight;
+            driver.naturalInteractable=p.Gate.interactable;driver.naturalRaycasts=p.Gate.blocksRaycasts;
+            AuiProgramAssets.ApplySyncMode(driver);
+            UdonSharpEditorUtility.CopyProxyToUdon(driver);
+            var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
+            if(ub==null||!ub.publicVariables.TryGetVariableValue("header",out object header)||!Equals(header,p.Header)||
+                !ub.publicVariables.TryGetVariableValue("body",out object body)||!Equals(body,p.Body)||
+                !ub.publicVariables.TryGetVariableValue("item",out object item)||!Equals(item,p.Item)||
+                !ub.publicVariables.TryGetVariableValue("gate",out object gate)||!Equals(gate,p.Gate))
+                throw new InvalidOperationException("VRCTween disclosure program did not receive its targets; recompile the package Udon program.");
+            UnityEventTools.AddStringPersistentListener(p.Header.onValueChanged,ub.SendCustomEvent,nameof(AuiVrcDisclosure.Changed));
         }
         public override void BakeModal(AssetImportContext ctx,ModalPlan p)
         {

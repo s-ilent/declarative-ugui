@@ -1,0 +1,54 @@
+<view name="AnimatedDisclosureGuide" id="root" width="740" height="540" style="padding: 20; gap: 12; align: stretch; color: #E5F1FA; background: linear-gradient(135deg, #182A3B, #324D63); border-radius: 0">
+  <style>
+    .title { font-size: 24; font-weight: 700; }
+    .hint { font-size: 13; color: #BBD3E5; }
+    .list { grow: 1; min-height: 0; gap: 10; align: stretch; }
+    .section { gap: 4; align: stretch; justify: start; }
+    .header { height: 42; padding: 7 10; background: #344F65; border-radius: 7; border: #7291A9; border-width: 1; color: #E5F1FA; box-background: #1B2F43; box-border-radius: 5; box-border: #829FB5; box-border-width: 1; mark-background: #9BDDD2; mark-border-radius: 3; }
+    .body { padding: 12; gap: 8; align: stretch; background: #21384C; border-radius: 8; border: #597991; border-width: 1; }
+    .group { gap: 6; align: stretch; }
+    .row { height: 38; flex-direction: row; align: center; gap: 8; }
+    .label { width: 112; font-size: 14; }
+    .level { grow: 1; height: 30; background: #142536; border-radius: 4; fill-background: linear-gradient(90deg, #4B92AA, #9ADBD0); fill-border-radius: 4; thumb-background: #E0F0F8; thumb-border-radius: 8; }
+    .option { height: 32; box-background: #314B63; box-border-radius: 5; box-border: #7C9EB7; box-border-width: 1; mark-background: #9BDDD2; mark-border-radius: 3; }
+  </style>
+  <text id="title" class="title">Station preferences</text>
+  <text id="intro" class="hint" wrap="true">Expand the library tree and change its settings. Signal and Display form an accordion; either section can close.</text>
+  <scroll id="list" class="list">
+    <panel id="librarySection" class="section">
+      <toggle id="libraryHeader" class="header" disclosure="libraryBody" disclosure-duration=".18" checked="true">Library</toggle>
+      <panel id="libraryBody" class="body">
+        <text id="libraryCopy" class="hint" wrap="true">Nested disclosure keeps its own expanded state, even when the enclosing section is hidden.</text>
+        <panel id="filtersSection" class="section">
+          <toggle id="filtersHeader" class="header" disclosure="filtersBody" disclosure-duration=".18" checked="false">Collection filters</toggle>
+          <panel id="filtersBody" class="body">
+            <toggle id="favorites" class="option" checked="true">Favorites</toggle>
+            <toggle id="recent" class="option" checked="false">Recently added</toggle>
+          </panel>
+        </panel>
+      </panel>
+    </panel>
+    <panel id="preferences" class="group">
+      <panel id="signalSection" class="section">
+        <toggle id="signalHeader" class="header" disclosure="signalBody" disclosure-duration=".18" disclosure-group="preferences" checked="true">Signal</toggle>
+        <panel id="signalBody" class="body">
+          <text id="signalCopy" class="hint" wrap="true">Adjust the local listening level. Collapsing the section does not recreate its controls.</text>
+          <panel id="volumeRow" class="row">
+            <text id="volumeLabel" class="label">Volume</text>
+            <slider id="volume" class="level" min="0" max="100" value="62" step="1"/>
+          </panel>
+          <toggle id="monitor" class="option" checked="true">Monitor output</toggle>
+        </panel>
+      </panel>
+      <panel id="displaySection" class="section">
+        <toggle id="displayHeader" class="header" disclosure="displayBody" disclosure-duration=".18" disclosure-group="preferences" checked="false">Display</toggle>
+        <panel id="displayBody" class="body">
+          <toggle id="contrast" class="option" checked="false">High contrast</toggle>
+          <toggle id="metadata" class="option" checked="true">Show metadata</toggle>
+          <text id="displayCopy" class="hint" wrap="true">At smaller widths this paragraph can wrap to more lines. The expanded panel uses the live native preferred height.</text>
+        </panel>
+      </panel>
+    </panel>
+    <text id="end" class="hint" wrap="true">The scroll content follows normal Unity layout, with inactive bodies excluded from its preferred size.</text>
+  </scroll>
+</view>

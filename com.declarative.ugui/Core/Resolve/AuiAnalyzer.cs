@@ -784,6 +784,9 @@ namespace Armagan.AUI.Core
                 case "page-select":
                 case "page-nav":
                 case "page-link":
+                case "disclosure":
+                case "disclosure-group":
+                case "disclosure-duration":
                 case "page-history":
                 case "page-back":
                 case "page-forward":

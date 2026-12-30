@@ -179,6 +179,36 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void AnimatedDisclosureImportsClippedNativeFlowBodies()
+        {
+            string folder="Assets/DUI-Disclosure-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/Disclosure.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/02 Advanced Templates/DisclosureGuide.aui.txt"),path,true);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var drivers=root.GetComponentsInChildren<AuiLitDisclosure>(true);Assert.AreEqual(4,drivers.Length);
+                foreach(var driver in drivers)
+                {
+                    Assert.AreSame(driver.header.gameObject,driver.gameObject);
+                    Assert.AreSame(driver.body.GetComponent<LayoutElement>(),driver.item);
+                    Assert.AreSame(driver.body.GetComponent<CanvasGroup>(),driver.gate);
+                    Assert.NotNull(driver.body.GetComponent<RectMask2D>());
+                    Assert.AreEqual(driver.header.isOn,driver.body.gameObject.activeSelf);
+                    Assert.AreEqual(.18f,driver.duration,.0001f);
+                    Assert.AreSame(driver,driver.header.onValueChanged.GetPersistentTarget(0));
+                    Assert.AreEqual("Changed",driver.header.onValueChanged.GetPersistentMethodName(0));
+                }
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedDetailsImportsOneContextSurface()
         {
             string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

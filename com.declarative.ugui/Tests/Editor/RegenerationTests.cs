@@ -683,6 +683,33 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(Find(instance,"input").activeSelf);Assert.IsFalse(Find(instance,"output").activeSelf);
         }
 
+        [Test] public void DisclosureUsesNativeTogglesAndRetainsInactiveContent()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            path=folder+"/DisclosureGuide.aui";
+            Write(File.ReadAllText(Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/DisclosureGuide.aui")));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var library=Find(instance,"libraryHeader").GetComponent<Toggle>();
+            var filters=Find(instance,"filtersHeader").GetComponent<Toggle>();
+            var signal=Find(instance,"signalHeader").GetComponent<Toggle>();
+            var display=Find(instance,"displayHeader").GetComponent<Toggle>();
+            Assert.IsNull(library.group);Assert.IsNull(filters.group);
+            Assert.AreSame(signal.group,display.group);Assert.IsTrue(signal.group.allowSwitchOff);
+            Assert.IsTrue(Find(instance,"signalBody").activeSelf);Assert.IsFalse(Find(instance,"displayBody").activeSelf);
+            Assert.AreSame(Find(instance,"libraryBody"),library.onValueChanged.GetPersistentTarget(0));
+            Assert.AreEqual("SetActive",library.onValueChanged.GetPersistentMethodName(0));
+            // Invoke the baked native events as a deterministic edit-mode fixture.
+            filters.onValueChanged.Invoke(true);library.onValueChanged.Invoke(false);
+            Assert.IsTrue(Find(instance,"filtersBody").activeSelf);Assert.IsFalse(Find(instance,"filtersBody").activeInHierarchy);
+            library.onValueChanged.Invoke(true);Assert.IsTrue(Find(instance,"filtersBody").activeInHierarchy);
+            var volume=Find(instance,"volume").GetComponent<Slider>();volume.value=79;
+            signal.onValueChanged.Invoke(false);display.onValueChanged.Invoke(true);
+            signal.onValueChanged.Invoke(true);Assert.AreEqual(79,volume.value);
+            Assert.IsEmpty(instance.GetComponentsInChildren<Animator>(true));
+        }
+
         [Test] public void PresentationShowcaseImportsWithDefaultBackend()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");

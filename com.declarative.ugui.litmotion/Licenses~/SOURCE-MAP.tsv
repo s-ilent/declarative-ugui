@@ -1,7 +1,7 @@
 package_path	upstream_path	status	license	sha256
 Documentation~/Developer/Integration-notes.md	-	new	MPL-2.0	c9ef02f33e1145c14ed8cc9a63ebea3c19aa9c55e4c223b3e66577c55acffa9b
 Editor/Declarative.UGUI.LitMotion.Editor.asmdef	-	new	MPL-2.0	f7c53cf98a26cae760f5d5de3118ef649e5b8979dcf97c45b824517a5b7e444a
-Editor/LitMotionLifecycleBackend.cs	-	new	MPL-2.0	c4007446803114a3801c2379be3ff9f22c94a3dd904fcfd746b547e8aaf578d9
+Editor/LitMotionLifecycleBackend.cs	-	new	MPL-2.0	a470e9d68e9f05cd888c73556b8e518849a66617e3c4a479f160dcf0c7108e3c
 Editor/LitMotionStateMotionBackend.cs	-	new	MPL-2.0	31e00e1c23988bfb9701fe1ef843129315ee97de2bede1ae860ef73619df2777
 LICENSE	-	new	MPL-2.0	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
 README.md	-	new	MPL-2.0	e4b47a332f57ed54c07fa6f4d12da4b289fdbaad0b6aa52a688fd874caa16c25
@@ -12,8 +12,9 @@ Runtime/AuiLitPresentation.cs	-	new	MPL-2.0	008ad78a7ed4b54d152e4655799d2afda709
 Runtime/AuiLitStateMotion.cs	-	new	MPL-2.0	1d2ffb30a34ca369fa21930b1811ac52cff90c7d08d30291eeceb78f0ee59237
 Runtime/Declarative.UGUI.LitMotion.asmdef	-	new	MPL-2.0	282363c416a6d934efe3e2ce7f8c7292be2a56227bbb0f73a202b3d0c6597fb9
 Tests/Editor/Declarative.UGUI.LitMotion.Editor.Tests.asmdef	-	new	MPL-2.0	d25c7f769da52cbc94ac8fcb9e2e6be9147be3cdbb59a408704aaa2c6624a9a1
-Tests/Editor/ImportTests.cs	-	new	MPL-2.0	b22406f9ff914ca830a00547e5fbb8214e140b7e5aa9a4b678be8e23b5ad65ad
+Tests/Editor/ImportTests.cs	-	new	MPL-2.0	89353b6db4dc20b00f6d5897486499816ad0f99376c9f70c4c3aeb9d91a208e5
 Tests/Runtime/Declarative.UGUI.LitMotion.Tests.asmdef	-	new	MPL-2.0	92fa0680d22189334075dd5803e793411daaced3153a153a39f86e4d7d414cd6
-Tests/Runtime/PresentationTests.cs	-	new	MPL-2.0	8d76f8a2a080c02b446b09d805c7522067d869bb34eae7b3eeb956c878a6531f
+Tests/Runtime/PresentationTests.cs	-	new	MPL-2.0	140ae776f447ac63a09d1877a9274d0bc02ceaf8c7ad6edb9969efbaafc64cf3
 Tests/Runtime/StateMotionTests.cs	-	new	MPL-2.0	fc1ccd231de95bb050cb143d1d61efe2e56d7dcd36c8aa1a52f8d01f9c99be87
 package.json	-	new	MPL-2.0	215856e1c10948129eb75d4cf66b7422fa3db0af6aa30acd1b1b19ae6350fb53
+Runtime/AuiLitDisclosure.cs	-	new	MPL-2.0	125536bacdcc5b04fcf619c0b9ef8c020812147ee7b8e844970149f4b1a7d202

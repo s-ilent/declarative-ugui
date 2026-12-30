@@ -824,6 +824,42 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator DisclosureAnimatesIntrinsicHeightAndSettlesOnInterruption()
+        {
+            var root=new GameObject("Disclosure",typeof(RectTransform),typeof(VerticalLayoutGroup));root.SetActive(false);
+            var rect=(RectTransform)root.transform;rect.sizeDelta=new Vector2(300,400);
+            var layout=root.GetComponent<VerticalLayoutGroup>();layout.childControlHeight=true;layout.childForceExpandHeight=false;
+            layout.childControlWidth=true;layout.childForceExpandWidth=true;
+            var header=new GameObject("Header",typeof(RectTransform),typeof(Toggle),typeof(LayoutElement)).GetComponent<Toggle>();
+            header.transform.SetParent(rect,false);header.GetComponent<LayoutElement>().preferredHeight=32;header.isOn=false;
+            var body=new GameObject("Body",typeof(RectTransform),typeof(VerticalLayoutGroup),typeof(LayoutElement),typeof(CanvasGroup),typeof(RectMask2D));
+            body.transform.SetParent(rect,false);
+            var bodyLayout=body.GetComponent<VerticalLayoutGroup>();bodyLayout.childControlHeight=true;bodyLayout.childForceExpandHeight=false;
+            var child=new GameObject("Child",typeof(RectTransform),typeof(LayoutElement),typeof(Toggle));child.transform.SetParent(body.transform,false);
+            child.GetComponent<LayoutElement>().preferredHeight=100;child.GetComponent<Toggle>().isOn=true;
+            var driver=header.gameObject.AddComponent<AuiLitDisclosure>();driver.header=header;driver.body=(RectTransform)body.transform;
+            driver.item=body.GetComponent<LayoutElement>();driver.gate=body.GetComponent<CanvasGroup>();driver.measureRoot=rect;
+            driver.naturalMin=-1;driver.naturalPreferred=-1;driver.naturalFlexible=-1;driver.naturalInteractable=true;driver.naturalRaycasts=true;driver.duration=.18f;
+            header.onValueChanged.AddListener(driver.Changed);
+            try
+            {
+                root.SetActive(true);Assert.IsFalse(body.activeSelf);
+                header.isOn=true;Assert.IsTrue(body.activeSelf);Assert.IsFalse(driver.gate.blocksRaycasts);
+                yield return new WaitForSeconds(.06f);
+                Assert.Greater(driver.item.preferredHeight,0);Assert.Less(driver.item.preferredHeight,100);
+                header.isOn=false;yield return new WaitForSeconds(.04f);
+                header.isOn=true;yield return new WaitForSeconds(.25f);
+                Assert.IsTrue(body.activeSelf);Assert.IsTrue(driver.gate.interactable);Assert.AreEqual(-1,driver.item.preferredHeight);
+                Assert.IsTrue(child.GetComponent<Toggle>().isOn);
+                child.GetComponent<LayoutElement>().preferredHeight=146;
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                Assert.AreEqual(146,LayoutUtility.GetPreferredHeight(driver.body),.01f);
+                header.isOn=false;root.SetActive(false);yield return new WaitForSeconds(.25f);root.SetActive(true);
+                Assert.IsFalse(body.activeSelf);Assert.AreEqual(-1,driver.item.preferredHeight);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator CrossfadePages(){yield return ExercisePages(false);}
         [UnityTest] public IEnumerator SequentialPages(){yield return ExercisePages(true);}
         private IEnumerator ExercisePages(bool sequential)

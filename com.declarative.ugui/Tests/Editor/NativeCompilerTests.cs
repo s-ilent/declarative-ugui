@@ -560,6 +560,38 @@ namespace DeclarativeUGUI.Tests
             CollectionAssert.AreEqual(new[]{"history"},NativePageGroups.HistoryButtons(r,group,action=="page-forward").Select(n=>n.Id));
         }
 
+        [TestCase("valid",false)]
+        [TestCase("missing",true)]
+        [TestCase("wrong-group",true)]
+        [TestCase("double-open",true)]
+        [TestCase("bad-duration",true)]
+        [TestCase("grow",true)]
+        public void DisclosureValidatesNativeFlowAndAccordionOwnership(string variant,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root"">
+                <panel id=""group"" style=""align: stretch; width: 300"">
+                  <panel id=""sectionA"" style=""align: stretch"">
+                    <toggle id=""headerA"" disclosure=""bodyA"" disclosure-group=""group"" checked=""true"">A</toggle>
+                    <panel id=""bodyA"" style=""padding: 6""><text id=""copyA"">One</text></panel>
+                  </panel>
+                  <panel id=""sectionB"" style=""align: stretch"">
+                    <toggle id=""headerB"" disclosure=""bodyB"" disclosure-group=""group"" disclosure-duration="".18"" checked=""false"">B</toggle>
+                    <panel id=""bodyB""><text id=""copyB"">Two</text></panel>
+                  </panel>
+                </panel></view>";
+            if(variant=="missing")markup=markup.Replace(@"disclosure=""bodyB""",@"disclosure=""missing""");
+            if(variant=="wrong-group")markup=markup.Replace(@"disclosure-group=""group"" disclosure-duration",@"disclosure-group=""sectionB"" disclosure-duration");
+            if(variant=="double-open")markup=markup.Replace(@"checked=""false""",@"checked=""true""");
+            if(variant=="bad-duration")markup=markup.Replace(@"disclosure-duration="".18""",@"disclosure-duration=""3""");
+            if(variant=="grow")markup=markup.Replace(@"id=""bodyB""",@"id=""bodyB"" style=""grow: 1""");
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI105"));return;}
+            var headers=NativeDisclosure.Headers(r).ToArray();Assert.AreEqual(2,headers.Length);
+            Assert.AreEqual("bodyA",NativeDisclosure.Body(r,headers[0]).Id);
+            Assert.AreSame(NativeDisclosure.Group(r,headers[0]),NativeDisclosure.Group(r,headers[1]));
+            Assert.AreEqual(.18f,NativeDisclosure.Duration(headers[1]),.0001f);
+        }
+
         [Test]
         public void PageGroupsRejectMissingTabsAndConflictingPageGeometry()
         {

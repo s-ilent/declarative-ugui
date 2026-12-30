@@ -88,6 +88,24 @@ The original AUI runtime uses its own state/transition mechanisms when enabled. 
 
 The sample provides styled active tabs, a shared modal dialog, a contextual tooltip and page transitions. Use individual guides for nested navigation, shared overlays and contextual menus, and the optional tween templates for advanced focus or navigation history. Tooltips have rules for their target, position and delay. Check the runtime sample for your target control and backend, as the syntax and support vary.
 
+### Collapsible sections and accordions
+
+In a native imported view (AUI Runtime off), give a toggle the ID of the panel that should expand and collapse:
+
+```xml
+<panel id="section" style="align: stretch; gap: 4">
+  <toggle id="header" disclosure="body" checked="true">Advanced options</toggle>
+  <panel id="body" style="padding: 8; gap: 6; align: stretch">
+    <toggle id="monitor" checked="true">Monitor output</toggle>
+    <text id="note" wrap="true">Settings are retained when collapsed.</text>
+  </panel>
+</panel>
+```
+
+Keep the body immediately after its header in a vertical section. The body can size itself from its contents and can contain nested sections. To create an accordion, put several section panels inside a shared panel and give their header toggles `disclosure-group="sharedPanelId"`. Only one may start checked. Use ordinary toggle styles to change the header appearance.
+
+For animated expansion, set `disclosure-duration=".18"` and choose LitMotion or VRCTween. The panel measures its content at the current width and returns to normal layout when the animation finishes. The default Animator profile uses instant disclosure (omit the duration). Try **01 Feature Guides/DisclosureGuide.aui** or its animated counterpart in **02 Advanced Templates**.
+
 ### Runtime tooltips
 
 In VRChat and managed AUI runtime views, buttons, sliders, selects, toggles, tabs and inputs can contain a decorative tooltip panel. For example, with AUI Runtime enabled:
