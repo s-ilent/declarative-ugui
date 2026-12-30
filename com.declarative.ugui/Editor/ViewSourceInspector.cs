@@ -12,6 +12,10 @@ namespace DeclarativeUGUI.Editor
     public sealed class ViewSourceInspector:ScriptedImporterEditor
     {
         bool showErrors=true, showWarnings, showInfo, showMarkup, showBindings, showDeps;
+        bool showSdf;
+        SdfPanelReport sdfReport;
+        Hash128 sdfDependencyHash;
+        string sdfPath;
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -81,6 +85,19 @@ namespace DeclarativeUGUI.Editor
                 }
             }
             EditorGUILayout.LabelField("Last import",source.importMilliseconds+" ms");
+            showSdf=EditorGUILayout.Foldout(showSdf,"Procedural graphics and materials",true);
+            if(showSdf)
+            {
+                // Only scan expanded reports, and invalidate on imported artifact changes.
+                var hash=AssetDatabase.GetAssetDependencyHash(path);
+                bool refresh=GUILayout.Button("Refresh graphics report");
+                if(refresh||sdfReport==null||sdfPath!=path||sdfDependencyHash!=hash)
+                {
+                    sdfReport=SdfPanelReport.Inspect(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+                    sdfPath=path;sdfDependencyHash=hash;
+                }
+                sdfReport.Draw();
+            }
             var dependencies=source.dependencies??Array.Empty<string>();
             showDeps=EditorGUILayout.Foldout(showDeps,$"Dependencies ({dependencies.Length})",true);
             if(showDeps)foreach(var dep in dependencies)

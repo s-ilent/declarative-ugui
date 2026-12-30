@@ -20,6 +20,10 @@ namespace Armagan.AUI.Editor
         private string[] _viewPaths;
         private AuiLanguageTable _table;
         private double _viewsScannedAt = -1;
+        private bool _showSdf;
+        private DeclarativeUGUI.Editor.SdfPanelReport _sdfReport;
+        private GameObject _sdfRoot;
+        private System.DateTime _sdfBuilt;
 
         [MenuItem("AUI/Preview", false, 0)]
         public static void Open()
@@ -197,6 +201,24 @@ namespace Armagan.AUI.Editor
                     if(!overflow)EditorGUILayout.LabelField("Content fits viewport.",EditorStyles.miniLabel);
                 }
             }
+
+            if(AuiPreview.Live&&AuiPreview.Root!=null)
+            {
+                _showSdf=EditorGUILayout.Foldout(_showSdf,"Procedural graphics and materials",true);
+                if(_showSdf)
+                {
+                    bool refresh=GUILayout.Button("Refresh graphics report");
+                    if(refresh||_sdfReport==null||_sdfRoot!=AuiPreview.Root||_sdfBuilt!=AuiPreview.LastBuilt)
+                    {
+                        _sdfRoot=AuiPreview.Root;_sdfBuilt=AuiPreview.LastBuilt;
+                        _sdfReport=DeclarativeUGUI.Editor.SdfPanelReport.Inspect(_sdfRoot);
+                    }
+                    if(AuiPreview.RetainingLastGood)
+                        EditorGUILayout.LabelField("Report describes the retained preview.",EditorStyles.miniLabel);
+                    _sdfReport.Draw();
+                }
+            }
+            else{_sdfReport=null;_sdfRoot=null;}
 
             // ---- the real pipeline
             EditorGUILayout.Space(6);

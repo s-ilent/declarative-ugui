@@ -102,6 +102,67 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void ProceduralReportCountsMaterialObjectsWithoutInstantiatingStencilCopies()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            Material shared=null,duplicate=null,shadow=null;
+            try
+            {
+                var shader=AssetDatabase.LoadAssetAtPath<Shader>(SdfPanelMaterials.ShaderPath);
+                Assert.IsNotNull(shader);
+                shared=new Material(shader){name="sdf-test"};
+                shared.EnableKeyword(SdfPanelMaterials.RoundedKeyword);
+                duplicate=new Material(shared){name=shared.name};
+                shadow=new Material(shader){name="sdf-shadow-test"};
+                shadow.SetFloat("_ShadowOnly",1);
+                shadow.EnableKeyword(SdfPanelMaterials.CircularShadowKeyword);
+                var root=new GameObject("Canvas",typeof(RectTransform),typeof(Canvas));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root,scene);
+                Image Add(string name,Transform parent,Material material)
+                {
+                    var go=new GameObject(name,typeof(RectTransform),typeof(Image));
+                    go.transform.SetParent(parent,false);
+                    var image=go.GetComponent<Image>();image.material=material;
+                    return image;
+                }
+                var stencil=Add("Mask",root.transform,null);
+                stencil.gameObject.AddComponent<Mask>();
+                var clipped=new GameObject("Clip",typeof(RectTransform),typeof(RectMask2D));
+                clipped.transform.SetParent(stencil.transform,false);
+                var visible=Add("Visible",clipped.transform,shared);
+                var hidden=Add("Hidden",clipped.transform,shared);
+                hidden.gameObject.SetActive(false);
+                var other=Add("Duplicate",root.transform,duplicate);
+                other.type=Image.Type.Tiled;
+                var exterior=Add("Shadow",root.transform,shadow);
+                var report=SdfPanelReport.Inspect(root);
+                Assert.AreEqual(4,report.Images);
+                Assert.AreEqual(3,report.Active);
+                Assert.AreEqual(3,report.Materials.Length);
+                Assert.AreEqual(2,report.Materials.Single(x=>x.Material==shared).Images);
+                Assert.AreEqual(1,report.Materials.Single(x=>x.Material==shared).Active);
+                Assert.AreEqual("Rounded",report.Materials.Single(x=>x.Material==shared).Tier);
+                Assert.AreEqual(1,report.DuplicateKeys);
+                Assert.AreEqual(1,report.Exterior);
+                Assert.AreEqual(2,report.StencilMasked);
+                Assert.AreEqual(2,report.RectMasked);
+                Assert.AreEqual(1,report.CanvasContexts);
+                Assert.AreEqual(1,report.OtherGraphics);
+                Assert.IsTrue(report.Issues.Any(x=>x.Contains("Duplicate")));
+                Assert.IsTrue(report.Issues.Any(x=>x.Contains("Shadow")));
+                Assert.AreSame(shared,visible.material);
+                Assert.AreSame(shadow,exterior.material);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+                if(shared!=null)UnityEngine.Object.DestroyImmediate(shared);
+                if(duplicate!=null)UnityEngine.Object.DestroyImmediate(duplicate);
+                if(shadow!=null)UnityEngine.Object.DestroyImmediate(shadow);
+            }
+        }
+
+        [Test]
         public void GeometryStateWeightsPreserveThreeIndependentParameters()
         {
             var s=new AuiResolvedStyle();

@@ -26,7 +26,7 @@ Editor/Fonts/AuiFontBaker.cs	AUI/Editor/Fonts/AuiFontBaker.cs	modified	MPL-2.0	1
 Editor/Importers/AuiIconImportSettings.cs	AUI/Editor/Importers/AuiIconImportSettings.cs	verbatim	MPL-2.0	4ce6fccf305e9344cda514b5bbdc2ee1990013ba20c3f88d5fede91693f58a4a
 Editor/Preview/AuiPreview.cs	AUI/Editor/Preview/AuiPreview.cs	modified	MPL-2.0	1b38fe49147815b49f16aa19ed0cf92df803d93b6b2b8a40906091466dacc16c
 Editor/Preview/AuiPreviewRoot.cs	AUI/Editor/Preview/AuiPreviewRoot.cs	verbatim	MPL-2.0	6454fadbe46e6509ea6a039d007fb6e4c97d6676e3cb8a9506cc47d7e31a4600
-Editor/Preview/AuiPreviewWindow.cs	AUI/Editor/Preview/AuiPreviewWindow.cs	modified	MPL-2.0	3eae28592193732a697833dae790e292207a57c4fa001c295865eac15a7d02c5
+Editor/Preview/AuiPreviewWindow.cs	AUI/Editor/Preview/AuiPreviewWindow.cs	modified	MPL-2.0	8924385ad16865fcbd2a1d2ae6deb874af11e9cb346c780bb46fad936d0f16a7
 Editor/Resolve/AuiTextMeasurer.cs	AUI/Editor/Resolve/AuiTextMeasurer.cs	modified	MPL-2.0	e3e4c2890f1261e489dcf24662507737e4b2eac60b6f0bb29ff2d20324dd0ffa
 Fonts/src/LICENSE-Inter.txt	AUI/Fonts/src/LICENSE-Inter.txt	verbatim	MPL-2.0	262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a
 Fonts/src/LICENSE-NotoSansArabic.txt	AUI/Fonts/src/LICENSE-NotoSansArabic.txt	verbatim	MPL-2.0	a7a5a25eb188bf1cd96982030d53e23c33485c69b1044a562254226857ee13af
