@@ -236,6 +236,80 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void FittedGridRejectsUnallocatedWidthUnequalCellsAndNonNativeBackend()
+        {
+            const string markup="<view name=\"V\" width=\"400\" height=\"300\" backend=\"native\"><panel id=\"grid\" grid-fit=\"true\" class=\"grid\"><button id=\"a\">A</button><button id=\"b\">B</button></panel></view>";
+            const string sheet="|view { align: stretch } .grid { flex-direction: row; wrap: true; align: start; gap: 8 } button { width: 144; height: 40 }";
+            AuiCompileResult Check(string fixture)
+            {
+                var r=Compile(fixture,null);
+                NativeAuthoring.ValidateFitGrid(r,r.Doc.FindById("grid"),true);
+                return r;
+            }
+            var valid=Check(markup+sheet);
+            Assert.IsFalse(valid.HasErrors,string.Join("\n",valid.Diagnostics.Items));
+            foreach(var invalid in new[]{
+                markup+sheet.Replace("align: stretch","align: start"),
+                markup.Replace("id=\"b\"","id=\"b\" style=\"width: 130\"")+sheet,
+                markup.Replace("backend=\"native\"","backend=\"baked\"")+sheet,
+                markup.Replace("grid-fit=\"true\"","grid-fit=\"maybe\"")+sheet,
+                markup.Replace("class=\"grid\"","class=\"grid\" style=\"height: 80\"")+sheet})
+            {
+                var r=Check(invalid);
+                Assert.IsTrue(r.HasErrors,invalid);
+            }
+        }
+
+        [Test]
+        public void NativeFitGridFillsWidthAndChangesColumnsWithoutReplacingCells()
+        {
+            var root=new GameObject("grid",typeof(RectTransform),typeof(UnityEngine.UI.GridLayoutGroup));
+            try
+            {
+                var rect=(RectTransform)root.transform;
+                var grid=root.GetComponent<UnityEngine.UI.GridLayoutGroup>();
+                grid.padding=new RectOffset(4,4,2,2);
+                grid.spacing=new Vector2(8,8);
+                grid.cellSize=new Vector2(144,40);
+                grid.constraint=UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount;
+                var spec=new Vector4(144,8,8,4);
+                var cells=new RectTransform[4];
+                for(int i=0;i<cells.Length;i++)
+                {
+                    cells[i]=new GameObject("cell"+i,typeof(RectTransform),typeof(UnityEngine.UI.Button)).GetComponent<RectTransform>();
+                    cells[i].SetParent(rect,false);
+                }
+                void Fit(float width,int columns,float expectedCell,float expectedHeight)
+                {
+                    rect.sizeDelta=new Vector2(width,200);
+                    AuiView.FitNativeGrid(grid,rect,spec);
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                    Assert.AreEqual(columns,grid.constraintCount);
+                    Assert.AreEqual(expectedCell,grid.cellSize.x,.01f);
+                    Assert.AreEqual(expectedHeight,UnityEngine.UI.LayoutUtility.GetPreferredHeight(rect),.01f);
+                    Assert.AreEqual(40,grid.cellSize.y);
+                    for(int i=0;i<cells.Length;i++)
+                    {
+                        Assert.AreSame(cells[i],rect.GetChild(i));
+                        Assert.AreEqual(expectedCell,cells[i].rect.width,.01f);
+                    }
+                    Assert.IsFalse(AuiView.FitNativeGrid(grid,rect,spec),"Stable width must not dirty the layout.");
+                }
+                Fit(608,4,144,44);
+                Fit(304,2,144,92);
+                Fit(303,1,295,188);
+                Fit(110,1,102,188);
+                Fit(800,4,192,44);
+                cells[1].gameObject.SetActive(false);
+                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                Assert.AreEqual(4,grid.constraintCount,"Column count uses authored capacity, not visibility.");
+                cells[1].gameObject.SetActive(true);
+                Fit(304,2,144,92);
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+
+        [Test]
         public void NativeControlTooltipsDoNotAffectLayoutOrOptionCapacity()
         {
             const string styles = "|view { padding: 0 } slider { width: 120; height: 30 } select { width: 120; height: 30 } option { min-height: 20 } .tip { width: 180; height: 60; padding: 4 }";

@@ -2,6 +2,11 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
+## Unreleased
+
+- Add opt-in width-fitted native runtime grids (`grid-fit="true"`) with adaptive columns, equal width distribution, and native preferred height. Preserve control identity and ordinary fixed-cell wrapping.
+- Extend responsive library demos and compiler, layout and imported-asset regression coverage. Unity/UdonSharp qualification pending.
+
 ## 0.3.1
 
 - Fix contextual runtime tooltip and dropdown Canvas sorting when generated inactive or under an inactive ancestor. Serialize override sorting and layer order through shared overlay construction; tooltip order 90 remains below the interactive popup order 100.

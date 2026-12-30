@@ -50,6 +50,7 @@ namespace Armagan.AUI.Editor
                 InspectTooltips(ub,objects,signals,errors,prefix);
                 InspectFlowSlots(ub,objects,errors,prefix);
                 InspectBetweenGaps(ub,objects,errors,prefix);
+                InspectFitGrids(ub,objects,errors,prefix);
                 // Check the actual Udon heap, not just the editor proxy, for native parking.
                 if (Read(ub, "layoutEnabled") is bool baked && !baked &&
                     Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
@@ -215,6 +216,31 @@ namespace Armagan.AUI.Editor
                     (row?gap.flexibleWidth:gap.flexibleHeight)!=flex)
                     errors.Add(prefix+"Invalid native space-between visibility or flexibility at element "+e);
                 if(visible)seen.Add(p);
+            }
+        }
+
+        private static void InspectFitGrids(UdonBehaviour ub,GameObject[] objects,List<string> errors,string prefix)
+        {
+            var grids=Read(ub,"nativeFitGrids") as GridLayoutGroup[];
+            var rects=Read(ub,"nativeFitGridRects") as RectTransform[];
+            var specs=Read(ub,"nativeFitGridSpecs") as Vector4[];
+            int count=grids==null?0:grids.Length;
+            if(count==0)
+            {
+                if((rects!=null&&rects.Length!=0)||(specs!=null&&specs.Length!=0))
+                    errors.Add(prefix+"Incomplete native fitted grid tables.");
+                return;
+            }
+            if(rects==null||specs==null||rects.Length!=count||specs.Length!=count)
+            {errors.Add(prefix+"Mismatched native fitted grid tables.");return;}
+            var used=new HashSet<GridLayoutGroup>();
+            for(int i=0;i<count;i++)
+            {
+                var grid=grids[i];var rect=rects[i];var spec=specs[i];
+                if(grid==null||rect==null||grid.transform!=rect||!objects.Contains(grid.gameObject)||
+                    !used.Add(grid)||grid.constraint!=GridLayoutGroup.Constraint.FixedColumnCount||
+                    spec.x<=0||spec.y<0||spec.z<0||spec.w<1||grid.constraintCount<1||grid.constraintCount>spec.w)
+                    errors.Add(prefix+"Invalid native fitted grid "+i+".");
             }
         }
 

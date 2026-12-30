@@ -75,7 +75,7 @@ namespace Armagan.AUI.Core
                 {
                     bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
                         (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich" || a.Name == "sprite-asset" || a.Name == "valign")) ||
-                        ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap"||a.Name=="tooltip-delay"||a.Name=="tooltip-viewport"||a.Name=="notice"||a.Name=="notice-timeout"||a.Name=="notice-duration")) ||
+                        ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap"||a.Name=="tooltip-delay"||a.Name=="tooltip-viewport"||a.Name=="grid-fit"||a.Name=="notice"||a.Name=="notice-timeout"||a.Name=="notice-duration")) ||
                         (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation"||a.Name=="popup-side"||a.Name=="popup-gap"||a.Name=="modal-fit"||a.Name=="modal-margin"||a.Name=="popup-align"||a.Name=="popup-flip"||a.Name=="modal-dim"||a.Name=="modal-text-to"||a.Name=="initial-focus")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal"||a.Name=="click-sound"||a.Name=="modal-text-from"||a.Name=="page-link"||a.Name=="page-back"||a.Name=="page-forward"||a.Name=="show-notice"||a.Name=="hide-notice")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration"||a.Name=="page-select"||a.Name=="page-nav"||a.Name=="page-history")) || (n.Tag=="page" && a.Name=="initial-focus") || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && (a.Name=="checked"||a.Name=="disclosure"||a.Name=="disclosure-group"||a.Name=="disclosure-duration")) || ((n.Tag=="slider" || n.Tag=="progress") && (a.Name=="min" || a.Name=="max" || a.Name=="value" || n.Tag=="slider" && a.Name=="step")) || (n.Tag == "spacer" && a.Name == "size") ||
@@ -137,6 +137,7 @@ namespace Armagan.AUI.Core
                 if (s.Has("padding") && !Container(n) && n.Tag!="input" && n.Tag!="select") Error(r, n, "DUI011", "Padding is unsupported here.");
                 if (n == root && (s.Has("width") || s.Has("height") || s.Has("min-width") || s.Has("min-height") || s.Has("max-width") || s.Has("max-height") || s.Has("grow") || s.Has("shrink") || s.IsDisplayNone || Flag(n,"hidden") || s.IsAbsolute || s.Anchor!="none" || HasEdges(s))) Error(r,n,"DUI012","Use root width/height attributes; root sizing and visibility cannot use flow properties.");
                 if (s.Has("shrink") && (baked || (s.Number("shrink", 0) != 0 && s.Number("shrink", 0) != 1))) Error(r,n,"DUI013","shrink is native-only and accepts 0 or 1.");
+                ValidateFitGrid(r,n,false);
                 if (baked) continue;
                 foreach (var key in new[] { "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
                     if(s.Length(key).IsPercent||s.Length(key).IsAuto)Error(r,n,"DUI014","Native "+key+" must be an absolute number.");
@@ -217,6 +218,41 @@ namespace Armagan.AUI.Core
                 else if(Math.Abs(width-w)>.0001f||Math.Abs(height-h)>.0001f)equal=false;
             }
             return equal&&width>0&&height>0;
+        }
+
+        // Fitted grids use the ordinary native wrapping cells as minimum widths.
+        // The enclosing stretched column owns width; the grid reports row height.
+        public static bool FitGrid(AuiNode n)=>n.Get("grid-fit")=="true";
+
+        public static void ValidateFitGrid(AuiCompileResult r,AuiNode n,bool runtime)
+        {
+            if(!n.HasAttribute("grid-fit"))return;
+            if(n.Get("grid-fit")!="true"&&n.Get("grid-fit")!="false")
+            {Error(r,n,"DUI032","grid-fit must be true or false.");return;}
+            if(!FitGrid(n))return;
+            if(!runtime||r.Doc.Root.Get("backend")!="native")
+            {Error(r,n,"DUI032","grid-fit requires a native AUI runtime view.");return;}
+            var s=r.Styles[n.Index];
+            var parent=n.Parent!=null?r.Styles[n.Parent.Index]:null;
+            if(!(n.Tag=="panel"||n.Tag=="div")||parent==null||parent.IsRow||parent.Wrap||parent.Align!="stretch"||
+                !(n.Parent.Tag=="view"||n.Parent.Tag=="panel"||n.Parent.Tag=="div"||n.Parent.Tag=="page"||n.Parent.Tag=="scroll")||
+                !s.Wrap||!s.IsRow||s.Align!="start"||s.Justify!="start"||!AllocatedAxis(r,n,true)||
+                s.Width.IsSet&&!s.Width.IsAuto||s.Height.IsSet&&!s.Height.IsAuto||s.MinWidth.IsSet||s.MaxWidth.IsSet||
+                s.MinHeight.IsSet||s.MaxHeight.IsSet||s.Grow!=0||s.Has("shrink")||
+                s.IsOutOfFlow||s.Anchor!="none"||HasMargin(s)||Keep(n,"layout")||
+                !UniformWrap(r,n,out _,out _))
+                Error(r,n,"DUI032","grid-fit needs an auto-sized uniform wrapping row in an allocated stretch column; no host margins, fixed dimensions or flex constraints.");
+            for(var p=n.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="repeat"||p.Tag=="template"||FitGrid(p))
+                {Error(r,n,"DUI032","Fitted grids cannot be repeated, pooled or nested inside another fitted grid.");break;}
+            foreach(var child in n.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(!SpaceBetweenItem(child,cs))continue;
+                if(HasMargin(cs)||child.Tag=="repeat"||child.Tag=="template"||child.IsComponentTag||
+                    NativeMotion.UsesMotion(child)||NativeLifecycle.Uses(child,cs))
+                    Error(r,child,"DUI032","Fitted cells require ordinary equal fixed sizes without margins, component instances or independent layout motion.");
+            }
         }
 
         public static bool FixedWrapHost(AuiCompileResult r,AuiNode n)

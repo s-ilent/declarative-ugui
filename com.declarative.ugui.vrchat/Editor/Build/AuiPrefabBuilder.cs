@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 54;
+        public const int BuilderVersion = 55;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -138,6 +138,7 @@ namespace Armagan.AUI.Editor
             /// <summary>Native preview-only root dimensions. Zero uses the declaration.</summary>
             public Vector2 NativeSize;
             public bool ShowTooltips;
+            internal readonly Dictionary<GridLayoutGroup,Vector4> FitGrids=new Dictionary<GridLayoutGroup,Vector4>();
             // One validated compile per nested source, shared across its instances.
             public readonly Dictionary<string,AuiCompileResult> NestedResults=new Dictionary<string,AuiCompileResult>(System.StringComparer.OrdinalIgnoreCase);
             /// <summary>"ViewName/groupId" -> page id to show instead of the group's default.</summary>
@@ -160,7 +161,18 @@ namespace Armagan.AUI.Editor
         /// </summary>
         public static void BuildPreview(AuiCompileResult r, AuiSettings settings, AuiWorkspace ws, AuiPreviewOptions opt, GameObject root)
         {
-            BuildPreviewTree(r, settings, ws, opt ?? new AuiPreviewOptions(), root, false, 0);
+            opt=opt??new AuiPreviewOptions();
+            opt.FitGrids.Clear();
+            try
+            {
+                BuildPreviewTree(r, settings, ws, opt, root, false, 0);
+                // Parent layout now allocated nested preview view widths too.
+                foreach(var pair in opt.FitGrids)
+                    AuiView.FitNativeGrid(pair.Key,(RectTransform)pair.Key.transform,pair.Value);
+                if(opt.FitGrids.Count>0)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform);
+            }
+            finally{opt.FitGrids.Clear();}
         }
 
         private static void BuildPreviewTree(AuiCompileResult r, AuiSettings settings, AuiWorkspace ws, AuiPreviewOptions opt, GameObject root, bool nested, int depth)
@@ -250,6 +262,9 @@ namespace Armagan.AUI.Editor
         private static void ApplyNativeFlow(Ctx c)
         {
             var r=c.R; var nodes=r.Doc.Nodes;
+            var fitGrids=new List<GridLayoutGroup>();
+            var fitRects=new List<RectTransform>();
+            var fitSpecs=new List<Vector4>();
             // Synthetic backdrop elements have no document node, so the normal flow pass
             // would otherwise never visit them. Do this even for inactive modal pairs.
             foreach(var popup in c.Popups)
@@ -294,7 +309,19 @@ namespace Armagan.AUI.Editor
                     if(s.Wrap&&!NativeAuthoring.FixedWrapHost(r,n))
                     {
                         NativeAuthoring.UniformWrap(r,n,out float width,out float height);
-                        DeclarativeUGUI.Editor.HorizonLayout.Grid(Ensure<GridLayoutGroup>(host),s,new Vector2(width,height));
+                        var grid=Ensure<GridLayoutGroup>(host);
+                        DeclarativeUGUI.Editor.HorizonLayout.Grid(grid,s,new Vector2(width,height));
+                        if(NativeAuthoring.FitGrid(n))
+                        {
+                            int count=0;
+                            foreach(var child in n.Children)
+                                if(NativeAuthoring.SpaceBetweenItem(child,r.Styles[child.Index]))count++;
+                            grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;
+                            var rect=(RectTransform)host.transform;
+                            var spec=new Vector4(width,s.Gap,s.Padding.Horizontal,count);
+                            fitGrids.Add(grid);fitRects.Add(rect);fitSpecs.Add(spec);
+                            if(c.Preview)c.Opt.FitGrids[grid]=spec;
+                        }
                     }
                     else
                     {
@@ -454,12 +481,31 @@ namespace Armagan.AUI.Editor
                 }
             }
             ApplyNativeBetween(c);
+            for(int i=0;i<fitGrids.Count;i++)
+            {
+                // Do not let the grid's preferred width influence the width
+                // allocated by the parent. Height is still measured by uGUI.
+                var le=Ensure<LayoutElement>(fitGrids[i].gameObject);
+                le.minWidth=0;le.preferredWidth=0;le.flexibleWidth=1;
+            }
             if(c.View!=null)
             {
                 c.View.layoutEnabled=false;
                 ConfigureVirtualRepeats(c);
+                if(fitGrids.Count>0)
+                {
+                    c.View.nativeFitGrids=fitGrids.ToArray();
+                    c.View.nativeFitGridRects=fitRects.ToArray();
+                    c.View.nativeFitGridSpecs=fitSpecs.ToArray();
+                }
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
+            if(fitGrids.Count>0)
+            {
+                for(int i=0;i<fitGrids.Count;i++)
+                    AuiView.FitNativeGrid(fitGrids[i],fitRects[i],fitSpecs[i]);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
+            }
             // Component wrappers separate layout roots. Rebuild their content
             // after the parent allocates their rectangles, rather than freezing
             // the child's geometry to its declaration.
@@ -467,7 +513,12 @@ namespace Armagan.AUI.Editor
             {
                 var childContent=nested.transform.Find("Content") as RectTransform;
                 if(childContent!=null&&childContent.gameObject.activeInHierarchy)
+                {
                     LayoutRebuilder.ForceRebuildLayoutImmediate(childContent);
+                    var childView=nested.GetComponent<AuiView>();
+                    if(childView!=null&&childView.RefreshNativeFitGrids())
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(childContent);
+                }
             }
             for(int e=0;e<c.Rects.Length;e++) if(c.Rects[e]!=null)c.BasePos[e]=c.Rects[e].anchoredPosition;
             if(c.View!=null)

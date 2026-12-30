@@ -410,6 +410,7 @@ namespace Armagan.AUI
             Enter(contentGroup, contentRect, showKind, showDur, slideFrom, scaleFrom, contentRect != null ? BasePos(contentRect) : Vector2.zero, ref _fadeH, ref _scaleH, ref _slideH);
             ScheduleSnap(showDur);
             MarkLayoutDirty();
+            StartNativeFitGrids();
             WakeChildViews(0);
             if (attach != null) attach._OnViewShown();
             OnShown();
@@ -440,6 +441,7 @@ namespace Armagan.AUI
             SnapShown(contentGroup, contentRect, contentRect != null ? BasePos(contentRect) : Vector2.zero);
             _visible = true;
             MarkLayoutDirty();
+            StartNativeFitGrids();
             WakeChildViews(0);
             if (attach != null) attach._OnViewShown();
             OnShown();

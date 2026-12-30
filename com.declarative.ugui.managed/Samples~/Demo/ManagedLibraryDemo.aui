@@ -4,7 +4,7 @@
     view { align: stretch; show: none; gap: 6; }
     .library-bar { flex-direction: row; align: center; gap: 8; }
     .library-filters { flex-direction: row; wrap: true; align: start; justify: start; padding: 2 4; gap: 8; background: var(--panel); }
-     .library-filter { width: 144; height: 40; padding: 4 10; }
+    .library-filter { width: 144; height: 40; padding: 4 10; }
     .library-row { flex-direction: row; align: center; height: 36; padding: 4 12; gap: 12; background: sprite(Rounded8) var(--card); }
     .library-row:hover { background: var(--chip); }
     .library-id { width: 70; font-size: 15; color: var(--muted); }
@@ -14,11 +14,11 @@
     .library-list { gap: 4; grow: 1; align: stretch; }
   </style>
   <text class="title">Album catalogue</text>
-  <panel id="filters" class="library-filters">
+  <panel id="filters" class="library-filters" grid-fit="true">
     <button class="library-filter" onclick="All">All albums</button>
-    <button class="library-filter" onclick="ShortList" style="width: 136; margin: 0 4">Shortlist</button>
+    <button class="library-filter" onclick="ShortList">Shortlist</button>
     <button class="library-filter" onclick="EmptyList">Empty</button>
-    <text text="{summary}" style="width: 140; height: 36; margin: 2"/>
+    <text text="{summary}" style="width: 144; height: 40"/>
   </panel>
   <repeat id="albums" max="6" onselect="Pick" class="library-list">
     <panel class="library-row">

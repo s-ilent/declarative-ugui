@@ -29,6 +29,20 @@ view { padding: 16; gap: 10; align: stretch; }
 
 Automatic sizing can use the size Unity or TextMeshPro calculates for the content. Native layouts support percentages and margins within limits; percentage sizes need a parent with a calculable dimension. Use cells of the same outer size for responsive grids and fixed-size panels for wrapping elements of different sizes. The package does not promise general CSS sizing or every combination of nested flex layouts. The importer reports unsupported constraints in its diagnostics. Resize the generated Canvas to check how your layout behaves.
 
+### Width-fitted runtime grids
+
+In a native AUI runtime view, opt into `grid-fit="true"` on a uniform wrapping panel. Its fixed cell width becomes the desired minimum width; the fixed cell height stays unchanged. The grid selects as many columns as fit, then expands their widths equally to occupy the available content width. At narrow widths it becomes a single column, without recreating any controls.
+
+```xml
+<panel id="actions" grid-fit="true"
+    style="flex-direction: row; wrap: true; align: start; gap: 8; padding: 4">
+  <button id="all" style="width: 140; height: 40">All</button>
+  <button id="recent" style="width: 140; height: 40">Recent</button>
+</panel>
+```
+
+Place this panel in a column with `align: stretch` and an allocated width, leaving the panel's own width and height automatic. The grid's preferred height follows its row count. At widths below the desired minimum, the single column compresses to the available space. Cell widths include no margins; use padding inside each cell. A fitted grid cannot be repeated, pooled or nested inside another fitted grid. Ordinary fixed-cell wrapping still works without an AUI runtime. See the filter controls in NativeLibraryDemo and ManagedLibraryDemo.
+
 Set `backend="baked"` for a fixed-size view. The original AUI solver generates fixed RectTransforms. Some interactive or scroll controls are available only in native mode. For advanced dynamic layouts and bound values, use the optional runtime with its original solver.
 
 ## Elements

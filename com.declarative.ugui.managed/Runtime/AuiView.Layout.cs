@@ -42,6 +42,58 @@ namespace Armagan.AUI.Managed
 
         [Header("Layout tables (baked by the AUI builder; see AuiLayoutTables)")]
         [HideInInspector] public bool layoutEnabled;
+        // Optional width-fitted native grids. Specs: minimum cell width,
+        // horizontal gap, horizontal padding, maximum authored columns.
+        [HideInInspector] public GridLayoutGroup[] nativeFitGrids;
+        [HideInInspector] public RectTransform[] nativeFitGridRects;
+        [HideInInspector] public Vector4[] nativeFitGridSpecs;
+        private bool _nativeFitPending;
+
+        // One implementation for import, editor preview and both runtimes.
+        // Unity's GridLayoutGroup remains responsible for all row placement,
+        // child activation and preferred height; only its column recipe changes.
+        public static bool FitNativeGrid(GridLayoutGroup grid,RectTransform rect,Vector4 spec)
+        {
+            if(grid==null||rect==null||spec.x<=0||spec.w<1)return false;
+            float width=rect.rect.width-spec.z;
+            if(width<=0)return false;
+            int columns=Mathf.Clamp(Mathf.FloorToInt((width+spec.y+.0001f)/(spec.x+spec.y)),1,(int)spec.w);
+            float cell=Mathf.Max(0,(width-(columns-1)*spec.y)/columns);
+            bool changed=false;
+            if(grid.constraintCount!=columns){grid.constraintCount=columns;changed=true;}
+            Vector2 size=grid.cellSize;
+            if(Mathf.Abs(size.x-cell)>.001f){grid.cellSize=new Vector2(cell,size.y);changed=true;}
+            return changed;
+        }
+
+        public bool RefreshNativeFitGrids()
+        {
+            if(layoutEnabled||nativeFitGrids==null||nativeFitGridRects==null||nativeFitGridSpecs==null||
+                nativeFitGridRects.Length!=nativeFitGrids.Length||nativeFitGridSpecs.Length!=nativeFitGrids.Length)return false;
+            bool changed=false;
+            for(int i=0;i<nativeFitGrids.Length;i++)
+                if(nativeFitGridRects[i]!=null&&nativeFitGridRects[i].gameObject.activeInHierarchy&&
+                    FitNativeGrid(nativeFitGrids[i],nativeFitGridRects[i],nativeFitGridSpecs[i]))changed=true;
+            return changed;
+        }
+
+        private void StartNativeFitGrids()
+        {
+            if(layoutEnabled||!_visible||content==null||!content.activeInHierarchy||
+                nativeFitGrids==null||nativeFitGrids.Length==0||_nativeFitPending)return;
+            RefreshNativeFitGrids();
+            _nativeFitPending=true;
+            AuiManagedScheduler.Frames(this, _AuiFollowFitGrids, 1);
+        }
+
+        // Only opted-in, visible views schedule this check. Setters are
+        // change-guarded, so stable dimensions do not dirty the layout.
+        public void _AuiFollowFitGrids()
+        {
+            _nativeFitPending=false;
+            if(!_visible||content==null||!content.activeInHierarchy)return;
+            StartNativeFitGrids();
+        }
         [HideInInspector] public int layLangCount = 1;
         [HideInInspector] public float layRootW, layRootH;
         [HideInInspector] public int[] layParent, layFirstChild, layNextSibling, layKind, layFlags, layJustify, layAlign, layAnchor, layRepeat, laySizeKind, layEdgeKind;
@@ -136,7 +188,9 @@ namespace Armagan.AUI.Managed
         /// </summary>
         public void _AuiWake()
         {
-            if (!_started || !_layoutReady) return;
+            if (!_started) return;
+            StartNativeFitGrids();
+            if (!_layoutReady) return;
             _layoutDirty = true;
             if (_autoRelayout) AuiManagedScheduler.Frames(this, _AuiSolveLayout, 1);
         }

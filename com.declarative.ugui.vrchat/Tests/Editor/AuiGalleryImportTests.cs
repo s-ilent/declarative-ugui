@@ -291,6 +291,41 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void NativeLibraryFilterGridUsesLiveWidthAndPreservesButtons()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeLibraryDemo")),scene);
+                var view=instance.GetComponentInChildren<AuiView>(true);
+                Assert.AreEqual(1,view.nativeFitGrids.Length);
+                var grid=view.nativeFitGrids[0];
+                Assert.AreEqual("panel#filters",grid.name);
+                var rect=view.nativeFitGridRects[0];
+                var buttons=grid.GetComponentsInChildren<Button>(true);
+                Assert.AreEqual(3,buttons.Length);
+                var root=(RectTransform)view.transform;
+                void Resize(float width,int columns)
+                {
+                    root.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
+                    Canvas.ForceUpdateCanvases();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                    view.RefreshNativeFitGrids();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                    Assert.AreEqual(columns,grid.constraintCount);
+                    float expected=(rect.rect.width-grid.padding.horizontal-(columns-1)*grid.spacing.x)/columns;
+                    Assert.AreEqual(expected,grid.cellSize.x,.01f);
+                    CollectionAssert.AreEqual(buttons,grid.GetComponentsInChildren<Button>(true));
+                }
+                Resize(620,3);
+                Resize(360,2);
+                Resize(250,1);
+                Resize(720,4);
+            }
+            finally{EditorSceneManager.ClosePreviewScene(scene);}
+        }
+
+        [Test]
         public void NativeRepeatPagesReuseSlotsAndMapOnlyVisibleRows()
         {
             var scene=EditorSceneManager.NewPreviewScene();
