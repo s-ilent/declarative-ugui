@@ -1,8 +1,10 @@
 package_path	upstream_path	status	license	sha256
-Documentation~/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5a202b0bc839231476cfd688c329933a55ee18fbe97eb5a733
-Documentation~/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
-Documentation~/THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	MPL-2.0	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed
-Documentation~/USAGE.md	AUI/USAGE.md	verbatim	MPL-2.0	c25b065e0ff2b0a5e99aac02644532df7156eb1f9e7b6d217721f479ecab4fa6
+Documentation~/Developer/Integration-notes.md	AUI/README.md	modified	MPL-2.0	16aed1bc9716590421ff9c18272224dda2874957a0cd4f50eae58f4b641d55ec
+Documentation~/README.md	-	new	MPL-2.0	1d0a60d135ac163e282a683c9615aa28dc98394ccd8ac429dce0d9e91b843e7a
+Documentation~/Upstream/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5a202b0bc839231476cfd688c329933a55ee18fbe97eb5a733
+Documentation~/Upstream/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
+Documentation~/Upstream/THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	MPL-2.0	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed
+Documentation~/Upstream/USAGE.md	AUI/USAGE.md	verbatim	MPL-2.0	c25b065e0ff2b0a5e99aac02644532df7156eb1f9e7b6d217721f479ecab4fa6
 Editor/Armagan.AUI.Editor.asmdef	AUI/Editor/Armagan.AUI.Editor.asmdef	modified	MPL-2.0	6ad9a3554ce9ed5ea37e3094de6de068fac6683da33f9f69833f09100b2a9216
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	8c2422bb1ea66937510ed67b0ab1eee0d7f22cd6f96ac4735f2366bc626931d7
 Editor/AuiViewEditor.cs	AUI/Editor/AuiViewEditor.cs	modified	MPL-2.0	2fa7c1f2861208a9d377e4a94379cf88d5744fa7a61cf0d89e64924595257a10
@@ -78,7 +80,7 @@ Icons/wand-sparkles.svg	AUI/Icons/wand-sparkles.svg	verbatim	MPL-2.0	3a64be62775
 Icons/x.svg	AUI/Icons/x.svg	verbatim	MPL-2.0	942f4cc7574179270b365b48a615423dcf5cb0e5527feb7b69f9dd636cd36155
 Icons/zap.svg	AUI/Icons/zap.svg	verbatim	MPL-2.0	2256d7fef5a72329701f5036c7c193e52abc10c6020db1f2439aaf7fd5dcc96d
 LICENSE	AUI/LICENSE	verbatim	MPL-2.0	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
-README.md	AUI/README.md	modified	MPL-2.0	df433bb22981fd5a156f6d33cd6230120a0e9fff3edab89beab59f881b3a2bd5
+README.md	AUI/README.md	modified	MPL-2.0	b2179e9616f54a1006e0b322bda9dff3dab0d62f0e86ea24981ab96bc46086dd
 Runtime/Armagan.AUI.U#.asset	AUI/Runtime/Armagan.AUI.U#.asset	verbatim	MPL-2.0	a7f702010c7f36885fe0c987c582a42af6dc9b3e1c30a5ccac44e70e9b37a27a
 Runtime/Armagan.AUI.asmdef	AUI/Runtime/Armagan.AUI.asmdef	modified	MPL-2.0	03341bfe39c41e9f3aab27160f88e534d281f80721ce8b68dadb7e76c6106aea
 Runtime/AuiAttach.asset	AUI/Runtime/AuiAttach.asset	verbatim	MPL-2.0	6ed0821602d1ce451ba009962884699649cfed77dc399d0e24a51076416f12b6
@@ -183,4 +185,4 @@ UpstreamReference~/Editor/Model/AuiViewAsset.cs	AUI/Editor/Model/AuiViewAsset.cs
 lang/en.json	AUI/lang/en.json	verbatim	MPL-2.0	c58a7ed03c8c2ddf82805476f88926dcfe63b3a83e72d09f0ab4fff3d1122954
 lang/ja.json	AUI/lang/ja.json	verbatim	MPL-2.0	1735a6622c8e3aea56ab11ea85c3886cfe4cad8a90af6a169edc67c56b5d81d6
 lang/tr.json	AUI/lang/tr.json	verbatim	MPL-2.0	f8b96911924073ba166457f5d745062d19af6faffa7f518393b28dd31824ae24
-package.json	AUI/package.json	modified	MPL-2.0	c93300021a9b5cf0f20057e4b03e1a5c3b61fa07f0e59da26ba4f4146111db7b
+package.json	AUI/package.json	modified	MPL-2.0	d94fcf9883644132d6b0ac63b71bcf22ed6ccfb7bddd042623ec51ff923d29ae

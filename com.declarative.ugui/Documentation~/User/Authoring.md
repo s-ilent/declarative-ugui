@@ -1,0 +1,95 @@
+# Authoring interfaces
+
+## Structure first, styling second
+
+A view is a tree of elements. The layout follows the order of children in the source unless you explicitly position them outside the flow. Give each generated element a stable ID and use classes to share styles. AUI uses a subset of HTML- and CSS-like syntax; it does not implement a browser's full layout engine.
+
+To share a stylesheet between views, put `Common.auis` beside them and reference it with `<link href="Common.auis"/>`. The importer also recognises a stylesheet with the same base filename as a view. Styles can be inline, in a `<style>` block, or in a linked sheet. Tag selectors, classes, state selectors, variables and inline styles are supported; descendant CSS selectors are not.
+
+```css
+view { padding: 16; gap: 10; align: stretch; }
+.row { flex-direction: row; align: center; gap: 8; }
+.label { width: 140; }
+.field { grow: 1; min-width: 100; shrink: 1; }
+```
+
+## Flow layout
+
+| Style | Purpose |
+| --- | --- |
+| `flex-direction: row` | Place children horizontally; the default is a column. |
+| `gap: 8` | Space between siblings. |
+| `padding: 8 12` | Inner spacing (vertical, horizontal). |
+| `margin: 4 0` | Outer spacing around an element. |
+| `align: stretch` | Fill the available cross-axis space. |
+| `justify: center` | Centre content along the main axis. `space-between` distributes free space. |
+| `width: 120; height: 36` | Preferred element dimensions. |
+| `grow: 1` | Share surplus main-axis space with other growing children. |
+| `shrink: 1; min-width: 80` | Allow compression without going below a minimum width. |
+
+Automatic sizing can use the size Unity or TextMeshPro calculates for the content. Native layouts support percentages and margins within limits; percentage sizes need a parent with a calculable dimension. Use cells of the same outer size for responsive grids and fixed-size panels for wrapping elements of different sizes. The package does not promise general CSS sizing or every combination of nested flex layouts. The importer reports unsupported constraints in its diagnostics. Resize the generated Canvas to check how your layout behaves.
+
+Set `backend="baked"` for a fixed-size view. The original AUI solver generates fixed RectTransforms. Some interactive or scroll controls are available only in native mode. For advanced dynamic layouts and bound values, use the optional runtime with its original solver.
+
+## Elements
+
+| Element | What it creates |
+| --- | --- |
+| `view`, `panel`, `div` | Root or container |
+| `text` | TextMeshPro label |
+| `button`, `toggle`, `slider`, `input`, `select`, `progress` | Native controls and indicators |
+| `tabs` and `pages` | Page selection and content |
+| `scroll` | ScrollRect with a masked viewport |
+| `image`, `rawimage`, `icon` | Sprite, texture or procedural icon where supported |
+| `prefab` | Existing RectTransform prefab or imported component |
+| `spacer` | Fixed or flexible space |
+
+A scroll region needs a defined or flexible viewport height. Use `scrollbar="auto"` for the ordinary auto-hiding scrollbar. Open the sample browser for a complete scroll layout. The runtime also supports repeated elements, list controls and pagination.
+
+For reusable UI, make shared .auis classes, inline components with explicit template IDs, or component-mode .aui assets referenced through `<prefab id="toolbar" src="Toolbar.aui"/>`. The native importer incorporates the referenced prefab into the generated view. Do not assume it remains a live nested prefab instance. Direct scene authoring can use linked instances.
+
+In a native AUI runtime view, a referenced component normally has its declared preview size. Set an instance width or height explicitly to `auto` when you want the parent layout to measure its live content instead. For example, `NativeAudioRack.aui` in the VRChat demo lets each channel strip grow in height when its labels wrap. The child must use native layout and `show: none` or `show: fade`. This is not available for baked children, pooled/repeated owners or grid and percentage-partition cells.
+
+## Text and fonts
+
+Use literal text inside a label or button. Set `wrap="true"` on long labels and let their height grow; `ellipsis="true"` is available when truncation is intentional. Use a project TMP font asset, not the raw TTF or OTF file. Set a default in the importer or choose a face in a shared stylesheet.
+
+```css
+@font-face {
+  font-family: Interface;
+  src: url("Assets/Fonts/Interface Regular SDF.asset");
+  font-weight: 400;
+}
+view { font-family: Interface; font-size: 18; }
+.heading { font-size: 26; font-weight: 700; }
+.caption { color: #B9D7EC; }
+```
+
+Replace the path with your own font asset. Register actual bold and italic faces if you need them. Use `font-asset` on a label to override the family. `font-material` selects a compatible TMP material preset. Rich labels support TMP markup when escaped as XML text, for example:
+
+```xml
+<text id="hint" rich="true" wrap="true">&lt;b&gt;Tip:&lt;/b&gt; resize this panel.</text>
+```
+
+Font fallback, glyph coverage and line breaking depend on the project's TMP configuration. The optional AUI runtime has additional localization and font baking workflows.
+
+## Images and graphics
+
+Asset paths resolve relative to the source or as exact `Assets/...` or `Packages/...` paths. An `image` references a Sprite; a `rawimage` references a Texture or RenderTexture. For example:
+
+```xml
+<image id="cover" src="Artwork/Cover.png" style="width: 96; height: 96" mode="fit"/>
+```
+
+Use `background: #263748` for flat panel fills, `background: sprite(Card.png)` for a sprite background or `material="Assets/UI/Card.mat"` for compatible custom material assets. For rounded corners, gradients and shadows without background textures, see [Presentation](Presentation.md).
+
+For decorative layers outside the layout flow, use `anchor: fill` or absolute positioning and insets where supported. Use flow layout for the main interface and absolute positioning for overlays. `clip="true"` applies rectangular clipping on supported containers. Procedural rounded corners do not change the clipping or hit region.
+
+## Common issues
+
+- **Elements overlap:** check whether the importer can calculate the sizes of parents and children. Use grow/shrink and min sizes before reaching for absolute positions.
+- **Blank or truncated labels:** check the font asset, glyph coverage, wrapping, width, height and diagnostics. Let labels size themselves vertically where possible.
+- **A source fails to import:** check IDs, XML structure, exact asset paths and supported style declarations. Check the importer diagnostics. There is no generic browser CSS fallback.
+- **Scene references break on reimport:** keep the ID and element type stable, and keep authored wiring in scene instances or wrapper prefabs.
+
+Next: [Controls and interaction](Interaction.md).

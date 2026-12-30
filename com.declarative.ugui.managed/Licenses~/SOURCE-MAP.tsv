@@ -1,4 +1,5 @@
 package_path	upstream_path	status	license	sha256
+Documentation~/Developer/Integration-notes.md	-	new	MPL-2.0	48b79a15d17be57ce36cfffacad692e34065cf4c54feff04d09a0b46926b69da
 Editor/Armagan.AUI.Managed.Editor.asmdef	-	new	MPL-2.0	164ed541f7391a230f24fe8fa7e6e07a343b5f4f9e30b18551b15a584cd86b5a
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	10ae5f2c729ad94af6958b4f9006b51a909ae7bec233c861e1150c65b9fa55bc
 Editor/Build/AuiBuildReport.cs	AUI/Editor/Build/AuiBuildReport.cs	modified	MPL-2.0	e2738c3aa925b985661348a923668b32aacda00b5152c09c212d90ff5a6b0be8
@@ -61,7 +62,7 @@ Icons/x.svg	AUI/Icons/x.svg	verbatim	MPL-2.0	942f4cc7574179270b365b48a615423dcf5
 Icons/zap.svg	AUI/Icons/zap.svg	verbatim	MPL-2.0	2256d7fef5a72329701f5036c7c193e52abc10c6020db1f2439aaf7fd5dcc96d
 LICENSE	-	new	MPL-2.0	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
 NOTICE.md	-	new	MPL-2.0	b6c19ded1a85379c115915579b95d4f0c418e262b321429fda171d032d41814b
-README.md	-	new	MPL-2.0	266e2794c8fa9fda6e3614ba20c5e94f4c751410267d8f843de3aa4fc8106f2d
+README.md	-	new	MPL-2.0	f0bdf990588125ecff49e181120a243776c6026e610efff43cb0ec219a75ed51
 Runtime/Armagan.AUI.Managed.asmdef	-	new	MPL-2.0	2b3492f84d78ffaf9478e2a5c8f0ccfa4ed5b2bb0b483a9dc2cae7291f6885a2
 Runtime/AuiColorPicker.cs	AUI/Runtime/AuiColorPicker.cs	modified	MPL-2.0	21091ca9656b233b4a36f170eaedd17b95b6d41646767be902acd2e3cc40295b
 Runtime/AuiFontSet.cs	AUI/Runtime/AuiFontSet.cs	modified	MPL-2.0	79945a4790a351bf031208181358a5506611947558f4764ea234400c18eaa329
@@ -107,4 +108,4 @@ Tools~/sync-runtime.mjs	-	new	MPL-2.0	17274f31c77b7b94b738a36211772f9272f52d0d5e
 lang/en.json	AUI/lang/en.json	verbatim	MPL-2.0	c58a7ed03c8c2ddf82805476f88926dcfe63b3a83e72d09f0ab4fff3d1122954
 lang/ja.json	AUI/lang/ja.json	verbatim	MPL-2.0	1735a6622c8e3aea56ab11ea85c3886cfe4cad8a90af6a169edc67c56b5d81d6
 lang/tr.json	AUI/lang/tr.json	verbatim	MPL-2.0	f8b96911924073ba166457f5d745062d19af6faffa7f518393b28dd31824ae24
-package.json	-	new	MPL-2.0	9e0ce6d9e887d54fce86b736880c45b6f5d0638a8bfae26f6015a666b2589e28
+package.json	-	new	MPL-2.0	62b90e33de463d1067920eef6ad25e3bf32fafbd2e2e5075355790ebd411920d

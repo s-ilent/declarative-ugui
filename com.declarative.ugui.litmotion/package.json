@@ -9,5 +9,7 @@
     "com.annulusgames.lit-motion": "2.0.2",
     "com.unity.ugui": "1.0.0"
   },
-  "license": "MPL-2.0"
+  "license": "MPL-2.0",
+  "documentationUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/com.declarative.ugui.litmotion/README.md",
+  "changelogUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/CHANGELOG.md"
 }

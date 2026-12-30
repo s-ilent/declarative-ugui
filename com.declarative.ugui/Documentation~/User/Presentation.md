@@ -1,0 +1,106 @@
+# Presentation and procedural graphics
+
+Import **Layered presentation guide** from Package Manager. Open **00 Start Here/PresentationShowcase.aui** in a scene with your normal EventSystem and enter Play Mode. Try the tabs, styled controls and dialogs. Open an example in **01 Feature Guides** to try a particular feature separately.
+
+## Procedural surfaces
+
+Describe panels in a stylesheet instead of exporting an image for every size. A procedural UI shader draws rounded corners, gradients, multiple borders, shadows and bevels.
+
+```css
+.card {
+  padding: 12;
+  gap: 8;
+  background: linear-gradient(180deg, #42627E, #2A435B);
+  border-radius: 8;
+  border: #718FA8;
+  border-width: 1;
+  box-shadow: 0 4 8 #0008;
+}
+```
+
+Apply the class to a panel:
+
+```xml
+<panel id="card" class="card">
+  <text id="cardTitle">Audio settings</text>
+</panel>
+```
+
+Set `border-radius` to one value or four corner values. Choose `corner-curve: circular`, `parabolic`, or `cubic`. Add a second border band with `border2-color`/ `border2-width`, or inset and outer shadows with `box-shadow`. The AUI syntax takes a colour for `border`; set `border-width` separately rather than using the full CSS shorthand. Gradients accept two to four ordered stops.
+
+Native control parts have their own styling properties. For example:
+
+```css
+.level {
+  height: 32;
+  background: #192734;
+  border-radius: 4;
+  fill-background: #5DBCB0;
+  fill-border-radius: 3;
+  thumb-background: #E8F5FA;
+  thumb-border-radius: 9;
+}
+```
+
+Use `class="level"` on a native slider. The showcase also uses separate styles for progress fills, toggle boxes and marks, select popups and options, and other control parts. See the [full procedural style details](../PROCEDURAL-STYLE.md) for supported property values and backend limitations.
+
+Identical decoration recipes can share materials, but different masks, texture atlases, shadows and draw order can split Unity batches. Measure performance rather than assuming a particular draw-call count. Rounded corners do not change the rectangular clipping and input regions of uGUI.
+
+## Interactive states and animations
+
+For simple buttons use style state selectors:
+
+```css
+.action { background: #36546F; border-radius: 6; transition: background .12s linear; }
+.action:hover { background: #4E7899; }
+.action:pressed { background: #2A435B; }
+.action:disabled { background: #596879; }
+```
+
+To animate the appearance of a native imported view's composite buttons, use `animate="true"` and `state-owner="button"` on decorative descendants. Open the MotionGuide sample for a complete example. Entry, exit, and stagger styles describe view or page transitions without hand-authoring animation clips.
+
+The base importer defaults to Unity Animator. When **AUI Runtime** is off, choose **Presentation backend** in the Inspector:
+
+| Backend | Best starting point |
+| --- | --- |
+| Animator | Built-in Unity, no optional packages; first sample to try. |
+| VRCTween | VRChat world with the VRChat integration; prepare its runtime program if prompted. |
+| LitMotion | Ordinary Unity with the [LitMotion adapter](../../../com.declarative.ugui.litmotion/README.md). |
+
+The original AUI runtime uses its own state/transition mechanisms when enabled. The optional presentation drivers are for native imported views with AUI Runtime off. Feature support varies, especially for advanced overlays and focus management.
+
+## Pages, dialogs and tooltips
+
+`tabs` can control a named `pages` group. For example:
+
+```xml
+<panel id="pageHost" style="grow: 1; gap: 8; align: stretch">
+  <tabs id="navigation" for="sections" style="height: 38; flex-direction: row; gap: 8">
+    <tab id="libraryTab" page="library" style="grow: 1">Library</tab>
+    <tab id="settingsTab" page="settings" style="grow: 1">Settings</tab>
+  </tabs>
+  <pages id="sections" default="library" mode="crossfade" style="grow: 1">
+    <page id="library"><text id="libraryText">Your library</text></page>
+    <page id="settings"><text id="settingsText">Your settings</text></page>
+  </pages>
+</panel>
+```
+
+The sample provides styled active tabs, a shared modal dialog, a contextual tooltip and page transitions. Use individual guides for nested navigation, shared overlays and contextual menus, and the optional tween templates for advanced focus or navigation history. Tooltips have rules for their target, position and delay. Check the runtime sample for your target control and backend, as the syntax and support vary.
+
+### Runtime tooltips
+
+In VRChat and managed AUI runtime views, buttons, sliders, selects, toggles, tabs and inputs can contain a decorative tooltip panel. For example, with AUI Runtime enabled:
+
+```xml
+<slider id="level" bind="{level}" min="0" max="1" style="height: 32">
+  <panel id="tip" tooltip-side="above" tooltip-delay=".35" tooltip-viewport="true"
+         style="width: 180; height: 72; padding: 8; background: #263748; border-radius: 5">
+    <text id="tipText" wrap="true">Adjust the output level.</text>
+  </panel>
+</slider>
+```
+
+Use one tooltip, with fixed positive dimensions, as the control's final child. For sliders and inputs it must be the only child; for selects put it after the options. Choose a side, delay in seconds and optional viewport fitting. Leaving or pressing the control dismisses the tooltip; opening a select also dismisses it. Tooltips do not intercept clicks or take space in the layout. Keep them out of clipped or scrolling ancestors. See `ProceduralRuntimeDemo.aui` in the VRChat demo.
+
+See [the presentation sample instructions](../../Samples~/Presentation/README.md) for the template setup. The [technical presentation reference](../PRESENTATION-BACKENDS.md) documents the more advanced backend-specific behavior. Before shipping, test pointer exit, cancellation, popup boundaries and interactions at the Canvas size you intend to use. For VRChat, test in the client as well as ClientSim.

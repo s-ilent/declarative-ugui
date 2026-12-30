@@ -9,8 +9,8 @@
   },
   "license": "MPL-2.0",
   "licensesUrl": "https://github.com/TheArmagan/AUI/blob/main/LICENSE",
-  "documentationUrl": "https://auidocs.thearmagan.workers.dev",
-  "changelogUrl": "https://github.com/TheArmagan/AUI/releases",
+  "documentationUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/com.declarative.ugui.vrchat/README.md",
+  "changelogUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/CHANGELOG.md",
   "dependencies": {
     "com.unity.vectorgraphics": "2.0.0-preview.25",
     "com.declarative.ugui": "0.3.0"

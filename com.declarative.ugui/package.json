@@ -20,5 +20,7 @@
       "path": "Samples~/Presentation"
     }
   ],
-  "license": "MPL-2.0 AND Apache-2.0"
+  "license": "MPL-2.0 AND Apache-2.0",
+  "documentationUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/com.declarative.ugui/README.md",
+  "changelogUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/CHANGELOG.md"
 }

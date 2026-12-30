@@ -18,5 +18,7 @@
       "description": "Interactive mixer, paged catalogue and virtual track browser.",
       "path": "Samples~/Demo"
     }
-  ]
+  ],
+  "documentationUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/com.declarative.ugui.managed/README.md",
+  "changelogUrl": "https://github.com/s-ilent/declarative-ugui/blob/main/CHANGELOG.md"
 }
