@@ -9,6 +9,44 @@ namespace DeclarativeUGUI.Tests
     {
         static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
         [Test]
+        public void NativeWrappingUsesOuterFootprintsOrFixedAuiRowBreaks()
+        {
+            const string cells=@"<panel id=""a"" style=""width: 100; height: 40""/><panel id=""b"" style=""width: 90; height: 34; margin: 2 5 4""/><panel id=""c"" style=""width: 100; height: 40""/>";
+            const string prefix=@"<view name=""Test"" id=""root"" width=""400"" height=""300""><panel id=""grid"" style=""width: 220; height: 150; flex-direction: row; wrap: true; align: start; gap: 8; padding: 4"">";
+            var r=Compile(prefix+cells+"</panel></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var grid=r.Doc.FindById("grid");
+            Assert.IsTrue(NativeAuthoring.UniformWrap(r,grid,out float w,out float h));
+            Assert.AreEqual(100,w);Assert.AreEqual(40,h);
+            var unequal=cells.Replace("width: 90","width: 120");
+            r=Compile(prefix+unequal+"</panel></view>");
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            grid=r.Doc.FindById("grid");
+            Assert.IsTrue(NativeAuthoring.FixedWrapHost(r,grid));
+            Assert.IsTrue(Compile(prefix.Replace("width: 220","width: auto")+unequal+"</panel></view>").HasErrors);
+            Assert.IsTrue(Compile(prefix+unequal.Replace(@"id=""b""",@"id=""b"" hidden=""true""")+"</panel></view>").HasErrors);
+            var host=new UnityEngine.GameObject("Grid",typeof(UnityEngine.RectTransform));
+            try
+            {
+                var hr=(UnityEngine.RectTransform)host.transform;hr.sizeDelta=new UnityEngine.Vector2(220,150);
+                foreach(var child in grid.Children)
+                {
+                    var go=new UnityEngine.GameObject(child.Id,typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement));
+                    go.transform.SetParent(hr,false);
+                    var rect=(UnityEngine.RectTransform)go.transform;
+                    DeclarativeUGUI.Editor.HorizonLayout.FixedWrap(rect,go.GetComponent<UnityEngine.UI.LayoutElement>(),r,child);
+                    var local=r.Layout[child.Index].Local;
+                    Assert.AreEqual(local.W,rect.rect.width,.01f);
+                    Assert.AreEqual(local.H,rect.rect.height,.01f);
+                    var point=hr.InverseTransformPoint(rect.TransformPoint(new UnityEngine.Vector3(rect.rect.xMin,rect.rect.yMax,0)));
+                    Assert.AreEqual(local.X,point.x-hr.rect.xMin,.01f);
+                    Assert.AreEqual(local.Y,hr.rect.yMax-point.y,.01f);
+                }
+            }
+            finally{UnityEngine.Object.DestroyImmediate(host);}
+        }
+
+        [Test]
         public void NativeFlowSlotsAcceptCrossPercentAndMargins()
         {
             const string markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"">

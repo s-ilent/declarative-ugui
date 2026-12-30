@@ -429,22 +429,19 @@ namespace Armagan.AUI.Core
             {
                 // Simulate the line breaks the layout pass will make, so the container's
                 // intrinsic height is the wrapped height and not one line.
-                float x = 0, y = 0, lineH = 0, widest = 0;
+                var cursor = new WrapCursor();
                 foreach (AuiNode c in n.Children)
                 {
                     if (!IsFlow(c)) continue;
                     AuiLayoutNode cl = _out[c.Index];
                     AuiBox m = S(c).Margin;
                     float cw = cl.IntrinsicW + m.Horizontal, ch = cl.IntrinsicH + m.Vertical;
-                    if (x > 0 && x + cw > availW + 0.01f) { x = 0; y += lineH + gap; lineH = 0; }
-                    x += cw + gap;
-                    lineH = System.Math.Max(lineH, ch);
-                    widest = System.Math.Max(widest, x - gap);
+                    cursor.Place(cw, ch, availW, gap);
                     flowCount++;
                 }
                 AuiBox pp = s.Padding;
-                w = System.Math.Min(availW, widest) + pp.Horizontal;
-                h = y + lineH + pp.Vertical;
+                w = System.Math.Min(availW, cursor.Width) + pp.Horizontal;
+                h = cursor.Height + pp.Vertical;
                 return;
             }
             foreach (AuiNode c in n.Children)
@@ -812,23 +809,37 @@ namespace Armagan.AUI.Core
             return c.Tag == "text" || _out[c.Index].ContentSized;
         }
 
+        // One upstream row-breaking rule for measurement, placement and the
+        // native fixed-width wrapping adapter. Dimensions include outer margins.
+        public struct WrapCursor
+        {
+            float x, y, lineH, widest;
+            public float Width => widest;
+            public float Height => y + lineH;
+            public AuiRect Place(float w,float h,float available,float gap)
+            {
+                if(x>0&&x+w>available+0.01f){x=0;y+=lineH+gap;lineH=0;}
+                var result=new AuiRect(x,y,w,h);
+                x+=w+gap;
+                lineH=System.Math.Max(lineH,h);
+                widest=System.Math.Max(widest,x-gap);
+                return result;
+            }
+        }
+
         private void LayoutWrap(AuiNode n, AuiResolvedStyle s, List<AuiNode> flow, AuiRect content, AuiRect parentAbs)
         {
-            float gap = s.Gap;
-            float x = 0, y = 0, lineH = 0;
+            var cursor=new WrapCursor();
             foreach (AuiNode c in flow)
             {
                 AuiLayoutNode cl = _out[c.Index];
                 AuiBox m = S(c).Margin;
-                float w = cl.IntrinsicW + m.Horizontal, h = cl.IntrinsicH + m.Vertical;
-                if (x > 0 && x + w > content.W + 0.01f) { x = 0; y += lineH + gap; lineH = 0; }
-                var r = new AuiRect(content.X + x + m.Left, content.Y + y + m.Top, cl.IntrinsicW, cl.IntrinsicH);
+                var outer=cursor.Place(cl.IntrinsicW+m.Horizontal,cl.IntrinsicH+m.Vertical,content.W,s.Gap);
+                var r = new AuiRect(content.X + outer.X + m.Left, content.Y + outer.Y + m.Top, cl.IntrinsicW, cl.IntrinsicH);
                 Layout(c, r, new AuiRect(parentAbs.X + r.X, parentAbs.Y + r.Y, r.W, r.H));
-                x += w + gap;
-                lineH = System.Math.Max(lineH, h);
             }
-            if (y + lineH > content.H + 0.5f)
-                _d.Warning(AuiCodes.LayoutOverflow, "<" + n.Tag + "> wraps to " + AuiNum.Fmt(y + lineH) + " mm but has " + AuiNum.Fmt(content.H) + " mm.", n.Line, n.Column, n.Tag.Length + 1);
+            if (cursor.Height > content.H + 0.5f)
+                _d.Warning(AuiCodes.LayoutOverflow, "<" + n.Tag + "> wraps to " + AuiNum.Fmt(cursor.Height) + " mm but has " + AuiNum.Fmt(content.H) + " mm.", n.Line, n.Column, n.Tag.Length + 1);
         }
 
         private void LayoutRepeat(AuiNode n, AuiResolvedStyle s, AuiLayoutNode ln, AuiRect content, AuiRect parentAbs)

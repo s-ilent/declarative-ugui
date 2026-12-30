@@ -7,11 +7,11 @@
   <text id="status" class="muted">No SDK or runtime scripts required.</text>
   <panel id="items" class="grid" style="grow: 1">
     <button id="one" class="tile">One</button>
-    <button id="two" class="tile">Two</button>
-    <button id="three" class="tile">Three</button>
+    <button id="two" class="tile" style="width: 92; margin: 0 4">Two</button>
+    <button id="three" class="tile" style="height: 34; margin: 2 0 4">Three</button>
     <button id="four" class="tile">Four</button>
     <button id="five" class="tile">Five</button>
     <button id="six" class="tile">Six</button>
   </panel>
-  <text id="footer" style="text-align: center; font-size: 15">Resize the panel to reflow the tiles.</text>
+  <text id="footer" style="text-align: center; font-size: 15">Resize the panel to reflow differently inset tiles.</text>
 </view>

@@ -128,6 +128,32 @@ namespace DeclarativeUGUI.Editor
         static float ContentOffset(Vector2 edge,float start,float end)
             =>start+edge.y-edge.x*(start+end);
 
+        // Heterogeneous wrapping at a declared fixed panel width. Reuse the
+        // core AUI cursor, rather than implementing a second row breaker.
+        public static void FixedWrap(RectTransform rect,LayoutElement layout,AuiCompileResult r,AuiNode n)
+        {
+            var parent=r.Styles[n.Parent.Index];
+            var p=parent.Padding;
+            float available=Mathf.Max(0,parent.Width.Value-p.Horizontal);
+            var cursor=new AuiLayoutSolver.WrapCursor();
+            foreach(var child in n.Parent.Children)
+            {
+                var s=r.Styles[child.Index];
+                if(!NativeAuthoring.WrapItem(r,child))continue;
+                var m=s.Margin;
+                var outer=cursor.Place(s.Width.Value+m.Horizontal,s.Height.Value+m.Vertical,available,parent.Gap);
+                if(child!=n)continue;
+                layout.ignoreLayout=true;
+                rect.anchorMin=rect.anchorMax=new Vector2(0,1);
+                rect.pivot=new Vector2(.5f,.5f);
+                rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);
+                rect.anchoredPosition3D=new Vector3(p.Left+outer.X+m.Left+s.Width.Value*.5f,
+                    -(p.Top+outer.Y+m.Top+s.Height.Value*.5f),0);
+                rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+                return;
+            }
+        }
+
         // Shared anchor placement for the editor and the original runtime.
         public static void Tooltip(RectTransform rect,LayoutElement layout,AuiNode n,AuiResolvedStyle s)
         {

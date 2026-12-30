@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 47;
+        public const int BuilderVersion = 48;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -291,16 +291,10 @@ namespace Armagan.AUI.Editor
                     foreach(Transform child in host.transform)
                         if(!elementObjects.Contains(child.gameObject))
                             Ensure<LayoutElement>(child.gameObject).ignoreLayout=true;
-                    if(s.Wrap)
+                    if(s.Wrap&&!NativeAuthoring.FixedWrapHost(r,n))
                     {
-                        AuiResolvedStyle cell=null;
-                        foreach(var child in n.Children)
-                        {
-                            var candidate=r.Styles[child.Index];
-                            if(!candidate.IsAbsolute&&candidate.Anchor=="none"){cell=candidate;break;}
-                        }
-                        if(cell==null)continue;
-                        DeclarativeUGUI.Editor.HorizonLayout.Grid(Ensure<GridLayoutGroup>(host),s,new Vector2(cell.Width.Value,cell.Height.Value));
+                        NativeAuthoring.UniformWrap(r,n,out float width,out float height);
+                        DeclarativeUGUI.Editor.HorizonLayout.Grid(Ensure<GridLayoutGroup>(host),s,new Vector2(width,height));
                     }
                     else
                     {
@@ -330,6 +324,11 @@ namespace Armagan.AUI.Editor
                     rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
                     rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);
                     rect.anchoredPosition=new Vector2((p.Left-p.Right)*.5f,(p.Bottom-p.Top)*.5f);
+                    continue;
+                }
+                if(NativeAuthoring.FixedWrapItem(r,n))
+                {
+                    DeclarativeUGUI.Editor.HorizonLayout.FixedWrap((RectTransform)go.transform,le,r,n);
                     continue;
                 }
                 if(NativeAuthoring.PercentFlowItem(r,n))
@@ -431,7 +430,7 @@ namespace Armagan.AUI.Editor
                 var style=r.Styles[ni];
                 if(!NativeAuthoring.NeedsFlowSlot(style))continue;
                 var n=nodes[ni];var go=c.Objects[e];
-                if(NativeAuthoring.PercentFlowItem(r,n))continue;
+                if(NativeAuthoring.PercentFlowItem(r,n)||NativeAuthoring.FixedWrapItem(r,n))continue;
                 var rect=(RectTransform)go.transform;
                 var host=rect.parent;
                 int sibling=rect.GetSiblingIndex();

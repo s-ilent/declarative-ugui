@@ -125,7 +125,7 @@ namespace DeclarativeUGUI.Editor
             foreach(var pair in flowSlots)
             {
                 var id=pair.Key.Split('|')[1];
-                if(baked||!desired.TryGetValue(id,out var owner)||NativeAuthoring.PercentFlowItem(result,owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
+                if(baked||!desired.TryGetValue(id,out var owner)||NativeAuthoring.PercentFlowItem(result,owner)||NativeAuthoring.FixedWrapItem(result,owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
                     CheckDelete(pair.Value);
             }
             foreach(var pair in betweenGaps)
@@ -267,6 +267,11 @@ namespace DeclarativeUGUI.Editor
                     var rect=(RectTransform)go.transform; var le=Ensure<LayoutElement>(go);
                     Record(rect); HorizonLayout.FillOverlay(rect,le,result.Styles[n.Parent.Index]); Dirty(rect); Dirty(le);
                 }
+                else if(NativeAuthoring.FixedWrapItem(result,n))
+                {
+                    var rect=(RectTransform)go.transform;var le=Ensure<LayoutElement>(go);
+                    Record(rect);HorizonLayout.FixedWrap(rect,le,result,n);Dirty(rect);Dirty(le);
+                }
                 else if(NativeAuthoring.PercentFlowItem(result,n))
                 {
                     var rect=(RectTransform)go.transform;var le=Ensure<LayoutElement>(go);
@@ -405,7 +410,7 @@ namespace DeclarativeUGUI.Editor
                 if(n.Tag=="select") continue; // options are native dropdown data
                 bool isNew=!existing.TryGetValue(c.Id,out var child);
                 var style=result.Styles[c.Index];
-                bool slotted=!baked&&!NativeAuthoring.PercentFlowItem(result,c)&&NativeAuthoring.NeedsFlowSlot(style);
+                bool slotted=!baked&&!NativeAuthoring.PercentFlowItem(result,c)&&!NativeAuthoring.FixedWrapItem(result,c)&&NativeAuthoring.NeedsFlowSlot(style);
                 GameObject slot=null;
                 Transform host=childParent;
                 if(slotted)
@@ -699,17 +704,19 @@ namespace DeclarativeUGUI.Editor
         }
         void Group(GameObject go,AuiNode n,AuiResolvedStyle s)
         {
-            Type wanted=s.Wrap ? typeof(GridLayoutGroup) : s.IsRow ? typeof(HorizontalLayoutGroup) : typeof(VerticalLayoutGroup);
+            bool gridWrap=s.Wrap&&!NativeAuthoring.FixedWrapHost(result,n);
+            Type wanted=gridWrap ? typeof(GridLayoutGroup) : s.IsRow ? typeof(HorizontalLayoutGroup) : typeof(VerticalLayoutGroup);
             foreach (var group in go.GetComponents<LayoutGroup>())
                 if (group.GetType()!=wanted)
                 {
                     if (!(group is HorizontalLayoutGroup || group is VerticalLayoutGroup || group is GridLayoutGroup)) throw new InvalidOperationException("Unmanaged LayoutGroup on " + go.name + "; use keep=layout.");
                     Debug.LogWarning("[DUI] Layout direction/type changed: replacing " + group.GetType().Name + " on " + go.name); Delete(group);
                 }
-            if (s.Wrap)
+            if (gridWrap)
             {
-                var cell=n.Children.Select(c=>result.Styles[c.Index]).First(cs=>!cs.IsAbsolute&&cs.Anchor=="none"); var grid=Ensure<GridLayoutGroup>(go);
-                HorizonLayout.Grid(grid,s,new Vector2(cell.Width.Value,cell.Height.Value)); Dirty(grid);
+                NativeAuthoring.UniformWrap(result,n,out float width,out float height);
+                var grid=Ensure<GridLayoutGroup>(go);
+                HorizonLayout.Grid(grid,s,new Vector2(width,height)); Dirty(grid);
             }
             else
             {

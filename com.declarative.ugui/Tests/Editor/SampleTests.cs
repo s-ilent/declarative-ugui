@@ -214,6 +214,17 @@ namespace DeclarativeUGUI.Tests
                     Before(one,two,grid);
                     Assert.AreEqual(BoundsIn(one,grid).yMax,BoundsIn(two,grid).yMax,.5f,"Tiles must share a row at 480 units.");
                     Assert.Less(BoundsIn(five,grid).yMax,BoundsIn(one,grid).yMax,"Fifth tile must wrap onto a new row.");
+                    Assert.AreEqual(100,one.rect.width,.1f);
+                    Assert.AreEqual(92,two.rect.width,.1f);
+                    Assert.AreEqual(34,Find(instance,"three").rect.height,.1f);
+                    Assert.AreEqual(new Vector2(100,40),grid.GetComponent<GridLayoutGroup>().cellSize);
+                    Assert.AreEqual(100,((RectTransform)two.parent).rect.width,.1f);
+                    cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,360);
+                    Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(panel);Canvas.ForceUpdateCanvases();
+                    Assert.Less(BoundsIn(Find(instance,"four"),grid).yMax,BoundsIn(one,grid).yMax);
+                    Assert.AreEqual(92,two.rect.width,.1f);
+                    cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,size.x);
+                    Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(panel);Canvas.ForceUpdateCanvases();
                     foreach(string id in new[]{"one","two","three","four","five","six"}) Inside(grid,Find(instance,id));
                 }
                 else if(example=="AudioBrowser")

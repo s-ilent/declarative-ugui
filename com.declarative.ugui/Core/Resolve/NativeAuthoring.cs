@@ -132,7 +132,7 @@ namespace Armagan.AUI.Core
                     if(s.Length(key).IsPercent||s.Length(key).IsAuto)Error(r,n,"DUI014","Native "+key+" must be an absolute number.");
                 bool percentFlow=PercentFlowHost(r,n);
                 if(percentFlow)ValidatePercentFlow(r,n);
-                if(!PercentFlowItem(r,n)&&(HasMargin(s)||(!(s.IsAbsolute||s.Anchor!="none")&&(s.Width.IsPercent||s.Height.IsPercent))))
+                if(!PercentFlowItem(r,n)&&!WrapItem(r,n)&&(HasMargin(s)||(!(s.IsAbsolute||s.Anchor!="none")&&(s.Width.IsPercent||s.Height.IsPercent))))
                     ValidateFlowSlot(r,n,s);
                 var pad = s.Padding;
                 if (pad.Top != Math.Round(pad.Top) || pad.Right != Math.Round(pad.Right) || pad.Bottom != Math.Round(pad.Bottom) || pad.Left != Math.Round(pad.Left)) Error(r,n,"DUI015","Native RectOffset padding requires integral units.");
@@ -148,19 +148,7 @@ namespace Armagan.AUI.Core
                     }
                 }
                 if (n.Tag == "scroll" && (s.Wrap || s.Justify != "start")) Error(r,n,"DUI017","Scroll supports a single non-wrapping row or column with justify:start.");
-                if (s.Wrap)
-                {
-                    if (!Container(n) || n.Tag == "scroll" || n.Tag == "button" && n.Children.Count==0 || !s.IsRow || n.Children.Count == 0 || s.Align != "start" || s.Justify != "start") Error(r,n,"DUI018","Native wrap requires a nonempty row with align:start and justify:start (uniform grid cells).");
-                    float w = -1, h = -1;
-                    foreach (var c in n.Children)
-                    {
-                        var cs = r.Styles[c.Index];
-                        if(cs.IsAbsolute||cs.Anchor!="none")continue;
-                        if (!Fixed(cs.Width) || !Fixed(cs.Height) || cs.Width.Value <= 0 || cs.Height.Value <= 0 || cs.Grow != 0 || cs.Has("shrink") || cs.MinWidth.IsSet || cs.MaxWidth.IsSet || cs.MinHeight.IsSet || cs.MaxHeight.IsSet || (w >= 0 && (w != cs.Width.Value || h != cs.Height.Value))) Error(r,c,"DUI018","Grid cells must share fixed positive width/height and no flex/min/max overrides.");
-                        w = cs.Width.Value; h = cs.Height.Value;
-                    }
-                    if(w<0) Error(r,n,"DUI018","Grid needs at least one in-flow cell.");
-                }
+                if(s.Wrap)ValidateWrap(r,n,false);
                 if (n.Tag == "spacer" && n.HasAttribute("size") && (s.Width.IsSet || s.Height.IsSet || s.Grow > 0)) Error(r,n,"DUI019","A fixed spacer size cannot be combined with width, height or grow.");
                 if (n.Parent != null && n.Parent.Tag == "scroll" && (s.Grow > 0 || n.Tag=="spacer" && !n.HasAttribute("size") && !s.Width.IsSet && !s.Height.IsSet && !s.Has("grow"))) Error(r,n,"DUI020","A scroll content child cannot grow on the unconstrained scrolling axis; give it an intrinsic or explicit size.");
             }
@@ -194,6 +182,82 @@ namespace Armagan.AUI.Core
                     NativeLifecycle.Uses(child,cs)||
                     (child.Tag=="spacer"&&!child.HasAttribute("size")&&!cs.Has("grow")&&!cs.Width.IsSet&&!cs.Height.IsSet))
                     Error(r,child,"DUI016","Space-between needs ordinary source-owned flow children; put repeats or lifecycle targets in a containing panel and use explicit spacer sizes or grow.");
+            }
+        }
+
+        // A native wrapping grid owns uniform OUTER footprints, not necessarily
+        // uniform visible controls. The fixed-size heterogeneous case instead
+        // uses the original AUI row breaker and native top-left anchors.
+        public static bool WrapItem(AuiCompileResult r,AuiNode n)
+            =>n.Parent!=null&&r.Styles[n.Parent.Index].Wrap&&SpaceBetweenItem(n,r.Styles[n.Index]);
+
+        public static bool UniformWrap(AuiCompileResult r,AuiNode n,out float width,out float height)
+        {
+            width=height=-1;
+            bool equal=true;
+            foreach(var child in n.Children)
+            {
+                var s=r.Styles[child.Index];
+                if(!SpaceBetweenItem(child,s))continue;
+                var m=s.Margin;
+                float w=s.Width.Value+m.Horizontal,h=s.Height.Value+m.Vertical;
+                if(width<0){width=w;height=h;}
+                else if(Math.Abs(width-w)>.0001f||Math.Abs(height-h)>.0001f)equal=false;
+            }
+            return equal&&width>0&&height>0;
+        }
+
+        public static bool FixedWrapHost(AuiCompileResult r,AuiNode n)
+            =>r.Styles[n.Index].Wrap&&!UniformWrap(r,n,out _,out _);
+
+        public static bool FixedWrapItem(AuiCompileResult r,AuiNode n)
+            =>WrapItem(r,n)&&FixedWrapHost(r,n.Parent);
+
+        public static void ValidateWrap(AuiCompileResult r,AuiNode n,bool runtime)
+        {
+            var s=r.Styles[n.Index];
+            bool container=n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="page"||n.Tag=="modal"||
+                runtime&&n.Tag=="repeat"||!runtime&&IsButton(n)&&n.Children.Count>0;
+            if(!container||!s.IsRow||s.Align!="start"||s.Justify!="start"||s.Gap<0||Keep(n,"layout"))
+                Error(r,n,"DUI018","Native wrap requires a source-owned row with align:start, justify:start and nonnegative gap.");
+            if(n.Tag=="repeat")
+                foreach(var child in n.Children)
+                    if(child.Tag=="empty")Error(r,child,"DUI018","A native wrapping repeat cannot contain a separate empty-state cell; use an external conditional status.");
+            var padding=s.Padding;
+            if(padding.Left!=Math.Round(padding.Left)||padding.Right!=Math.Round(padding.Right)||
+                padding.Top!=Math.Round(padding.Top)||padding.Bottom!=Math.Round(padding.Bottom))
+                Error(r,n,"DUI018","Native wrap padding requires integral RectOffset units.");
+            bool uniform=UniformWrap(r,n,out float width,out float height);
+            bool repeated=n.Tag=="repeat"||n.Tag=="template";
+            for(var p=n.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="repeat"||p.Tag=="template")repeated=true;
+            if(width<=0||height<=0)
+                Error(r,n,"DUI018","Native wrap requires at least one positive fixed-size flow cell.");
+            foreach(var child in n.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(!SpaceBetweenItem(child,cs))continue;
+                var m=cs.Margin;
+                if(!Fixed(cs.Width)||!Fixed(cs.Height)||cs.Width.Value<=0||cs.Height.Value<=0||
+                    cs.Grow!=0||cs.Has("shrink")||cs.MaxWidth.IsSet||cs.MaxHeight.IsSet||
+                    cs.MinWidth.IsSet&&(!Fixed(cs.MinWidth)||cs.MinWidth.Value<0||cs.MinWidth.Value>cs.Width.Value)||
+                    cs.MinHeight.IsSet&&(!Fixed(cs.MinHeight)||cs.MinHeight.Value<0||cs.MinHeight.Value>cs.Height.Value)||
+                    Keep(child,"layout")||child.Tag=="repeat"||child.Tag=="pages"||child.Tag=="tabs"||child.Tag=="tab"||
+                    child.Tag=="spacer"&&child.HasAttribute("size")||m.Left<0||m.Right<0||m.Top<0||m.Bottom<0)
+                    Error(r,child,"DUI018","Wrap cells need positive fixed width/height and nonnegative margins, without flex, size-changing constraints or special layout ownership.");
+                if(HasMargin(cs)&&uniform&&(repeated||child.IsComponentTag||Keep(child,"active")||
+                    NativeMotion.UsesMotion(child)||NativeLifecycle.Uses(child,cs)))
+                    Error(r,child,"DUI018","Margined native grid cells require ordinary source-owned children outside repeat/parked templates.");
+                if(!uniform&&(child.HasAttribute("if")||Flag(child,"hidden")||cs.IsDisplayNone||Keep(child,"active")||
+                    NativeMotion.UsesMotion(child)||NativeLifecycle.Uses(child,cs)))
+                    Error(r,child,"DUI018","Unequal-footprint wrapping requires fixed membership; put conditional content inside a cell.");
+            }
+            if(!uniform)
+            {
+                if(n.Parent==null||!(n.Tag=="panel"||n.Tag=="div")||repeated||!Fixed(s.Width)||!Fixed(s.Height)||
+                    s.Width.Value<=0||s.Height.Value<=0||s.Grow!=0||s.Number("shrink",0)!=0||
+                    s.MinWidth.IsSet||s.MaxWidth.IsSet||s.MinHeight.IsSet||s.MaxHeight.IsSet)
+                    Error(r,n,"DUI018","Unequal outer wrap footprints require a non-repeated panel with fixed width and height and no flex/min/max. Use equal outer footprints for responsive native wrapping.");
             }
         }
 

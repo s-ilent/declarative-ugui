@@ -157,7 +157,7 @@ namespace Armagan.AUI.Managed.Editor
             else if(s.Justify=="space-between") NativeAuthoring.ValidateSpaceBetween(r,n,s);
             if(s.MinWidth.IsPercent||s.MinHeight.IsPercent)
                 Error(r,n,"DUI302","Native runtime flow does not implement percentage min sizes.");
-            if(!NativeAuthoring.PercentFlowItem(r,n)&&(NativeAuthoring.HasMargin(s)||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent))))
+            if(!NativeAuthoring.PercentFlowItem(r,n)&&!NativeAuthoring.WrapItem(r,n)&&(NativeAuthoring.HasMargin(s)||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent))))
                 NativeAuthoring.ValidateFlowSlot(r,n,s);
             if(s.Has("shrink")&&s.Number("shrink",0)!=0&&s.Number("shrink",0)!=1)
                 Error(r,n,"DUI302","Native shrink accepts 0 or 1.");
@@ -198,23 +198,7 @@ namespace Armagan.AUI.Managed.Editor
             if(n.Tag=="scroll"&&(s.Wrap||s.Justify!="start"))Error(r,n,"DUI302","Native scroll requires a single non-wrapping row or column with justify:start.");
             if(n.Parent?.Tag=="scroll"&&r.Styles[n.Parent.Index].IsRow&&s.Grow>0)
                 Error(r,n,"DUI302","Horizontal scroll children need intrinsic or explicit widths, not growth on the unbounded axis.");
-            if(s.Wrap)
-            {
-                if(!s.IsRow||s.Align!="start"||s.Justify!="start"||n.Children.Count==0) Error(r,n,"DUI302","Native wrapping requires an aligned row of uniform fixed-size cells.");
-                else
-                {
-                    AuiResolvedStyle first=null;
-                    foreach(var child in n.Children)
-                    {
-                        var cs=r.Styles[child.Index];
-                        if(cs.IsAbsolute||cs.Anchor!="none")continue;
-                        if(first==null)first=cs;
-                        if(!NativeAuthoring.Fixed(cs.Width)||!NativeAuthoring.Fixed(cs.Height)||cs.Width.Value<=0||cs.Height.Value<=0||cs.Width.Value!=first.Width.Value||cs.Height.Value!=first.Height.Value||cs.Grow!=0)
-                            Error(r,child,"DUI302","Native grid cells must be uniform and fixed-size.");
-                    }
-                    if(first==null)Error(r,n,"DUI302","Native grid requires at least one in-flow cell.");
-                }
-            }
+            if(s.Wrap) NativeAuthoring.ValidateWrap(r,n,true);
             if(s.Has("offset")||s.Has("transition")&&s.Get("transition").Contains("offset"))
                 Error(r,n,"DUI302","Position/scale styles conflict with native layout ownership. Use the baked solver.");
             // The original rule table can re-solve geometry at runtime, but Unity groups cannot read its geometry arrays.
