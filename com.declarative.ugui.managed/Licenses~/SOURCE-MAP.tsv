@@ -75,10 +75,10 @@ Runtime/AuiSignal.cs	AUI/Runtime/AuiSignal.cs	modified	MPL-2.0	f1b766b91820fcde6
 Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	ce77422fa0f98d670f80e1d4f97f7f5ad727e87f8e0f133b7683a78e47e8928c
 Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	76a3aba3ee6bf2024ec4a7f5f1ac13b9d70344d881ae320c003fc437e00c2004
 Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	fa4024a5d15df41522d05a220f30f4e512e5d77db5e45f20f30c02b4007f1bec
-Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	32c798dbe751d940da6a1bc1eb5cf8113a3f3a7cc5ef18c3493b33d1ec9bd182
+Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	932cebf090bf5f6b96194a56a5e3b2640dea0bfd481bb324226a852e2c284071
 Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	777b30ea7f9691904d0ad0303a3a2bf636b02e05c8bdfa4092c1f77268860ccf
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	d19b63d94a2c3b27f967c7c9965e2b3bd9a309ee8508fc9dfc6e5083550b82ad
-Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	0f4db1eaebc2e3c556224f027eec96b1f849b64f993bbdbc6d4184b3c4aa80b7
+Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	532e6a058cd61469492ee508eb0096dfd26fee926e8d044c6aca7c2fbec44b33
 Runtime/Shaders/AuiCircleMask.shader	AUI/Runtime/Shaders/AuiCircleMask.shader	modified	MPL-2.0	5c93c9ebeb04aa245973a3c58bbd32bcbb9792bdc5b306a4ca8927efb820eafd
 Samples~/Demo/ManagedAudioRack.aui	-	modified	MPL-2.0	2de612bf504ef9e744a8f0a71ea1ee4ef84ea2b2c9da6a6e9a7555e675bf0cdb
 Samples~/Demo/ManagedAudioRack.aui.meta	-	new	MPL-2.0	740ec5209b7e371c0f40919527ee052454c9adf492faaa0383aedbeb548bb06b
@@ -88,7 +88,7 @@ Samples~/Demo/ManagedChannelStrip.aui	-	modified	MPL-2.0	25ae318f4524e7f336ef61b
 Samples~/Demo/ManagedChannelStrip.aui.meta	-	new	MPL-2.0	bfd958835ef5bf27b3c7c44d23cf52bea17b2f08dc0aed8d6f4ceb44eabcc7bc
 Samples~/Demo/ManagedChannelStrip.cs.txt	-	modified	MPL-2.0	457e13e1ffcd4fa8ab5b5a50ad225e20d2ea4e6482cb0a84296be9ff6a5a4355
 Samples~/Demo/ManagedChannelStrip.cs.txt.meta	-	new	MPL-2.0	5ff9abcfd8050789f4c0a55333d7c5ed5478c1272ab23411730080470f0bcd55
-Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	a6e050e586208247d121ea4295690601a4decc51e4f954d6c4727bcaef89138a
+Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	26cab08eaed96c00c51fbc0e64711338dcb2e59d0113e9d50cc17dbd6efa5334
 Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	7250186e06adc42f488fa4b7f34cb40b7684d8f16197e91df6be68bfd787dc4e
 Samples~/Demo/ManagedMixerDemo.aui	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.aui	modified	MPL-2.0	9b56abd78936839f89bd1c1ccaefc5cedae6cf9b0e9b7236b1a84daa09b427f0
 Samples~/Demo/ManagedMixerDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.cs	modified	MPL-2.0	26399cd7c8899372b6e1f1ecea586010e5f07aad4399ab1e5c86c67af9327919
@@ -98,7 +98,7 @@ Samples~/Demo/README.md	-	new	MPL-2.0	e1dc56e26d3164089bf6248cc55dafe9908bb47ebf
 Samples~/Demo/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbatim	MPL-2.0	496aeb883b2546d59db58cbedec961968b75e478632b25d72a8b43711ecac2d6
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	ac5a199f746a4f1bab0e5cedac4e07305e6968e91740ff0cfdea3bfafc55ed60
-Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	8a7c4d3730e72f608d35bfbfe75b9e30eae5436d581faf07f8349772a6910830
+Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	722b7c8a1916763ec3662c96913fc39e2af5eac8c30d7928331d8777aa5f9e6f
 Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	150b84ef8a453c4f5a68150631548a14a401b70950e2904f99a3033a8dfe6fdc
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
 Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	1b8d140c7cf274ebf8ec442cba16a98475a44833b3887d8c3aa5d464e4dd1d95

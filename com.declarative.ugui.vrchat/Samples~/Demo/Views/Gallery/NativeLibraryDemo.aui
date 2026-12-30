@@ -43,7 +43,7 @@
     <button class="library-action" id="next" disabled="{atLast}" onclick="Next">Next</button>
   </panel>
   <text id="selection" text="{selection}"/>
-  <modal id="albumDetails" class="library-dialog" show="fade-scale" enabled="{detailsVisible}" onclose="DetailsClosed">
+  <modal id="albumDetails" class="library-dialog" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" style="anchor: center" show="fade-scale" enabled="{detailsVisible}" onclose="DetailsClosed">
     <text class="section">Catalogue / Album details</text>
     <panel class="library-bar" style="align: center">
       <panel class="library-cover"><panel class="library-cover-band"/></panel>
@@ -54,6 +54,14 @@
       </panel>
     </panel>
     <spacer/>
-    <button id="closeDetails" class="library-action" close-modal="albumDetails">Return to catalogue</button>
+    <panel class="library-bar">
+      <button id="moreDetails" class="library-action" open-modal="albumActions">More</button>
+      <button id="closeDetails" class="library-action" close-modal="albumDetails">Return to catalogue</button>
+    </panel>
+  </modal>
+  <modal id="albumActions" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" show="fade" style="anchor: center; width: 210; height: 114; padding: 10; gap: 6; align: stretch; background: #1D3041; border-radius: 8; border: #527B91; border-width: 1">
+    <text class="library-dialog-meta">Catalogue actions</text>
+    <text class="library-dialog-meta" text="{detailNumber}"/>
+    <button class="library-action" close-modal="albumActions">Back to album</button>
   </modal>
 </view>

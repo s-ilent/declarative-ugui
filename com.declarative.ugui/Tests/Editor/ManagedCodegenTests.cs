@@ -213,7 +213,7 @@ namespace Armagan.AUI.Tests
             StringAssert.Contains("PrepareFirst(); OpenModalPopup(0, " + first + ");", result.GeneratedSource);
             StringAssert.Contains("PrepareSecond(); OpenModalPopup(0, " + second + ");", result.GeneratedSource);
             StringAssert.Contains("_menuOpen = IsModalOpen(0);", result.GeneratedSource);
-            StringAssert.Contains("MenuOpen = open;", result.GeneratedSource);
+            StringAssert.Contains("_menuOpen = open;", result.GeneratedSource);
         }
 
         [TestCase("modal-fit=\"viewport\"", "fixed size")]
@@ -226,6 +226,36 @@ namespace Armagan.AUI.Tests
                 " style=\"anchor: center; width: 100; height: 90\"/></view>", AuiRuntimeTarget.Managed);
             Assert.IsTrue(result.HasErrors);
             Assert.IsTrue(result.Diagnostics.Items.Any(x => x.Message.Contains(message)));
+        }
+
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void RepeatPopupAndSubmenuShareTypedBranch(AuiRuntimeTarget target)
+        {
+            const string source = "<view name=\"Demo\" backend=\"native\" width=\"400\" height=\"300\">" +
+                "<repeat id=\"albums\" max=\"3\" onselect=\"Pick\"><panel><button id=\"details\" open-modal=\"actions\" onclick=\"Prepare\">Actions</button></panel></repeat>" +
+                "<modal id=\"actions\" modal-presentation=\"popup\" popup-side=\"below\" enabled=\"{actionsOpen}\" style=\"anchor: center; width: 180; height: 90\"><button id=\"more\" open-modal=\"submenu\">More</button></modal>" +
+                "<modal id=\"submenu\" modal-presentation=\"popup\" popup-side=\"right\" enabled=\"{submenuOpen}\" style=\"anchor: center; width: 100; height: 80\"><button close-modal=\"submenu\">Back</button></modal></view>";
+            var result = Compile(source, target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            int anchor = result.Map.Elem(result.Doc.FindById("details"), 0);
+            int stride = result.Map.Stride[result.Doc.FindById("details").Index];
+            StringAssert.Contains("ConfigureModalPopup(0, -1, 0,", result.GeneratedSource);
+            StringAssert.Contains("ConfigureModalPopupParent(1, 0);", result.GeneratedSource);
+            StringAssert.Contains("int popupDataIndex = RepeatDataIndex(0, row); Prepare(row);", result.GeneratedSource);
+            StringAssert.Contains("popupDataIndex != RepeatDataIndex(0, row)", result.GeneratedSource);
+            StringAssert.Contains("OpenModalPopup(0, " + anchor + " + row * " + stride + ");", result.GeneratedSource);
+        }
+
+        [Test]
+        public void RuntimePopupRejectsMixedBranchesAndCycles()
+        {
+            const string head = "<view name=\"Demo\" backend=\"native\">";
+            const string style = " modal-presentation=\"popup\" popup-side=\"right\" style=\"anchor: center; width: 100; height: 80\"";
+            var mixed = Compile(head + "<button open-modal=\"child\">Root</button><modal id=\"parent\"><button open-modal=\"child\">Nested</button></modal><modal id=\"child\"" + style + "/></view>", AuiRuntimeTarget.Managed);
+            Assert.IsTrue(mixed.Diagnostics.Items.Any(x => x.Message.Contains("same modal branch")));
+            var cycle = Compile(head + "<modal id=\"a\"" + style + "><button open-modal=\"b\">B</button></modal><modal id=\"b\"" + style + "><button open-modal=\"a\">A</button></modal></view>", AuiRuntimeTarget.Managed);
+            Assert.IsTrue(cycle.Diagnostics.Items.Any(x => x.Message.Contains("Cyclic runtime popup ownership")));
         }
 
         [Test]

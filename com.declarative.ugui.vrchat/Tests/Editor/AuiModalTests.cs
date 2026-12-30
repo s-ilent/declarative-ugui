@@ -184,6 +184,42 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void PopupBranchClosesDescendantsBeforeParentAndInvalidatesRecycledAnchor()
+        {
+            var root = new GameObject("branch", typeof(RectTransform));
+            try
+            {
+                AuiView v = StackedModals(root);
+                v.modalKind = new[] { AuiView.TRANS_NONE, AuiView.TRANS_NONE };
+                var configure = typeof(AuiView).GetMethod("ConfigureModalPopup", Private);
+                var parent = typeof(AuiView).GetMethod("ConfigureModalPopupParent", Private);
+                // Use the first modal's scrim as a fixed active anchor for the child.
+                configure.Invoke(v, new object[] { 1, 1, 3, 6f, 0, true, 0f, 0f });
+                parent.Invoke(v, new object[] { 1, 0 });
+                v.SetModal(1, true, false);
+                Assert.IsFalse(v.IsModalOpen(1), "closed parent prevents child open");
+                v.SetModal(0, true, false);
+                v.SetModal(1, true, false);
+                Assert.AreEqual(1, v.TopModal());
+                Assert.IsTrue(v.Back());
+                Assert.IsTrue(v.IsModalOpen(0));
+                Assert.IsFalse(v.IsModalOpen(1));
+                v.SetModal(1, true, false);
+                v.SetModal(0, false, false);
+                Assert.IsFalse(v.IsModalOpen(0));
+                Assert.IsFalse(v.IsModalOpen(1));
+                Assert.AreEqual(-1, v.TopModal());
+                v.SetModal(0, true, false);
+                v.SetModal(1, true, false);
+                typeof(AuiView).GetMethod("InvalidateModalPopupOwners", Private).Invoke(v, new object[] { 1, 2 });
+                Assert.IsFalse(v.IsModalOpen(1));
+                v.SetModal(1, true, false);
+                Assert.IsFalse(v.IsModalOpen(1), "a recycled anchor needs a fresh trigger");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void ClosingTheUpperModalStopsTakingClicksBeforeItsSnap()
         {
             var root = new GameObject("modals", typeof(RectTransform));

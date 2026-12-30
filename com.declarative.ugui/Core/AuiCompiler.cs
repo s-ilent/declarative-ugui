@@ -330,23 +330,51 @@ namespace Armagan.AUI.Core
                 else
                 {
                     int openers = 0;
+                    AuiModalInfo parent = null;
                     foreach (AuiNode button in r.Doc.Nodes)
                     {
                         if (button.Get("open-modal") != m.Id) continue;
+                        AuiModalInfo owner = RuntimePopupParent(r, button);
+                        if (openers == 0) parent = owner;
+                        else if (owner != parent) error = "All popup openers must belong to the same modal branch.";
                         openers++;
-                        bool insideModal = false;
-                        for (AuiNode p = button.Parent; p != null; p = p.Parent) if (p.Tag == "modal") insideModal = true;
-                        if (button.Tag != "button" || r.Info.RepeatContaining(button) != null || insideModal ||
+                        var repeat = r.Info.RepeatContaining(button);
+                        if (button.Tag != "button" || repeat != null && repeat.IsTemplate || owner == m ||
                             button.HasAttribute("hidden") || button.HasAttribute("keep"))
-                            error = "Runtime anchored popup openers must be fixed buttons outside modal branches and repeats.";
+                            error = "Use fixed or repeat-row child buttons as popup openers, not pooled templates or a popup's own contents.";
                     }
                     if (openers == 0) error = "A typed runtime popup needs at least one open-modal button.";
+                    // Reject cycles even if a branch would be unreachable from the root.
+                    var visited = new System.Collections.Generic.HashSet<AuiModalInfo>();
+                    for (AuiModalInfo ancestor = m; ancestor != null; ancestor = RuntimePopupParent(r, ancestor))
+                        if (!visited.Add(ancestor)) { error = "Cyclic runtime popup ownership."; break; }
+                    if (parent != null && parent.Binding != null)
+                        foreach (AuiModalInfo other in r.Info.Modals)
+                            if (other != parent && other.Binding == parent.Binding) error = "A popup parent needs its own modal visibility binding.";
                     if (m.Binding != null)
                         foreach (AuiModalInfo other in r.Info.Modals)
                             if (other != m && other.Binding == m.Binding) error = "A typed popup needs its own modal visibility binding.";
                 }
                 if (error != null) r.Diagnostics.Error(AuiCodes.BadAttributeValue, error, n.Line, n.Column, n.Tag.Length + 1);
             }
+        }
+
+        // The nearest view-level modal containing an opener is its logical parent,
+        // even though modal surfaces are siblings in the rendered hierarchy.
+        private static AuiModalInfo RuntimePopupParent(AuiCompileResult r, AuiNode opener)
+        {
+            for (AuiNode p = opener.Parent; p != null; p = p.Parent)
+                foreach (AuiModalInfo modal in r.Info.Modals)
+                    if (modal.Node == p) return modal;
+            return null;
+        }
+
+        private static AuiModalInfo RuntimePopupParent(AuiCompileResult r, AuiModalInfo modal)
+        {
+            if (!NativeModal.Popup(modal) || !NativeModal.Anchored(modal)) return null;
+            foreach (AuiNode n in r.Doc.Nodes)
+                if (n.Get("open-modal") == modal.Id) return RuntimePopupParent(r, n);
+            return null;
         }
 
         private static bool PopupRange(AuiNode n, string key, float fallback, float max)

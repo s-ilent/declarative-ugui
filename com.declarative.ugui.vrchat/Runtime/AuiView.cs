@@ -1014,6 +1014,8 @@ namespace Armagan.AUI
         private void PageExit(int pageIndex)
         {
             int e = pageElem[pageIndex];
+            if (elemSubtreeEnd != null && e >= 0 && e < elemSubtreeEnd.Length)
+                InvalidateModalPopupOwners(e, elemSubtreeEnd[e]);
             if (elemGroups[e] != null) { elemGroups[e].blocksRaycasts = false; elemGroups[e].interactable = false; }
             VRCTweenHandle a = new VRCTweenHandle(), b = new VRCTweenHandle(), c = new VRCTweenHandle();
             Exit(elemGroups[e], elemRects[e], pageKind[pageIndex], pageDur, new Vector2(0f, -24f), 0.96f, elemBasePos[e], ref a, ref b, ref c);
@@ -1127,6 +1129,7 @@ namespace Armagan.AUI
                 if (go == null) continue;
                 // Never carry the last data item's hover/press onto a different item.
                 bool on = i < count;
+                if (remapped || (!on && go.activeSelf)) InvalidateModalPopupOwners(elem, elem + repeatStride[repeat]);
                 if (remapped || (!on && go.activeSelf)) ResetPointerStatesUnder(elem);
                 if (go.activeSelf != on) go.SetActive(on);
             }

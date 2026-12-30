@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Extend typed anchored popups to repeat-row controls and cascading modal branches. Reject ambiguous/cyclic ownership; close descendants when a parent closes and invalidate stale anchors on repeat remaps/page exits. Extend the catalogue example and add branch/codegen regression fixtures (Unity execution pending).
+
 - Add fixed-size trigger-relative popups to both typed native runtimes. Shared modal actions follow the initiating fixed control, flip and clamp to the viewport, reuse click-away dismissal and synchronize bound visibility. Add popup codegen and geometry tests; Unity qualification pending.
 
 - Add procedural `background-feather` solid rounded backdrops with asymmetric exterior feather distances, expanded non-raycasting Image geometry, independent inset border alpha, shared recipes and a bright waterfront sample. Compiler, geometry and graphics regression fixtures added; Unity execution pending.

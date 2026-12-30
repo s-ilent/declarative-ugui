@@ -929,7 +929,17 @@ namespace Armagan.AUI.Core
                 {
                     AuiModalInfo m = _info.Modals[i];
                     Open("if (modal == " + i + ")");
-                    if (m.Binding != null) L(m.Binding.PropertyName + " = open;");
+                    if (m.Binding != null)
+                    {
+                        if (!NativeModal.Popup(m)) L(m.Binding.PropertyName + " = open;");
+                        else
+                        {
+                            string field = AuiNaming.Field(m.Binding.Name);
+                            L(field + " = open;");
+                            foreach (AuiBindingUse use in m.Binding.Uses)
+                                if (use.Node != m.Node || use.Attribute != "enabled") EmitApplyUse(m.Binding, use, field, null);
+                        }
+                    }
                     string onOpen = m.Node.Get("onopen"), onClose = m.Node.Get("onclose");
                     if (onOpen != null) L("if (open) " + onOpen + "();");
                     if (onClose != null) L("if (!open) " + onClose + "();");
@@ -1047,14 +1057,23 @@ namespace Armagan.AUI.Core
                 {
                     AuiModalInfo m = _info.Modals[i];
                     if (!NativeModal.Popup(m) || !NativeModal.Anchored(m)) continue;
-                    AuiNode first = null;
+                    AuiNode first = null, fixedOpener = null;
                     foreach (AuiNode n in _info.Doc.Nodes)
-                        if (n.Get("open-modal") == m.Id && E(n) >= 0) { first = n; break; }
+                    {
+                        if (n.Get("open-modal") != m.Id || E(n) < 0) continue;
+                        if (first == null) first = n;
+                        if (fixedOpener == null && Stride(n) == 0) fixedOpener = n;
+                    }
                     if (first == null) continue;
-                    lines.Add("ConfigureModalPopup(" + i + ", " + E(first) + ", " + NativeModal.Side(m) +
+                    int parent = -1;
+                    for (AuiNode at = first.Parent; at != null; at = at.Parent)
+                        for (int j = 0; j < _info.Modals.Count; j++)
+                            if (_info.Modals[j].Node == at) parent = j;
+                    lines.Add("ConfigureModalPopup(" + i + ", " + (fixedOpener == null ? -1 : E(fixedOpener)) + ", " + NativeModal.Side(m) +
                         ", " + FloatLiteral(NativeModal.Gap(m)) + ", " + NativeModal.Alignment(m) +
                         ", " + (NativeModal.Flip(m) ? "true" : "false") + ", " + FloatLiteral(NativeModal.Margin(m)) +
                         ", " + FloatLiteral(NativeModal.Dim(m)) + ");");
+                    if (parent >= 0) lines.Add("ConfigureModalPopupParent(" + i + ", " + parent + ");");
                 }
                 // Publish each initial presentation property through the same silent setter used
                 // by controllers. This also initializes dependent visibility and selected controls.
@@ -1322,7 +1341,7 @@ namespace Armagan.AUI.Core
                         if (_info.Modals[i].Id == modal)
                         {
                             if (n.HasAttribute("open-modal") && NativeModal.Popup(_info.Modals[i]) && NativeModal.Anchored(_info.Modals[i]))
-                                return "OpenModalPopup(" + i + ", " + E(n) + ")";
+                                return "OpenModalPopup(" + i + ", " + Ex(n, Stride(n) > 0 ? "row" : null) + ")";
                             return "SetModal(" + i + ", " + (n.HasAttribute("open-modal") ? "true" : "false") + ", true)";
                         }
                 return null;
@@ -1348,7 +1367,20 @@ namespace Armagan.AUI.Core
                     {
                         string action = PresentationAction(n);
                         // Let the application prepare the bound content before the overlay opens.
-                        if (action != null) { call += "; " + action; done.Add(n); }
+                        if (action != null)
+                        {
+                            // A row handler may replace the visible window before returning. Do
+                            // not attach the prepared context to a different record in that slot.
+                            if (Stride(n) > 0 && action.StartsWith("OpenModalPopup("))
+                            {
+                                int repeat = RepeatIndex(RepeatOf(n));
+                                string index = "RepeatDataIndex(" + repeat + ", row)";
+                                call = "int popupDataIndex = " + index + "; " + call +
+                                    "; if (popupDataIndex < 0 || popupDataIndex != " + index + ") return; " + action;
+                            }
+                            else call += "; " + action;
+                            done.Add(n);
+                        }
                     }
                     EmitSignalCase(n, null, call, null);
                 }

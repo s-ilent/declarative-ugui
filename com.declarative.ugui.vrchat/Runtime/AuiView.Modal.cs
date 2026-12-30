@@ -34,7 +34,8 @@ namespace Armagan.AUI
         private float[] _modalSnapAt;
 
         // Allocate placement options only for views that declare an anchored popup.
-        private int[] _popupOwner, _popupSide, _popupAlignment;
+        private int[] _popupOwner, _popupSide, _popupAlignment, _popupParent;
+        private bool _modalBranchBusy;
         private float[] _popupGap, _popupMargin;
         private bool[] _popupFlip;
         private bool _modalPopupFollowPending;
@@ -47,11 +48,17 @@ namespace Armagan.AUI
                 int count = _modalOpen.Length;
                 _popupOwner = new int[count];
                 _popupSide = new int[count];
+                _popupParent = new int[count];
                 _popupAlignment = new int[count];
                 _popupGap = new float[count];
                 _popupMargin = new float[count];
                 _popupFlip = new bool[count];
-                for (int i = 0; i < count; i++) _popupOwner[i] = -1;
+                for (int i = 0; i < count; i++)
+                {
+                    _popupOwner[i] = -1;
+                    _popupSide[i] = -1;
+                    _popupParent[i] = -1;
+                }
             }
             _popupOwner[modal] = owner;
             _popupSide[modal] = side;
@@ -67,9 +74,57 @@ namespace Armagan.AUI
             }
         }
 
+        protected void ConfigureModalPopupParent(int modal, int parent)
+        {
+            if (!IsPopupModal(modal) || parent < 0 || parent >= _modalOpen.Length || parent == modal) return;
+            _popupParent[modal] = parent;
+        }
+
         private bool IsPopupModal(int modal)
         {
-            return _popupOwner != null && modal >= 0 && modal < _popupOwner.Length && _popupOwner[modal] >= 0;
+            return _popupSide != null && modal >= 0 && modal < _popupSide.Length && _popupSide[modal] >= 0;
+        }
+
+        private int PopupParent(int modal)
+        {
+            return IsPopupModal(modal) ? _popupParent[modal] : -1;
+        }
+
+        private bool IsModalDescendant(int modal, int ancestor)
+        {
+            // Bounded even for an invalid manually configured table.
+            for (int i = 0; i < _modalOpen.Length; i++)
+            {
+                modal = PopupParent(modal);
+                if (modal < 0) return false;
+                if (modal == ancestor) return true;
+            }
+            return false;
+        }
+
+        // The stack is also the paint order. Close in reverse order, without
+        // recursion (Udon), leaving unrelated overlays alone.
+        private void ClosePopupDescendants(int ancestor)
+        {
+            for (int i = _modalDepth - 1; i >= 0; i--)
+            {
+                int child = _modalStack[i];
+                if (IsModalDescendant(child, ancestor)) SetModalCore(child, false, true);
+            }
+        }
+
+        // Called before a repeat slot changes identity or a page starts exiting.
+        // A stale physical row must not remain the anchor of another record.
+        private void InvalidateModalPopupOwners(int root, int end)
+        {
+            if (_popupOwner == null) return;
+            for (int i = 0; i < _popupOwner.Length; i++)
+            {
+                int owner = _popupOwner[i];
+                if (owner < root || owner >= end) continue;
+                _popupOwner[i] = -1;
+                if (_modalOpen[i]) SetModal(i, false, true);
+            }
         }
 
         private bool PopupOwnerVisible(int owner)
@@ -81,7 +136,9 @@ namespace Armagan.AUI
 
         protected void OpenModalPopup(int modal, int owner)
         {
-            if (!IsPopupModal(modal) || !PopupOwnerVisible(owner)) return;
+            if (!IsPopupModal(modal) || _modalBranchBusy || !PopupOwnerVisible(owner)) return;
+            int parent = PopupParent(modal);
+            if (parent >= 0 && !_modalOpen[parent]) return;
             _popupOwner[modal] = owner;
             if (_modalOpen[modal]) { PositionModalPopup(modal); return; }
             SetModal(modal, true, true);
@@ -210,8 +267,34 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = modal; _auiStashB = open; _auiStashI2 = notify ? 1 : 0; _AuiStart(); modal = _auiStashI; open = _auiStashB; notify = _auiStashI2 != 0; }
             if (_modalOpen == null || modal < 0 || modal >= _modalOpen.Length) return;
-            if (_modalOpen[modal] == open) return;
-            if (open && IsPopupModal(modal) && !PopupOwnerVisible(_popupOwner[modal])) return;
+            if (_modalOpen[modal] == open || _modalBranchBusy) return;
+            if (open && IsPopupModal(modal))
+            {
+                if (!PopupOwnerVisible(_popupOwner[modal])) return;
+                int parent = PopupParent(modal);
+                if (parent >= 0)
+                {
+                    if (!_modalOpen[parent] || _modalDepth == 0) return;
+                    int top = _modalStack[_modalDepth - 1];
+                    // Cannot open a child through an unrelated top-level modal.
+                    if (top != parent && !IsModalDescendant(top, parent)) return;
+                    _modalBranchBusy = true;
+                    ClosePopupDescendants(parent);
+                    _modalBranchBusy = false;
+                }
+            }
+            if (!open && _popupParent != null)
+            {
+                _modalBranchBusy = true;
+                CloseSelect();
+                ClosePopupDescendants(modal);
+                _modalBranchBusy = false;
+            }
+            SetModalCore(modal, open, notify);
+        }
+
+        private void SetModalCore(int modal, bool open, bool notify)
+        {
             _CancelTooltip(_tooltipOwner);
             _modalOpen[modal] = open;
             _modalSeq++;
@@ -345,6 +428,9 @@ namespace Armagan.AUI
             for (int i = _modalDepth - 1; i >= 0; i--)
             {
                 int m = _modalStack[i];
+                // A non-dismissable submenu consumes its branch's Back boundary:
+                // never dismiss the parent underneath it.
+                if (!modalDismissable[m] && PopupParent(m) >= 0) return false;
                 if (!modalDismissable[m]) continue;
                 SetModal(m, false, true);
                 return true;
