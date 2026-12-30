@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: MPL-2.0
+using Armagan.AUI.Managed;
+using UnityEngine;
+
+namespace Armagan.AUI.Managed.Generated
+{
+    /// <summary>One local listening session. Assign the three sample clips in the
+    /// documented order to enable audio; otherwise the same transport runs a
+    /// clearly labelled silent preview. All data and playback state are local.</summary>
+    public partial class ManagedSignalDeskDemo : AuiView
+    {
+        [Header("Optional local audio output")]
+        public AudioSource audioOutput;
+        public AudioClip[] audioTracks;
+
+        private string[] _trackNames = { "First Light", "Harbour Lines", "Afterimage" };
+        private string[] _trackArtists = { "Signal / Dawn studies", "Signal / Water studies", "Signal / Evening studies" };
+        private string[] _trackNotes = {
+            "A rising bell figure over a soft bass line. Original synthesized sketch.",
+            "A gently shifting pattern of notes and a quiet pulse. Original synthesized sketch.",
+            "A descending evening figure with a slower, spacious rhythm. Original synthesized sketch."
+        };
+        private float[] _previewLengths = { 8f, 7.2f, 8.8f };
+        private bool[] _favorites = new bool[3];
+        private int[] _visibleTracks = new int[3];
+        private int _trackRepeat = -1, _currentTrack, _contextTrack;
+        private bool _favoritesOnly, _playing;
+        private float _position, _length, _lastTick, _nextTick;
+
+        protected override void OnStart()
+        {
+            _trackRepeat = RepeatIndexForElement(E_TRACKS);
+            SectionName = "Discover";
+            ReduceMotion = IsReducedMotion();
+            Gain = .65f;
+            if (audioOutput != null)
+            {
+                audioOutput.playOnAwake = false;
+                audioOutput.loop = false;
+                audioOutput.volume = Gain;
+            }
+            LoadTrack(0);
+            RenderLibrary();
+        }
+
+        public void PageChanged(int page)
+        {
+            SectionName = page == 0 ? "Discover" : page == 1 ? "Library" : "Now playing";
+        }
+
+        public void MotionChanged(bool enabled) { SetReducedMotion(enabled); }
+
+        public void AllTracks() { _favoritesOnly = false; RenderLibrary(); }
+        public void FavoriteTracks() { _favoritesOnly = true; RenderLibrary(); }
+
+        private int TrackForRow(int row)
+        {
+            int slot = RepeatDataIndex(_trackRepeat, row);
+            return slot >= 0 && slot < _visibleTracks.Length ? _visibleTracks[slot] : -1;
+        }
+
+        private void RenderLibrary()
+        {
+            // Filtering can replace a physical row without changing its repeat index.
+            // Explicitly retire its contextual branch before rebinding the slots.
+            CloseTrackActions();
+            int count = 0, favorites = 0;
+            for (int i = 0; i < _trackNames.Length; i++)
+            {
+                if (_favorites[i]) favorites++;
+                if (!_favoritesOnly || _favorites[i]) _visibleTracks[count++] = i;
+            }
+            SetRepeatCount(_trackRepeat, count);
+            RefreshRows();
+            LibrarySummary = (_favoritesOnly ? "Favorites / " : "All tracks / ") + count + " of " +
+                _trackNames.Length + " tracks • " + favorites + " saved";
+        }
+
+        private void RefreshRows()
+        {
+            int count = GetRepeatCount(_trackRepeat);
+            for (int row = 0; row < count; row++)
+            {
+                int track = _visibleTracks[row];
+                SetTracksNumber(row, "0" + (track + 1));
+                SetTracksTitle(row, _trackNames[track]);
+                SetTracksArtist(row, _trackArtists[track]);
+                SetTracksBadge(row, track == _currentTrack ? "Selected" : _favorites[track] ? "Saved" : "");
+            }
+        }
+
+        public void PickTrack(int row)
+        {
+            int track = TrackForRow(row);
+            if (track < 0 || track == _currentTrack) return;
+            LoadTrack(track);
+            RefreshRows();
+        }
+
+        public void PrepareTrack(int row)
+        {
+            int track = TrackForRow(row);
+            if (track < 0) return;
+            _contextTrack = track;
+            ContextTitle = _trackNames[track];
+            ContextArtist = _trackArtists[track];
+            FavoriteLabel = _favorites[track] ? "Remove favorite" : "Save favorite";
+        }
+
+        public void ToggleFavorite()
+        {
+            _favorites[_contextTrack] = !_favorites[_contextTrack];
+            NoticeText = _favorites[_contextTrack] ? "Saved " + _trackNames[_contextTrack] : "Removed " + _trackNames[_contextTrack];
+            NoticeVisible = true;
+            RenderLibrary();
+        }
+
+        public void PlayCollection() { LoadTrack(0); StartPlayback(); RefreshRows(); }
+        public void PlayContext() { LoadTrack(_contextTrack); StartPlayback(); RefreshRows(); }
+
+        private bool HasAudio()
+        {
+            return audioOutput != null && audioOutput.clip != null;
+        }
+
+        private void LoadTrack(int track)
+        {
+            if (track < 0 || track >= _trackNames.Length) return;
+            _playing = false;
+            _currentTrack = track;
+            _position = 0;
+            if (audioOutput != null)
+            {
+                audioOutput.Stop();
+                audioOutput.clip = audioTracks != null && track < audioTracks.Length ? audioTracks[track] : null;
+                audioOutput.volume = Gain;
+                audioOutput.mute = Muted;
+            }
+            _length = HasAudio() ? audioOutput.clip.length : _previewLengths[track];
+            NowTitle = _trackNames[track];
+            NowArtist = _trackArtists[track];
+            TrackNote = _trackNotes[track];
+            OutputMode = HasAudio() ? "Local audio output" : "Silent preview / assign the sample audio clips";
+            TransportLabel = "Play";
+            RenderTime();
+        }
+
+        public void TogglePlayback()
+        {
+            if (_playing)
+            {
+                _playing = false;
+                if (HasAudio()) { _position = audioOutput.time; audioOutput.Pause(); }
+                TransportLabel = "Play";
+                RenderTime();
+            }
+            else StartPlayback();
+        }
+
+        private void StartPlayback()
+        {
+            if (_length <= 0) return;
+            if (_position >= _length - .01f) _position = 0;
+            if (HasAudio())
+            {
+                audioOutput.Play();
+                audioOutput.time = Mathf.Clamp(_position, 0, Mathf.Max(0, _length - .01f));
+            }
+            _playing = true;
+            _lastTick = Time.time;
+            _nextTick = Time.time + .1f;
+            TransportLabel = "Pause";
+            RenderTime();
+        }
+
+        public void SeekChanged(float fraction)
+        {
+            _position = Mathf.Clamp01(fraction) * _length;
+            if (HasAudio()) audioOutput.time = Mathf.Clamp(_position, 0, Mathf.Max(0, _length - .01f));
+            _lastTick = Time.time;
+            RenderTime();
+        }
+
+        public void GainChanged(float value) { if (audioOutput != null) audioOutput.volume = Mathf.Clamp01(value); }
+        public void MuteChanged(bool value) { if (audioOutput != null) audioOutput.mute = value; }
+
+        public void PreviousTrack() { ChangeTrack((_currentTrack + _trackNames.Length - 1) % _trackNames.Length); }
+        public void NextTrack() { ChangeTrack((_currentTrack + 1) % _trackNames.Length); }
+
+        private void ChangeTrack(int track)
+        {
+            bool resume = _playing;
+            LoadTrack(track);
+            if (resume) StartPlayback();
+            RefreshRows();
+        }
+
+        // No UI work at idle. A playing session refreshes bound meters at 10 Hz,
+        // using the actual AudioSource cursor when audio is assigned.
+        private void Update()
+        {
+            if (!_playing || Time.time < _nextTick) return;
+            float now = Time.time;
+            if (HasAudio())
+            {
+                if (!audioOutput.isPlaying) { _position = _length; _playing = false; }
+                else _position = audioOutput.time;
+            }
+            else
+            {
+                _position = Mathf.Min(_length, _position + now - _lastTick);
+                if (_position >= _length) _playing = false;
+            }
+            _lastTick = now;
+            _nextTick = now + .1f;
+            if (!_playing) TransportLabel = "Play";
+            RenderTime();
+        }
+
+        protected override void OnHidden()
+        {
+            if (_playing) TogglePlayback();
+        }
+
+        private void RenderTime()
+        {
+            Seek = _length > 0 ? Mathf.Clamp01(_position / _length) : 0;
+            ElapsedLabel = TimeLabel(_position);
+            LengthLabel = TimeLabel(_length);
+        }
+
+        private string TimeLabel(float seconds)
+        {
+            int whole = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            int remain = whole % 60;
+            return (whole / 60) + ":" + (remain < 10 ? "0" : "") + remain;
+        }
+    }
+}

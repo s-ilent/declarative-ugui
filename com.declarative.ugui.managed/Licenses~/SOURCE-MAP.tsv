@@ -92,10 +92,15 @@ Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	26cab08eaed96c00c51fbc0e
 Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	7250186e06adc42f488fa4b7f34cb40b7684d8f16197e91df6be68bfd787dc4e
 Samples~/Demo/ManagedMixerDemo.aui	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.aui	modified	MPL-2.0	9b56abd78936839f89bd1c1ccaefc5cedae6cf9b0e9b7236b1a84daa09b427f0
 Samples~/Demo/ManagedMixerDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.cs	modified	MPL-2.0	26399cd7c8899372b6e1f1ecea586010e5f07aad4399ab1e5c86c67af9327919
+Samples~/Demo/ManagedSignalDeskDemo.aui	-	modified	MPL-2.0	6b51d513a0e36abcb048efa4b0fe62ec86ae1518c5a31e64aac981917169f972
+Samples~/Demo/ManagedSignalDeskDemo.cs.txt	-	modified	MPL-2.0	868b57d087506e1e155f94966461df06b88f2d61e268c8f94779a3c4eb9f9506
 Samples~/Demo/ManagedVirtualListDemo.aui	-	modified	MPL-2.0	7fbd34eefcdb889d38a2cb1980053be2bf1328b7a7fe2fbdafa3389dfd9f075c
 Samples~/Demo/ManagedVirtualListDemo.cs.txt	-	modified	MPL-2.0	e4bb0d90773590857e67ff3f1071078a50e255334a1ffb8e4daeec31ce8a30bd
-Samples~/Demo/README.md	-	new	MPL-2.0	e1dc56e26d3164089bf6248cc55dafe9908bb47ebff2add607ac64bb83e66582
+Samples~/Demo/README.md	-	new	MPL-2.0	9cd3af7bc0f2b11579ab61f838332244ff5a9b17ff4522c3ea4299985a278f90
 Samples~/Demo/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbatim	MPL-2.0	496aeb883b2546d59db58cbedec961968b75e478632b25d72a8b43711ecac2d6
+Samples~/Demo/SignalDeskAudio/Afterimage.wav	-	new	CC0-1.0	493744e5cfc78138074fb9b42273f1f7099538fc204d6fffa6af67e6a7a22273
+Samples~/Demo/SignalDeskAudio/FirstLight.wav	-	new	CC0-1.0	707ef75f11fef0c1abdc6f8582054bf471cd9145c89e307d131be456ed811266
+Samples~/Demo/SignalDeskAudio/HarbourLines.wav	-	new	CC0-1.0	fd7d5430f1c2e7a892567596f3d7b706063d104965b22ceaf91acbbf257923f5
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	ac5a199f746a4f1bab0e5cedac4e07305e6968e91740ff0cfdea3bfafc55ed60
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	ffc74de61af8eb9de8bec700ee2e3073e934e57817f488ee6b5022757f0c1d36
@@ -104,7 +109,7 @@ Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d
 Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	1b8d140c7cf274ebf8ec442cba16a98475a44833b3887d8c3aa5d464e4dd1d95
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tools~/project-editor.mjs	-	new	MPL-2.0	c7bb931e2dc0a31bdb892945fe4f710cecb14c3488f0f1abe737cfc8a42b4472
-Tools~/sync-runtime.mjs	-	new	MPL-2.0	54fbb6d26e626225e8c3fef99fd00eb853e094fabd2c3b37e31daa9776d34913
+Tools~/sync-runtime.mjs	-	new	MPL-2.0	6e726f1dee81850e261c54c207c242ea444b9ab0e243378ade48ddf9a5bdc4c1
 lang/en.json	AUI/lang/en.json	verbatim	MPL-2.0	c58a7ed03c8c2ddf82805476f88926dcfe63b3a83e72d09f0ab4fff3d1122954
 lang/ja.json	AUI/lang/ja.json	verbatim	MPL-2.0	1735a6622c8e3aea56ab11ea85c3886cfe4cad8a90af6a169edc67c56b5d81d6
 lang/tr.json	AUI/lang/tr.json	verbatim	MPL-2.0	f8b96911924073ba166457f5d745062d19af6faffa7f518393b28dd31824ae24

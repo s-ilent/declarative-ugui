@@ -261,3 +261,8 @@ In VRChat and managed AUI runtime views, buttons, sliders, selects, toggles, tab
 Use one tooltip, with fixed positive dimensions, as the control's final child. For sliders and inputs it must be the only child; for selects put it after the options. Choose a side, delay in seconds and optional viewport fitting. Leaving or pressing the control dismisses the tooltip; opening a select also dismisses it. Tooltips do not intercept clicks or take space in the layout. Keep them out of clipped or scrolling ancestors. See `ProceduralRuntimeDemo.aui` in the VRChat demo.
 
 See [the presentation sample instructions](../../Samples~/Presentation/README.md) for the template setup. The [technical presentation reference](../PRESENTATION-BACKENDS.md) documents the more advanced backend-specific behavior. Before shipping, test pointer exit, cancellation, popup boundaries and interactions at the Canvas size you intend to use. For VRChat, test in the client as well as ClientSim.
+
+
+### Integrated typed presentation example
+
+Import SignalDeskDemo from the VRChat Demo gallery or ManagedSignalDeskDemo from the managed Demo sample. Both use the same authored markup/controller and original PCM media sketches. The sample combines reusable procedural covers, page history, row context, cascading overlays, typed playback state, disclosure, timed notices and reduced motion. See the sample README for local AudioSource setup and the interaction checklist.

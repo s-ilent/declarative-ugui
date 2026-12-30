@@ -104,8 +104,12 @@ Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	59d9bdf
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	verbatim	MPL-2.0	dd9c8408442f8fb5e2c372d4aa0989025194ddd7ff909654fa04f63c6f41f543
 Runtime/AuiView.asset	AUI/Runtime/AuiView.asset	verbatim	MPL-2.0	32698b6a8ecb926d68c2ad40c1bf5cd2155051f9d660a9804d947d0821f142c3
 Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	5b9ebd2e67583497ceaeac38d8bc743e07fdb1879cc4552e92c7cf6fbf874b23
+Runtime/AuiVrcDisclosure.asset	-	new	MPL-2.0	298f3c0054c70a682bbb90f6050c2689e8b6ea264f08749210f87e46b060e534
+Runtime/AuiVrcDisclosure.cs	-	new	MPL-2.0	2878680b73f7e742d3e2992d825bbcf1ec82e1a94c22a4184d9ed3ff40e576c4
 Runtime/AuiVrcModal.asset	-	new	MPL-2.0	f4eb15fefc08f143799d525a5954cc9a8751e0a558e53b0a5e48abe41d1967f8
 Runtime/AuiVrcModal.cs	-	new	MPL-2.0	3e49a35c02aefc9c0687ef3478ebb9a93f16c3054abe1074ac5e603b41f55ea1
+Runtime/AuiVrcNotice.asset	-	new	MPL-2.0	0b77192b770acb52ddb11629ed7344cf32c59112db561fc61f35d77caef22653
+Runtime/AuiVrcNotice.cs	-	new	MPL-2.0	3e521162b133d4dc4f40df0744e185ccd70203ad5fb3a9e1079311aa9340404b
 Runtime/AuiVrcPages.asset	-	new	MPL-2.0	aacabc6a58de5b53d1efa08a5323a1dcaab232f164eb227fea7e3a8dcc75ab83
 Runtime/AuiVrcPages.cs	-	new	MPL-2.0	970090b5377bb4c10fbc537c2e8c4a32548953ea77fdb309bdb66e055cf63c98
 Runtime/AuiVrcPresentation.asset	-	new	MPL-2.0	40682dcbdda1a87de64faba3d2381c24dfd1fe37dd10fc182b72f77b81962461
@@ -118,7 +122,7 @@ Runtime/Views/AuiLanguagePicker.asset	AUI/Runtime/Views/AuiLanguagePicker.asset	
 Runtime/Views/AuiLanguagePicker.aui	AUI/Runtime/Views/AuiLanguagePicker.aui	verbatim	MPL-2.0	d8aff6e4d4b6fb74efa9a0c6ee5ed4c0b09849e5eb7796c4917b00197aee2866
 Runtime/Views/AuiLanguagePicker.cs	AUI/Runtime/Views/AuiLanguagePicker.cs	verbatim	MPL-2.0	c28376d7d3d2599cfd676cf9151a9c2c66139baf5887a53e22a57412fd84ec94
 Runtime/Views/AuiLanguagePicker.g.cs	AUI/Runtime/Views/AuiLanguagePicker.g.cs	modified	MPL-2.0	3d452324e911fe2f26feb8b759c6bb836b438a1527c5000b457eeb7d6c20e637
-Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	ee5f5e9dfdd1267dc223320ed950756a63db8e3363249a1b6cb7e063d8d8b9af
+Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	a7d83b6dd26bdfd94198c2b21fed9e6363b21fd499ae03e649901fac10854ee4
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.aui	-	new	MPL-2.0	bbe357ad7460339c8a594b6d29df06af5a477cb92f9a2261530af29bfebb783c
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.cs.txt	-	new	MPL-2.0	1e95e6e94cc340a012135a50c022cb4d19cf010c2ad04e082a6cf7ac069d29b5
 Samples~/Demo/Views/Gallery/AttachDemo.aui	AUI/Samples~/Demo/Views/Gallery/AttachDemo.aui	verbatim	MPL-2.0	f65612f4d4ca2639a874ea1ea0704b2172faee2c46e41f5a773645bdc42b8181
@@ -160,6 +164,11 @@ Samples~/Demo/Views/Gallery/ProceduralRuntimeDemo.cs.txt	-	new	MPL-2.0	2561950b6
 Samples~/Demo/Views/Gallery/RuntimeDemo.aui	AUI/Samples~/Demo/Views/Gallery/RuntimeDemo.aui	verbatim	MPL-2.0	006929a55c22b062564c8572447da2f0b4eed32e85c6268d624766bda1eecae7
 Samples~/Demo/Views/Gallery/RuntimeDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/RuntimeDemo.cs	verbatim	MPL-2.0	5ba122d621412e164755512415bf3cd83fae3c19fd39b46bf34be9699f5d3ff1
 Samples~/Demo/Views/Gallery/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbatim	MPL-2.0	496aeb883b2546d59db58cbedec961968b75e478632b25d72a8b43711ecac2d6
+Samples~/Demo/Views/Gallery/SignalDeskAudio/Afterimage.wav	-	new	CC0-1.0	493744e5cfc78138074fb9b42273f1f7099538fc204d6fffa6af67e6a7a22273
+Samples~/Demo/Views/Gallery/SignalDeskAudio/FirstLight.wav	-	new	CC0-1.0	707ef75f11fef0c1abdc6f8582054bf471cd9145c89e307d131be456ed811266
+Samples~/Demo/Views/Gallery/SignalDeskAudio/HarbourLines.wav	-	new	CC0-1.0	fd7d5430f1c2e7a892567596f3d7b706063d104965b22ceaf91acbbf257923f5
+Samples~/Demo/Views/Gallery/SignalDeskDemo.aui	-	new	MPL-2.0	97e27562b0280e1258c8a486b490b07a14e2aed4a3259ebe01e4d7170be6d170
+Samples~/Demo/Views/Gallery/SignalDeskDemo.cs.txt	-	new	MPL-2.0	153b8698da784ef1b74dc6b19ac127c764eff613b21a027441111b413f38def9
 Samples~/Demo/Views/Gallery/StatesDemo.aui	AUI/Samples~/Demo/Views/Gallery/StatesDemo.aui	verbatim	MPL-2.0	aaca35bcaf4005578e8caba95d8ad9e1c104a881c61375c2e10a88811b428826
 Samples~/Demo/Views/Gallery/StatesDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/StatesDemo.cs	verbatim	MPL-2.0	d1ab05e02776a20fe4cc3faefa77735c92f38d97d1d1764534dde7336cc32b18
 Samples~/Demo/Views/Gallery/TextsDemo.aui	AUI/Samples~/Demo/Views/Gallery/TextsDemo.aui	verbatim	MPL-2.0	c833f86f964d3d0fbca73dbbf90e3c890785fba475e4801e6e871d7beb08727a
@@ -186,7 +195,3 @@ lang/en.json	AUI/lang/en.json	verbatim	MPL-2.0	c58a7ed03c8c2ddf82805476f88926dcf
 lang/ja.json	AUI/lang/ja.json	verbatim	MPL-2.0	1735a6622c8e3aea56ab11ea85c3886cfe4cad8a90af6a169edc67c56b5d81d6
 lang/tr.json	AUI/lang/tr.json	verbatim	MPL-2.0	f8b96911924073ba166457f5d745062d19af6faffa7f518393b28dd31824ae24
 package.json	AUI/package.json	modified	MPL-2.0	e3721228bc123fc00d311f1768e1706f6eea63122f99b0b11b38889a41b253d6
-Runtime/AuiVrcDisclosure.asset	-	new	MPL-2.0	298f3c0054c70a682bbb90f6050c2689e8b6ea264f08749210f87e46b060e534
-Runtime/AuiVrcDisclosure.cs	-	new	MPL-2.0	2878680b73f7e742d3e2992d825bbcf1ec82e1a94c22a4184d9ed3ff40e576c4
-Runtime/AuiVrcNotice.asset	-	new	MPL-2.0	0b77192b770acb52ddb11629ed7344cf32c59112db561fc61f35d77caef22653
-Runtime/AuiVrcNotice.cs	-	new	MPL-2.0	3e521162b133d4dc4f40df0744e185ccd70203ad5fb3a9e1079311aa9340404b

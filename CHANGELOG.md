@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add Signal listening desk, an integrated local multimedia application sample for both typed runtimes: responsive three-page workspace, history, reusable covers, contextual menus, favorites, timed feedback, track information, transport/seek/gain/mute and reduced motion. Include three original short PCM audio sketches and explicit local AudioSource setup.
+
 - Integrate typed animated disclosure and fading/timed notifications into the shared runtime visibility binding path. Use native LayoutElement measurement and one delayed visibility schedule per view, refresh notice dwell, publish timeout via typed properties and respect reduced motion. Add regression fixtures (Unity execution pending).
 
 - Expand native lifecycle, page and modal easing across Animator, LitMotion and VRCTween to the same thirteen monotone presets. Preserve existing ease IDs and add compiler/curve fixtures.

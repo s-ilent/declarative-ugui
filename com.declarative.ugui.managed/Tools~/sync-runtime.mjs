@@ -228,6 +228,11 @@ paths.push(...[
   "Samples~/Demo/ManagedChannelStrip.cs.txt",
   "Samples~/Demo/ManagedLibraryDemo.aui",
   "Samples~/Demo/ManagedLibraryDemo.cs.txt",
+  "Samples~/Demo/ManagedSignalDeskDemo.aui",
+  "Samples~/Demo/ManagedSignalDeskDemo.cs.txt",
+  "Samples~/Demo/SignalDeskAudio/FirstLight.wav",
+  "Samples~/Demo/SignalDeskAudio/HarbourLines.wav",
+  "Samples~/Demo/SignalDeskAudio/Afterimage.wav",
   "Samples~/Demo/ManagedMixerDemo.aui",
   "Samples~/Demo/ManagedMixerDemo.cs.txt",
   "Samples~/Demo/ManagedVirtualListDemo.aui",
@@ -238,8 +243,8 @@ paths.push(...[
   "lang/ja.json",
   "lang/tr.json"
 ]);
-const assets = new Set(["Icons/LICENSE-Lucide.txt","Icons/arrow-up-down.svg","Icons/bookmark-filled.svg","Icons/bookmark.svg","Icons/check.svg","Icons/chevron-down.svg","Icons/chevron-left.svg","Icons/chevron-right.svg","Icons/chevron-up.svg","Icons/chevrons-left.svg","Icons/chevrons-right.svg","Icons/circle-question-mark.svg","Icons/clock.svg","Icons/discord.svg","Icons/download.svg","Icons/external-link.svg","Icons/eye.svg","Icons/folder-open.svg","Icons/globe.svg","Icons/hard-drive.svg","Icons/headset.svg","Icons/heart-filled.svg","Icons/heart.svg","Icons/house.svg","Icons/info.svg","Icons/layout-grid.svg","Icons/library-big.svg","Icons/lock.svg","Icons/monitor.svg","Icons/pencil.svg","Icons/plus.svg","Icons/refresh-cw.svg","Icons/search.svg","Icons/shirt.svg","Icons/shopping-bag.svg","Icons/sliders-horizontal.svg","Icons/smartphone.svg","Icons/sparkles.svg","Icons/tag.svg","Icons/trash-2.svg","Icons/triangle-alert.svg","Icons/user.svg","Icons/users.svg","Icons/wand-sparkles.svg","Icons/x.svg","Icons/zap.svg","Runtime/Shaders/AuiCircleMask.shader","Samples~/Demo/ManagedAudioRack.aui","Samples~/Demo/ManagedAudioRack.cs.txt","Samples~/Demo/ManagedChannelStrip.aui","Samples~/Demo/ManagedChannelStrip.cs.txt","Samples~/Demo/ManagedLibraryDemo.aui","Samples~/Demo/ManagedLibraryDemo.cs.txt","Samples~/Demo/ManagedMixerDemo.aui","Samples~/Demo/ManagedMixerDemo.cs.txt","Samples~/Demo/ManagedVirtualListDemo.aui","Samples~/Demo/ManagedVirtualListDemo.cs.txt","Samples~/Demo/Showcase.auis","Theme/Default.auis","lang/en.json","lang/ja.json","lang/tr.json"]);
-const sampleNames = {"ManagedMixerDemo":"NativeRuntimeDemo","ManagedLibraryDemo":"NativeLibraryDemo","ManagedVirtualListDemo":"NativeVirtualListDemo","ManagedAudioRack":"NativeAudioRack","ManagedChannelStrip":"NativeChannelStrip"};
+const assets = new Set(["Icons/LICENSE-Lucide.txt","Icons/arrow-up-down.svg","Icons/bookmark-filled.svg","Icons/bookmark.svg","Icons/check.svg","Icons/chevron-down.svg","Icons/chevron-left.svg","Icons/chevron-right.svg","Icons/chevron-up.svg","Icons/chevrons-left.svg","Icons/chevrons-right.svg","Icons/circle-question-mark.svg","Icons/clock.svg","Icons/discord.svg","Icons/download.svg","Icons/external-link.svg","Icons/eye.svg","Icons/folder-open.svg","Icons/globe.svg","Icons/hard-drive.svg","Icons/headset.svg","Icons/heart-filled.svg","Icons/heart.svg","Icons/house.svg","Icons/info.svg","Icons/layout-grid.svg","Icons/library-big.svg","Icons/lock.svg","Icons/monitor.svg","Icons/pencil.svg","Icons/plus.svg","Icons/refresh-cw.svg","Icons/search.svg","Icons/shirt.svg","Icons/shopping-bag.svg","Icons/sliders-horizontal.svg","Icons/smartphone.svg","Icons/sparkles.svg","Icons/tag.svg","Icons/trash-2.svg","Icons/triangle-alert.svg","Icons/user.svg","Icons/users.svg","Icons/wand-sparkles.svg","Icons/x.svg","Icons/zap.svg","Runtime/Shaders/AuiCircleMask.shader","Samples~/Demo/ManagedAudioRack.aui","Samples~/Demo/ManagedAudioRack.cs.txt","Samples~/Demo/ManagedChannelStrip.aui","Samples~/Demo/ManagedChannelStrip.cs.txt","Samples~/Demo/ManagedLibraryDemo.aui","Samples~/Demo/ManagedLibraryDemo.cs.txt","Samples~/Demo/ManagedSignalDeskDemo.aui","Samples~/Demo/ManagedSignalDeskDemo.cs.txt","Samples~/Demo/SignalDeskAudio/FirstLight.wav","Samples~/Demo/SignalDeskAudio/HarbourLines.wav","Samples~/Demo/SignalDeskAudio/Afterimage.wav","Samples~/Demo/ManagedMixerDemo.aui","Samples~/Demo/ManagedMixerDemo.cs.txt","Samples~/Demo/ManagedVirtualListDemo.aui","Samples~/Demo/ManagedVirtualListDemo.cs.txt","Samples~/Demo/Showcase.auis","Theme/Default.auis","lang/en.json","lang/ja.json","lang/tr.json"]);
+const sampleNames = {"ManagedMixerDemo":"NativeRuntimeDemo","ManagedLibraryDemo":"NativeLibraryDemo","ManagedSignalDeskDemo":"SignalDeskDemo","ManagedVirtualListDemo":"NativeVirtualListDemo","ManagedAudioRack":"NativeAudioRack","ManagedChannelStrip":"NativeChannelStrip"};
 function sourceRelative(relative) {
     if (!relative.startsWith("Samples~/Demo/")) return relative;
     let file = relative.slice("Samples~/Demo/".length);
@@ -262,10 +267,11 @@ const upstream = new Map(fs.readFileSync(path.join(canonical, "Licenses~/SOURCE-
 const dirty = [];
 for (const relative of paths) {
     const sourcePath = sourceRelative(relative);
-    const source = fs.readFileSync(path.join(canonical, sourcePath), "utf8");
-    const output = assets.has(relative) ? projectAsset(relative, source) : projectSource(relative, source);
+    const binary = relative.endsWith(".wav");
+    const source = binary ? fs.readFileSync(path.join(canonical, sourcePath)) : fs.readFileSync(path.join(canonical, sourcePath), "utf8");
+    const output = binary ? source : assets.has(relative) ? projectAsset(relative, source) : projectSource(relative, source);
     const filename = path.join(target, relative);
-    if (!fs.existsSync(filename) || fs.readFileSync(filename, "utf8").replace(/\r\n/g, "\n") !== output) {
+    if (!fs.existsSync(filename) || (binary ? !fs.readFileSync(filename).equals(output) : fs.readFileSync(filename, "utf8").replace(/\r\n/g, "\n") !== output)) {
         dirty.push(relative);
         if (!checking) { fs.mkdirSync(path.dirname(filename), {recursive:true}); fs.writeFileSync(filename, output); }
     }
