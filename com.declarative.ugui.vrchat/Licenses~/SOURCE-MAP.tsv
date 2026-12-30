@@ -107,13 +107,13 @@ Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	d152d53a595edc77fba0a
 Runtime/AuiVrcDisclosure.asset	-	new	MPL-2.0	298f3c0054c70a682bbb90f6050c2689e8b6ea264f08749210f87e46b060e534
 Runtime/AuiVrcDisclosure.cs	-	new	MPL-2.0	2878680b73f7e742d3e2992d825bbcf1ec82e1a94c22a4184d9ed3ff40e576c4
 Runtime/AuiVrcModal.asset	-	new	MPL-2.0	f4eb15fefc08f143799d525a5954cc9a8751e0a558e53b0a5e48abe41d1967f8
-Runtime/AuiVrcModal.cs	-	new	MPL-2.0	d8a69cf6624db559c3e41a14e97ebb27ab218690995b7224efe24e7b25b0612e
+Runtime/AuiVrcModal.cs	-	new	MPL-2.0	a011014eb1e588039f5ab150e6658bec279911d3221a2fb62f601debfa5ae0dc
 Runtime/AuiVrcNotice.asset	-	new	MPL-2.0	0b77192b770acb52ddb11629ed7344cf32c59112db561fc61f35d77caef22653
 Runtime/AuiVrcNotice.cs	-	new	MPL-2.0	3e521162b133d4dc4f40df0744e185ccd70203ad5fb3a9e1079311aa9340404b
 Runtime/AuiVrcPages.asset	-	new	MPL-2.0	aacabc6a58de5b53d1efa08a5323a1dcaab232f164eb227fea7e3a8dcc75ab83
 Runtime/AuiVrcPages.cs	-	new	MPL-2.0	e36253627e394fccc013499b6b9044654a8854949659b3a578c99e9b4c43f56e
 Runtime/AuiVrcPresentation.asset	-	new	MPL-2.0	40682dcbdda1a87de64faba3d2381c24dfd1fe37dd10fc182b72f77b81962461
-Runtime/AuiVrcPresentation.cs	-	new	MPL-2.0	3b97a267e40e052cf65e8824dff6840fe7914011f1008d6ab317ac9acef00c1e
+Runtime/AuiVrcPresentation.cs	-	new	MPL-2.0	e5ec2d9d2ee1e69cc69c6d47898e6617974b9d35237da39609dedd6d800fc159
 Runtime/AuiVrcStateMotion.asset	-	new	MPL-2.0	714493de8af1eb81bda28dc1b3c7265f937cd37735cd57415983d418ef8f82d8
 Runtime/AuiVrcStateMotion.cs	-	new	MPL-2.0	c513d0b3bfa39b0f0bcb77345c42e3a02e8371dbfc5a87e144b73590cd94ed86
 Runtime/Shaders/AuiCircleMask.mat	AUI/Runtime/Shaders/AuiCircleMask.mat	verbatim	MPL-2.0	8c7311655a0f7528009f284be3f68b09d429c2f331e9779298dde1e1e9706e2d

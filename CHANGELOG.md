@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Retarget scoped descendant lifecycle tracks during fixed dialog reversals in both native tween adapters. Preserve live alpha/scale, handle asymmetric enter/exit channels and retain the parent input shield. Add a composed reversal Play Mode fixture.
+
 - Support programmatic mid-transition reversal of simple fixed native dialogs in both tween adapters, preserving live alpha and pose across different enter/exit channels. Keep branch and context-dependent transitions gated; add a play-mode regression fixture.
 
 - Add named visual scale origins for native page and modal effects across Animator, LitMotion and VRCTween. Combine origin compensation with slide offsets without changing layout pivots. Add geometry and compiler regression fixtures.

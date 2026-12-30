@@ -731,6 +731,61 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator ComposedModalReversesChildTracksWithoutResettingTheirPose()
+        {
+            var root=new GameObject("Composed reversal",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name,Transform parent)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(parent,false);return g;
+            }
+            var body=Part("Body",root.transform);
+            var d=root.AddComponent<AuiLitModal>();
+            d.dialog=Part("Dialog",root.transform);d.backdrop=Part("Shield",root.transform);
+            var label=Part("Both directions",d.dialog.transform);
+            var exitOnly=Part("Exit only",d.dialog.transform);
+            label.alpha=.8f;exitOnly.alpha=.6f;
+            var scale=new Vector3(.8f,.9f,1);label.transform.localScale=scale;
+            var child=d.dialog.gameObject.AddComponent<AuiLitPresentation>();
+            child.scoped=true;child.gate=d.dialog;child.targets=new[]{label,exitOnly};
+            child.alpha=new[]{.8f,.6f};child.scale=new[]{scale,Vector3.one};
+            child.enterDuration=new[]{.20f,0f};child.exitDuration=new[]{.20f,.20f};
+            child.enterDelay=new[]{.04f,0f};child.exitDelay=new[]{0f,0f};
+            child.enterEase=new[]{2,0};child.exitEase=new[]{1,1};
+            child.enterScale=new[]{true,false};child.exitScale=new[]{false,true};
+            child.enterTime=.24f;child.exitTime=.20f;
+            d.contents=child;d.contentEnterTime=child.enterTime;d.contentExitTime=child.exitTime;
+            d.enterDuration=.24f;d.exitDuration=.16f;d.enterEffect=1;d.exitEffect=2;
+            d.underlying=new[]{body};d.underlyingInteractable=new[]{true};d.underlyingRaycasts=new[]{true};
+            try
+            {
+                root.SetActive(true);d.Open();
+                yield return new WaitForSeconds(.08f);
+                float a=label.alpha;var pose=label.transform.localScale;
+                d.Close();
+                Assert.AreEqual(a,label.alpha,.001f);
+                Assert.Less(Vector3.Distance(pose,label.transform.localScale),.001f);
+                Assert.IsFalse(body.interactable);Assert.IsTrue(d.backdrop.blocksRaycasts);
+                yield return new WaitForSeconds(.08f);
+                a=label.alpha;pose=label.transform.localScale;
+                float b=exitOnly.alpha;var exitPose=exitOnly.transform.localScale;
+                d.Open();
+                Assert.AreEqual(a,label.alpha,.001f);
+                Assert.AreEqual(b,exitOnly.alpha,.001f);
+                Assert.Less(Vector3.Distance(pose,label.transform.localScale),.001f);
+                Assert.Less(Vector3.Distance(exitPose,exitOnly.transform.localScale),.001f);
+                Assert.IsFalse(d.dialog.interactable);
+                yield return new WaitForSeconds(.34f);
+                Assert.AreEqual(.8f,label.alpha,.001f);Assert.AreEqual(.6f,exitOnly.alpha,.001f);
+                Assert.AreEqual(scale,label.transform.localScale);Assert.AreEqual(Vector3.one,exitOnly.transform.localScale);
+                Assert.IsTrue(d.dialog.interactable);Assert.IsFalse(body.interactable);
+                d.Close();yield return new WaitForSeconds(.44f);
+                Assert.IsFalse(d.dialog.gameObject.activeSelf);Assert.IsTrue(body.interactable);
+                Assert.AreEqual(.8f,label.alpha,.001f);Assert.AreEqual(.6f,exitOnly.alpha,.001f);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator ComposedPagesRestorePoseAndRespectSequentialTiming()
         {
             var root=new GameObject("Composed pages");root.SetActive(false);

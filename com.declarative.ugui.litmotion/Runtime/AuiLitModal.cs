@@ -74,11 +74,11 @@ namespace DeclarativeUGUI.LitMotionBackend
         private void CancelMotion(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();scaleTween.TryCancel();slideTween.TryCancel();}
         private void Cancel(){CancelMotion();RestorePose();}
 
-        // Reversal is safe when no context/branch/descendant schedule has to be
-        // re-acquired. Retain the original settled pose until the final snap.
+        // Fixed dialogs keep the same owner and context while reversing.
+        // Scoped child tracks retarget in place along with the parent.
         private bool CanReverse()=>!cascade&&!fitViewport&&popupAnchor==null&&
             (popupAnchors==null||popupAnchors.Length==0)&&
-            (textTargets==null||textTargets.Length==0)&&contents==null;
+            (textTargets==null||textTargets.Length==0);
         public void Open(){Request(true,null);}
         public void Close(){Request(false,null);}
         public void Dismiss(){if(dismissable&&StableForFocus())Close();}
@@ -159,7 +159,8 @@ namespace DeclarativeUGUI.LitMotionBackend
             float total=show?Mathf.Max(seconds,contentEnterTime):delay+seconds;
             if(contents!=null)
             {
-                if(show)contents.BeginScopedEnter(0);
+                if(show&&reversing)contents.RetargetScopedEnter(0,seconds);
+                else if(show)contents.BeginScopedEnter(0);
                 else contents.BeginScopedExit();
             }
             if(total<=0){Finish();return;}

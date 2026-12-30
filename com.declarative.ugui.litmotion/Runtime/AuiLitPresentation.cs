@@ -38,16 +38,21 @@ namespace DeclarativeUGUI.LitMotionBackend
         {
             if(fades==null||fades.Length!=targets.Length){fades=new MotionHandle[targets.Length];scales=new MotionHandle[targets.Length];}
         }
-        public void Enter(){if(!scoped)BeginEnter(0);}
-        public void BeginScopedEnter(float delay)
+        public void Enter(){if(!scoped)BeginEnter(0,enterTime);}
+        public void BeginScopedEnter(float delay){RetargetScopedEnter(delay,0);}
+        // Owners may supply their own entry duration for an exit-only track
+        // interrupted before completion. That track has no authored enter time.
+        public void RetargetScopedEnter(float delay,float fallback)
         {
-            if(!scoped)return;
-            ResetScoped();BeginEnter(delay);
+            if(!scoped||phase==1)return;
+            if(phase!=3)ResetScoped();
+            BeginEnter(delay,fallback);
         }
         public void BeginScopedExit()
         {
-            if(!scoped)return;
-            ResetScoped();BeginExit();
+            if(!scoped||phase==3)return;
+            if(phase!=1)ResetScoped();
+            BeginExit();
         }
         public void ResetScoped()
         {
@@ -61,7 +66,7 @@ namespace DeclarativeUGUI.LitMotionBackend
                     if(enterScale[i]||exitScale[i])targets[i].transform.localScale=scale[i];
                 }
         }
-        private void BeginEnter(float offset)
+        private void BeginEnter(float offset,float fallback)
         {
             if(gate==null||targets==null||phase==1||phase==2)return;
             bool reversing=phase==3;Cancel();EnsureHandles();phase=1;
@@ -70,19 +75,26 @@ namespace DeclarativeUGUI.LitMotionBackend
             {
                 var target=targets[i];if(target==null)continue;
                 float seconds=enterDuration[i],delay=offset+enterDelay[i];int ease=enterEase[i];
+                if(reversing&&seconds<=0&&exitDuration[i]>0)
+                {
+                    seconds=Mathf.Max(enterTime,fallback);delay=offset;
+                }
                 if(seconds>0)
                 {
                     if(!reversing)target.alpha=0;
                     float to=alpha[i];fades[i]=LMotion.Create(target.alpha,to,seconds).WithEase(EaseFor(ease)).WithDelay(delay).Bind(target,(x,g)=>g.alpha=x);
                 }
                 else target.alpha=alpha[i];
-                if(enterScale[i])
+                if(enterScale[i]||exitScale[i])
                 {
-                    var tr=target.transform;if(!reversing)tr.localScale=scale[i]*Factor(i);
-                    var to=scale[i];
-                    scales[i]=ScaleTween(tr,to,seconds,delay,ease);
+                    var tr=target.transform;
+                    if(seconds>0&&(enterScale[i]||reversing))
+                    {
+                        if(!reversing)tr.localScale=scale[i]*Factor(i);
+                        scales[i]=ScaleTween(tr,scale[i],seconds,delay,ease);
+                    }
+                    else tr.localScale=scale[i];
                 }
-                else if(exitScale[i])target.transform.localScale=scale[i];
             }
             if(!scoped)Schedule(true,enterTime);
         }
@@ -97,7 +109,11 @@ namespace DeclarativeUGUI.LitMotionBackend
                 float seconds=exitDuration[i],delay=exitDelay[i];int ease=exitEase[i];
                 if(seconds<=0)continue;
                 float to=0;fades[i]=LMotion.Create(target.alpha,to,seconds).WithEase(EaseFor(ease)).WithDelay(delay).Bind(target,(x,g)=>g.alpha=x);
-                if(exitScale[i])scales[i]=ScaleTween(target.transform,scale[i]*Factor(i),seconds,delay,ease);
+                if(exitScale[i]||enterScale[i])
+                {
+                    var toScale=exitScale[i]?scale[i]*Factor(i):scale[i];
+                    scales[i]=ScaleTween(target.transform,toScale,seconds,delay,ease);
+                }
             }
             if(!scoped)Schedule(false,exitTime);
         }
