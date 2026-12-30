@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add explicit controller-driven reversal for native crossfade page pairs in LitMotion and VRCTween. Retarget both page roots and scoped descendant schedules from their live poses, restore asymmetric channels and preserve navigation input gates and history. Add Play Mode regression coverage; Unity execution pending.
+
 - Publish bound slider edits even without handlers; route shared slider and select edits through the typed silent setters, synchronize shared slider defaults, and keep application handlers single-shot. Add synchronized player/footer gain controls to Signal and an imported managed Play Mode qualification fixture spanning transport, history, row context, cascade, notice expiry, disclosure and reduced motion. Unity execution pending.
 
 - Reserve dynamic select rows after inline template expansion, including per-instance capacities, and accept exactly eight nested component levels. Add independent typed modal and select component regression fixtures and use shared bound transport and contextual menu components in both Signal listening desk samples. Unity execution pending.

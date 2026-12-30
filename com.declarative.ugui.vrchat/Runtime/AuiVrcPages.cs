@@ -155,8 +155,27 @@ namespace Armagan.AUI
                 if(selector==null)tabs[i].interactable=false;
                 pages[i].interactable=false;pages[i].blocksRaycasts=false;
             }
+            BeginPair(false);
+        }
+
+        // Explicit controller action only. Authored tab/select/history controls retain
+        // their input gates. A sequential transition has a different ownership schedule.
+        public void Reverse()
+        {
+            if(!moving||sequential||!gameObject.activeInHierarchy||!enabled||!AncestorsAllowNavigation())return;
+            if(outgoingRect==null||incomingRect==null)return;
+            Kill(timer);
+            CancelPairMotion();
+            RecordVisit(current,0);
+            int previous=current;current=destination;destination=previous;
+            BeginPair(true);
+        }
+
+        private void BeginPair(bool reversing)
+        {
             var from=pages[current];var to=pages[destination];
-            to.alpha=0;to.gameObject.SetActive(true);
+            if(!reversing)to.alpha=0;
+            to.gameObject.SetActive(true);
             float fallback=Mathf.Max(.04f,duration)*(sequential?.5f:1f);
             float exit=Seconds(exitDuration,current,fallback),enter=Seconds(enterDuration,destination,fallback);
             float childExit=ContentTime(contentExitTime,current),childEnter=ContentTime(contentEnterTime,destination);
@@ -167,9 +186,13 @@ namespace Armagan.AUI
             if(total<=0){Finish();return;}
             var fromContent=Content(current);var toContent=Content(destination);
             if(fromContent!=null)fromContent.BeginScopedExit();
-            if(toContent!=null)toContent.BeginScopedEnter(delay);
+            if(toContent!=null)
+            {
+                if(reversing)toContent.RetargetScopedEnter(delay,enter);
+                else toContent.BeginScopedEnter(delay);
+            }
             var outEase=EaseFor(Setting(exitEase,current));var inEase=EaseFor(Setting(enterEase,destination));
-            AnimatePair((RectTransform)from.transform,(RectTransform)to.transform,exit,enter,childExit,delay,outEase,inEase);
+            AnimatePair((RectTransform)from.transform,(RectTransform)to.transform,exit,enter,childExit,delay,outEase,inEase,reversing);
             outgoing=from.TweenFade(0,exit,outEase).SetDelay(childExit);
             incoming=to.TweenFade(1,enter,inEase).SetDelay(delay);
             timer=VRCTween.DelayedCall(this,nameof(Finish),total);
@@ -185,8 +208,21 @@ namespace Armagan.AUI
             =>rect.TweenScale(target,time,ease).SetDelay(delay);
         private VRCTweenHandle Slide(RectTransform rect,Vector2 target,float time,float delay,VRCTweenEase ease)
             =>VRCTween.TweenAnchorPos(rect,target,time,ease).SetDelay(delay);
-        private void AnimatePair(RectTransform from,RectTransform to,float exit,float enter,float exitDelay,float delay,VRCTweenEase outEase,VRCTweenEase inEase)
+        private void AnimatePair(RectTransform from,RectTransform to,float exit,float enter,float exitDelay,float delay,VRCTweenEase outEase,VRCTweenEase inEase,bool reversing)
         {
+            int previousOutgoing=outgoingEffect,previousIncoming=incomingEffect;
+            if(reversing)
+            {
+                // Stop the obsolete tracks without restoring their settled transforms.
+                // Both pages already have live poses; swap their captured baselines.
+                Vector3 scale=outgoingBaseScale;outgoingBaseScale=incomingBaseScale;incomingBaseScale=scale;
+                Vector2 position=outgoingBasePosition;outgoingBasePosition=incomingBasePosition;incomingBasePosition=position;
+            }
+            else
+            {
+                outgoingBaseScale=from.localScale;incomingBaseScale=to.localScale;
+                outgoingBasePosition=from.anchoredPosition;incomingBasePosition=to.anchoredPosition;
+            }
             outgoingRect=from;incomingRect=to;
             outgoingEffect=Setting(exitEffect,current);incomingEffect=Setting(enterEffect,destination);
             var outOffset=(outgoingEffect&2)!=0?Offset(current):Vector2.zero;
@@ -194,38 +230,41 @@ namespace Armagan.AUI
             int outOrigin=Origin(current),inOrigin=Origin(destination);
             if((outgoingEffect&1)!=0&&outOrigin>=0)
             {
-                outOffset+=OriginOffset(from,outOrigin,Factor(current),from.localScale);
+                outOffset+=OriginOffset(from,outOrigin,Factor(current),outgoingBaseScale);
                 outgoingEffect|=2;
             }
             if((incomingEffect&1)!=0&&inOrigin>=0)
             {
-                inOffset+=OriginOffset(to,inOrigin,Factor(destination),to.localScale);
+                inOffset+=OriginOffset(to,inOrigin,Factor(destination),incomingBaseScale);
                 incomingEffect|=2;
             }
+            // The new exit can omit a channel previously animated by entry.
+            // Retain ownership long enough to recover that channel to its baseline.
+            float outFactor=(outgoingEffect&1)!=0?Factor(current):1f;
+            float inFactor=(incomingEffect&1)!=0?Factor(destination):1f;
+            if(reversing){outgoingEffect|=previousIncoming;incomingEffect|=previousOutgoing;}
             if((outgoingEffect&1)!=0)
-            {
-                outgoingBaseScale=from.localScale;
-                outgoingScale=Scale(from,outgoingBaseScale*Factor(current),exit,exitDelay,outEase);
-            }
+                outgoingScale=Scale(from,outgoingBaseScale*outFactor,exit,exitDelay,outEase);
             if((incomingEffect&1)!=0)
             {
-                incomingBaseScale=to.localScale;to.localScale=incomingBaseScale*Factor(destination);
+                if(!reversing)to.localScale=incomingBaseScale*inFactor;
                 incomingScale=Scale(to,incomingBaseScale,enter,delay,inEase);
             }
             if((outgoingEffect&2)!=0)
-            {
-                outgoingBasePosition=from.anchoredPosition;
                 outgoingSlide=Slide(from,outgoingBasePosition+outOffset,exit,exitDelay,outEase);
-            }
             if((incomingEffect&2)!=0)
             {
-                incomingBasePosition=to.anchoredPosition;to.anchoredPosition=incomingBasePosition+inOffset;
+                if(!reversing)to.anchoredPosition=incomingBasePosition+inOffset;
                 incomingSlide=Slide(to,incomingBasePosition,enter,delay,inEase);
             }
         }
-        private void CancelPair()
+        private void CancelPairMotion()
         {
             Kill(outgoing);Kill(incoming);Kill(outgoingScale);Kill(incomingScale);Kill(outgoingSlide);Kill(incomingSlide);
+        }
+        private void CancelPair()
+        {
+            CancelPairMotion();
             if(outgoingRect!=null)
             {
                 if((outgoingEffect&1)!=0)outgoingRect.localScale=outgoingBaseScale;

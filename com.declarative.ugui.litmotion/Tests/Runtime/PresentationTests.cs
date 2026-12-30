@@ -827,6 +827,56 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator CrossfadeReversalRetargetsLivePoseAndPreservesHistory()
+        {
+            var root=new GameObject("Reversible pages");root.SetActive(false);
+            var driver=root.AddComponent<AuiLitPages>();
+            driver.strip=new GameObject("Tabs",typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+            driver.strip.transform.SetParent(root.transform,false);
+            driver.pages=new CanvasGroup[2];driver.tabs=new Button[2];
+            for(int i=0;i<2;i++)
+            {
+                driver.pages[i]=new GameObject("Page "+i,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                driver.pages[i].transform.SetParent(root.transform,false);
+                driver.tabs[i]=new GameObject("Tab "+i,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                driver.tabs[i].transform.SetParent(driver.strip.transform,false);
+            }
+            var a=(RectTransform)driver.pages[0].transform;var b=(RectTransform)driver.pages[1].transform;
+            a.localScale=new Vector3(.8f,.9f,1);b.localScale=new Vector3(.7f,.8f,1);
+            a.anchoredPosition=new Vector2(10,20);b.anchoredPosition=new Vector2(30,40);
+            var sa=a.localScale;var sb=b.localScale;var pa=a.anchoredPosition;var pb=b.anchoredPosition;
+            driver.enterEffect=new[]{0,3};driver.exitEffect=new[]{3,0};
+            driver.enterDuration=new[]{.3f,.3f};driver.exitDuration=new[]{.3f,.3f};
+            driver.scaleFactor=new[]{.8f,.9f};driver.slideOffset=new[]{new Vector2(12,8),new Vector2(-24,16)};
+            driver.historyCapacity=4;
+            try
+            {
+                root.SetActive(true);driver.Request(1);
+                yield return new WaitForSeconds(.1f);
+                float aa=driver.pages[0].alpha,ab=driver.pages[1].alpha;
+                Vector3 liveA=a.localScale,liveB=b.localScale;
+                Vector2 posA=a.anchoredPosition,posB=b.anchoredPosition;
+                driver.Reverse();
+                Assert.AreEqual(aa,driver.pages[0].alpha,.001f);Assert.AreEqual(ab,driver.pages[1].alpha,.001f);
+                Assert.AreEqual(liveA,a.localScale);Assert.AreEqual(liveB,b.localScale);
+                Assert.AreEqual(posA,a.anchoredPosition);Assert.AreEqual(posB,b.anchoredPosition);
+                Assert.IsFalse(driver.strip.interactable);
+                yield return new WaitForSeconds(.09f);
+                driver.Reverse();
+                yield return new WaitForSeconds(.36f);
+                Assert.IsTrue(driver.pages[1].interactable);Assert.IsFalse(driver.pages[0].gameObject.activeSelf);
+                Assert.AreEqual(sa,a.localScale);Assert.AreEqual(sb,b.localScale);
+                Assert.AreEqual(pa,a.anchoredPosition);Assert.AreEqual(pb,b.anchoredPosition);
+                driver.Back();
+                yield return new WaitForSeconds(.36f);
+                Assert.IsTrue(driver.pages[0].interactable);
+                driver.Forward();
+                yield return new WaitForSeconds(.36f);
+                Assert.IsTrue(driver.pages[1].interactable);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator NestedPageRequestsRespectAncestorGateAndRetainDestination()
         {
             var root=new GameObject("Nested navigation");root.SetActive(false);
