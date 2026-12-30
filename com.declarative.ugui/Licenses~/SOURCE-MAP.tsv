@@ -45,7 +45,7 @@ Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	84fbc90fc2ec9e7ee2104fa000482819df
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	da1f18822020356b7f12852ec475f2bf2c2a705874989f20c8a3066244705d51
 Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	00e5baa849c288aeffc0db8081e2b6eabed73f6f87c5a16d7bac3439af9fe2a3
 Documentation~/README.md	-	new	MPL-2.0	6f89723edddffdd37700b424b960faf0feb039b3319e31b4dda8651319e2bf9c
-Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	f1cfc3e54ef54af3a5dff8392ff73100418b9d32fc965c6981fdf56f99c4d9d1
+Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	d1afd000c4056519583dc8ce4b40cbc3c3eb5f553f8b7b19bae206d728386c60
 Documentation~/STATIC-CHECKS.txt	-	new	MPL-2.0	c479311fbe6f13a74cad147c3500dbffc9c53895be41182b6b6ae6badbb68a4f
 Documentation~/UPSTREAM-PARITY.md	-	new	MPL-2.0	5008730ece00abe3eaf455aea79c2a78e98ec0180447624404e88f3d46b4c368
 Documentation~/Upstream/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
@@ -53,11 +53,11 @@ Documentation~/Upstream/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5
 Documentation~/Upstream/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
 Documentation~/Upstream/USAGE.md	AUI/USAGE.md	verbatim	MPL-2.0	c25b065e0ff2b0a5e99aac02644532df7156eb1f9e7b6d217721f479ecab4fa6
 Documentation~/User/Authoring.md	-	new	MPL-2.0	33895c08c9d245a8ba48ab88f7cc865fb20c070dbeaeceb8d46630347ffe63be
-Documentation~/User/Getting-started.md	-	new	MPL-2.0	64b53f4af45aa428100b42656492712c1295649e15308bce04be5a8bb5313aeb
+Documentation~/User/Getting-started.md	-	new	MPL-2.0	206c944c8a837e5fcc5d5090be39dcd10bc1b5bda617475d2f9cd5f3a8e07125
 Documentation~/User/Interaction.md	-	new	MPL-2.0	009ddb080cc47bf61b26e767ec7b90b218ea4e6ab4efe25ff4b9b9fdb9eac8be
 Documentation~/User/Presentation.md	-	new	MPL-2.0	cdd9c6cb32e23a3d08cc701e96f3d30da3d9b55e2c9e337141821f6b206e20b9
 Documentation~/User/README.md	-	new	MPL-2.0	a2557fa59ce1f6cfc465e688a29a81382cf6c9cbb984711a27c4f6d7967cbe76
-Documentation~/VALIDATION.md	-	new	MPL-2.0	732c52572977d763c1b6e0ec22070babb203666171e8042da8a6b817fb37d9a7
+Documentation~/VALIDATION.md	-	new	MPL-2.0	88c28a678d8e291f2cc5456cbbd3134b4d402162c390fb9083ed35df10d0c4d0
 Editor/AuiChrome.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8e61380d52a7060df4ec3e4574aa09f82e994d22a81a094b82158b8ddbf12917
 Editor/AuthoringCompiler.cs	-	new	MPL-2.0	db4ae243610c54492105617c4e3a25eac260a8c91bf505c20edf05da765f2bbb
 Editor/Declarative.UGUI.Editor.asmdef	-	new	MPL-2.0	72569558c6c80391cd46250caf7382ade3c237f0cb3789d8b8f1ced5562e49cb
@@ -160,7 +160,7 @@ Samples~/Presentation/03 Resources/Sprite Fixtures/Section.png	-	new	MPL-2.0	a42
 Samples~/Presentation/03 Resources/Sprite Fixtures/Sheet.png	-	new	MPL-2.0	256fbc0439801bbf1faf3e626ed2d7eb7aeb1226df7ed02f27be6dc2f70fa394
 Samples~/Presentation/03 Resources/Sprite Fixtures/Title.png	-	new	MPL-2.0	9a4221a7d33a72f79c4692303868053c95810878f4f4c531ebeec7b2d1459422
 Samples~/Presentation/03 Resources/Sprite Fixtures/Watermark.png	-	new	MPL-2.0	454910340606826f0a1eb370a38635106d4020abb349fa09f72490439dbf8e66
-Samples~/Presentation/README.md	-	new	MPL-2.0	122957c556f65a1285b4dc3bb9b29b368ccf60c51f987cbbe309168d2a0575ed
+Samples~/Presentation/README.md	-	new	MPL-2.0	ce5f46afddfd5611dc0e5b145e386c8fec7a0a8a34df7e494682ef2a05e1f443
 Shaders/SdfPanel.shader	-	new	MPL-2.0	8387433aa48b739a621dc7d4fd3bd5726a835d812d995ab4ab7edfdc6829cd62
 Shaders/SdfSymbol.shader	-	new	MPL-2.0	50d78311f8b5da552dedca3cd79cd5608a5d85a3bc986b83a3be2074785a5fcd
 Sprites/Border12.png	AUI/Sprites/Border12.png	verbatim	MPL-2.0	2e671e2979756e7b2096d10fc920a61daf8fd2344311869cd1449439d217a52d
@@ -232,4 +232,4 @@ Tools~/vscode-aui/src/extension.ts	AUI/tools~/vscode-aui/src/extension.ts	verbat
 Tools~/vscode-aui/syntaxes/aui.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/aui.tmLanguage.json	verbatim	MPL-2.0	46c288645eda6a40c1af3b523e4aa773bf5fd96b4ca2e702a603f0d0d1886221
 Tools~/vscode-aui/syntaxes/auis.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/auis.tmLanguage.json	verbatim	MPL-2.0	f1d8b20c92cb1e32884ea3ba20dcd3f1e958629b756bedff10364b42534d276b
 Tools~/vscode-aui/tsconfig.json	AUI/tools~/vscode-aui/tsconfig.json	verbatim	MPL-2.0	3c8ba7f6fcae47cc895f9b806e388c8d4ef439326f6d33b75fe4668eddc6d667
-package.json	AUI/package.json	modified	MPL-2.0	f0e57a4bfa46bddb1c6998d38af952a4f7bf93ed9656f2ce962cbb07dd7baa9e
+package.json	AUI/package.json	modified	MPL-2.0	a37609ec9152e10fd3a1d8b3794f8de2353b24000a53918d80105466192f40c9

@@ -1,6 +1,33 @@
 # Validation status
 
-The integrated preview combines the native layout and presentation tracks. Fresh Unity import, runtime compilation, and visual qualification of this integrated tree are outstanding.
+## 0.4.0 qualification checklist
+
+The four manifests and internal dependency pins are synchronized at 0.4.0. This version consolidates the presentation, runtime, procedural and responsive layout changes in the changelog. Test source and repository consistency are not evidence of successful compilation or runtime execution. Record the exact package commit, Unity version, SDK/library versions, test logs and visual results for each configuration below.
+
+| Configuration | Required checks | Status at release preparation |
+|---|---|---|
+| Base package alone, Unity 2022.3 | Fresh SDK-free install; Edit Mode compiler, component, sample, native layout, regeneration and SDF tests; World Canvas and Component imports; default Animator presentation | Pending |
+| Base + LitMotion 2.0.2 + presentation adapter | Import feature guides; Edit/Play Mode lifecycle and state motion tests; fixed dialog and crossfade reversal, asymmetric channel recovery, nested page gates, focus, reduced motion, disclosure and notice expiry | Pending |
+| Base + managed runtime + LitMotion 2.0.2 | Prepare current Managed runtime demo; Edit and Play Mode tests, including ManagedCodegenTests, ManagedImportedViewTests and ManagedRuntimeTests; no SDK references or generated prefab sidecars | Pending |
+| Base + VRChat runtime, compatible Worlds SDK/UdonSharp | Prepare runtime and presentation Udon programs; run VrcPresentationTests, AuiGalleryImportTests and shared runtime tests; validate backing heaps and persistent listeners; test actual client interaction | Pending |
+| Visual / performance | Render responsive widths and world-space stereo, procedural feathering over bright content, TMP labels, anchored popups, overlays, clipping and masking; profile real Canvas rebuilds, allocations and frame time | Pending |
+
+### Integrated application acceptance
+
+Use the Signal listening desk in each typed runtime (install only one copy of the corresponding Demo sample, and prepare its generated controller). Run the [managed instructions](../../com.declarative.ugui.managed/Samples~/Demo/README.md) or [VRChat instructions](../../com.declarative.ugui.vrchat/Samples~/Demo/README.md). Verify:
+
+- Discover, Library and Now playing, history, selected navigation and layout at wide and narrow widths.
+- Shared player/footer transport and volume, seeking, pause/resume, mute, previous/next and both silent-preview and assigned-audio modes.
+- Row-local context after filtering, cascading popup placement and branch dismissal on page exit or data remapping.
+- Independent reusable component instances, scoped references and dynamic select capacity.
+- Disclosure interruption, live reduced-motion changes, notice refresh and timeout even with motion disabled.
+- No duplicate controls, unexpected allocations at idle, generated prefab sidecars, or scene references stored on importer assets.
+
+Native-only tween page reversal is an explicit driver action for crossfades; sequential navigation, contextual/fit-dependent dialog reversals and Animator live-pose reversal remain outside that contract. Exercise the supported variants rather than treating all motion backends as identical.
+
+These are acceptance criteria, not completed results. Historical validation records below remain attached to their original revisions and are not promoted to 0.4.0 qualification.
+
+## Historical validation
 
 ## Unity 2022.3 qualification
 

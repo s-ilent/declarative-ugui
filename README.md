@@ -36,7 +36,11 @@ Designed for VRChat worlds and ordinary Unity projects, the base package works w
 | [Managed AUI runtime](com.declarative.ugui.managed) | Ordinary Unity; typed managed C# controllers and dynamic AUI behavior. |
 | [LitMotion integration](com.declarative.ugui.litmotion) | Ordinary Unity; optional tween-driven presentation for native imported views. |
 
-All four packages use matching versions. See [release history](CHANGELOG.md). The project is under active development. Test the features you use in your Unity version and target runtime. Check rendering and interaction in the Editor or VRChat client, even if the source compiles successfully.
+The current coordinated package version is **0.4.0**. Install matching versions of all four packages you use, preferably from the same repository commit. See [release history](CHANGELOG.md).
+
+The original **Signal listening desk** sample integrates responsive layout, reusable controls, typed navigation, contextual menus, notifications and local audio playback. Try it with the [managed runtime](com.declarative.ugui.managed/Samples~/Demo/README.md) or the [VRChat runtime](com.declarative.ugui.vrchat/Samples~/Demo/README.md). For SDK-free native presentation, import the [Layered presentation guide](com.declarative.ugui/Samples~/Presentation/README.md).
+
+The project is under active development. This release's fresh Unity import, compiled controllers and runtime interactions still require [qualification](com.declarative.ugui/Documentation~/VALIDATION.md#040-qualification-checklist).
 
 ## Documentation
 

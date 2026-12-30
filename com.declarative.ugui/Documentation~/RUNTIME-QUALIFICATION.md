@@ -1,4 +1,8 @@
-# Runtime qualification — preview.10
+# Runtime qualification
+
+For the coordinated 0.4.0 package version, begin with the [current validation checklist](VALIDATION.md#040-qualification-checklist). Both typed runtimes now have native layout, scoped presentation components, contextual menus, history and animated visibility support, with documented constraints. The earlier records below describe their original preview revisions; they are not evidence of 0.4.0 import or client execution.
+
+## Historical record — preview.10
 
 Preview.9 imported without errors and the static examples rendered correctly in the user's Unity project. That verifies the base import/render baseline, not the Udon runtime.
 

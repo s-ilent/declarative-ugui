@@ -2,7 +2,11 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
-## Unreleased
+## 0.4.0
+
+Coordinated native layout, presentation, procedural styling and typed-runtime update. All four UPM packages use version 0.4.0. This source release consolidates the implementation and regression fixtures; Unity import, UdonSharp compilation, client interaction and performance qualification of this exact revision remain outstanding. See [the current validation checklist](com.declarative.ugui/Documentation~/VALIDATION.md#040-qualification-checklist).
+
+**Highlights:** reusable inline presentation components, typed navigation and contextual overlays, animated disclosure and timed notices, expressive lifecycle motion, responsive runtime flow and the original Signal listening desk application. The SDK-free base importer continues to use Animator by default; LitMotion and VRCTween remain optional.
 
 - Add explicit controller-driven reversal for native crossfade page pairs in LitMotion and VRCTween. Retarget both page roots and scoped descendant schedules from their live poses, restore asymmetric channels and preserve navigation input gates and history. Add Play Mode regression coverage; Unity execution pending.
 
@@ -38,7 +42,7 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 - Add bounded page visit history, back/forward controls and generated controller APIs, page-select navigation and selected-state page-nav panels to both typed native runtimes. Preserve existing transition engine and silent property changes; add regression fixtures and authoring instructions (Unity execution pending).
 
-- Integrate bound instant disclosure, exclusive accordion groups and manual notices into typed native runtime controllers. Reuse existing boolean bindings, native visibility and signal dispatch; reject unsupported timed or animated runtime variants. Add shared-target regression fixtures and documentation (execution pending).
+- Integrate bound instant disclosure, exclusive accordion groups and manual notices into typed native runtime controllers. Reuse existing boolean bindings, native visibility and signal dispatch. Timed and animated runtime variants were added in the subsequent visibility-motion pass above. Add shared-target regression fixtures and documentation (execution pending).
 
 - Support runtime page links and modal open/close actions in both typed controller targets, including contextual repeat-row handlers. Publish page/modal state through existing bindings and synchronize bound controller page selection, initial state and shared toggle consumers. Add codegen regressions; Unity execution pending.
 
