@@ -87,6 +87,31 @@ namespace Armagan.AUI.Tests
             StringAssert.Contains("DetailsVisible = _detailsVisible;", src);
         }
 
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void ReusedDialogsKeepIndependentTypedBindingsAndLocalDismissActions(AuiRuntimeTarget target)
+        {
+            const string markup = "<view name=\"Demo\" backend=\"native\" width=\"400\" height=\"300\">" +
+                "<component name=\"Confirmation\"><prop name=\"visible\" type=\"bool\"/><prop name=\"caption\"/><prop name=\"action\"/>" +
+                "<modal id=\"dialog\" enabled=\"{visible}\" show=\"fade-scale\" style=\"anchor: center; width: 240; height: 130\">" +
+                "<text id=\"caption\">{caption}</text><button id=\"accept\" onclick=\"{action}\" close-modal=\"dialog\">Accept</button></modal></component>" +
+                "<button open-modal=\"albumDialog\">Album</button><button open-modal=\"stationDialog\">Station</button>" +
+                "<Confirmation id=\"albumDialog\" visible=\"{albumOpen}\" caption=\"{albumTitle}\" action=\"AcceptAlbum\"/>" +
+                "<Confirmation id=\"stationDialog\" visible=\"{stationOpen}\" caption=\"{stationTitle}\" action=\"AcceptStation\"/></view>";
+            var result = Compile(markup, target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            Assert.AreEqual("albumDialog", result.Doc.FindById("albumDialog_accept").Get("close-modal"));
+            Assert.AreEqual("stationDialog", result.Doc.FindById("stationDialog_accept").Get("close-modal"));
+            Assert.AreEqual(AuiBindingType.Bool, result.Info.FindBinding("albumOpen", null).Type);
+            Assert.AreEqual(AuiBindingType.Bool, result.Info.FindBinding("stationOpen", null).Type);
+            Assert.AreEqual(AuiBindingType.String, result.Info.FindBinding("albumTitle", null).Type);
+            Assert.AreEqual(AuiBindingType.String, result.Info.FindBinding("stationTitle", null).Type);
+            StringAssert.Contains("AcceptAlbum(); SetModal(0, false, true);", result.GeneratedSource);
+            StringAssert.Contains("AcceptStation(); SetModal(1, false, true);", result.GeneratedSource);
+            StringAssert.Contains("AlbumOpen = open;", result.GeneratedSource);
+            StringAssert.Contains("StationOpen = open;", result.GeneratedSource);
+        }
+
         [TestCase("page-link=\"missing\"")]
         [TestCase("open-modal=\"missing\"")]
         [TestCase("open-modal=\"dialog\" close-modal=\"dialog\"")]

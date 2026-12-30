@@ -148,6 +148,8 @@ The first instance's navigation refers to `albums_sections` and `albums_browse`;
 
 To forward an outer local ID to a nested inline component's string prop, pass `@localId` at that nested usage. For example `<Dismiss id="done" target="@dialog"/>` passes the enclosing component's scoped dialog ID, which the nested template can use as `close-modal="{target}"`. Use globally unique instance IDs when linking from outside. Anonymous instances retain their previous unscoped behavior.
 
+For typed views, pass each instance its own host binding rather than sharing a fixed property name in the template: `<Confirmation id="albumDialog" visible="{albumOpen}" caption="{albumTitle}"/>` and `<Confirmation id="stationDialog" visible="{stationOpen}" caption="{stationTitle}"/>` can both use `enabled="{visible}"` and `<text>{caption}</text>` inside their template. The expanded controller keeps the independent bool and string properties. A string prop can also supply a host handler name. A select inside a component can take a literal capacity via a prop (`max="{capacity}"`); its runtime option slots are reserved separately for each instance after expansion. Inline templates may nest up to eight levels.
+
 This is compile-time expansion shared by both runtime targets and the SDK-free importer; it does not change the feature support of a particular presentation backend. For example native notices and editor-only overlay actions still require their existing native presentation profile.
 
 ### Feathered dialogue backgrounds

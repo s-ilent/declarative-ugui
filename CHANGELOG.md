@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Reserve dynamic select rows after inline template expansion, including per-instance capacities, and accept exactly eight nested component levels. Add independent typed modal and select component regression fixtures and use shared bound transport and contextual menu components in both Signal listening desk samples. Unity execution pending.
+
 - Retarget scoped descendant lifecycle tracks during fixed dialog reversals in both native tween adapters. Preserve live alpha/scale, handle asymmetric enter/exit channels and retain the parent input shield. Add a composed reversal Play Mode fixture.
 
 - Support programmatic mid-transition reversal of simple fixed native dialogs in both tween adapters, preserving live alpha and pose across different enter/exit channels. Keep branch and context-dependent transitions gated; add a play-mode regression fixture.

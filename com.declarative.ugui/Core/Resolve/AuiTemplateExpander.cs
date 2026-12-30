@@ -21,26 +21,36 @@ namespace Armagan.AUI.Core
 
         public static void Expand(AuiMarkupDocument doc, AuiDiagnosticBag d)
         {
-            // Reserved <select> rows are real elements too, and expanding them here means the
-            // cascade, the analyzer, the index map, the layout solver and the builder all keep
-            // seeing nothing but ordinary <option>s.
-            if (doc.Root != null && ExpandSelectRows(doc)) Reindex(doc);
-            if (doc.Root == null || doc.Components.Count == 0) { return; }
-            for (int pass = 0; pass < MaxPasses; pass++)
+            if (doc.Root == null) return;
+            if (doc.Components.Count != 0)
             {
-                bool any = false;
-                foreach (AuiNode n in doc.Nodes.ToArray())
+                for (int pass = 0; pass < MaxPasses; pass++)
                 {
-                    if (!n.IsComponentTag || n.Parent == null) continue;
-                    AuiComponentDecl comp = doc.FindComponent(n.Tag);
-                    if (comp == null) continue;
-                    ExpandOne(doc, n, comp, d);
-                    any = true;
+                    bool any = false;
+                    foreach (AuiNode n in doc.Nodes.ToArray())
+                    {
+                        if (!n.IsComponentTag || n.Parent == null) continue;
+                        AuiComponentDecl comp = doc.FindComponent(n.Tag);
+                        if (comp == null) continue;
+                        ExpandOne(doc, n, comp, d);
+                        any = true;
+                    }
+                    if (!any) break;
+                    Reindex(doc);
                 }
-                Reindex(doc);
-                if (!any) return;
+                // Eight completed expansions are valid. Only report the depth limit
+                // if a local component remains, not for an external nested view.
+                foreach (AuiNode n in doc.Nodes)
+                    if (n.IsComponentTag && n.Parent != null && doc.FindComponent(n.Tag) != null)
+                    {
+                        d.Error(AuiCodes.NestedViewCycle, "Inline components nest deeper than " + MaxPasses + " levels (a component that uses itself?).", n.Line, n.Column, n.Tag.Length + 1);
+                        break;
+                    }
             }
-            d.Error(AuiCodes.NestedViewCycle, "Inline components nest deeper than " + MaxPasses + " levels (a component that uses itself?).", doc.Root.Line, doc.Root.Column, 4);
+            // Reserve real option elements after all inline expansion: select max may be
+            // supplied by an instance prop and options may themselves be component roots.
+            // This also keeps ReservedFrom local to each select rather than its template.
+            if (ExpandSelectRows(doc)) Reindex(doc);
         }
 
         private static void ExpandOne(AuiMarkupDocument doc, AuiNode usage, AuiComponentDecl comp, AuiDiagnosticBag d)

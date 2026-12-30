@@ -11,6 +11,21 @@
       <text id="coverCaption" class="signal-cover-label">{caption}</text>
     </panel>
   </component>
+  <component name="SignalTransport">
+    <prop name="caption"/>
+    <button class="signal-primary" onclick="TogglePlayback"><text>{caption}</text></button>
+  </component>
+  <component name="SignalTrackTools">
+    <prop name="visible" type="bool"/>
+    <prop name="caption"/>
+    <prop name="parent"/>
+    <prop name="action"/>
+    <modal id="tools" class="signal-submenu" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" style="anchor: center" enabled="{visible}" show="fade">
+      <text class="signal-kicker">TRACK OPTIONS</text>
+      <button id="apply" class="signal-primary" onclick="{action}" close-modal="{parent}"><text>{caption}</text></button>
+      <button id="back" class="signal-button" close-modal="tools">Back to track</button>
+    </modal>
+  </component>
   <style>
     view { background: #101B24; border-radius: 14; padding: 14; gap: 10; align: stretch; show: fade-scale; }
     .signal-row { flex-direction: row; align: center; gap: 8; }
@@ -124,7 +139,7 @@
       <page id="player" style="page-transition: scale">
         <panel class="signal-card">
           <panel id="playerHero" class="signal-row" stack-below="380" style="align: center">
-            <SignalCover id="playerCover" caption="SIGNAL / LIVE"/>
+            <SignalCover id="playerCover" caption="{nowTitle}"/>
             <panel style="grow: 1; gap: 5; align: stretch">
               <text class="signal-kicker">NOW PLAYING</text>
               <text text="{nowTitle}" class="signal-title" wrap="true"/>
@@ -140,7 +155,7 @@
           </panel>
           <panel class="signal-row">
             <button class="signal-button" onclick="PreviousTrack">Previous</button>
-            <button class="signal-primary" onclick="TogglePlayback"><text text="{transportLabel}"/></button>
+            <SignalTransport id="playerTransport" caption="{transportLabel}"/>
             <button class="signal-button" onclick="NextTrack">Next</button>
             <spacer/>
             <toggle id="mute" bind="{muted}" onchange="MuteChanged">Mute</toggle>
@@ -167,7 +182,7 @@
       <progress bind="{seek}" min="0" max="1" class="signal-meter"/>
       <text text="{elapsedLabel}" class="signal-caption"/>
     </panel>
-    <button class="signal-primary" onclick="TogglePlayback"><text text="{transportLabel}"/></button>
+    <SignalTransport id="footerTransport" caption="{transportLabel}"/>
     <button class="signal-button" page-link="player">Open player</button>
   </panel>
   <modal id="trackActions" class="signal-modal" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" style="anchor: center" enabled="{actionsVisible}" show="fade-scale">
@@ -179,9 +194,5 @@
       <button class="signal-button" close-modal="trackActions">Close</button>
     </panel>
   </modal>
-  <modal id="trackTools" class="signal-submenu" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" style="anchor: center" enabled="{toolsVisible}" show="fade">
-    <text class="signal-kicker">TRACK OPTIONS</text>
-    <button class="signal-primary" onclick="ToggleFavorite" close-modal="trackActions"><text text="{favoriteLabel}"/></button>
-    <button class="signal-button" close-modal="trackTools">Back to track</button>
-  </modal>
+  <SignalTrackTools id="trackTools" visible="{toolsVisible}" caption="{favoriteLabel}" parent="trackActions" action="ToggleFavorite"/>
 </view>

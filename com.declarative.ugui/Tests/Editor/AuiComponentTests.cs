@@ -241,6 +241,55 @@ namespace Armagan.AUI.Tests
 
         /// <summary>A select with no max keeps exactly the rows it authored.</summary>
         [Test]
+        public void InlineSelectInstancesReserveIndependentRowsAfterPropExpansion()
+        {
+            var r = Compile("<view name=\"V\" width=\"300\" height=\"200\">" +
+                "<component name=\"Choice\"><prop name=\"capacity\" type=\"int\"/><prop name=\"selection\"/>" +
+                "<select id=\"selector\" max=\"{capacity}\" bind=\"{selection}\"><option id=\"initial\" value=\"first\">First</option></select></component>" +
+                "<Choice id=\"albums\" capacity=\"4\" selection=\"{albumIndex}\"/>" +
+                "<Choice id=\"stations\" capacity=\"6\" selection=\"{stationIndex}\"/></view>");
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            foreach (var entry in new[] { new { Id = "albums", Count = 4, Binding = "albumIndex" },
+                                          new { Id = "stations", Count = 6, Binding = "stationIndex" } })
+            {
+                var select = r.Info.Selects.Single(s => s.Node.Id == entry.Id);
+                Assert.AreEqual(entry.Count, select.Options.Count);
+                Assert.AreEqual(1, select.Authored);
+                Assert.AreEqual(entry.Id + "_initial", select.Options[0].Id);
+                Assert.AreEqual(AuiBindingType.Int, r.Info.FindBinding(entry.Binding, null).Type);
+                Assert.AreEqual(entry.Count, select.Options.Select(o => r.Map.Elem(o, 0)).Distinct().Count());
+                for (int i = 1; i < entry.Count; i++)
+                {
+                    Assert.IsNull(select.Options[i].Id);
+                    Assert.AreEqual("", select.Options[i].Text);
+                    Assert.AreEqual("option@reserved-" + (i - 1), AuiAnalyzer.OptionObjectName(select.Node, select.Options[i], i));
+                }
+            }
+        }
+
+        [TestCase(8, false)]
+        [TestCase(9, true)]
+        public void ComponentDepthLimitCountsActualUnexpandedTemplates(int depth, bool tooDeep)
+        {
+            var markup = new System.Text.StringBuilder("<view name=\"V\" width=\"300\" height=\"200\">");
+            for (int i = 0; i < depth; i++)
+            {
+                markup.Append("<component name=\"Layer").Append(i).Append("\">");
+                if (i + 1 == depth) markup.Append("<text>Leaf</text>");
+                else markup.Append("<Layer").Append(i + 1).Append("/>");
+                markup.Append("</component>");
+            }
+            markup.Append("<Layer0 id=\"instance\"/></view>");
+            var r = Compile(markup.ToString());
+            Assert.AreEqual(tooDeep, r.Diagnostics.Items.Any(x => x.Code == AuiCodes.NestedViewCycle));
+            if (!tooDeep)
+            {
+                Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+                Assert.AreEqual("Leaf", r.Doc.FindById("instance").Text);
+            }
+        }
+
+        [Test]
         public void SelectWithoutMaxIsUnchanged()
         {
             AuiCompileResult r = Compile(
