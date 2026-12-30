@@ -483,6 +483,14 @@ namespace Armagan.AUI.Core
                         L(f + " = requested;");
                     }
                     else L(f + " = " + (b.Type == AuiBindingType.String && !b.IsRich ? "Escape(" + started + ")" : started) + ";");
+                    // Opening may fail if the current trigger is unavailable. Publish the
+                    // actual state before updating other consumers of the bool.
+                    for (int i = 0; i < _info.Modals.Count; i++)
+                        if (_info.Modals[i].Binding == b && NativeModal.Popup(_info.Modals[i]))
+                        {
+                            L("SetModal(" + i + ", " + f + ", false);");
+                            L(f + " = IsModalOpen(" + i + ");");
+                        }
                     EmitAccordionPeers(b, f);
                     foreach (AuiBindingUse u in b.Uses) EmitApplyUse(b, u, f, null);
                     Close();
@@ -1034,6 +1042,20 @@ namespace Armagan.AUI.Core
                 // whose OnStart defaults land after their own writes.
                 foreach (AuiNestedView nv in _info.NestedViews)
                     if (!InTemplate(nv.Node)) lines.Add("if (" + nv.FieldName + " != null) " + nv.FieldName + ".EnsureStarted();");
+                // Configure placement before any bound modal visibility is applied.
+                for (int i = 0; i < _info.Modals.Count; i++)
+                {
+                    AuiModalInfo m = _info.Modals[i];
+                    if (!NativeModal.Popup(m) || !NativeModal.Anchored(m)) continue;
+                    AuiNode first = null;
+                    foreach (AuiNode n in _info.Doc.Nodes)
+                        if (n.Get("open-modal") == m.Id && E(n) >= 0) { first = n; break; }
+                    if (first == null) continue;
+                    lines.Add("ConfigureModalPopup(" + i + ", " + E(first) + ", " + NativeModal.Side(m) +
+                        ", " + FloatLiteral(NativeModal.Gap(m)) + ", " + NativeModal.Alignment(m) +
+                        ", " + (NativeModal.Flip(m) ? "true" : "false") + ", " + FloatLiteral(NativeModal.Margin(m)) +
+                        ", " + FloatLiteral(NativeModal.Dim(m)) + ");");
+                }
                 // Publish each initial presentation property through the same silent setter used
                 // by controllers. This also initializes dependent visibility and selected controls.
                 var presentationBindings = new HashSet<AuiBinding>();
@@ -1263,6 +1285,9 @@ namespace Armagan.AUI.Core
 
             // These calls deliberately use notify=true: the current page/modal hook
             // publishes typed state and invokes its normal lifecycle handler exactly once.
+            private static string FloatLiteral(float value)
+                => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "f";
+
             private string PresentationAction(AuiNode n)
             {
                 if (n.Tag != "button") return null;
@@ -1295,7 +1320,11 @@ namespace Armagan.AUI.Core
                 if (modal != null)
                     for (int i = 0; i < _info.Modals.Count; i++)
                         if (_info.Modals[i].Id == modal)
+                        {
+                            if (n.HasAttribute("open-modal") && NativeModal.Popup(_info.Modals[i]) && NativeModal.Anchored(_info.Modals[i]))
+                                return "OpenModalPopup(" + i + ", " + E(n) + ")";
                             return "SetModal(" + i + ", " + (n.HasAttribute("open-modal") ? "true" : "false") + ", true)";
+                        }
                 return null;
             }
 

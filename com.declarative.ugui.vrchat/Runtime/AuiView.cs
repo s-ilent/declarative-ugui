@@ -411,6 +411,7 @@ namespace Armagan.AUI
             ScheduleSnap(showDur);
             MarkLayoutDirty();
             StartNativeFitGrids();
+            StartModalPopupFollow();
             WakeChildViews(0);
             if (attach != null) attach._OnViewShown();
             OnShown();
@@ -442,6 +443,7 @@ namespace Armagan.AUI
             _visible = true;
             MarkLayoutDirty();
             StartNativeFitGrids();
+            StartModalPopupFollow();
             WakeChildViews(0);
             if (attach != null) attach._OnViewShown();
             OnShown();

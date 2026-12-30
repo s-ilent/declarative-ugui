@@ -196,6 +196,38 @@ namespace Armagan.AUI.Tests
             Assert.IsTrue(result.Diagnostics.Items.Any(x => x.Message.Contains(expected)), string.Join("\n", result.Diagnostics.Items));
         }
 
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void SharedRuntimePopupUsesTriggerGeometryAndTypedState(AuiRuntimeTarget target)
+        {
+            const string source = "<view name=\"Demo\" backend=\"native\" width=\"400\" height=\"300\">" +
+                "<button id=\"first\" open-modal=\"menu\" onclick=\"PrepareFirst\">First</button>" +
+                "<button id=\"second\" open-modal=\"menu\" onclick=\"PrepareSecond\">Second</button>" +
+                "<modal id=\"menu\" modal-presentation=\"popup\" popup-side=\"below\" popup-align=\"start\" popup-gap=\"8\" modal-margin=\"12\" enabled=\"{menuOpen}\" show=\"fade\" style=\"anchor: center; width: 180; height: 90\">" +
+                "<text text=\"{menuTitle}\"/><button close-modal=\"menu\">Dismiss</button></modal></view>";
+            var result = Compile(source, target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            int first = result.Map.Elem(result.Doc.FindById("first"), 0);
+            int second = result.Map.Elem(result.Doc.FindById("second"), 0);
+            StringAssert.Contains("ConfigureModalPopup(0, " + first + ", 0, 8f, 1, true, 12f, 0f);", result.GeneratedSource);
+            StringAssert.Contains("PrepareFirst(); OpenModalPopup(0, " + first + ");", result.GeneratedSource);
+            StringAssert.Contains("PrepareSecond(); OpenModalPopup(0, " + second + ");", result.GeneratedSource);
+            StringAssert.Contains("_menuOpen = IsModalOpen(0);", result.GeneratedSource);
+            StringAssert.Contains("MenuOpen = open;", result.GeneratedSource);
+        }
+
+        [TestCase("modal-fit=\"viewport\"", "fixed size")]
+        [TestCase("popup-align=\"middle\"", "Invalid popup")]
+        [TestCase("popup-gap=\"-1\"", "Invalid popup")]
+        public void InvalidRuntimePopupOptionsReportDiagnostics(string options, string message)
+        {
+            var result = Compile("<view name=\"Demo\" backend=\"native\"><button open-modal=\"menu\">Open</button>" +
+                "<modal id=\"menu\" modal-presentation=\"popup\" popup-side=\"right\" " + options +
+                " style=\"anchor: center; width: 100; height: 90\"/></view>", AuiRuntimeTarget.Managed);
+            Assert.IsTrue(result.HasErrors);
+            Assert.IsTrue(result.Diagnostics.Items.Any(x => x.Message.Contains(message)));
+        }
+
         [Test]
         public void RuntimeActionsRejectCompetingRepeatRootSelection()
         {

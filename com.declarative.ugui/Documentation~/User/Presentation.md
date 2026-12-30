@@ -106,7 +106,27 @@ Declare the target page inside an ordinary runtime `pages` group. Its tabs can r
 
 Use the generated page-binding property or `SelectSectionsPage(int page)` method (for a group named sections) from application code. Both keep the binding and displayed page synchronized; controller-driven selection is silent. The generated `OpenDetails()` and `CloseDetails()` methods remain available and notify their normal lifecycle hooks. Setting `DetailsVisible` directly is silent. Dismissing the modal through a user action updates the property and all of its bound consumers, including a toggle or conditional panel that shares it. A bound page starts at its authored default index, and a bound modal starts closed, unless a declared property supplies a different default. Shared toggle bindings propagate changes through the existing property setter.
 
-A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Advanced popup placement and text-copy are not yet integrated into typed runtime views. Runtime navigation history and alternate navigation are described below. Manual notices and instant disclosure are available as described below.
+A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Fixed-size trigger-relative popup placement is available; viewport resizing, cascade ownership and text-copy are not yet integrated into typed runtime views. Runtime navigation history and alternate navigation are described below. Manual notices and instant disclosure are available as described below.
+
+### Shared trigger-relative runtime popups
+
+Use the existing modal stack for contextual menus with a transparent click-away scrim:
+
+```xml
+<button id="first" open-modal="actions" onclick="PrepareFirst">Actions</button>
+<button id="second" open-modal="actions" onclick="PrepareSecond">Actions</button>
+<modal id="actions" modal-presentation="popup" popup-side="below"
+       popup-align="start" popup-gap="6" modal-margin="8"
+       enabled="{actionsOpen}" show="fade-scale"
+       style="anchor: center; width: 220; height: 120">
+  <text text="{actionTitle}"/>
+  <button close-modal="actions" onclick="ApplyAction">Apply</button>
+</modal>
+```
+
+The open handler prepares typed state before displaying the menu. The popup follows its initiating trigger as layout or viewport changes, prefers its requested side, flips if the opposite offers more space, and clamps its fixed rectangle inside the inset viewport when it fits. `popup-flip="false"` disables flipping. The four sides use center, start or end alignment. `modal-dim` defaults to zero for this profile; the scrim still intercepts outside clicks. Dismissal updates the modal binding and lifecycle hook. If a visible view loses its trigger, the popup closes. Programmatic open uses the most recent trigger (initially the first authored opener) and refuses to open if it is inactive or disabled.
+
+This initial typed profile requires fixed-size, centered modal geometry and fixed openers outside repeats and other modal branches. Oversized popups retain their size and align to the inset top/left as necessary. Use fade, fade-scale or none; sliding modal motion, viewport resizing, cascading submenu ownership and declarative text-copy are not yet supported. Existing native-only presentation profiles are unchanged.
 
 ### Runtime navigation history and alternate navigation
 

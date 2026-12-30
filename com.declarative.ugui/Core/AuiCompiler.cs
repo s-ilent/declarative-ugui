@@ -135,6 +135,7 @@ namespace Armagan.AUI.Core
             }
 
             NativeTooltip.Resolve(r,r.Doc.Root.Get("backend")!="native",true);
+            ValidateRuntimePopups(r);
             // ---- indices, layout, code
             r.Map = AuiIndexMap.Build(r.Doc, r.Info, r.Styles);
             r.Rules = AuiRuleTable.Build(resolver, r.Doc, r.Map, r.Diagnostics, r.Styles);
@@ -299,6 +300,60 @@ namespace Armagan.AUI.Core
             sb.Append('[');
             if (a != null) foreach (string s in a) sb.Append(s).Append('');
             sb.Append(']');
+        }
+
+        // Typed runtime popups reuse the modal stack, not an additional presentation driver.
+        private static void ValidateRuntimePopups(AuiCompileResult r)
+        {
+            foreach (AuiModalInfo m in r.Info.Modals)
+            {
+                AuiNode n = m.Node;
+                bool hasOptions = n.HasAttribute("modal-presentation") || n.HasAttribute("popup-side") ||
+                    n.HasAttribute("popup-gap") || n.HasAttribute("modal-fit") || n.HasAttribute("modal-margin") ||
+                    n.HasAttribute("popup-align") || n.HasAttribute("popup-flip") || n.HasAttribute("modal-dim");
+                if (!hasOptions) continue;
+                string error = null;
+                if (r.Doc.Root.Get("backend") != "native" || !NativeModal.Popup(m) || !NativeModal.Anchored(m) || NativeModal.Side(m) < 0)
+                    error = "Typed runtime popup placement requires native layout, modal-presentation=popup and popup-side below/above/left/right.";
+                else if (n.Get("modal-fit", "fixed") != "fixed")
+                    error = "Typed runtime popups currently retain their fixed size; modal-fit=viewport is not supported.";
+                else if (!PopupRange(n, "popup-gap", 6, 128) || !PopupRange(n, "modal-margin", 0, 128) || !PopupRange(n, "modal-dim", 0, 1) ||
+                    (n.Get("popup-align", "center") != "center" && n.Get("popup-align") != "start" && n.Get("popup-align") != "end") ||
+                    (n.Get("popup-flip", "true") != "true" && n.Get("popup-flip", "true") != "false"))
+                    error = "Invalid popup gap, margin, dim, alignment or flip option.";
+                else if (m.StartOpen || m.Binding != null && (m.Binding.IsItem || m.Binding.Default == "true"))
+                    error = "A trigger-relative popup must start closed.";
+                else if (r.Styles[n.Index].Anchor != "center" || !NativeAuthoring.Fixed(r.Styles[n.Index].Width) ||
+                    !NativeAuthoring.Fixed(r.Styles[n.Index].Height) || r.Styles[n.Index].Width.Value <= 0 || r.Styles[n.Index].Height.Value <= 0 ||
+                    (n.Get("show") ?? r.Styles[n.Index].Show) == "fade-slide")
+                    error = "A typed runtime popup needs anchor:center, positive fixed dimensions and a non-sliding modal show transition.";
+                else
+                {
+                    int openers = 0;
+                    foreach (AuiNode button in r.Doc.Nodes)
+                    {
+                        if (button.Get("open-modal") != m.Id) continue;
+                        openers++;
+                        bool insideModal = false;
+                        for (AuiNode p = button.Parent; p != null; p = p.Parent) if (p.Tag == "modal") insideModal = true;
+                        if (button.Tag != "button" || r.Info.RepeatContaining(button) != null || insideModal ||
+                            button.HasAttribute("hidden") || button.HasAttribute("keep"))
+                            error = "Runtime anchored popup openers must be fixed buttons outside modal branches and repeats.";
+                    }
+                    if (openers == 0) error = "A typed runtime popup needs at least one open-modal button.";
+                    if (m.Binding != null)
+                        foreach (AuiModalInfo other in r.Info.Modals)
+                            if (other != m && other.Binding == m.Binding) error = "A typed popup needs its own modal visibility binding.";
+                }
+                if (error != null) r.Diagnostics.Error(AuiCodes.BadAttributeValue, error, n.Line, n.Column, n.Tag.Length + 1);
+            }
+        }
+
+        private static bool PopupRange(AuiNode n, string key, float fallback, float max)
+        {
+            string value = n.Get(key);
+            if (value == null) return fallback >= 0 && fallback <= max;
+            return AuiNum.TryParse(value, out var number) && number >= 0 && number <= max;
         }
 
         public static string Sha1(string s)

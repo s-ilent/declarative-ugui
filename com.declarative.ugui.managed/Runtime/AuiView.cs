@@ -396,6 +396,7 @@ namespace Armagan.AUI.Managed
             ScheduleSnap(showDur);
             MarkLayoutDirty();
             StartNativeFitGrids();
+            StartModalPopupFollow();
             WakeChildViews(0);
             OnShown();
         }
@@ -426,6 +427,7 @@ namespace Armagan.AUI.Managed
             _visible = true;
             MarkLayoutDirty();
             StartNativeFitGrids();
+            StartModalPopupFollow();
             WakeChildViews(0);
             OnShown();
         }

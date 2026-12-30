@@ -950,9 +950,6 @@ namespace Armagan.AUI.Core
                 case "page-forward":
                     if (!ctx.AuthoringOnly) ValidatePresentationAction(n, a, repeat, info, d);
                     break;
-                case "modal-text-from":
-                case "modal-text-to":
-                case "modal-duration":
                 case "popup-side":
                 case "popup-gap":
                 case "modal-fit":
@@ -961,6 +958,11 @@ namespace Armagan.AUI.Core
                 case "popup-flip":
                 case "modal-dim":
                 case "modal-presentation":
+                    // Runtime popup profile is checked after style resolution.
+                    break;
+                case "modal-text-from":
+                case "modal-text-to":
+                case "modal-duration":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only overlay presentation; use original runtime modal methods and styles instead.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;

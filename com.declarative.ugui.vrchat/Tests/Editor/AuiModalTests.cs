@@ -47,7 +47,7 @@ namespace Armagan.AUI.Tests
             StringAssert.Contains("SetModal(0, _asking, false);", r.GeneratedSource);
             StringAssert.Contains("if (!open) Closed();", r.GeneratedSource);
             StringAssert.Contains("if (open) Opened();", r.GeneratedSource);
-            StringAssert.Contains("_asking = open;", r.GeneratedSource);
+            StringAssert.Contains("Asking = open;", r.GeneratedSource);
             // the button before the modal is still the first flow child: the modal reserves nothing
             Assert.AreEqual(0, r.Layout[r.Doc.FindById("open").Index].Local.Y, 0.01);
         }
@@ -157,6 +157,30 @@ namespace Armagan.AUI.Tests
             Set(v, "_press", new bool[0]);
             typeof(AuiView).GetMethod("_AuiModalsInit", Private).Invoke(v, null);
             return v;
+        }
+
+        [Test]
+        public void PopupPlacementFlipsClampsAndRespectsAlignment()
+        {
+            var root = new GameObject("placement", typeof(RectTransform));
+            try
+            {
+                AuiView v = root.AddComponent<AuiView>();
+                var method = typeof(AuiView).GetMethod("PopupCenter", Private);
+                Assert.IsNotNull(method);
+                var bounds = new Rect(-150, -100, 300, 200);
+                var source = new Rect(100, -85, 30, 20);
+                var size = new Vector2(100, 60);
+                var pos = (Vector2)method.Invoke(v, new object[] { bounds, source, size, 0, 6f, 1, true });
+                Assert.AreEqual(100, pos.x, .001f);
+                Assert.AreEqual(-29, pos.y, .001f);
+                pos = (Vector2)method.Invoke(v, new object[] { bounds, source, size, 0, 6f, 1, false });
+                Assert.AreEqual(-70, pos.y, .001f);
+                pos = (Vector2)method.Invoke(v, new object[] { bounds, source, new Vector2(400, 300), 3, 6f, 0, true });
+                Assert.AreEqual(50, pos.x, .001f);
+                Assert.AreEqual(-50, pos.y, .001f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
         [Test]
