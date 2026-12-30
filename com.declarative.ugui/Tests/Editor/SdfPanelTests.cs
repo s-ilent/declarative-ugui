@@ -30,6 +30,25 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void NativeModalAndPagesAcceptProceduralChrome()
+        {
+            const string fixture=@"<view name=""Test"" id=""root"">
+              <panel id=""host"" style=""width: 300; height: 200; align: stretch"">
+                <tabs id=""tabs"" for=""pages"" style=""height: 32""><tab id=""tabA"" page=""a"">A</tab><tab id=""tabB"" page=""b"">B</tab></tabs>
+                <pages id=""pages"" default=""a"" style=""grow: 1; background: #123; border-radius: 8; border: #678; border-width: 1"">
+                  <page id=""a""><button id=""open"" open-modal=""details"">Open</button></page><page id=""b""/>
+                </pages>
+              </panel>
+              <modal id=""details"" enabled=""false"" style=""anchor: center; width: 200; height: 120; background: linear-gradient(180deg, #456, #123); border-radius: 8; border: #678; border-width: 1"">
+                <button id=""close"" close-modal=""details"">Close</button>
+              </modal></view>";
+            var r=AuiCompiler.Compile(fixture,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            foreach(var id in new[]{"pages","details"})
+                Assert.IsTrue(AuiSdfStyle.Uses(r.Styles[r.Doc.FindById(id).Index]));
+        }
+
+        [Test]
         public void GradientAndShadowGrammar()
         {
             Assert.IsTrue(AuiBackground.TryParse("linear-gradient(180deg, rgba(255, 0, 0, .5) 0%, #204060 60%, #102030 100%) #eeeeee",out var bg));

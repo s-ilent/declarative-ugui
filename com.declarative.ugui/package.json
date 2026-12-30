@@ -16,7 +16,7 @@
     },
     {
       "displayName": "Layered presentation guide",
-      "description": "Layered skins, state and lifecycle animation, rich text, pages, dialogs, cascading menus, tooltips, sound cues and procedural SDF styling and native controls; no baked guide chrome.",
+      "description": "Start with PresentationShowcase.aui (default Animator). Smaller feature guides and optional tween-backend templates are included.",
       "path": "Samples~/Presentation"
     }
   ],

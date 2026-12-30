@@ -9,7 +9,7 @@
     .trigger:hover { background: #547DA0; }
     .trigger:pressed { background: #20394F; }
     .caption { text-align: center; font-weight: 700; }
-    .tip { width: 206; height: 72; padding: 8; background: #F2F7FA; border: 1 #6C8EAC; color: #21334A; }
+    .tip { width: 206; height: 72; padding: 8; background: #F2F7FA; border: #6C8EAC; border-width: 1; color: #21334A; }
     .tip-copy { font-size: 14; line-spacing: 2; }
   </style>
   <panel id="sheet" class="sheet">

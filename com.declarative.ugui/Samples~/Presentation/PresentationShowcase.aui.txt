@@ -76,7 +76,7 @@
   </panel>
   <panel id="footerRow" class="row">
     <text id="footer" class="hint" style="grow: 1">Native layout · SDF chrome · Retained controls</text>
-    <button id="tipOwner" class="action entry" style="width: 238" animate="true"><text id="tipCaption">Hover for presentation tip</text><panel id="tip" class="tip" tooltip-side="above" tooltip-gap="6" tooltip-delay=".35" tooltip-viewport="true"><text id="tipText" wrap="true" style="font-size: 13">Tooltips share the existing button state driver.</text></panel></button>
+    <button id="tipOwner" class="action entry" style="width: 238; transition: all 120ms linear" animate="true"><text id="tipCaption">Hover for presentation tip</text><panel id="tip" class="tip" tooltip-side="above" tooltip-gap="6" tooltip-delay=".35" tooltip-viewport="true"><text id="tipText" wrap="true" style="font-size: 13">Tooltips share the existing button state driver.</text></panel></button>
   </panel>
   <modal id="details" class="dialog" enabled="false" modal-fit="viewport" modal-margin="12" modal-dim=".48" modal-text-to="detailName detailDescription">
     <text id="detailName" class="title reveal">Device details</text>

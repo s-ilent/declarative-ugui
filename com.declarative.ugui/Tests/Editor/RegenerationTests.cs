@@ -553,6 +553,36 @@ namespace DeclarativeUGUI.Tests
                 Assert.AreEqual(SdfPanelMaterials.ShaderPath,AssetDatabase.GetAssetPath(image.material.shader),id);
             }
         }
+        [Test] public void PresentationShowcaseImportsWithDefaultBackend()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            File.Copy(Path.Combine(source,"GuideClick.wav"),folder+"/GuideClick.wav");
+            AssetDatabase.ImportAsset(folder+"/GuideClick.wav",ImportAssetOptions.ForceSynchronousImport);
+            path=folder+"/PresentationShowcase.aui";
+            Write(File.ReadAllText(Path.Combine(source,"PresentationShowcase.aui")));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            Assert.AreEqual(PresentationBackend.Animator,((ViewImporter)AssetImporter.GetAtPath(path)).presentationBackend);
+            AssertProcedural(asset,"mast","sections","details","deviceA","deviceB");
+            Assert.NotNull(asset.GetComponentInChildren<Slider>(true));
+            Assert.NotNull(asset.GetComponentInChildren<TMP_Dropdown>(true));
+            Assert.NotNull(asset.GetComponentInChildren<ScrollRect>(true));
+            Assert.IsEmpty(Directory.GetFiles(folder,"*.png"));
+        }
+        [Test] public void AllPresentationSourcesCompileWithNativeAuthoring()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            var failures=new System.Collections.Generic.List<string>();
+            foreach(var file in Directory.GetFiles(source).Where(f=>f.EndsWith(".aui",StringComparison.Ordinal)||f.EndsWith(".aui.txt",StringComparison.Ordinal)))
+            {
+                string compilePath=file.EndsWith(".txt",StringComparison.Ordinal)?file.Substring(0,file.Length-4):file;
+                var result=AuiCompiler.Compile(File.ReadAllText(file),compilePath,new AuiCompileOptions{AuthoringOnly=true,ReadFile=f=>File.Exists(f)?File.ReadAllText(f):null});
+                if(result.HasErrors)failures.Add(Path.GetFileName(file)+": "+string.Join("\n",result.Diagnostics.Items));
+            }
+            Assert.IsEmpty(failures,string.Join("\n\n",failures));
+        }
         [TestCase("ContextGuide")]
         [TestCase("ModalGuide")]
         [TestCase("PopupGuide")]

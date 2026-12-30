@@ -8,7 +8,7 @@
     .action { height: 34; padding: 4 12; color: #FFFFFF; background: #334F70; border-radius: 5; }
     .action:hover { background: #547DA0; }
     .action:pressed { background: #20394F; }
-    .overlay { background: #E6EEF6; border: 1 #6C8EAC; padding: 12; gap: 10; align: stretch; }
+    .overlay { background: #E6EEF6; border: #6C8EAC; border-width: 1; padding: 12; gap: 10; align: stretch; }
     .heading { height: 30; padding: 4 12; color: #FFFFFF; background: linear-gradient(180deg, #547A9D, #34536E); border-radius: 5; border: #7797B1; border-width: 1; }
     .muted { color: #527098; font-size: 13; }
   </style>

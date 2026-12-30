@@ -10,10 +10,10 @@
     .tab { grow: 1; color: #FFFFFF; background: #334F70; }
     .tab:hover { background: #547DA0; }
     .tab:disabled { background: #527DA8; }
-    .pages { grow: 1; background: #F0F5FBDD; border-radius: 6; border: 1 #7898B4; }
+    .pages { grow: 1; background: #F0F5FBDD; border-radius: 6; border: #7898B4; border-width: 1; }
     .page { padding: 14; gap: 12; align: stretch; }
-    .tip { width: 180; height: 62; padding: 8; background: #F2F7FA; border: 1 #6C8EAC; color: #21334A; }
-    .popup { background: #E6EEF6; border: 1 #6C8EAC; border-radius: 6; padding: 10; gap: 6; align: stretch; color: #21334A; }
+    .tip { width: 180; height: 62; padding: 8; background: #F2F7FA; border: #6C8EAC; border-width: 1; color: #21334A; }
+    .popup { background: #E6EEF6; border: #6C8EAC; border-width: 1; border-radius: 6; padding: 10; gap: 6; align: stretch; color: #21334A; }
     .popup-item { height: 34; padding: 4 8; background: #334F70; color: #FFFFFF; border-radius: 3; }
     .popup-item:hover { background: #547DA0; }
     .popup-item:pressed { background: #20394F; }
@@ -42,7 +42,7 @@
     <panel id="topics" class="topics">
       <text id="topicsTitle" class="menu-title">FIELD MANUAL</text>
       <button id="controls" class="topic" open-modal="related" click-sound="GuideClick.wav">Controls &gt;</button>
-      <button id="keyboard" class="topic" animate="true">
+      <button id="keyboard" class="topic" animate="true" style="transition: all 120ms linear">
         <text id="keyboardLabel">Text entry</text>
         <panel id="keyboardTip" class="tip" tooltip-side="right" tooltip-gap="8" tooltip-delay="0.4" tooltip-viewport="true">
           <text id="keyboardCopy" style="font-size: 13" wrap="true">Keyboard shortcuts and character entry.</text>

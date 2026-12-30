@@ -3,16 +3,16 @@
   <style>
     .qa-host { position: absolute; left: 63; top: 59; width: 524; height: 260; gap: 10; align: stretch; }
     .intro { height: 22; color: #21334A; font-size: 15; }
-    .category { height: 30; background: #FFFFFFEE; color: #21334A; border-radius: 3; border: 1 #7898B4; }
+    .category { height: 30; background: #FFFFFFEE; color: #21334A; border-radius: 3; border: #7898B4; border-width: 1; }
     .question-page { align: stretch; }
-    .question-list { height: 150; align: stretch; padding: 6; gap: 4; background: #FFFFFFE8; border: 1 #7898B4; }
+    .question-list { height: 150; align: stretch; padding: 6; gap: 4; background: #FFFFFFE8; border: #7898B4; border-width: 1; }
     .question { height: 42; flex-direction: row; align: center; gap: 8; padding: 4 8; color: #21334A; background: #E7F1F8; border-radius: 3; }
     .question:hover { background: #C9DDE9; }
     .question:pressed { background: #A6C7D9; }
     .question:selected { background: #C9DDE9; }
     .mark { width: 26; height: 24; color: #31608A; font-weight: 700; text-align: center; }
     .question-label { grow: 1; color: #21334A; font-size: 15; }
-    .answer { anchor: center; width: 534; height: 290; padding: 16; gap: 8; align: stretch; background: #EDF5F9; border: 1 #6C8EAC; border-radius: 5; }
+    .answer { anchor: center; width: 534; height: 290; padding: 16; gap: 8; align: stretch; background: #EDF5F9; border: #6C8EAC; border-width: 1; border-radius: 5; }
     .answer-heading { flex-direction: row; height: 42; gap: 10; align: center; }
     .answer-body { flex-direction: row; height: 166; gap: 10; align: stretch; }
     .answer-scroll { grow: 1; align: stretch; padding: 8; background: #FFFFFF; }
