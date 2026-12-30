@@ -175,6 +175,81 @@ namespace Armagan.AUI
         private bool[] _hover, _press, _selected, _disabled, _toggleOn;
         private VRCTweenHandle _fadeH, _scaleH, _slideH;
         private int _seq, _snapSeq;
+        private float _viewSnapAt;
+        private bool _reducedMotion;
+        private float _motionDistance = -1f, _motionScale = -1f;
+        private int _motionOrigin = -1, _motionDirection = -1, _motionInEase = -1, _motionOutEase = -1;
+
+        protected void ConfigureRuntimeMotion(float distance, float scale, int origin, int direction, int inEase, int outEase,
+            float inDuration, float outDuration, float pageDuration, float modalDuration, bool reduced)
+        {
+            _motionDistance = distance;
+            _motionScale = scale;
+            _motionOrigin = origin;
+            _motionDirection = direction;
+            _motionInEase = inEase;
+            _motionOutEase = outEase;
+            if (inDuration >= 0f) showDur = inDuration;
+            if (outDuration >= 0f) hideDur = outDuration;
+            if (pageDuration >= 0f) pageDur = pageDuration;
+            if (modalDuration >= 0f) modalDur = modalDuration;
+            SetReducedMotion(reduced);
+        }
+
+        public bool IsReducedMotion() { EnsureStarted(); return _reducedMotion; }
+
+        // Application accessibility setting. No polling or extra animator. Enabling
+        // it completes the current logical destinations and disables future tweens.
+        public void SetReducedMotion(bool enabled)
+        {
+            enabled = EnsureStartedB(enabled);
+            if (_reducedMotion == enabled) return;
+            _reducedMotion = enabled;
+            if (!enabled) return;
+            _viewSnapAt = 0f;
+            _snapSeq = _seq;
+            _SnapView();
+            if (_pagePending != null && pageGroupStart != null)
+            {
+                for (int g = 0; g < _pagePending.Length; g++)
+                {
+                    _pagePending[g] = -1;
+                    _pageSnapAt[g] = 0f;
+                    int page = _pageCur[g];
+                    if (page >= 0) PageEnter(pageGroupStart[g] + page);
+                }
+                _PageSnap();
+            }
+            FinishModalMotion();
+            CloseSelect();
+            for (int id = 0; id < _signalCount; id++)
+            {
+                int e = sigElem[id];
+                if (elemObjects[e] != null) VRCTween.KillAllTweens(elemObjects[e]);
+                ApplyState(id);
+            }
+        }
+
+        private VRCTweenEase MotionEase(bool enter, VRCTweenEase fallback)
+        {
+            int value = enter ? _motionInEase : _motionOutEase;
+            return value >= 0 ? (VRCTweenEase)value : fallback;
+        }
+
+        private float MotionScale(float fallback) { return _motionScale >= 0f ? _motionScale : fallback; }
+
+        // Preserve layout anchors and pivots. Moving the visual pose compensates
+        // for scaling around an arbitrary normalized origin.
+        private Vector2 MotionScaleOffset(RectTransform rect, float scale)
+        {
+            if (_motionOrigin < 0 || rect == null) return Vector2.zero;
+            float x = .5f, y = .5f;
+            if (_motionOrigin == 3 || _motionOrigin == 5 || _motionOrigin == 7) x = 0;
+            else if (_motionOrigin == 4 || _motionOrigin == 6 || _motionOrigin == 8) x = 1;
+            if (_motionOrigin == 1 || _motionOrigin == 5 || _motionOrigin == 6) y = 1;
+            else if (_motionOrigin == 2 || _motionOrigin == 7 || _motionOrigin == 8) y = 0;
+            return Vector2.Scale(new Vector2(x, y) - rect.pivot, rect.rect.size) * (1f - scale);
+        }
         private bool _visible;
         /// <summary>Set at the top of _AuiStart; generated setters read it to park a pre-start write.</summary>
         protected bool _started;
@@ -183,7 +258,7 @@ namespace Armagan.AUI
         private int _signalCount;
         private int[] _pageCur, _pagePending, _pageSeq;
         /// <summary>When the snap trailing a group's latest page change is due; an earlier snap that fires before it leaves the group alone.</summary>
-        private float[] _pageSnapAt;
+        private float[] _pageSnapAt, _pageEnterAt;
         private int[] _repeatCount;
         private int[] _repeatPageStart, _repeatDataCount;
         private int _repeatPageStash;
@@ -244,6 +319,7 @@ namespace Armagan.AUI
             _pagePending = new int[groups];
             _pageSeq = new int[groups];
             _pageSnapAt = new float[groups];
+            _pageEnterAt = new float[groups];
             for (int g = 0; g < groups; g++) { _pageCur[g] = -1; _pagePending[g] = -1; }
 
             int repeats = repeatFirst == null ? 0 : repeatFirst.Length;
@@ -270,7 +346,7 @@ namespace Armagan.AUI
                 _broken = true;
                 // Nothing below may run, and the per-count arrays must not be indexed either.
                 _signalCount = 0;
-                _pageCur = new int[0]; _pagePending = new int[0]; _pageSeq = new int[0]; _pageSnapAt = new float[0];
+                _pageCur = new int[0]; _pagePending = new int[0]; _pageSeq = new int[0]; _pageSnapAt = new float[0]; _pageEnterAt = new float[0];
                 _repeatCount = new int[0];
                 _repeatPageStart = new int[0]; _repeatDataCount = new int[0];
                 _selectValue = new int[0]; _selectShown = new int[0];
@@ -390,6 +466,7 @@ namespace Armagan.AUI
 
         private bool Tweens()
         {
+            if (_reducedMotion) return false;
             if (_tweensCached) return _tweensOk;
             if (lang == null || !lang.ProbeDone()) return false; // not decided yet: instant, do not cache
             _tweensOk = lang.TweensAvailable();
@@ -404,10 +481,11 @@ namespace Armagan.AUI
             EnsureStarted();
             _seq++;
             if (content == null) return;
+            bool resume = content.activeSelf;
             content.SetActive(true);
             if (contentGroup != null) { contentGroup.blocksRaycasts = true; contentGroup.interactable = true; }
             _visible = true;
-            Enter(contentGroup, contentRect, showKind, showDur, slideFrom, scaleFrom, contentRect != null ? BasePos(contentRect) : Vector2.zero, ref _fadeH, ref _scaleH, ref _slideH);
+            Enter(contentGroup, contentRect, showKind, showDur, slideFrom, scaleFrom, contentRect != null ? BasePos(contentRect) : Vector2.zero, resume, true, ref _fadeH, ref _scaleH, ref _slideH);
             ScheduleSnap(showDur);
             MarkLayoutDirty();
             StartNativeFitGrids();
@@ -536,13 +614,17 @@ namespace Armagan.AUI
         private void ScheduleSnap(float delay)
         {
             _snapSeq = _seq;
-            SendCustomEventDelayedSeconds(nameof(_SnapView), delay + 0.02f);
+            _viewSnapAt = Time.time + delay + .02f;
+            if (_reducedMotion || delay <= 0f) { _viewSnapAt = 0f; _SnapView(); }
+            else SendCustomEventDelayedSeconds(nameof(_SnapView), delay + 0.02f);
         }
 
         /// <summary>Trails every view transition: the final state is applied whether or not the tween ran.</summary>
         public void _SnapView()
         {
             if (_snapSeq != _seq) return;
+            float left = _viewSnapAt - Time.time;
+            if (left > .005f) { SendCustomEventDelayedSeconds(nameof(_SnapView), left); return; }
             KillViewTweens();
             if (content == null) return;
             if (_visible) SnapShown(contentGroup, contentRect, contentRect != null ? BasePos(contentRect) : Vector2.zero);
@@ -569,30 +651,36 @@ namespace Armagan.AUI
         // ================================================================ transitions (shared primitives)
 
         private void Enter(CanvasGroup g, RectTransform r, int kind, float dur, Vector2 slide, float scale, Vector2 basePos,
-                           ref VRCTweenHandle fadeH, ref VRCTweenHandle scaleH, ref VRCTweenHandle slideH)
+                           bool resume, bool profile, ref VRCTweenHandle fadeH, ref VRCTweenHandle scaleH, ref VRCTweenHandle slideH)
         {
             fadeH.Kill(); scaleH.Kill(); slideH.Kill();
-            if (kind == TRANS_NONE || !Tweens() || g == null)
+            if (g != null) VRCTween.KillAllTweens(g.gameObject);
+            if (kind == TRANS_NONE || dur <= 0f || !Tweens() || g == null)
             {
                 SnapShown(g, r, basePos);
                 return;
             }
-            Vector2 from = SlideVector(kind, slide);
-            g.alpha = 0f;
-            // Raycasts back on at the START of the enter: the previous Exit/SnapHidden switched them
-            // off, and a popup that only tweens alpha would look open and take no clicks.
+            Vector2 from = SlideVector(kind, slide, profile);
+            if (!resume) g.alpha = 0f;
             g.blocksRaycasts = true;
             g.interactable = true;
-            fadeH = VRCTween.TweenFade(g, 1f, dur, VRCTweenEase.OutQuad);
+            fadeH = VRCTween.TweenFade(g, 1f, dur, profile ? MotionEase(true, VRCTweenEase.OutQuad) : VRCTweenEase.OutQuad);
             if (r != null && (kind == TRANS_FADE_SCALE || kind == TRANS_SCALE))
             {
-                r.localScale = new Vector3(scale, scale, 1f);
-                scaleH = VRCTween.TweenScale(r, Vector3.one, dur, VRCTweenEase.OutBack);
+                scale = profile ? MotionScale(scale) : scale;
+                if (!resume)
+                {
+                    r.localScale = new Vector3(scale, scale, 1f);
+                    if (profile) r.anchoredPosition = basePos + MotionScaleOffset(r, scale);
+                }
+                VRCTweenEase ease = profile ? MotionEase(true, VRCTweenEase.OutBack) : VRCTweenEase.OutBack;
+                scaleH = VRCTween.TweenScale(r, Vector3.one, dur, ease);
+                if (profile && _motionOrigin >= 0) slideH = VRCTween.TweenAnchorPos(r, basePos, dur, ease);
             }
             if (r != null && (kind == TRANS_FADE_SLIDE || kind >= TRANS_SLIDE_LEFT && kind <= TRANS_SLIDE_DOWN))
             {
-                r.anchoredPosition = basePos + from;
-                slideH = VRCTween.TweenAnchorPos(r, basePos, dur, VRCTweenEase.OutCubic);
+                if (!resume) r.anchoredPosition = basePos + from;
+                slideH = VRCTween.TweenAnchorPos(r, basePos, dur, profile ? MotionEase(true, VRCTweenEase.OutCubic) : VRCTweenEase.OutCubic);
             }
         }
 
@@ -600,25 +688,40 @@ namespace Armagan.AUI
                           ref VRCTweenHandle fadeH, ref VRCTweenHandle scaleH, ref VRCTweenHandle slideH)
         {
             fadeH.Kill(); scaleH.Kill(); slideH.Kill();
-            if (kind == TRANS_NONE || !Tweens() || g == null)
+            if (g != null) VRCTween.KillAllTweens(g.gameObject);
+            if (kind == TRANS_NONE || dur <= 0f || !Tweens() || g == null)
             {
                 SnapHidden(g);
                 return;
             }
-            fadeH = VRCTween.TweenFade(g, 0f, dur, VRCTweenEase.InQuad);
+            fadeH = VRCTween.TweenFade(g, 0f, dur, MotionEase(false, VRCTweenEase.InQuad));
             if (r != null && (kind == TRANS_FADE_SCALE || kind == TRANS_SCALE))
-                scaleH = VRCTween.TweenScale(r, new Vector3(scale, scale, 1f), dur, VRCTweenEase.InQuad);
+            {
+                scale = MotionScale(scale);
+                VRCTweenEase ease = MotionEase(false, VRCTweenEase.InQuad);
+                scaleH = VRCTween.TweenScale(r, new Vector3(scale, scale, 1f), dur, ease);
+                if (_motionOrigin >= 0) slideH = VRCTween.TweenAnchorPos(r, basePos + MotionScaleOffset(r, scale), dur, ease);
+            }
             if (r != null && (kind == TRANS_FADE_SLIDE || kind >= TRANS_SLIDE_LEFT && kind <= TRANS_SLIDE_DOWN))
-                slideH = VRCTween.TweenAnchorPos(r, basePos + SlideVector(kind, slide), dur, VRCTweenEase.InCubic);
+                slideH = VRCTween.TweenAnchorPos(r, basePos + SlideVector(kind, slide, true), dur, MotionEase(false, VRCTweenEase.InCubic));
         }
 
-        private Vector2 SlideVector(int kind, Vector2 configured)
+        private Vector2 SlideVector(int kind, Vector2 configured, bool profile)
         {
-            if (kind == TRANS_SLIDE_LEFT) return new Vector2(40f, 0f);
-            if (kind == TRANS_SLIDE_RIGHT) return new Vector2(-40f, 0f);
-            if (kind == TRANS_SLIDE_UP) return new Vector2(0f, -40f);
-            if (kind == TRANS_SLIDE_DOWN) return new Vector2(0f, 40f);
-            return configured;
+            Vector2 direction = configured;
+            if (kind == TRANS_SLIDE_LEFT) direction = new Vector2(40f, 0f);
+            else if (kind == TRANS_SLIDE_RIGHT) direction = new Vector2(-40f, 0f);
+            else if (kind == TRANS_SLIDE_UP) direction = new Vector2(0f, -40f);
+            else if (kind == TRANS_SLIDE_DOWN) direction = new Vector2(0f, 40f);
+            else if (profile)
+            {
+                float length = configured.magnitude;
+                if (_motionDirection == 1) direction = new Vector2(length, 0);
+                else if (_motionDirection == 2) direction = new Vector2(-length, 0);
+                else if (_motionDirection == 3) direction = new Vector2(0, -length);
+                else if (_motionDirection == 4) direction = new Vector2(0, length);
+            }
+            return profile && _motionDistance >= 0f ? direction.normalized * _motionDistance : direction;
         }
 
         private void SnapShown(CanvasGroup g, RectTransform r, Vector2 basePos)
@@ -934,17 +1037,19 @@ namespace Armagan.AUI
             if (old >= 0)
             {
                 if (pageTabSig[start + old] >= 0) SetSelected(pageTabSig[start + old], false);
-                PageExit(start + old);
+                if (_pagePending[group] != old) PageExit(start + old);
             }
+            _pagePending[group] = -1;
             if (pageTabSig[start + page] >= 0) SetSelected(pageTabSig[start + page], true);
             // The snap trails the ENTER, so in sequential mode it is two durations out: the exit,
             // then the enter. Scheduled at one duration it fired 20 ms into the enter fade and
             // snapped the page to full alpha while the tween was still climbing from zero, a
             // visible flash on every sequential page change in the live client.
             float snapIn = pageDur + 0.02f;
-            if (pageGroupMode[group] == PAGE_SEQUENTIAL && old >= 0 && Tweens())
+            if (pageGroupMode[group] == PAGE_SEQUENTIAL && old >= 0 && pageDur > 0f && Tweens())
             {
                 _pagePending[group] = page;
+                _pageEnterAt[group] = Time.time + pageDur;
                 SendCustomEventDelayedSeconds(nameof(_PageEnterPending), pageDur);
                 snapIn += pageDur;
             }
@@ -953,7 +1058,8 @@ namespace Armagan.AUI
             // clicks 100 ms apart schedule two snaps; the first fires before the second one's due
             // time and skips the group instead of snapping a half-run tween to its end state.
             _pageSnapAt[group] = Time.time + snapIn;
-            SendCustomEventDelayedSeconds(nameof(_PageSnap), snapIn);
+            if (_reducedMotion || pageDur <= 0f) { _pageSnapAt[group] = 0f; _PageSnap(); }
+            else SendCustomEventDelayedSeconds(nameof(_PageSnap), snapIn);
             if (notify) _OnPageChanged(group, page);
         }
 
@@ -964,13 +1070,22 @@ namespace Armagan.AUI
 
         public void _PageEnterPending()
         {
+            float rearm = 0f;
             for (int g = 0; g < _pagePending.Length; g++)
             {
                 int p = _pagePending[g];
                 if (p < 0) continue;
+                float left = _pageEnterAt[g] - Time.time;
+                if (left > .005f) { if (rearm == 0f || left < rearm) rearm = left; continue; }
                 _pagePending[g] = -1;
-                if (_pageCur[g] == p) PageEnter(pageGroupStart[g] + p);
+                if (_pageCur[g] == p)
+                {
+                    PageEnter(pageGroupStart[g] + p);
+                    _pageSnapAt[g] = Time.time + pageDur + .02f;
+                    SendCustomEventDelayedSeconds(nameof(_PageSnap), pageDur + .02f);
+                }
             }
+            if (rearm > 0f) SendCustomEventDelayedSeconds(nameof(_PageEnterPending), rearm);
         }
 
         public void _PageSnap()
@@ -994,7 +1109,11 @@ namespace Armagan.AUI
                 {
                     int e = pageElem[start + p];
                     bool cur = p == _pageCur[g];
-                    if (cur) SnapShown(elemGroups[e], elemRects[e], elemBasePos[e]);
+                    if (cur)
+                    {
+                        if (elemObjects[e] != null) VRCTween.KillAllTweens(elemObjects[e]);
+                        SnapShown(elemGroups[e], elemRects[e], elemBasePos[e]);
+                    }
                     else PageHideInstant(e);
                 }
             }
@@ -1004,9 +1123,10 @@ namespace Armagan.AUI
         private void PageEnter(int pageIndex)
         {
             int e = pageElem[pageIndex];
+            bool resume = elemObjects[e] != null && elemObjects[e].activeSelf;
             if (elemObjects[e] != null) elemObjects[e].SetActive(true);
             VRCTweenHandle a = new VRCTweenHandle(), b = new VRCTweenHandle(), c = new VRCTweenHandle();
-            Enter(elemGroups[e], elemRects[e], pageKind[pageIndex], pageDur, new Vector2(0f, -24f), 0.96f, elemBasePos[e], ref a, ref b, ref c);
+            Enter(elemGroups[e], elemRects[e], pageKind[pageIndex], pageDur, new Vector2(0f, -24f), 0.96f, elemBasePos[e], resume, true, ref a, ref b, ref c);
             MarkLayoutDirty();   // texts on the page that changed while it was inactive get measured now
             WakeChildViews(e);   // and nested views on the page measure theirs
         }
@@ -1403,7 +1523,7 @@ namespace Armagan.AUI
             int pe = selectPopupElem[s];
             if (elemObjects[pe] != null) elemObjects[pe].SetActive(true);
             VRCTweenHandle a = new VRCTweenHandle(), b = new VRCTweenHandle(), c = new VRCTweenHandle();
-            Enter(elemGroups[pe], elemRects[pe], TRANS_FADE_SLIDE, 0.12f, new Vector2(0f, 8f), 1f, elemBasePos[pe], ref a, ref b, ref c);
+            Enter(elemGroups[pe], elemRects[pe], TRANS_FADE_SLIDE, 0.12f, new Vector2(0f, 8f), 1f, elemBasePos[pe], false, false, ref a, ref b, ref c);
             if (!layoutEnabled && !_nativeSelectFollowPending)
             {
                 _nativeSelectFollowPending = true;

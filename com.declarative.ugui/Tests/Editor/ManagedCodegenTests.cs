@@ -258,6 +258,27 @@ namespace Armagan.AUI.Tests
             Assert.IsTrue(cycle.Diagnostics.Items.Any(x => x.Message.Contains("Cyclic runtime popup ownership")));
         }
 
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void RuntimeMotionProfileLowersToOneSharedConfiguration(AuiRuntimeTarget target)
+        {
+            var result = Compile("<view name=\"Demo\" backend=\"native\" motion-distance=\"48\" motion-scale=\"0.85\" motion-origin=\"top-right\" motion-direction=\"left\" motion-in-ease=\"out-cubic\" motion-out-ease=\"in-sine\" motion-in-duration=\"0.2\" motion-page-duration=\"0.4\" reduced-motion=\"true\"><text>Hello</text></view>", target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            StringAssert.Contains("ConfigureRuntimeMotion(48f, 0.85f, 6, 1, 5, 10, 0.2f, -1f, 0.4f, -1f, true);", result.GeneratedSource);
+        }
+
+        [TestCase("motion-distance=\"-1\"")]
+        [TestCase("motion-origin=\"corner\"")]
+        [TestCase("motion-in-ease=\"wobbly\"")]
+        [TestCase("motion-scale=\"0\"")]
+        [TestCase("motion-modal-duration=\"11\"")]
+        [TestCase("reduced-motion=\"maybe\"")]
+        public void InvalidRuntimeMotionProfileIsDiagnosed(string attribute)
+        {
+            var result = Compile("<view name=\"Demo\" " + attribute + "><text>Hello</text></view>", AuiRuntimeTarget.Managed);
+            Assert.IsTrue(result.HasErrors);
+        }
+
         [Test]
         public void RuntimeActionsRejectCompetingRepeatRootSelection()
         {

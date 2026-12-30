@@ -1052,6 +1052,39 @@ namespace Armagan.AUI.Core
                     if (a.Value != "true" && a.Value != "false" && a.Value != "")
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " is a flag: true or false.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "motion-distance":
+                case "motion-scale":
+                case "motion-in-duration":
+                case "motion-out-duration":
+                case "motion-page-duration":
+                case "motion-modal-duration":
+                case "motion-origin":
+                case "motion-direction":
+                case "motion-in-ease":
+                case "motion-out-ease":
+                case "reduced-motion":
+                {
+                    string error = null;
+                    if (ctx.AuthoringOnly)
+                        error = "This view motion profile requires a typed runtime; use lifecycle tracks in SDK-free native import.";
+                    else if (a.Name == "motion-origin" && AuiSchema.IndexOf(AuiSchema.MotionOrigins, a.Value) < 0)
+                        error = "Unknown motion-origin.";
+                    else if (a.Name == "motion-direction" && AuiSchema.IndexOf(AuiSchema.MotionDirections, a.Value) < 0)
+                        error = "Unknown motion-direction.";
+                    else if ((a.Name == "motion-in-ease" || a.Name == "motion-out-ease") && AuiSchema.IndexOf(AuiSchema.Eases, a.Value) < 0)
+                        error = "Unknown motion easing.";
+                    else if (a.Name == "reduced-motion" && a.Value != "true" && a.Value != "false")
+                        error = "reduced-motion must be true or false.";
+                    else if (a.Name == "motion-distance" || a.Name == "motion-scale" || a.Name.EndsWith("-duration"))
+                    {
+                        float min = a.Name == "motion-scale" ? .1f : 0;
+                        float max = a.Name == "motion-distance" ? 2048 : a.Name == "motion-scale" ? 2 : 10;
+                        if (!AuiNum.TryParse(a.Value, out var number) || !(number >= min && number <= max))
+                            error = a.Name + " is outside its supported numeric range.";
+                    }
+                    if (error != null) d.Error(AuiCodes.BadAttributeValue, error, a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
+                }
                 case "show":
                 {
                     AuiPropDef p = AuiSchema.FindProp("show");

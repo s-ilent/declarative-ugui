@@ -42,6 +42,7 @@ namespace Armagan.AUI.Core
             // A binding {attach} becomes a property Attach, which C# allows next to the field `attach`
             // but makes every read of it ambiguous to the person writing the view; the setters are plain collisions.
             "Attach", "SetAttach", "GetAttach", "SetAttachCorner", "SetAttachDistance", "SetAttachOffset",
+            "SetReducedMotion", "IsReducedMotion", "ConfigureRuntimeMotion",
         };
 
         public static string Emit(AuiViewInfo info, AuiIndexMap map, AuiCodegenContext ctx, AuiDiagnosticBag d)
@@ -1052,6 +1053,23 @@ namespace Armagan.AUI.Core
                 // whose OnStart defaults land after their own writes.
                 foreach (AuiNestedView nv in _info.NestedViews)
                     if (!InTemplate(nv.Node)) lines.Add("if (" + nv.FieldName + " != null) " + nv.FieldName + ".EnsureStarted();");
+                // The profile is instance-local and configured before OnStart or bound overlays.
+                AuiNode root = _info.Doc.Root;
+                var motionKeys = new[] { "motion-distance", "motion-scale", "motion-origin", "motion-direction",
+                    "motion-in-ease", "motion-out-ease", "motion-in-duration", "motion-out-duration",
+                    "motion-page-duration", "motion-modal-duration", "reduced-motion" };
+                if (System.Array.Exists(motionKeys, key => root.HasAttribute(key)))
+                {
+                    string MotionNumber(string key) => AuiNum.TryParse(root.Get(key), out var value) ? FloatLiteral(value) : "-1f";
+                    lines.Add("ConfigureRuntimeMotion(" + MotionNumber("motion-distance") + ", " + MotionNumber("motion-scale") + ", " +
+                        AuiSchema.IndexOf(AuiSchema.MotionOrigins, root.Get("motion-origin")) + ", " +
+                        AuiSchema.IndexOf(AuiSchema.MotionDirections, root.Get("motion-direction")) + ", " +
+                        AuiSchema.IndexOf(AuiSchema.Eases, root.Get("motion-in-ease")) + ", " +
+                        AuiSchema.IndexOf(AuiSchema.Eases, root.Get("motion-out-ease")) + ", " +
+                        MotionNumber("motion-in-duration") + ", " + MotionNumber("motion-out-duration") + ", " +
+                        MotionNumber("motion-page-duration") + ", " + MotionNumber("motion-modal-duration") + ", " +
+                        (root.Get("reduced-motion") == "true" ? "true" : "false") + ");");
+                }
                 // Configure placement before any bound modal visibility is applied.
                 for (int i = 0; i < _info.Modals.Count; i++)
                 {

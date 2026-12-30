@@ -60,7 +60,7 @@ function projectSource(path,source){
    s=s.replace(/^.*The VRCUrl a url input submitted.*\n.*public VRCUrl inputResultUrl;\n/gm,"");
    s=s.replace(/^.*The last VRCUrl each url input submitted.*\n.*private VRCUrl\[\] _inputUrl;\n/gm,"");
    s=replace(s,"            _inputUrl = new VRCUrl[n];\n","");
-   s=cut(s,"        private bool Tweens()\n","        // ================================================================ visibility",`        private bool Tweens() { return _startDone && Application.isPlaying; }
+   s=cut(s,"        private bool Tweens()\n","        // ================================================================ visibility",`        private bool Tweens() { return !_reducedMotion && _startDone && Application.isPlaying; }
 
 `);
    s=cut(s,"        /// <summary>The VRCUrl a url input last submitted","        /// <summary>\n        /// Arm the keyboard panel");

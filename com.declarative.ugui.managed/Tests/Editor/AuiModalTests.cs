@@ -163,6 +163,30 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [Test]
+        public void RuntimeMotionProfileUsesExplicitDirectionDistanceAndOrigin()
+        {
+            var root = new GameObject("motion", typeof(RectTransform));
+            try
+            {
+                AuiView v = root.AddComponent<AuiView>();
+                var rect = (RectTransform)root.transform;
+                rect.sizeDelta = new Vector2(200, 100);
+                rect.pivot = new Vector2(.5f, .5f);
+                Set(v, "_motionDistance", 30f);
+                Set(v, "_motionDirection", 2);
+                Set(v, "_motionOrigin", 6);
+                var slide = typeof(AuiView).GetMethod("SlideVector", Private);
+                var scale = typeof(AuiView).GetMethod("MotionScaleOffset", Private);
+                Assert.AreEqual(new Vector2(-30, 0), slide.Invoke(v, new object[] { AuiView.TRANS_FADE_SLIDE, new Vector2(0, -24), true }));
+                Assert.AreEqual(new Vector2(0, -30), slide.Invoke(v, new object[] { AuiView.TRANS_SLIDE_UP, new Vector2(0, -24), true }));
+                var offset = (Vector2)scale.Invoke(v, new object[] { rect, .8f });
+                Assert.AreEqual(20, offset.x, .001f);
+                Assert.AreEqual(10, offset.y, .001f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void PopupPlacementFlipsClampsAndRespectsAlignment()
         {
             var root = new GameObject("placement", typeof(RectTransform));

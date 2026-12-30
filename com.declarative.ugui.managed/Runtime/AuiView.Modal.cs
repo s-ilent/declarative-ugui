@@ -206,6 +206,8 @@ namespace Armagan.AUI.Managed
             Vector2 reference = b.min + Vector2.Scale(b.size, menu.anchorMin);
             Vector2 position = center - reference + Vector2.Scale(size, menu.pivot - new Vector2(.5f, .5f));
             elemBasePos[body] = position;
+            if (modalKind[modal] == TRANS_FADE_SCALE || modalKind[modal] == TRANS_SCALE)
+                position += MotionScaleOffset(menu, menu.localScale.x);
             if ((menu.anchoredPosition - position).sqrMagnitude > .0001f) menu.anchoredPosition = position;
         }
 
@@ -301,6 +303,8 @@ namespace Armagan.AUI.Managed
             _modalOpen[modal] = open;
             _modalSeq++;
             int body = modalElem[modal], scrim = modalScrimElem[modal];
+            bool resume = elemObjects[body] != null && elemObjects[body].activeSelf;
+            if (elemObjects[scrim] != null) _motion.KillAllTweens(elemObjects[scrim]);
             if (open)
             {
                 CloseSelect();
@@ -312,12 +316,12 @@ namespace Armagan.AUI.Managed
                 {
                     elemGroups[scrim].blocksRaycasts = true;
                     elemGroups[scrim].interactable = true;
-                    if (Tweens()) { elemGroups[scrim].alpha = 0f; _motion.TweenFade(elemGroups[scrim], 1f, modalDur, AuiManagedEase.OutQuad); }
+                    if (Tweens() && modalDur > 0f) { if (!resume) elemGroups[scrim].alpha = 0f; _motion.TweenFade(elemGroups[scrim], 1f, modalDur, MotionEase(true, AuiManagedEase.OutQuad)); }
                     else elemGroups[scrim].alpha = 1f;
                 }
                 if (IsPopupModal(modal)) PositionModalPopup(modal);
                 MotionHandle a = new MotionHandle(), b = new MotionHandle(), c = new MotionHandle();
-                Enter(elemGroups[body], elemRects[body], modalKind[modal], modalDur, new Vector2(0f, -16f), 0.94f, elemBasePos[body], ref a, ref b, ref c);
+                Enter(elemGroups[body], elemRects[body], modalKind[modal], modalDur, new Vector2(0f, -16f), 0.94f, elemBasePos[body], resume, true, ref a, ref b, ref c);
                 MarkLayoutDirty();   // texts that changed while the modal was closed get measured now
                 StartModalPopupFollow();
             }
@@ -328,7 +332,7 @@ namespace Armagan.AUI.Managed
                 {
                     elemGroups[scrim].blocksRaycasts = false;
                     elemGroups[scrim].interactable = false;
-                    if (Tweens()) _motion.TweenFade(elemGroups[scrim], 0f, modalDur, AuiManagedEase.InQuad); else elemGroups[scrim].alpha = 0f;
+                    if (Tweens() && modalDur > 0f) _motion.TweenFade(elemGroups[scrim], 0f, modalDur, MotionEase(false, AuiManagedEase.InQuad)); else elemGroups[scrim].alpha = 0f;
                 }
                 // Off now, not at the snap, as Hide and PageExit do. Exit only fades, so a closing body
                 // otherwise stays on top taking clicks; nothing else protects the modal below it.
@@ -344,8 +348,16 @@ namespace Armagan.AUI.Managed
             // Per-modal due time: an open followed by a close inside modalDur used to have the
             // open's snap kill the exit tween and deactivate the body mid-animation.
             _modalSnapAt[modal] = Time.time + modalDur + 0.02f;
-            AuiManagedScheduler.Seconds(this, _ModalSnap, modalDur + 0.02f);
+            if (_reducedMotion || modalDur <= 0f) { _modalSnapAt[modal] = 0f; _ModalSnap(); }
+            else AuiManagedScheduler.Seconds(this, _ModalSnap, modalDur + 0.02f);
             if (notify) _OnModalChanged(modal, open);
+        }
+
+        private void FinishModalMotion()
+        {
+            if (_modalSnapAt == null) return;
+            for (int i = 0; i < _modalSnapAt.Length; i++) _modalSnapAt[i] = 0f;
+            _ModalSnap();
         }
 
         private void RemoveFromStack(int modal)
@@ -381,6 +393,8 @@ namespace Armagan.AUI.Managed
                 int body = modalElem[m], scrim = modalScrimElem[m];
                 if (_modalOpen[m])
                 {
+                    if (elemObjects[body] != null) _motion.KillAllTweens(elemObjects[body]);
+                    if (elemObjects[scrim] != null) _motion.KillAllTweens(elemObjects[scrim]);
                     if (IsPopupModal(m)) PositionModalPopup(m);
                     SnapShown(elemGroups[body], elemRects[body], elemBasePos[body]);
                     if (elemGroups[scrim] != null) elemGroups[scrim].alpha = 1f;

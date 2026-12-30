@@ -86,6 +86,9 @@ namespace Armagan.AUI.Core
         /// &lt;view attach&gt;. THE INDEX IS BAKED: it is AuiAttach.mode on the prefab and the ATTACH_* constants
         /// on AuiView, so this list is append-only.
         /// </summary>
+        public static readonly string[] MotionOrigins = { "center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right" };
+        public static readonly string[] MotionDirections = { "default", "left", "right", "up", "down" };
+
         public static readonly string[] AttachModes = { "none", "wrist-left", "wrist-right", "corner", "follow", "front" };
         /// <summary>&lt;view attach-corner&gt;. Baked by index like AttachModes; append-only.</summary>
         public static readonly string[] AttachCorners = { "bottom-left", "bottom-right", "top-left", "top-right" };
@@ -106,7 +109,7 @@ namespace Armagan.AUI.Core
 
         public static readonly AuiElementDef[] Elements =
         {
-            new AuiElementDef { Name = "view", Attributes = new[] { "name", "width", "height", "backend", "show", "start-hidden", "icons", "sprites", "materials", "pool", "utilities", "attach", "attach-corner", "attach-distance" }, Events = NoEvents, AllowsChildren = true, AllowsText = false, Doc = "Root of a view file. name must equal the file stem; width/height in mm. attach=\"wrist-left | wrist-right | corner | follow | front\" ties the view to the local player (a wrist view falls back to attach-corner on desktop; attach-distance is metres from the head). icons / sprites / materials / utilities preload names for SetIcon / SetBackground / SetMaterial / AddClass; pool=\"text:16 panel:8\" bakes elements CreateElement(tag, ...) can hand out." },
+            new AuiElementDef { Name = "view", Attributes = new[] { "name", "width", "height", "backend", "show", "start-hidden", "icons", "sprites", "materials", "pool", "utilities", "attach", "attach-corner", "attach-distance", "motion-distance", "motion-scale", "motion-origin", "motion-direction", "motion-in-ease", "motion-out-ease", "motion-in-duration", "motion-out-duration", "motion-page-duration", "motion-modal-duration", "reduced-motion" }, Events = NoEvents, AllowsChildren = true, AllowsText = false, Doc = "Root of a view file. name must equal the file stem; width/height in mm. attach=\"wrist-left | wrist-right | corner | follow | front\" ties the view to the local player (a wrist view falls back to attach-corner on desktop; attach-distance is metres from the head). icons / sprites / materials / utilities preload names for SetIcon / SetBackground / SetMaterial / AddClass; pool=\"text:16 panel:8\" bakes elements CreateElement(tag, ...) can hand out." },
             new AuiElementDef { Name = "scroll", Attributes = new[] { "scrollbar" }, Events = NoEvents, AllowsChildren = true, AllowsText = false, Doc = "Native ScrollRect with masked viewport; flex-direction: row scrolls horizontally, column vertically. scrollbar=auto (default) or hidden." },
             new AuiElementDef { Name = "prefab", Attributes = new[] { "src" }, Events = NoEvents, AllowsChildren = false, AllowsText = false, Doc = "Native nested prefab at an exact Assets/ or Packages/ path." },
             new AuiElementDef { Name = "panel", Attributes = new[] { "tooltip-side", "tooltip-gap", "tooltip-delay", "tooltip-viewport", "notice", "notice-timeout", "notice-duration", "grid-fit", "stack-below" }, Events = NoEvents, AllowsChildren = true, AllowsText = false, Doc = "A container. Direction, gap and padding come from the stylesheet." },

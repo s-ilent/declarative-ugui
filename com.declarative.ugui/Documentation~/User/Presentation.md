@@ -108,6 +108,25 @@ Use the generated page-binding property or `SelectSectionsPage(int page)` method
 
 A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Fixed-size trigger-relative popup placement, repeat-row anchors and cascading ownership are available; viewport resizing and text-copy remain native-only. Runtime navigation history and alternate navigation are described below. Manual notices and instant disclosure are available as described below.
 
+### Typed runtime motion profile
+
+Set a view-wide motion profile on either typed AUI runtime; unmentioned options retain the existing defaults. It controls view, page and modal transitions without changing the page/modal state machines.
+
+```xml
+<view name="Library" backend="native" show="fade-scale"
+      motion-distance="40" motion-scale="0.92"
+      motion-origin="top-left" motion-direction="up"
+      motion-in-ease="out-cubic" motion-out-ease="in-sine"
+      motion-in-duration="0.24" motion-out-duration="0.16"
+      motion-page-duration="0.20" motion-modal-duration="0.18">
+  ...
+</view>
+```
+
+Distances are UI units (0–2048); scale is a factor (0.1–2); durations are seconds (0–10). Directions describe travel into the view (left/right/up/down); an explicitly directional page-transition retains its own direction. Nine named origins (center, edges and corners) are available. Scaling compensates position instead of changing the authored layout pivot. Easing names use the shared AUI transition easing list. On re-entry, an active outgoing surface continues from its current visual pose, and delayed completion events respect the latest due time. Select dropdown placement retains its own small transition.
+
+Set `reduced-motion="true"` initially or call `SetReducedMotion(bool)` on the controller to complete current view/page/modal transitions and suppress subsequent runtime tweens; `IsReducedMotion()` queries the setting. Apply the preference to each controller/view that should honor it. This does not automatically read an OS setting or change independently baked Animator lifecycle tracks.
+
 ### Shared trigger-relative runtime popups
 
 Use the existing modal stack for contextual menus with a transparent click-away scrim:

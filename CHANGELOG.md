@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add a typed view motion profile for distances, direction, scaling origin, easing, durations and reduced motion. Preserve active poses during reversal and guard sequential page entry and view completion against stale delayed events. Regenerate managed projections and add motion fixtures (Unity execution pending).
+
 - Extend typed anchored popups to repeat-row controls and cascading modal branches. Reject ambiguous/cyclic ownership; close descendants when a parent closes and invalidate stale anchors on repeat remaps/page exits. Extend the catalogue example and add branch/codegen regression fixtures (Unity execution pending).
 
 - Add fixed-size trigger-relative popups to both typed native runtimes. Shared modal actions follow the initiating fixed control, flip and clamp to the viewport, reuse click-away dismissal and synchronize bound visibility. Add popup codegen and geometry tests; Unity qualification pending.
