@@ -99,11 +99,11 @@ Runtime/AuiSignal.cs	AUI/Runtime/AuiSignal.cs	modified	MPL-2.0	14cced1e06ded157b
 Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	3a4f99c157c4d8b093369151c77a877d0021be1677a7038359c0fe8eccd0418e
 Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	bcede57bc8f9a5595eb2ef81a74d23c1373ba3399c4398e34873b3845f81990f
 Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	3d8b5aca2c1e4d34167f7964186a8269b4b76a55a4c0a3cc7567ac2465680898
-Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	a1d95e6fb2303e4cfb36fcacd4ba2b54ca8b34b6023334e13fde3c09a5390e78
+Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	727f0e1034565d31d024e4d06ce79a3ed65a93ea6b2d0fb9faa6474d24d29c22
 Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	59d9bdf15f7eb0f9b62ba3d1dec3f68d9e663d1068d2b18c6043eddffa1c995e
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	verbatim	MPL-2.0	dd9c8408442f8fb5e2c372d4aa0989025194ddd7ff909654fa04f63c6f41f543
 Runtime/AuiView.asset	AUI/Runtime/AuiView.asset	verbatim	MPL-2.0	32698b6a8ecb926d68c2ad40c1bf5cd2155051f9d660a9804d947d0821f142c3
-Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	5b9ebd2e67583497ceaeac38d8bc743e07fdb1879cc4552e92c7cf6fbf874b23
+Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	d152d53a595edc77fba0adea5eb1f035bea544da8b6df2924743dbe64458fbac
 Runtime/AuiVrcDisclosure.asset	-	new	MPL-2.0	298f3c0054c70a682bbb90f6050c2689e8b6ea264f08749210f87e46b060e534
 Runtime/AuiVrcDisclosure.cs	-	new	MPL-2.0	2878680b73f7e742d3e2992d825bbcf1ec82e1a94c22a4184d9ed3ff40e576c4
 Runtime/AuiVrcModal.asset	-	new	MPL-2.0	f4eb15fefc08f143799d525a5954cc9a8751e0a558e53b0a5e48abe41d1967f8
@@ -181,9 +181,9 @@ Samples~/Demo/lang/tr.json	AUI/Samples~/Demo/lang/tr.json	verbatim	MPL-2.0	82716
 THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	MPL-2.0	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed
 Tests/Editor/Armagan.AUI.Tests.Editor.asmdef	AUI/Tests/Editor/Armagan.AUI.Tests.Editor.asmdef	modified	MPL-2.0	b879cbd49aed20f047b39f187f7d14dee14387aa02675651e028b49585801aeb
 Tests/Editor/AuiAttachTests.cs	AUI/Tests/Editor/AuiAttachTests.cs	verbatim	MPL-2.0	e9aaa7e5e6e33fd9b2908bf30924f039e12b0eee98f1197e67a02107d4e65855
-Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	890694470a1ca34733beadbb01a02a40b7eed3212ca55a1c584904bf88635c0d
+Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	6cf1bbd617c9b990777268aa620b0bd5643f80c6ba955a2106318255fca8c424
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	615828741dfaa36f88e8a3fbeabdf3aab5f7ddd028babe11ed3274f2df934e53
-Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	03a056bc7982666954a19a830f184375f8a3f8f569fe0e528598d9f47c4abfba
+Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	ebf074cee2a01cedfbee36132d0c127aa3e24c879603dd9bba1fc7188735ff11
 Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	62836d1ac46b1a5f426c8724b9a78d7d85776bacf68ea2ca3f0b509b8a902ebc
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 UpstreamReference~/Editor/Build/AuiBuildQueue.cs	AUI/Editor/Build/AuiBuildQueue.cs	verbatim	MPL-2.0	011d473a5b6881fd7d8cbe9199e47289da8ba0604ff52a8cb97bb7a6805f85c3

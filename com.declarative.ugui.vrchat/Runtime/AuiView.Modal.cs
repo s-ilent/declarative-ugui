@@ -117,7 +117,8 @@ namespace Armagan.AUI
             RectTransform body = elemRects[elem];
             bool active = elemObjects[elem].activeSelf;
             if (!open) ResetPointerStatesUnder(elem);
-            if (!_startDone || !Tweens() || !_visible || _visDuration[track] <= 0 || !active && !open)
+            if (!_startDone || !Tweens() || !_visible || _visDuration[track] <= 0 || !active && !open ||
+                elemObjects[elem].transform.parent == null || !elemObjects[elem].transform.parent.gameObject.activeInHierarchy)
             {
                 FinishVisibilityTrack(track);
                 return;
@@ -204,7 +205,8 @@ namespace Armagan.AUI
             float earliest = 0;
             for (int i = 0; i < _visDue.Length; i++)
                 if (_visDue[i] > 0 && (earliest == 0 || _visDue[i] < earliest)) earliest = _visDue[i];
-            if (earliest == 0) { _visWakeAt = 0; return; }
+            // Reuse an already booked wake after dismissal rather than duplicate it.
+            if (earliest == 0) return;
             if (_visWakeAt > 0 && _visWakeAt <= earliest) return;
             _visWakeAt = earliest;
             SendCustomEventDelayedSeconds(nameof(_BoundVisibilityTimeout), Mathf.Max(0, earliest - Time.time) + .02f);
@@ -331,7 +333,12 @@ namespace Armagan.AUI
             int parent = PopupParent(modal);
             if (parent >= 0 && !_modalOpen[parent]) return;
             _popupOwner[modal] = owner;
-            if (_modalOpen[modal]) { PositionModalPopup(modal); return; }
+            if (_modalOpen[modal])
+            {
+                // The transition owns its temporary pose; settle against the latest anchor.
+                if (_modalSnapAt[modal] == NoMotionDeadline) PositionModalPopup(modal);
+                return;
+            }
             SetModal(modal, true, true);
         }
 
@@ -395,8 +402,7 @@ namespace Armagan.AUI
             Vector2 reference = b.min + Vector2.Scale(b.size, menu.anchorMin);
             Vector2 position = center - reference + Vector2.Scale(size, menu.pivot - new Vector2(.5f, .5f));
             elemBasePos[body] = position;
-            if (modalKind[modal] == TRANS_FADE_SCALE || modalKind[modal] == TRANS_SCALE)
-                position += MotionScaleOffset(menu, menu.localScale.x);
+            // Only the transition writes temporary scale-origin compensation.
             if ((menu.anchoredPosition - position).sqrMagnitude > .0001f) menu.anchoredPosition = position;
         }
 
@@ -420,7 +426,7 @@ namespace Armagan.AUI
             {
                 if (!IsPopupModal(i) || !_modalOpen[i]) continue;
                 if (!PopupOwnerVisible(_popupOwner[i])) SetModal(i, false, true);
-                else PositionModalPopup(i);
+                else if (_modalSnapAt[i] == NoMotionDeadline) PositionModalPopup(i);
             }
             StartModalPopupFollow();
         }
@@ -431,6 +437,7 @@ namespace Armagan.AUI
             _modalOpen = new bool[count];
             _modalStack = new int[count];
             _modalSnapAt = new float[count];
+            for (int m = 0; m < count; m++) _modalSnapAt[m] = NoMotionDeadline;
             _modalDepth = 0;
             for (int m = 0; m < count; m++)
             {
@@ -508,7 +515,7 @@ namespace Armagan.AUI
                     if (Tweens() && modalDur > 0f) { if (!resume) elemGroups[scrim].alpha = 0f; VRCTween.TweenFade(elemGroups[scrim], 1f, modalDur, MotionEase(true, VRCTweenEase.OutQuad)); }
                     else elemGroups[scrim].alpha = 1f;
                 }
-                if (IsPopupModal(modal)) PositionModalPopup(modal);
+                if (IsPopupModal(modal) && !resume) PositionModalPopup(modal);
                 VRCTweenHandle a = new VRCTweenHandle(), b = new VRCTweenHandle(), c = new VRCTweenHandle();
                 Enter(elemGroups[body], elemRects[body], modalKind[modal], modalDur, new Vector2(0f, -16f), 0.94f, elemBasePos[body], resume, true, ref a, ref b, ref c);
                 MarkLayoutDirty();   // texts that changed while the modal was closed get measured now
@@ -545,7 +552,8 @@ namespace Armagan.AUI
         private void FinishModalMotion()
         {
             if (_modalSnapAt == null) return;
-            for (int i = 0; i < _modalSnapAt.Length; i++) _modalSnapAt[i] = 0f;
+            for (int i = 0; i < _modalSnapAt.Length; i++)
+                if (_modalSnapAt[i] != NoMotionDeadline) _modalSnapAt[i] = 0f;
             _ModalSnap();
         }
 
@@ -573,19 +581,21 @@ namespace Armagan.AUI
             float rearm = 0f;
             for (int m = 0; m < _modalOpen.Length; m++)
             {
+                if (_modalSnapAt[m] == NoMotionDeadline) continue;
                 float left = _modalSnapAt[m] - Time.time;
                 if (left > 0.005f)   // still animating
                 {
-                    if (left > rearm) rearm = left;
+                    if (rearm == 0f || left < rearm) rearm = left;
                     continue;
                 }
+                _modalSnapAt[m] = NoMotionDeadline;
                 int body = modalElem[m], scrim = modalScrimElem[m];
                 if (_modalOpen[m])
                 {
                     if (elemObjects[body] != null) VRCTween.KillAllTweens(elemObjects[body]);
                     if (elemObjects[scrim] != null) VRCTween.KillAllTweens(elemObjects[scrim]);
-                    if (IsPopupModal(m)) PositionModalPopup(m);
                     SnapShown(elemGroups[body], elemRects[body], elemBasePos[body]);
+                    if (IsPopupModal(m)) PositionModalPopup(m);
                     if (elemGroups[scrim] != null) elemGroups[scrim].alpha = 1f;
                     continue;
                 }

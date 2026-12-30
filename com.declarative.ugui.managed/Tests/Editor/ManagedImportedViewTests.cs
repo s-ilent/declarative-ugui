@@ -47,6 +47,7 @@ namespace Armagan.AUI.Managed.Tests
 
         [TestCase("ManagedMixerDemo")]
         [TestCase("ManagedLibraryDemo")]
+        [TestCase("ManagedSignalDeskDemo")]
         [TestCase("ManagedVirtualListDemo")]
         public void MainAssetContainsPersistentManagedSignals(string sample)
         {

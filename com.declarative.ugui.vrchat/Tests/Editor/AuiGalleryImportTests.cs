@@ -45,6 +45,7 @@ namespace Armagan.AUI.Tests
         [TestCase("NativeNavigationDemo")]
         [TestCase("NativePoolDemo")]
         [TestCase("NativeLibraryDemo")]
+        [TestCase("SignalDeskDemo")]
         [TestCase("NativeVirtualListDemo")]
         [TestCase("AtmosphereControlsDemo")]
         [TestCase("ProceduralRuntimeDemo")]

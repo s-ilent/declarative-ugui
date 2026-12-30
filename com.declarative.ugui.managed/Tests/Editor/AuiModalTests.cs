@@ -185,6 +185,49 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [Test]
+        public void SettledModalIsNotRepaintedByAnotherCompletionEvent()
+        {
+            var root = new GameObject("settled", typeof(RectTransform));
+            try
+            {
+                AuiView v = StackedModals(root);
+                v.SetModal(0, true, false);
+                float[] due = Get<float[]>(v, "_modalSnapAt");
+                due[0] = Time.time - 1f;
+                v._ModalSnap();
+                v.elemRects[2].anchoredPosition = new Vector2(27, 41);
+                v.elemGroups[2].alpha = .6f;
+                v._ModalSnap();
+                Assert.AreEqual(new Vector2(27, 41), v.elemRects[2].anchoredPosition);
+                Assert.AreEqual(.6f, v.elemGroups[2].alpha, .0001f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void RepeatedHideDoesNotInvalidateExitCompletion()
+        {
+            var root = new GameObject("view", typeof(RectTransform));
+            try
+            {
+                AuiView v = StackedModals(root);
+                v.content = v.elemObjects[2];
+                v.contentGroup = v.elemGroups[2];
+                v.contentRect = v.elemRects[2];
+                v.content.SetActive(true);
+                Set(v, "_visible", false);
+                Set(v, "_seq", 5);
+                Set(v, "_snapSeq", 5);
+                Set(v, "_viewSnapAt", Time.time - 1f);
+                v.Hide();
+                Assert.AreEqual(5, Get<int>(v, "_seq"));
+                v._SnapView();
+                Assert.IsFalse(v.content.activeSelf);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void RuntimeMotionProfileUsesExplicitDirectionDistanceAndOrigin()
         {
             var root = new GameObject("motion", typeof(RectTransform));

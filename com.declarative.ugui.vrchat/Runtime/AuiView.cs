@@ -175,7 +175,9 @@ namespace Armagan.AUI
         private bool[] _hover, _press, _selected, _disabled, _toggleOn;
         private VRCTweenHandle _fadeH, _scaleH, _slideH;
         private int _seq, _snapSeq;
-        private float _viewSnapAt;
+        // Distinguish a settled surface from an immediate (time zero) deadline.
+        private const float NoMotionDeadline = -1e20f;
+        private float _viewSnapAt = NoMotionDeadline;
         private bool _reducedMotion;
         private float _motionDistance = -1f, _motionScale = -1f;
         private int _motionOrigin = -1, _motionDirection = -1, _motionInEase = -1, _motionOutEase = -1;
@@ -206,9 +208,12 @@ namespace Armagan.AUI
             if (_reducedMotion == enabled) return;
             _reducedMotion = enabled;
             if (!enabled) return;
-            _viewSnapAt = 0f;
-            _snapSeq = _seq;
-            _SnapView();
+            if (_viewSnapAt != NoMotionDeadline)
+            {
+                _viewSnapAt = 0f;
+                _snapSeq = _seq;
+                _SnapView();
+            }
             if (_pagePending != null && pageGroupStart != null)
             {
                 for (int g = 0; g < _pagePending.Length; g++)
@@ -321,7 +326,11 @@ namespace Armagan.AUI
             _pageSeq = new int[groups];
             _pageSnapAt = new float[groups];
             _pageEnterAt = new float[groups];
-            for (int g = 0; g < groups; g++) { _pageCur[g] = -1; _pagePending[g] = -1; }
+            for (int g = 0; g < groups; g++)
+            {
+                _pageCur[g] = -1; _pagePending[g] = -1;
+                _pageSnapAt[g] = NoMotionDeadline;
+            }
 
             int repeats = repeatFirst == null ? 0 : repeatFirst.Length;
             _repeatCount = new int[repeats];
@@ -499,12 +508,14 @@ namespace Armagan.AUI
         public void Hide()
         {
             EnsureStarted();
-            _seq++;
+            // A repeated Hide must not invalidate the pending exit callback.
             if (content == null || !_visible) return;
+            _seq++;
             if (contentGroup != null) { contentGroup.blocksRaycasts = false; contentGroup.interactable = false; }
             _visible = false;
             CloseSelect();
             ResetPointerStates();
+            FinishBoundVisibilityMotion();
             Exit(contentGroup, contentRect, showKind, hideDur, slideFrom, scaleFrom, contentRect != null ? BasePos(contentRect) : Vector2.zero, ref _fadeH, ref _scaleH, ref _slideH);
             ScheduleSnap(hideDur);
             if (attach != null) attach._OnViewHidden();
@@ -515,6 +526,7 @@ namespace Armagan.AUI
         {
             EnsureStarted();   // _AuiStart calls this itself with _started already true, so no re-entry
             _seq++;
+            _viewSnapAt = NoMotionDeadline;
             if (content == null) return;
             KillViewTweens();
             content.SetActive(true);
@@ -532,8 +544,10 @@ namespace Armagan.AUI
         {
             EnsureStarted();
             _seq++;
+            _viewSnapAt = NoMotionDeadline;
             if (content == null) return;
             KillViewTweens();
+            FinishBoundVisibilityMotion();
             CloseSelect();
             ResetPointerStates();
             SnapHidden(contentGroup);
@@ -616,16 +630,17 @@ namespace Armagan.AUI
         {
             _snapSeq = _seq;
             _viewSnapAt = Time.time + delay + .02f;
-            if (_reducedMotion || delay <= 0f) { _viewSnapAt = 0f; _SnapView(); }
+            if (!Tweens() || delay <= 0f || showKind == TRANS_NONE) { _viewSnapAt = 0f; _SnapView(); }
             else SendCustomEventDelayedSeconds(nameof(_SnapView), delay + 0.02f);
         }
 
         /// <summary>Trails every view transition: the final state is applied whether or not the tween ran.</summary>
         public void _SnapView()
         {
-            if (_snapSeq != _seq) return;
+            if (_snapSeq != _seq || _viewSnapAt == NoMotionDeadline) return;
             float left = _viewSnapAt - Time.time;
-            if (left > .005f) { SendCustomEventDelayedSeconds(nameof(_SnapView), left); return; }
+            if (left > .005f) { SendCustomEventDelayedSeconds(nameof(_SnapView), left + .02f); return; }
+            _viewSnapAt = NoMotionDeadline;
             KillViewTweens();
             if (content == null) return;
             if (_visible) SnapShown(contentGroup, contentRect, contentRect != null ? BasePos(contentRect) : Vector2.zero);
@@ -1098,13 +1113,14 @@ namespace Armagan.AUI
             float rearm = 0f;
             for (int g = 0; g < pageGroupStart.Length; g++)
             {
-                if (_pagePending[g] >= 0) continue; // still waiting for the sequential enter
+                if (_pagePending[g] >= 0 || _pageSnapAt[g] == NoMotionDeadline) continue;
                 float left = _pageSnapAt[g] - Time.time;
                 if (left > 0.005f) // a change is still in flight
                 {
-                    if (left > rearm) rearm = left;
+                    if (rearm == 0f || left < rearm) rearm = left;
                     continue;
                 }
+                _pageSnapAt[g] = NoMotionDeadline;
                 int start = pageGroupStart[g];
                 for (int p = 0; p < pageGroupCount[g]; p++)
                 {
