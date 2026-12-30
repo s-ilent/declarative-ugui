@@ -77,7 +77,7 @@ namespace Armagan.AUI.Tests
             StringAssert.Contains("SetModal(0, false, true);", src);
             StringAssert.Contains("private int _sectionIndex = 1;", src);
             StringAssert.Contains("SectionIndex = _sectionIndex;", src);
-            StringAssert.Contains("SectionIndex = page;", src);
+            StringAssert.Contains("_sectionIndex = page;", src);
             StringAssert.Contains("if (page >= 0 && page < 2) SectionIndex = page;", src);
             StringAssert.Contains("DetailsVisible = open;", src);
             StringAssert.Contains("DetailsVisible = GetToggle(", src);
@@ -148,6 +148,50 @@ namespace Armagan.AUI.Tests
         public void InvalidRuntimeVisibilityReportsDiagnostics(string content, string expected)
         {
             var result = Compile("<view name=\"Demo\" backend=\"native\">" + content + "</view>", AuiRuntimeTarget.Udon);
+            Assert.IsTrue(result.HasErrors);
+            Assert.IsTrue(result.Diagnostics.Items.Any(x => x.Message.Contains(expected)), string.Join("\n", result.Diagnostics.Items));
+        }
+
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void RuntimeHistoryAndAlternateNavigationSharePageDispatch(AuiRuntimeTarget target)
+        {
+            const string markup = "<view name=\"Demo\" backend=\"native\">" +
+                "<panel><select id=\"navigation\" bind=\"{sectionIndex}\"><option value=\"home\">Home</option><option value=\"library\">Library</option><option value=\"nowPlaying\">Playing</option></select>" +
+                "<button id=\"back\" page-back=\"sections\">Back</button><button id=\"forward\" page-forward=\"sections\">Forward</button>" +
+                "<pages id=\"sections\" page-select=\"navigation\" page-history=\"4\" default=\"library\" onchange=\"Changed\"><page id=\"home\"/><page id=\"library\"/><page id=\"nowPlaying\"/></pages></panel>" +
+                "<panel><panel id=\"menu\"><button id=\"oneLink\" page-link=\"one\">One</button><button id=\"twoLink\" page-link=\"two\">Two</button></panel>" +
+                "<pages id=\"secondary\" page-nav=\"menu\" page-history=\"2\"><page id=\"one\"/><page id=\"two\"/></pages></panel></view>";
+            var result = Compile(markup, target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            string src = result.GeneratedSource;
+            StringAssert.Contains("private int _sectionIndex = 1;", src);
+            StringAssert.Contains("private int[] _pageVisits0 = new int[6];", src);
+            StringAssert.Contains("private int[] _pageVisits1 = new int[4];", src);
+            StringAssert.Contains("if (requested < 0 || requested >= 3) return;", src);
+            StringAssert.Contains("SelectPage(0, index, true);", src);
+            StringAssert.Contains("SetSelect(0, page);", src);
+            StringAssert.Contains("Changed(page);", src);
+            StringAssert.Contains("_SyncPage0(GetPage(0));", src);
+            StringAssert.Contains("_SyncPage1(GetPage(1));", src);
+            StringAssert.Contains("_RecordPageVisit(_pageVisits0, page);", src);
+            StringAssert.Contains("_RecordPageVisit(_pageVisits1, page);", src);
+            StringAssert.Contains("if (count > 0 && history[cursor + 2] == page) return;", src);
+            StringAssert.Contains("count = count == 0 ? 0 : cursor + 1;", src);
+            StringAssert.Contains("history[i + 1] = history[i + 2];", src);
+            StringAssert.Contains("GoBackSections();", src);
+            StringAssert.Contains("GoForwardSections();", src);
+            StringAssert.Contains("SetEnabled(" + result.Map.Signal(result.Doc.FindById("back"), 0) + ", _pageVisits0[0] > 0);", src);
+            StringAssert.Contains("SetSelected(" + result.Map.Signal(result.Doc.FindById("twoLink"), 0) + ", page == 1);", src);
+        }
+
+        [TestCase("page-history=\"1\"", "visit capacity")]
+        [TestCase("page-select=\"missing\"", "sibling select")]
+        [TestCase("page-nav=\"missing\"", "sibling panel")]
+        public void InvalidRuntimeNavigationProfilesAreDiagnosed(string attributes, string expected)
+        {
+            var result = Compile("<view name=\"Demo\" backend=\"native\"><pages id=\"main\" " + attributes +
+                "><page id=\"one\"/><page id=\"two\"/></pages></view>", AuiRuntimeTarget.Managed);
             Assert.IsTrue(result.HasErrors);
             Assert.IsTrue(result.Diagnostics.Items.Any(x => x.Message.Contains(expected)), string.Join("\n", result.Diagnostics.Items));
         }

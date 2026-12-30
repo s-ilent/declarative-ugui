@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add bounded page visit history, back/forward controls and generated controller APIs, page-select navigation and selected-state page-nav panels to both typed native runtimes. Preserve existing transition engine and silent property changes; add regression fixtures and authoring instructions (Unity execution pending).
+
 - Integrate bound instant disclosure, exclusive accordion groups and manual notices into typed native runtime controllers. Reuse existing boolean bindings, native visibility and signal dispatch; reject unsupported timed or animated runtime variants. Add shared-target regression fixtures and documentation (execution pending).
 
 - Support runtime page links and modal open/close actions in both typed controller targets, including contextual repeat-row handlers. Publish page/modal state through existing bindings and synchronize bound controller page selection, initial state and shared toggle consumers. Add codegen regressions; Unity execution pending.

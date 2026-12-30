@@ -106,7 +106,33 @@ Declare the target page inside an ordinary runtime `pages` group. Its tabs can r
 
 Use the generated page-binding property or `SelectSectionsPage(int page)` method (for a group named sections) from application code. Both keep the binding and displayed page synchronized; controller-driven selection is silent. The generated `OpenDetails()` and `CloseDetails()` methods remain available and notify their normal lifecycle hooks. Setting `DetailsVisible` directly is silent. Dismissing the modal through a user action updates the property and all of its bound consumers, including a toggle or conditional panel that shares it. A bound page starts at its authored default index, and a bound modal starts closed, unless a declared property supplies a different default. Shared toggle bindings propagate changes through the existing property setter.
 
-A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Advanced popup placement, text-copy and history are not yet integrated into typed runtime views. Manual notices and instant disclosure are available as described below.
+A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Advanced popup placement and text-copy are not yet integrated into typed runtime views. Runtime navigation history and alternate navigation are described below. Manual notices and instant disclosure are available as described below.
+
+### Runtime navigation history and alternate navigation
+
+A native-layout view with either typed runtime can opt into a bounded visit history per group:
+
+```xml
+<panel id="navigationHost" style="align: stretch; grow: 1">
+  <select id="destination" bind="{sectionIndex}">
+    <option value="library">Library</option>
+    <option value="playing">Now playing</option>
+  </select>
+  <panel style="flex-direction: row; gap: 6">
+    <button page-back="sections">Back</button>
+    <button page-forward="sections">Forward</button>
+  </panel>
+  <pages id="sections" page-select="destination" default="library"
+         page-history="16" style="grow: 1" onchange="SectionChanged">
+    <page id="library"><text>Library</text></page>
+    <page id="playing"><text>Now playing</text></page>
+  </pages>
+</panel>
+```
+
+History capacity is 2–64 visits, including the current page. Consecutive duplicate visits are ignored. Going back and choosing a different page discards the forward branch; a full history drops the oldest visit. Buttons are disabled when their direction is unavailable. The existing page transitions and `onchange` handler still run on user navigation. Use `GoBackSections()`, `GoForwardSections()`, `CanGoBackSections()` and `CanGoForwardSections()` from the controller. Direct writes to `SectionIndex` or the generated `SelectSectionsPage(int)` method also record visits, silently. Use these generated APIs rather than the low-level silent `SelectPage` call, which intentionally bypasses controller synchronization.
+
+The selector must be a sibling with an integer binding and one fixed option per page, in page order. Its initial value follows the page default or a valid declared prop default. Put `onchange` on the pages group; do not resize the navigation option list from code. A group can instead use `page-nav` pointing at a sibling panel of ordinary page-link buttons (one per page). Those primary buttons automatically receive selected state; ordinary links outside that panel do not. Tabs remain supported, and independent groups maintain independent histories. History is local to a view instance and is not persisted.
 
 ### Bound runtime disclosure and notifications
 

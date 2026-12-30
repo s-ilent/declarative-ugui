@@ -339,6 +339,16 @@ namespace Armagan.AUI.Core
                     foreach (AuiNode p in g.Pages) if (p.Id != null) Declare(ConstName(ConstName("", g.Id) + "_", p.Id), p, "<page id=\"" + p.Id + "\">");
                     Declare("Get" + g.PascalId + "Page()", g.Node, "<pages id=\"" + g.Id + "\">");
                     Declare("Select" + g.PascalId + "Page(int)", g.Node, "<pages id=\"" + g.Id + "\">");
+                    if (PagePresentation(g)) Declare(PageSync(g) + "(int)", g.Node, "page presentation");
+                    if (NativePageGroups.HistoryCapacity(g) > 0)
+                    {
+                        Declare(HistoryField(g), g.Node, "page history");
+                        foreach (string direction in new[] { "Back", "Forward" })
+                        {
+                            Declare("CanGo" + direction + g.PascalId + "()", g.Node, "page history");
+                            Declare("Go" + direction + g.PascalId + "()", g.Node, "page history");
+                        }
+                    }
                 }
                 foreach (AuiSelectInfo s in _info.Selects)
                 {
@@ -462,7 +472,17 @@ namespace Armagan.AUI.Core
                     // A binding only rich labels read is stored as given, so its tags render
                     // (AuiBinding.IsRich); the comment makes the missing Escape visible in the .g.cs.
                     if (b.IsRich) L("// rich: stored WITHOUT Escape; only <text rich=\"true\"> labels read it");
-                    L(f + " = " + (b.Type == AuiBindingType.String && !b.IsRich ? "Escape(" + started + ")" : started) + ";");
+                    int pageLimit = -1;
+                    foreach (AuiPageGroup group in _info.PageGroups)
+                        if (group.Binding == b && PagePresentation(group))
+                            pageLimit = pageLimit < 0 ? group.Pages.Count : System.Math.Min(pageLimit, group.Pages.Count);
+                    if (pageLimit >= 0)
+                    {
+                        L("int requested = " + started + ";");
+                        L("if (requested < 0 || requested >= " + pageLimit + ") return;");
+                        L(f + " = requested;");
+                    }
+                    else L(f + " = " + (b.Type == AuiBindingType.String && !b.IsRich ? "Escape(" + started + ")" : started) + ";");
                     EmitAccordionPeers(b, f);
                     foreach (AuiBindingUse u in b.Uses) EmitApplyUse(b, u, f, null);
                     Close();
@@ -597,12 +617,16 @@ namespace Armagan.AUI.Core
                                 L("if (elemSliders[" + ex + "] != null) elemSliders[" + ex + "].SetValueWithoutNotify(" + valueExpr + ");");
                                 L(RenderName(n) + "(" + (row ?? "") + ");");
                                 break;
-                            case "select": L("SetSelect(" + SelectIndex(n) + ", " + valueExpr + ");"); break;
+                            case "select":
+                                L("SetSelect(" + SelectIndex(n) + ", " + valueExpr + ");");
+                                AuiPageGroup selectorGroup = PageSelectorGroup(n);
+                                if (selectorGroup != null) EmitPageSelection(selectorGroup, valueExpr);
+                                break;
                             case "tabs":
                             {
                                 AuiPageGroup grp = null;
                                 foreach (AuiPageGroup pg in _info.PageGroups) if (pg.Tabs == n) grp = pg;
-                                if (grp != null) L("SelectPage(" + GroupIndex(grp) + ", " + valueExpr + ", false);");
+                                if (grp != null) EmitPageSelection(grp, valueExpr);
                                 break;
                             }
                             case "input": L("RenderInput(" + ex + ", " + valueExpr + ");"); break;
@@ -702,6 +726,94 @@ namespace Armagan.AUI.Core
                 return false;
             }
 
+            private static bool PagePresentation(AuiPageGroup g)
+                => NativePageGroups.HistoryCapacity(g) > 0 || g.Node.HasAttribute("page-nav") || g.Node.HasAttribute("page-select");
+
+            private AuiPageGroup PageSelectorGroup(AuiNode n)
+            {
+                if (n.Id == null) return null;
+                foreach (AuiPageGroup g in _info.PageGroups)
+                    if (g.Node.Get("page-select") == n.Id) return g;
+                return null;
+            }
+
+            private string PageSync(AuiPageGroup g) => "_SyncPage" + GroupIndex(g);
+            private string HistoryField(AuiPageGroup g) => "_pageVisits" + GroupIndex(g);
+
+            private void EmitPageSelection(AuiPageGroup g, string page)
+            {
+                L("SelectPage(" + GroupIndex(g) + ", " + page + ", false);");
+                if (PagePresentation(g)) L(PageSync(g) + "(" + page + ");");
+            }
+
+            // One bounded visit algorithm shared by all generated groups in this view.
+            // history[0]=cursor, history[1]=count, visits begin at index two.
+            private void EmitHistoryRecorder()
+            {
+                Open("private void _RecordPageVisit(int[] history, int page)");
+                L("int cursor = history[0], count = history[1];");
+                L("if (count > 0 && history[cursor + 2] == page) return;");
+                L("count = count == 0 ? 0 : cursor + 1;");
+                Open("if (count == history.Length - 2)");
+                L("for (int i = 1; i < count; i++) history[i + 1] = history[i + 2];");
+                L("count--;");
+                Close();
+                L("history[count + 2] = page;");
+                L("history[0] = count;");
+                L("history[1] = count + 1;");
+                Close();
+                L();
+            }
+
+            private void EmitPagePresentation(AuiPageGroup g)
+            {
+                int gi = GroupIndex(g), capacity = NativePageGroups.HistoryCapacity(g);
+                string history = HistoryField(g), p = g.PascalId;
+                if (capacity > 0)
+                {
+                    L("private int[] " + history + " = new int[" + (capacity + 2) + "];");
+                    L("public bool CanGoBack" + p + "() { EnsureStarted(); return " + history + "[0] > 0; }");
+                    L("public bool CanGoForward" + p + "() { EnsureStarted(); return " + history + "[0] + 1 < " + history + "[1]; }");
+                    foreach (bool forward in new[] { false, true })
+                    {
+                        string direction = forward ? "Forward" : "Back";
+                        Open("public void Go" + direction + p + "()");
+                        L("if (!CanGo" + direction + p + "()) return;");
+                        L(history + "[0] " + (forward ? "++" : "--") + ";");
+                        L("SelectPage(" + gi + ", " + history + "[" + history + "[0] + 2], true);");
+                        Close();
+                    }
+                }
+                Open("private void " + PageSync(g) + "(int page)");
+                L("if (page < 0 || page >= " + g.Pages.Count + ") return;");
+                if (capacity > 0)
+                {
+                    L("_RecordPageVisit(" + history + ", page);");
+                    foreach (AuiNode n in _info.Doc.Nodes)
+                    {
+                        if (n.Tag != "button" || E(n) < 0 || Stride(n) != 0) continue;
+                        if (n.Get("page-back") == g.Id)
+                            L("SetEnabled(" + _map.SignalOf[E(n)] + ", " + history + "[0] > 0);");
+                        else if (n.Get("page-forward") == g.Id)
+                            L("SetEnabled(" + _map.SignalOf[E(n)] + ", " + history + "[0] + 1 < " + history + "[1]);");
+                    }
+                }
+                if (g.Node.HasAttribute("page-nav"))
+                {
+                    AuiNode menu = _info.Doc.FindById(g.Node.Get("page-nav"));
+                    foreach (AuiNode n in _info.Doc.Nodes)
+                    {
+                        if (n.Tag != "button" || E(n) < 0 || Stride(n) != 0 || !n.HasAttribute("page-link")) continue;
+                        bool within = false;
+                        for (AuiNode at = n.Parent; at != null; at = at.Parent) if (at == menu) within = true;
+                        int index = g.IndexOfPage(n.Get("page-link"));
+                        if (within && index >= 0) L("SetSelected(" + _map.SignalOf[E(n)] + ", page == " + index + ");");
+                    }
+                }
+                Close();
+                L();
+            }
+
             private void EmitPages()
             {
                 foreach (AuiPageGroup g in _info.PageGroups)
@@ -713,19 +825,47 @@ namespace Armagan.AUI.Core
                     for (int i = 0; i < g.Pages.Count; i++)
                         if (g.Pages[i].Id != null) L("public const int " + ConstName(ConstName("", g.Id) + "_", g.Pages[i].Id) + " = " + i + ";");
                     L("public int Get" + P + "Page() { return GetPage(" + gi + "); }");
-                    if (g.Binding == null)
+                    if (g.Binding == null && PagePresentation(g))
+                    {
+                        Open("public void Select" + P + "Page(int page)");
+                        L("page = EnsureStartedI(page);");
+                        L("if (page < 0 || page >= " + g.Pages.Count + ") return;");
+                        EmitPageSelection(g, "page");
+                        Close();
+                    }
+                    else if (g.Binding == null)
                         L("public void Select" + P + "Page(int page) { SelectPage(" + gi + ", page, false); }");
                     else
                         L("public void Select" + P + "Page(int page) { if (page >= 0 && page < " + g.Pages.Count + ") " + g.Binding.PropertyName + " = page; }");
+                    if (PagePresentation(g)) EmitPagePresentation(g);
                     L();
                 }
                 if (_info.PageGroups.Count == 0) return;
+                foreach (AuiPageGroup g in _info.PageGroups)
+                    if (NativePageGroups.HistoryCapacity(g) > 0) { EmitHistoryRecorder(); break; }
                 Open("protected override void _OnPageChanged(int group, int page)");
                 foreach (AuiPageGroup g in _info.PageGroups)
                 {
                     int gi = GroupIndex(g);
                     Open("if (group == " + gi + ")");
-                    if (g.Binding != null) L(g.Binding.PropertyName + " = page;");
+                    if (g.Binding != null)
+                    {
+                        // The originating group has already changed. Publish other consumers without
+                        // calling SelectPage again through its own property from inside the hook.
+                        string field = AuiNaming.Field(g.Binding.Name);
+                        L(field + " = page;");
+                        foreach (AuiBindingUse u in g.Binding.Uses)
+                        {
+                            if (u.Attribute == "bind" && u.Node == g.Tabs) continue;
+                            if (u.Attribute == "bind" && PageSelectorGroup(u.Node) == g)
+                            {
+                                L("SetSelect(" + SelectIndex(u.Node) + ", page);");
+                                continue;
+                            }
+                            EmitApplyUse(g.Binding, u, field, null);
+                        }
+                    }
+                    if (PagePresentation(g)) L(PageSync(g) + "(page);");
                     string h = g.Tabs != null ? g.Tabs.Get("onchange") : null;
                     if (h == null) h = g.Node.Get("onchange");
                     if (h != null) L(h + "(page);");
@@ -752,7 +892,9 @@ namespace Armagan.AUI.Core
                 {
                     int si = SelectIndex(s.Node);
                     Open("if (select == " + si + ")");
-                    if (s.Binding != null) L(AuiNaming.Field(s.Binding.Name) + " = index;");
+                    AuiPageGroup group = PageSelectorGroup(s.Node);
+                    if (group != null) L("SelectPage(" + GroupIndex(group) + ", index, true);");
+                    else if (s.Binding != null) L(AuiNaming.Field(s.Binding.Name) + " = index;");
                     string h = s.Node.Get("onchange");
                     if (h != null) L(h + "(index);");
                     L("return;");
@@ -898,6 +1040,8 @@ namespace Armagan.AUI.Core
                 foreach (AuiPageGroup g in _info.PageGroups)
                     if (g.Binding != null && presentationBindings.Add(g.Binding))
                         lines.Add(g.Binding.PropertyName + " = " + AuiNaming.Field(g.Binding.Name) + ";");
+                foreach (AuiPageGroup g in _info.PageGroups)
+                    if (PagePresentation(g)) lines.Add(PageSync(g) + "(GetPage(" + GroupIndex(g) + "));");
                 foreach (AuiModalInfo m in _info.Modals)
                     if (m.Binding != null && presentationBindings.Add(m.Binding))
                         lines.Add(m.Binding.PropertyName + " = " + AuiNaming.Field(m.Binding.Name) + ";");
@@ -1122,6 +1266,11 @@ namespace Armagan.AUI.Core
             private string PresentationAction(AuiNode n)
             {
                 if (n.Tag != "button") return null;
+                string historyGroup = n.Get("page-back") ?? n.Get("page-forward");
+                if (historyGroup != null)
+                    foreach (AuiPageGroup g in _info.PageGroups)
+                        if (g.Id == historyGroup && NativePageGroups.HistoryCapacity(g) > 0)
+                            return "Go" + (n.HasAttribute("page-forward") ? "Forward" : "Back") + g.PascalId + "()";
                 string page = n.Get("page-link");
                 if (page != null)
                 {

@@ -39,7 +39,11 @@ namespace Armagan.AUI.Core
 
             var ids = new Dictionary<string, AuiNode>();
             foreach (AuiNode n in doc.Nodes) AnalyzeNode(n, ctx, info, ids, d);
-            if (!ctx.AuthoringOnly) ValidateRuntimeVisibility(info, d);
+            if (!ctx.AuthoringOnly)
+            {
+                ValidateRuntimeVisibility(info, d);
+                ValidateRuntimePages(info, d);
+            }
             CheckRichBindings(info, d);
 
             return info;
@@ -735,14 +739,93 @@ namespace Armagan.AUI.Core
             }
         }
 
+        // The original runtime owns page transitions. Alternate navigation and history
+        // only add routes into it, with the same fixed group and typed index contract.
+        private static void ValidateRuntimePages(AuiViewInfo info, AuiDiagnosticBag d)
+        {
+            var selectors = new HashSet<AuiNode>();
+            var menus = new HashSet<AuiNode>();
+            foreach (AuiPageGroup g in info.PageGroups)
+            {
+                AuiNode n = g.Node;
+                bool dropdown = n.HasAttribute("page-select"), menu = n.HasAttribute("page-nav"), history = n.HasAttribute("page-history");
+                if (!dropdown && !menu && !history) continue;
+                string error = null;
+                if (info.Doc.Root.Get("backend") != "native" || info.RepeatContaining(n) != null || string.IsNullOrEmpty(n.Id))
+                    error = "Runtime alternate navigation/history needs a named fixed native pages group.";
+                else if (history && NativePageGroups.HistoryCapacity(g) == 0)
+                    error = "page-history must be an integer visit capacity from 2 to 64.";
+                else if ((dropdown ? 1 : 0) + (menu ? 1 : 0) + (g.Tabs != null ? 1 : 0) > 1)
+                    error = "Use one tabs strip, page-select or page-nav per runtime page group.";
+                else if (dropdown)
+                {
+                    AuiSelectInfo select = null;
+                    foreach (AuiSelectInfo s in info.Selects) if (s.Node.Id == n.Get("page-select")) select = s;
+                    if (select == null || select.Node.Parent != n.Parent || info.RepeatContaining(select.Node) != null ||
+                        select.Binding == null || select.Binding.IsItem || select.Options.Count != g.Pages.Count ||
+                        select.Authored != g.Pages.Count || select.Node.HasAttribute("onchange") || !selectors.Add(select.Node))
+                        error = "page-select needs a unique sibling select with a view-level int binding, exactly one fixed option per page, and onchange on pages instead.";
+                    else
+                    {
+                        for (int i = 0; i < g.Pages.Count; i++)
+                            if (select.Options[i].Get("value") != g.Pages[i].Id)
+                                error = "page-select options must name every page ID in page order using value.";
+                        g.Binding = select.Binding;
+                    }
+                }
+                else if (menu)
+                {
+                    AuiNode host = info.Doc.FindById(n.Get("page-nav"));
+                    if (host == null || host.Parent != n.Parent || (host.Tag != "panel" && host.Tag != "div") || !menus.Add(host))
+                        error = "page-nav must name a unique sibling panel/div.";
+                    else
+                    {
+                        var pages = new HashSet<string>();
+                        foreach (AuiNode link in info.Doc.Nodes)
+                        {
+                            if (link.Tag != "button" || !link.HasAttribute("page-link") || !IsInsideNotice(link, host)) continue;
+                            string page = link.Get("page-link");
+                            if (g.IndexOfPage(page) < 0 || !pages.Add(page) || info.RepeatContaining(link) != null ||
+                                link.HasAttribute("selected"))
+                                error = "page-nav owns selection; provide exactly one fixed button per page without a separate selected binding.";
+                        }
+                        if (pages.Count != g.Pages.Count) error = "page-nav requires one primary page-link button per page.";
+                    }
+                }
+                if (error != null) d.Error(AuiCodes.BadAttributeValue, error, n.Line, n.Column, n.Tag.Length + 1);
+            }
+            foreach (AuiPageGroup g in info.PageGroups)
+            {
+                if (g.Binding == null || !(g.Node.HasAttribute("page-history") || g.Node.HasAttribute("page-select"))) continue;
+                if (g.Binding.Default != null && (!int.TryParse(g.Binding.Default, out var initial) || initial < 0 || initial >= g.Pages.Count))
+                    d.Error(AuiCodes.BadAttributeValue, "The declared page-index default must be a valid page index.", g.Node.Line, g.Node.Column, g.Node.Tag.Length + 1);
+                foreach (AuiBindingUse use in g.Binding.Uses)
+                    if (use.Attribute == "bind" && use.Node != g.Tabs &&
+                        (use.Node.Id == null || use.Node.Id != g.Node.Get("page-select")))
+                        d.Error(AuiCodes.BadAttributeValue, "A history/selector page-index binding cannot be written by a second control.", use.Node.Line, use.Node.Column, use.Node.Tag.Length + 1);
+                foreach (AuiPageGroup other in info.PageGroups)
+                    if (other != g && other.Binding == g.Binding)
+                        d.Error(AuiCodes.BadAttributeValue, "A page-history or page-select group needs its own page-index binding.", g.Node.Line, g.Node.Column, g.Node.Tag.Length + 1);
+            }
+        }
+
         private static void ValidatePresentationAction(AuiNode n, AuiAttribute a, AuiRepeatInfo repeat, AuiViewInfo info, AuiDiagnosticBag d)
         {
             string error = null;
-            int count = (n.HasAttribute("open-modal") ? 1 : 0) + (n.HasAttribute("close-modal") ? 1 : 0) + (n.HasAttribute("page-link") ? 1 : 0) + (n.HasAttribute("show-notice") ? 1 : 0) + (n.HasAttribute("hide-notice") ? 1 : 0);
+            int count = (n.HasAttribute("open-modal") ? 1 : 0) + (n.HasAttribute("close-modal") ? 1 : 0) + (n.HasAttribute("page-link") ? 1 : 0) + (n.HasAttribute("show-notice") ? 1 : 0) + (n.HasAttribute("hide-notice") ? 1 : 0) + (n.HasAttribute("page-back") ? 1 : 0) + (n.HasAttribute("page-forward") ? 1 : 0);
             if (n.Tag != "button" || count != 1)
                 error = "A runtime presentation button must declare exactly one presentation action (page, modal or notice).";
             else if (repeat != null && (repeat.IsTemplate || repeat.Template == n && repeat.Node.HasAttribute("onselect")))
                 error = "Use presentation actions on a button inside a repeat row, not a pooled template or a row root with onselect.";
+            else if (a.Name == "page-back" || a.Name == "page-forward")
+            {
+                AuiPageGroup target = null;
+                foreach (AuiPageGroup g in info.PageGroups) if (g.Id == a.Value) target = g;
+                if (target == null || NativePageGroups.HistoryCapacity(target) == 0 || repeat != null ||
+                    n.HasAttribute("disabled") || n.HasAttribute("hidden") || n.HasAttribute("keep") ||
+                    n.HasAttribute("onclick"))
+                    error = "A history button needs a fixed page-history group; history owns availability and click dispatch.";
+            }
             else if (a.Name == "show-notice" || a.Name == "hide-notice")
             {
                 AuiNode target = info.Doc.FindById(a.Value);
@@ -863,6 +946,8 @@ namespace Armagan.AUI.Core
                 case "page-link":
                 case "show-notice":
                 case "hide-notice":
+                case "page-back":
+                case "page-forward":
                     if (!ctx.AuthoringOnly) ValidatePresentationAction(n, a, repeat, info, d);
                     break;
                 case "modal-text-from":
@@ -881,8 +966,8 @@ namespace Armagan.AUI.Core
                     break;
                 case "page-select":
                 case "page-nav":
-                    if(!ctx.AuthoringOnly)
-                        d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to native imported presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                case "page-history":
+                    // Validated after the selector bindings and page groups are collected.
                     break;
                 case "notice":
                 case "disclosure":
@@ -894,12 +979,6 @@ namespace Armagan.AUI.Core
                 case "disclosure-duration":
                     if (!ctx.AuthoringOnly && (!AuiNum.TryParse(a.Value, out var seconds) || seconds != 0))
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " supports only zero in typed runtime views; animated/timed presentation is not yet available here.", a.ValueLine, a.ValueColumn, a.Value.Length);
-                    break;
-                case "page-history":
-                case "page-back":
-                case "page-forward":
-                    if (!ctx.AuthoringOnly)
-                        d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only page presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 case "page-duration":
                     if (!ctx.AuthoringOnly)
