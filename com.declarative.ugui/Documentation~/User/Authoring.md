@@ -121,3 +121,31 @@ For decorative layers outside the layout flow, use `anchor: fill` or absolute po
 - **Scene references break on reimport:** keep the ID and element type stable, and keep authored wiring in scene instances or wrapper prefabs.
 
 Next: [Controls and interaction](Interaction.md).
+
+### Scoped inline presentation components
+
+Give every repeated inline component instance an explicit, unique `id`. The compiler scopes its authored child IDs and presentation references together before resolving the view. For example:
+
+```xml
+<component name="LibraryPane">
+  <prop name="caption"/>
+  <panel style="align: stretch; height: 180">
+    <tabs id="nav" for="sections" style="height: 32">
+      <tab id="browseTab" page="browse">{caption}</tab>
+      <tab id="detailTab" page="detail">Details</tab>
+    </tabs>
+    <pages id="sections" default="browse" style="grow: 1">
+      <page id="browse"><text id="browseCopy">Browse</text></page>
+      <page id="detail"><text id="detailCopy">Details</text></page>
+    </pages>
+  </panel>
+</component>
+<LibraryPane id="albums" caption="Albums"/>
+<LibraryPane id="radio" caption="Radio"/>
+```
+
+The first instance's navigation refers to `albums_sections` and `albums_browse`; the second uses `radio_sections` and `radio_browse`. The same scoping applies to page links/history, focus hints, modal open/close, contextual modal text ID lists, disclosure and notices. Page-select option values are scoped only for the select named by a local page group. Ordinary select values, text, classes, handler names and typed bindings are not rewritten. References that do not match local IDs remain external. An authored root ID is an alias for the instance ID (not a second generated element).
+
+To forward an outer local ID to a nested inline component's string prop, pass `@localId` at that nested usage. For example `<Dismiss id="done" target="@dialog"/>` passes the enclosing component's scoped dialog ID, which the nested template can use as `close-modal="{target}"`. Use globally unique instance IDs when linking from outside. Anonymous instances retain their previous unscoped behavior.
+
+This is compile-time expansion shared by both runtime targets and the SDK-free importer; it does not change the feature support of a particular presentation backend. For example native notices and editor-only overlay actions still require their existing native presentation profile.

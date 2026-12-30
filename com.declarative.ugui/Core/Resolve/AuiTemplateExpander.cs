@@ -77,8 +77,8 @@ namespace Armagan.AUI.Core
             }
 
             // ---- clone
-            string prefix = usage.Id != null ? usage.Id + "_" : null;
-            AuiNode clone = Clone(comp.Root, values, prefix, usage);
+            AuiNode clone = Clone(comp.Root, values, usage);
+            if (!string.IsNullOrEmpty(usage.Id)) ScopeIds(clone, usage.Id);
             clone.Parent = usage.Parent;
             usage.Parent.Children[at] = clone;
 
@@ -124,7 +124,7 @@ namespace Armagan.AUI.Core
             a.Value = value;
         }
 
-        private static AuiNode Clone(AuiNode src, Dictionary<string, string> values, string prefix, AuiNode usage)
+        private static AuiNode Clone(AuiNode src, Dictionary<string, string> values, AuiNode usage)
         {
             var n = new AuiNode
             {
@@ -137,7 +137,6 @@ namespace Armagan.AUI.Core
             foreach (AuiAttribute a in src.Attributes)
             {
                 string v = Substitute(a.Value, values);
-                if (a.Name == "id" && prefix != null && !string.IsNullOrEmpty(v)) v = prefix + v;
                 n.Attributes.Add(new AuiAttribute { Name = a.Name, Value = v, Line = a.Line, Column = a.Column, ValueLine = a.ValueLine, ValueColumn = a.ValueColumn });
             }
             // <text>{prop}</text> given a {binding} of the host becomes a bound text, not the literal "{binding}".
@@ -148,11 +147,81 @@ namespace Armagan.AUI.Core
             }
             foreach (AuiNode c in src.Children)
             {
-                AuiNode cc = Clone(c, values, prefix, usage);
+                AuiNode cc = Clone(c, values, usage);
                 cc.Parent = n;
                 n.Children.Add(cc);
             }
             return n;
+        }
+
+        // Scope references before merging instance overrides. Only attributes with an
+        // element-reference contract are rewritten; arbitrary strings and bindings are not.
+        private static void ScopeIds(AuiNode root, string instance)
+        {
+            var nodes = new List<AuiNode>();
+            Collect(root, nodes);
+            var ids = new Dictionary<string, string>(System.StringComparer.Ordinal);
+            var selectors = new HashSet<string>(System.StringComparer.Ordinal);
+            foreach (AuiNode n in nodes)
+            {
+                if (!string.IsNullOrEmpty(n.Id) && !ids.ContainsKey(n.Id))
+                    ids.Add(n.Id, n == root ? instance : instance + "_" + n.Id);
+                if (n.Tag == "pages" && n.HasAttribute("page-select"))
+                    selectors.Add(n.Get("page-select"));
+            }
+            // Resolve against the original local names before modifying any IDs.
+            foreach (AuiNode n in nodes)
+            {
+                foreach (AuiAttribute a in n.Attributes)
+                {
+                    if (n.IsComponentTag)
+                    {
+                        // An explicit @localId forwards an outer reference through a
+                        // nested inline component's string prop without guessing its type.
+                        if (!AuiSchema.IsCommonAttribute(a.Name) && a.Value.StartsWith("@") &&
+                            ids.TryGetValue(a.Value.Substring(1), out var forwarded))
+                            a.Value = forwarded;
+                        continue;
+                    }
+                    if (a.Name == "modal-text-from" && n.Tag == "button" ||
+                        a.Name == "modal-text-to" && n.Tag == "modal")
+                    {
+                        var tokens = a.Value.Split(new[] { ' ', '\t', '\r', '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
+                        for (int i = 0; i < tokens.Length; i++)
+                            if (ids.TryGetValue(tokens[i], out var tokenId)) tokens[i] = tokenId;
+                        a.Value = string.Join(" ", tokens);
+                    }
+                    else if (IsLocalReference(n, a.Name, selectors) &&
+                        ids.TryGetValue(a.Value, out var mapped))
+                        a.Value = mapped;
+                }
+            }
+            foreach (AuiNode n in nodes)
+            {
+                AuiAttribute id = n.FindAttribute("id");
+                if (id != null && !string.IsNullOrEmpty(id.Value))
+                    id.Value = n == root ? instance : instance + "_" + id.Value;
+            }
+        }
+
+        private static bool IsLocalReference(AuiNode n, string attribute, HashSet<string> selectors)
+        {
+            switch (n.Tag)
+            {
+                case "tabs": return attribute == "for";
+                case "tab": return attribute == "page";
+                case "pages": return attribute == "default" || attribute == "page-select" || attribute == "page-nav";
+                case "page": case "modal": return attribute == "initial-focus";
+                case "button":
+                    return attribute == "open-modal" || attribute == "close-modal" ||
+                        attribute == "page-link" || attribute == "page-back" || attribute == "page-forward" ||
+                        attribute == "show-notice" || attribute == "hide-notice";
+                case "toggle": return attribute == "disclosure" || attribute == "disclosure-group";
+                case "option":
+                    return attribute == "value" && n.Parent != null && n.Parent.Tag == "select" &&
+                        n.Parent.Id != null && selectors.Contains(n.Parent.Id);
+                default: return false;
+            }
         }
 
         /// <summary>Replace every {name} whose name is a prop; other {tokens} (host bindings) are left as they are.</summary>

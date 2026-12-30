@@ -7,10 +7,11 @@ namespace Armagan.AUI.Tests
 {
     public class AuiComponentTests
     {
-        private static AuiCompileResult Compile(string markup, string sheet = "", System.Func<string, AuiViewInfo> childInfo = null)
+        private static AuiCompileResult Compile(string markup, string sheet = "", System.Func<string, AuiViewInfo> childInfo = null, bool authoringOnly = false)
         {
             var opt = new AuiCompileOptions
             {
+                AuthoringOnly = authoringOnly,
                 Measurer = new AuiApproxTextMeasurer(),
                 ReadFile = p => p.EndsWith("V.auis") ? sheet : null,
                 ViewExists = n => childInfo != null && childInfo(n) != null,
@@ -51,6 +52,106 @@ namespace Armagan.AUI.Tests
             // the handler is the host's: one use per clone, all with the same signature
             Assert.AreEqual(3, r.Info.Handlers.Count(h => h.Name == "Go"));
             Assert.IsTrue(r.Info.Handlers.Where(h => h.Name == "Go").All(h => h.Signature == "void Go()"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RepeatedPageComponentsKeepTheirOwnNavigation(bool authoringOnly)
+        {
+            var r = Compile("<view name=\"V\" id=\"root\" width=\"500\" height=\"400\" style=\"align: stretch; gap: 8\">" +
+                "<component name=\"Library\"><prop name=\"caption\"/>" +
+                "<panel style=\"height: 160; align: stretch\"><tabs id=\"nav\" for=\"pages\" style=\"height: 32\">" +
+                "<tab id=\"firstTab\" page=\"first\">{caption}</tab><tab id=\"secondTab\" page=\"second\">Details</tab></tabs>" +
+                "<pages id=\"pages\" default=\"second\" style=\"grow: 1\"><page id=\"first\"><text id=\"browseCopy\">Browse</text></page>" +
+                "<page id=\"second\" initial-focus=\"play\"><button id=\"play\">Play</button></page></pages></panel></component>" +
+                "<Library id=\"left\" caption=\"Albums\"/><Library id=\"right\" caption=\"Radio\"/></view>",
+                authoringOnly: authoringOnly);
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            foreach (string id in new[] { "left", "right" })
+            {
+                Assert.AreEqual(id + "_pages", r.Doc.FindById(id + "_nav").Get("for"));
+                Assert.AreEqual(id + "_first", r.Doc.FindById(id + "_firstTab").Get("page"));
+                Assert.AreEqual(id + "_second", r.Doc.FindById(id + "_pages").Get("default"));
+                Assert.AreEqual(id + "_play", r.Doc.FindById(id + "_second").Get("initial-focus"));
+                Assert.AreEqual(1, r.Info.PageGroups.Single(g => g.Id == id + "_pages").DefaultIndex);
+            }
+        }
+
+        [Test]
+        public void DialogRootAliasAndContextReferencesAreScoped()
+        {
+            var r = Compile("<view name=\"V\" id=\"root\" width=\"500\" height=\"400\">" +
+                "<component name=\"Dialog\"><prop name=\"caption\"/><modal id=\"dialog\" enabled=\"false\" dismissable=\"true\" " +
+                "initial-focus=\"close\" modal-text-to=\"title detail\" style=\"anchor: center; width: 200; height: 150\">" +
+                "<text id=\"title\">{caption}</text><text id=\"detail\">Details</text>" +
+                "<button id=\"close\" close-modal=\"dialog\">Close</button></modal></component>" +
+                "<text id=\"source\">Album</text><text id=\"detail\">Artist</text>" +
+                "<button id=\"openA\" open-modal=\"a\" modal-text-from=\"source detail\">A</button>" +
+                "<button id=\"openB\" open-modal=\"b\" modal-text-from=\"source detail\">B</button>" +
+                "<Dialog id=\"a\" caption=\"Album A\"/><Dialog id=\"b\" caption=\"Album B\"/></view>",
+                authoringOnly: true);
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            foreach (string id in new[] { "a", "b" })
+            {
+                Assert.AreEqual(id, r.Doc.FindById(id + "_close").Get("close-modal"));
+                Assert.AreEqual(id + "_close", r.Doc.FindById(id).Get("initial-focus"));
+                Assert.AreEqual(id + "_title " + id + "_detail", r.Doc.FindById(id).Get("modal-text-to"));
+            }
+            Assert.AreEqual("source detail", r.Doc.FindById("openA").Get("modal-text-from"));
+        }
+
+        [Test]
+        public void NestedComponentCanForwardExplicitOuterReferenceWithoutRenamingTextOrBindings()
+        {
+            var r = Compile("<view name=\"V\" id=\"root\" width=\"500\" height=\"400\">" +
+                "<component name=\"Dismiss\"><prop name=\"target\"/><button close-modal=\"{target}\">Done</button></component>" +
+                "<component name=\"Dialog\"><prop name=\"caption\"/><modal id=\"dialog\" enabled=\"false\" dismissable=\"false\" " +
+                "style=\"anchor: center; width: 200; height: 150\">" +
+                "<text id=\"caption\">{caption}</text><Dismiss id=\"done\" target=\"@dialog\"/></modal></component>" +
+                "<button id=\"open\" open-modal=\"a\">Open</button><Dialog id=\"a\" caption=\"dialog\"/></view>",
+                authoringOnly: true);
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            Assert.AreEqual("a", r.Doc.FindById("a_done").Get("close-modal"));
+            Assert.AreEqual("dialog", r.Doc.FindById("a_caption").Text);
+        }
+
+        [Test]
+        public void LocalSelectValuesAreScopedOnlyForPageNavigation()
+        {
+            var r = Compile("<view name=\"V\" id=\"root\" width=\"500\" height=\"400\"><component name=\"Shelf\">" +
+                "<panel style=\"width: 250; height: 200; align: stretch\">" +
+                "<select id=\"nav\"><option value=\"one\">One</option><option value=\"two\">Two</option></select>" +
+                "<pages id=\"pages\" page-select=\"nav\" default=\"one\" style=\"grow: 1\">" +
+                "<page id=\"one\"><select id=\"filter\"><option value=\"one\">One</option></select></page>" +
+                "<page id=\"two\"><text id=\"twoCopy\">Two</text></page></pages></panel></component>" +
+                "<Shelf id=\"s\"/></view>", authoringOnly: true);
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            Assert.AreEqual("s_nav", r.Doc.FindById("s_pages").Get("page-select"));
+            Assert.AreEqual("s_one", r.Doc.FindById("s_nav").Children[0].Get("value"));
+            Assert.AreEqual("s_two", r.Doc.FindById("s_nav").Children[1].Get("value"));
+            Assert.AreEqual("one", r.Doc.FindById("s_filter").Children[0].Get("value"));
+        }
+
+        [Test]
+        public void ReusedDisclosureAndNoticeTargetsAreScoped()
+        {
+            var r = Compile("<view name=\"V\" id=\"root\" width=\"500\" height=\"400\"><component name=\"Section\">" +
+                "<panel id=\"group\" style=\"align: stretch; gap: 4\">" +
+                "<panel id=\"sectionOne\" style=\"align: stretch\"><toggle id=\"header\" disclosure=\"body\" disclosure-group=\"group\" checked=\"true\">Details</toggle>" +
+                "<panel id=\"body\" style=\"align: stretch\"><text id=\"bodyCopy\">Details</text></panel></panel>" +
+                "<panel id=\"sectionTwo\" style=\"align: stretch\"><toggle id=\"other\" disclosure=\"otherBody\" disclosure-group=\"group\">More</toggle>" +
+                "<panel id=\"otherBody\" style=\"align: stretch\"><text id=\"otherCopy\">More</text></panel></panel>" +
+                "<button id=\"save\" show-notice=\"saved\">Save</button><panel id=\"saved\" notice=\"true\" style=\"align: stretch\">" +
+                "<button id=\"dismiss\" hide-notice=\"saved\">Dismiss</button></panel></panel></component>" +
+                "<Section id=\"a\"/><Section id=\"b\"/></view>", authoringOnly: true);
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            foreach (string id in new[] { "a", "b" })
+            {
+                Assert.AreEqual(id + "_body", r.Doc.FindById(id + "_header").Get("disclosure"));
+                Assert.AreEqual(id, r.Doc.FindById(id + "_header").Get("disclosure-group"));
+                Assert.AreEqual(id + "_saved", r.Doc.FindById(id + "_save").Get("show-notice"));
+                Assert.AreEqual(id + "_saved", r.Doc.FindById(id + "_dismiss").Get("hide-notice"));
+            }
         }
 
         [Test]
