@@ -1,6 +1,6 @@
 # Declarative uGUI — LitMotion presentation adapter
 
-Optional package for ordinary Unity 2022.3+ projects, not VRChat. Install `com.declarative.ugui` 0.1.0-preview.13 and AnnulusGames LitMotion 2.0.2 before embedding this package. LitMotion is not redistributed here. Add its pinned Git URL to the Unity project `Packages/manifest.json` dependencies (or install via OpenUPM):
+Optional package for ordinary Unity 2022.3+ projects, not VRChat. Install `com.declarative.ugui` at the matching release version (see this package's manifest) and AnnulusGames LitMotion 2.0.2 before embedding this package. LitMotion is not redistributed here. Add its pinned Git URL to the Unity project `Packages/manifest.json` dependencies (or install via OpenUPM):
 
 ```json
 "com.annulusgames.lit-motion": "https://github.com/annulusgames/LitMotion.git?path=src/LitMotion/Assets/LitMotion#v2.0.2"

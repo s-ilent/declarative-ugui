@@ -1,0 +1,13 @@
+# Changelog
+
+All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
+
+## 0.2.0
+
+- Retire the `0.1.0-preview.N` package version scheme and synchronize all four package manifests and internal dependency pins.
+- Integrate the native responsive layout, procedural control chrome and symbol rendering, nested presentation navigation, and runtime/editor improvements accumulated on main after preview.23.
+- Unity and VRChat SDK qualification of the integrated release remains pending.
+
+## 0.1.0-preview.23 and earlier
+
+Historical development snapshots. See the repository commit history and package source attribution maps for provenance.
