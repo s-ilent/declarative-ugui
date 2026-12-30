@@ -118,7 +118,7 @@ Runtime/Views/AuiLanguagePicker.asset	AUI/Runtime/Views/AuiLanguagePicker.asset	
 Runtime/Views/AuiLanguagePicker.aui	AUI/Runtime/Views/AuiLanguagePicker.aui	verbatim	MPL-2.0	d8aff6e4d4b6fb74efa9a0c6ee5ed4c0b09849e5eb7796c4917b00197aee2866
 Runtime/Views/AuiLanguagePicker.cs	AUI/Runtime/Views/AuiLanguagePicker.cs	verbatim	MPL-2.0	c28376d7d3d2599cfd676cf9151a9c2c66139baf5887a53e22a57412fd84ec94
 Runtime/Views/AuiLanguagePicker.g.cs	AUI/Runtime/Views/AuiLanguagePicker.g.cs	modified	MPL-2.0	3d452324e911fe2f26feb8b759c6bb836b438a1527c5000b457eeb7d6c20e637
-Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	adb3b3cf8887229657230b9200fbeca8a9a440a56fd12d62e0d353f31e012925
+Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	ee5f5e9dfdd1267dc223320ed950756a63db8e3363249a1b6cb7e063d8d8b9af
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.aui	-	new	MPL-2.0	bbe357ad7460339c8a594b6d29df06af5a477cb92f9a2261530af29bfebb783c
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.cs.txt	-	new	MPL-2.0	1e95e6e94cc340a012135a50c022cb4d19cf010c2ad04e082a6cf7ac069d29b5
 Samples~/Demo/Views/Gallery/AttachDemo.aui	AUI/Samples~/Demo/Views/Gallery/AttachDemo.aui	verbatim	MPL-2.0	f65612f4d4ca2639a874ea1ea0704b2172faee2c46e41f5a773645bdc42b8181
@@ -143,8 +143,8 @@ Samples~/Demo/Views/Gallery/NativeChannelStrip.aui	-	new	MPL-2.0	ac9ec44ed85b0ce
 Samples~/Demo/Views/Gallery/NativeChannelStrip.aui.meta	-	new	MPL-2.0	ac909d3277c2057f263e584370b44fbdd17ebe696bef4bf2ae232842255a327f
 Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt	-	new	MPL-2.0	a4c168dd3ddd2c6fde523d925f64d83dcb1368444c27c8f532dcf29f68e81519
 Samples~/Demo/Views/Gallery/NativeChannelStrip.cs.txt.meta	-	new	MPL-2.0	53a05b1c6b08323104a22d11cfde387594cb30025158d632552705864530b42d
-Samples~/Demo/Views/Gallery/NativeLibraryDemo.aui	-	new	MPL-2.0	6e97784e0d0a14bb3408b2e9ffd07daf4540fc6515146559d58544c27b4151a3
-Samples~/Demo/Views/Gallery/NativeLibraryDemo.cs.txt	-	new	MPL-2.0	5f8414cbe699f5cf30bac6fb83fb7886d79c718295be8a38f503b5a88ead7c3f
+Samples~/Demo/Views/Gallery/NativeLibraryDemo.aui	-	new	MPL-2.0	6aa82d3d1318e9f40d167377318f58968069b2a6371a26415f903cc18d0b54bf
+Samples~/Demo/Views/Gallery/NativeLibraryDemo.cs.txt	-	new	MPL-2.0	868d9ead6f8d2ac12e1c8a2afdf555af96001e6c13fedee5aef8f35910486dcb
 Samples~/Demo/Views/Gallery/NativeNavigationDemo.aui	-	new	MPL-2.0	8a450c7d725cf9939fd4d69b1b347c3a4654309a7ced448b76093786dde2ceb5
 Samples~/Demo/Views/Gallery/NativeNavigationDemo.cs.txt	-	new	MPL-2.0	982338e2f1054eae4792fdf82ab738068de53c07237317d05640ff01d4e6b647
 Samples~/Demo/Views/Gallery/NativePoolDemo.aui	-	new	MPL-2.0	4ce8f5d6c8278df55aa66f83508f0e0ecf8198368a8742f9bbf51b2954e1b0cf

@@ -88,13 +88,13 @@ Samples~/Demo/ManagedChannelStrip.aui	-	modified	MPL-2.0	25ae318f4524e7f336ef61b
 Samples~/Demo/ManagedChannelStrip.aui.meta	-	new	MPL-2.0	bfd958835ef5bf27b3c7c44d23cf52bea17b2f08dc0aed8d6f4ceb44eabcc7bc
 Samples~/Demo/ManagedChannelStrip.cs.txt	-	modified	MPL-2.0	457e13e1ffcd4fa8ab5b5a50ad225e20d2ea4e6482cb0a84296be9ff6a5a4355
 Samples~/Demo/ManagedChannelStrip.cs.txt.meta	-	new	MPL-2.0	5ff9abcfd8050789f4c0a55333d7c5ed5478c1272ab23411730080470f0bcd55
-Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	d7fa5be49bb8af1b6c79cf0d08ca2a5e157b6ee9c0e661e0848d1f42faabe221
-Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	efa709014a819b9d5739d820646b20ec016582cb1ea90864589ae0b8bac9fdae
+Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	a6e050e586208247d121ea4295690601a4decc51e4f954d6c4727bcaef89138a
+Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	7250186e06adc42f488fa4b7f34cb40b7684d8f16197e91df6be68bfd787dc4e
 Samples~/Demo/ManagedMixerDemo.aui	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.aui	modified	MPL-2.0	9b56abd78936839f89bd1c1ccaefc5cedae6cf9b0e9b7236b1a84daa09b427f0
 Samples~/Demo/ManagedMixerDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.cs	modified	MPL-2.0	26399cd7c8899372b6e1f1ecea586010e5f07aad4399ab1e5c86c67af9327919
 Samples~/Demo/ManagedVirtualListDemo.aui	-	modified	MPL-2.0	7fbd34eefcdb889d38a2cb1980053be2bf1328b7a7fe2fbdafa3389dfd9f075c
 Samples~/Demo/ManagedVirtualListDemo.cs.txt	-	modified	MPL-2.0	e4bb0d90773590857e67ff3f1071078a50e255334a1ffb8e4daeec31ce8a30bd
-Samples~/Demo/README.md	-	new	MPL-2.0	7ab4f6732a19d9c15323227b700f05a86a1932a7e4f4991d4c309f56f44743af
+Samples~/Demo/README.md	-	new	MPL-2.0	e1dc56e26d3164089bf6248cc55dafe9908bb47ebff2add607ac64bb83e66582
 Samples~/Demo/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbatim	MPL-2.0	496aeb883b2546d59db58cbedec961968b75e478632b25d72a8b43711ecac2d6
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	ac5a199f746a4f1bab0e5cedac4e07305e6968e91740ff0cfdea3bfafc55ed60

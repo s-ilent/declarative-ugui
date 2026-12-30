@@ -12,3 +12,7 @@ The original AUI logic and styles are adapted from the VRChat demo, not rewritte
 
 
 - ManagedAudioRack / ManagedChannelStrip: two independent instances of a native child component, with responsive gain sliders, mute, meters and typed events. Prepare both, then drag the rack (not the Component-output strip) into a scene. Open AUI Managed/Preview to compare 720 and 480 layout-unit widths without changing source or generated controllers. See the VRChat Demo documentation for the equivalent manual qualification procedure. The sample does not process audio.
+
+### Shared catalogue details dialog
+
+In `ManagedLibraryDemo.aui`, rename an album, then use its **Details** button. The controller receives the current repeat row, resolves the stable data index, populates the three typed detail bindings and then the declarative modal action opens one shared dialog. Close it with Return to catalogue or the scrim, go to another catalogue page, and inspect a different album. Verify that the displayed title, catalogue ID and entry number match the new row; the bound `DetailsVisible` property must return to false after dismissal. This is a local sample with generated catalogue entries and procedural cover art; no audio playback is implied. Check actual Play Mode/client behavior before qualifying this fixture.

@@ -33,6 +33,23 @@ namespace Armagan.AUI.Generated
             Render(GetRepeatPage(_repeat));
         }
 
+        // The generated row action opens the shared modal after this typed callback.
+        public void InspectAlbum(int row)
+        {
+            int data = RepeatDataIndex(_repeat, row);
+            if (data < 0 || data >= CatalogueSize) return;
+            int id = 10000 + data;
+            DetailTitle = _titles[data] ?? ("Album " + id);
+            DetailNumber = "Catalogue ID " + id;
+            DetailLocation = "Entry " + (data + 1) + " / " + CatalogueSize;
+            Pick(row);
+        }
+
+        public void DetailsClosed()
+        {
+            Selection = "Returned from album " + _selectedId;
+        }
+
         public void Rename(int row, string title)
         {
             int data = RepeatDataIndex(_repeat, row);

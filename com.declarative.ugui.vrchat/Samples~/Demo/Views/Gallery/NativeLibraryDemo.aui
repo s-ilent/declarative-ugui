@@ -12,6 +12,12 @@
     .library-state { width: 78; text-align: right; font-size: 15; color: var(--accent); }
     .library-action { height: 34; padding: 4 10; }
     .library-list { gap: 4; grow: 1; align: stretch; }
+    .library-inspect { width: 76; height: 28; font-size: 14; }
+    .library-dialog { width: 376; height: 220; align: stretch; padding: 14; gap: 10; background: #1D3041; border-radius: 12; border: #527B91; border-width: 1; }
+    .library-cover { width: 96; height: 96; background: linear-gradient(145deg, #315B71, #729A9A 55%, #182C42); border-radius: 8; border: #A8D0C8; border-width: 1; padding: 8; justify: end; }
+    .library-cover-band { height: 14; background: #DCEAE3; border-radius: 2; }
+    .library-dialog-title { color: #F0F6F9; font-size: 20; }
+    .library-dialog-meta { font-size: 14; color: #BCD3DE; }
   </style>
   <text class="title">Album catalogue</text>
   <panel id="filters" class="library-filters" grid-fit="true">
@@ -25,6 +31,7 @@
       <text class="library-id" text="{item.number}"/>
       <input id="albumTitle" class="library-title" bind="{item.title}" maxlength="32" placeholder="Album title" onsubmit="Rename"/>
       <text class="library-state" text="{item.state}"/>
+      <button id="inspectAlbum" class="library-inspect" onclick="InspectAlbum" open-modal="albumDetails">Details</button>
     </panel>
     <empty><text>No matching albums</text></empty>
   </repeat>
@@ -36,4 +43,17 @@
     <button class="library-action" id="next" disabled="{atLast}" onclick="Next">Next</button>
   </panel>
   <text id="selection" text="{selection}"/>
+  <modal id="albumDetails" class="library-dialog" show="fade-scale" enabled="{detailsVisible}" onclose="DetailsClosed">
+    <text class="section">Catalogue / Album details</text>
+    <panel class="library-bar" style="align: center">
+      <panel class="library-cover"><panel class="library-cover-band"/></panel>
+      <panel style="grow: 1; gap: 4; align: stretch">
+        <text class="library-dialog-title" text="{detailTitle}" wrap="true"/>
+        <text class="library-dialog-meta" text="{detailNumber}"/>
+        <text class="library-dialog-meta" text="{detailLocation}"/>
+      </panel>
+    </panel>
+    <spacer/>
+    <button id="closeDetails" class="library-action" close-modal="albumDetails">Return to catalogue</button>
+  </modal>
 </view>
