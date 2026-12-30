@@ -130,11 +130,13 @@ namespace Armagan.AUI.Core
                 if (baked) continue;
                 foreach (var key in new[] { "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
                     if(s.Length(key).IsPercent||s.Length(key).IsAuto)Error(r,n,"DUI014","Native "+key+" must be an absolute number.");
-                if(HasMargin(s)||(!(s.IsAbsolute||s.Anchor!="none")&&(s.Width.IsPercent||s.Height.IsPercent)))
+                bool percentFlow=PercentFlowHost(r,n);
+                if(percentFlow)ValidatePercentFlow(r,n);
+                if(!PercentFlowItem(r,n)&&(HasMargin(s)||(!(s.IsAbsolute||s.Anchor!="none")&&(s.Width.IsPercent||s.Height.IsPercent))))
                     ValidateFlowSlot(r,n,s);
                 var pad = s.Padding;
                 if (pad.Top != Math.Round(pad.Top) || pad.Right != Math.Round(pad.Right) || pad.Bottom != Math.Round(pad.Bottom) || pad.Left != Math.Round(pad.Left)) Error(r,n,"DUI015","Native RectOffset padding requires integral units.");
-                if (s.Justify == "space-between") ValidateSpaceBetween(r,n,s);
+                if (s.Justify == "space-between"&&!percentFlow) ValidateSpaceBetween(r,n,s);
                 if(n.Parent!=null)
                 {
                     var parent=r.Styles[n.Parent.Index];
@@ -193,6 +195,88 @@ namespace Armagan.AUI.Core
                     (child.Tag=="spacer"&&!child.HasAttribute("size")&&!cs.Has("grow")&&!cs.Width.IsSet&&!cs.Height.IsSet))
                     Error(r,child,"DUI016","Space-between needs ordinary source-owned flow children; put repeats or lifecycle targets in a containing panel and use explicit spacer sizes or grow.");
             }
+        }
+
+        // Native percentage flows are fixed-membership, explicitly sized partitions.
+        // Their main-axis geometry is affine in the live content extent; ordinary
+        // native flow remains responsible for intrinsic/flexible layouts.
+        public static bool PercentFlowHost(AuiCompileResult r,AuiNode n)
+        {
+            if(n==null)return false;
+            var s=r.Styles[n.Index];
+            foreach(var child in n.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(SpaceBetweenItem(child,cs)&&(s.IsRow?cs.Width:cs.Height).IsPercent)return true;
+            }
+            return false;
+        }
+
+        public static bool PercentFlowItem(AuiCompileResult r,AuiNode n)
+            =>n.Parent!=null&&SpaceBetweenItem(n,r.Styles[n.Index])&&PercentFlowHost(r,n.Parent);
+
+        // An anchor-only partition cannot contribute intrinsic size to its parent.
+        // Follow the allocated axes upward, rather than treating an auto ancestor
+        // as an independent source of available space.
+        static bool AllocatedAxis(AuiCompileResult r,AuiNode n,bool width)
+        {
+            if(n.Parent==null)return true;
+            var s=r.Styles[n.Index];
+            var size=width?s.Width:s.Height;
+            if(Fixed(size))return size.Value>0;
+            var parent=r.Styles[n.Parent.Index];
+            if(size.IsPercent||s.Anchor=="fill"||n.Tag=="page")
+                return AllocatedAxis(r,n.Parent,width);
+            if(s.IsAbsolute||s.Anchor!="none"||parent.Wrap)return false;
+            bool main=parent.IsRow==width;
+            if(n.Parent.Tag=="scroll"&&main)return false;
+            return (main?s.Grow>0:parent.Align=="stretch")&&AllocatedAxis(r,n.Parent,width);
+        }
+
+        public static void ValidatePercentFlow(AuiCompileResult r,AuiNode n)
+        {
+            var s=r.Styles[n.Index];
+            if(!(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="page"||n.Tag=="modal")||
+                s.Wrap||Keep(n,"layout")||s.Gap<0||
+                !AllocatedAxis(r,n,true)||!AllocatedAxis(r,n,false))
+            {
+                Error(r,n,"DUI029","Native main-axis percentages need a non-wrapping, source-owned panel with allocated width and height, not intrinsic or scrolling geometry.");
+                return;
+            }
+            for(var p=n.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="repeat"||p.Tag=="template")
+                {Error(r,n,"DUI029","Native percentage partitions cannot be inside repeat or parked template subtrees.");break;}
+            float percent=0,fixedCost=0;
+            int count=0;
+            foreach(var child in n.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(!SpaceBetweenItem(child,cs))continue;
+                var main=s.IsRow?cs.Width:cs.Height;
+                var cross=s.IsRow?cs.Height:cs.Width;
+                if(child.Tag=="repeat"||child.Tag=="pages"||child.Tag=="tabs"||child.Tag=="tab"||
+                    Keep(child,"layout")||Keep(child,"active")||child.HasAttribute("if")||Flag(child,"hidden")||cs.IsDisplayNone||
+                    NativeMotion.UsesMotion(child)||NativeLifecycle.Uses(child,cs)||
+                    cs.Grow!=0||cs.Number("shrink",0)!=0||cs.MinWidth.IsSet||cs.MaxWidth.IsSet||cs.MinHeight.IsSet||cs.MaxHeight.IsSet||
+                    child.Tag=="spacer"&&child.HasAttribute("size"))
+                    Error(r,child,"DUI029","Percentage partitions need fixed membership and explicit dimensions, without flex, min/max, independent motion or conditional visibility. Put dynamic content inside a partition panel.");
+                if(!main.IsSet||main.IsAuto||main.Value<=0||main.IsPercent&&main.Value>100)
+                    Error(r,child,"DUI029","Every in-flow sibling needs a positive fixed or percentage main-axis size.");
+                if(cross.IsSet&&!cross.IsAuto&&(cross.Value<=0||cross.IsPercent&&cross.Value>100)||
+                    (!cross.IsSet||cross.IsAuto)&&s.Align!="stretch")
+                    Error(r,child,"DUI029","Use a positive fixed/percentage cross-axis size or stretch alignment.");
+                var m=cs.Margin;
+                if(m.Left<0||m.Right<0||m.Top<0||m.Bottom<0)
+                    Error(r,child,"DUI029","Percentage partition margins must be nonnegative.");
+                if(main.IsPercent)percent+=main.Value;else if(Fixed(main))fixedCost+=main.Value;
+                fixedCost+=s.IsRow?m.Horizontal:m.Vertical;
+                count++;
+            }
+            fixedCost+=Math.Max(0,count-1)*s.Gap;
+            if(percent>100.0001f||percent>=100f&&fixedCost>0)
+                Error(r,n,"DUI029","Main-axis percentages must leave room for fixed siblings, margins and gaps within the content box.");
+            if(s.Justify!="start"&&fixedCost>0)
+                Error(r,n,"DUI029","Mixed fixed/percentage partitions require justify:start. Other justification modes require percentage-only main sizes and zero fixed main-axis margins/gaps.");
         }
 
         public static bool HasMargin(AuiResolvedStyle s)

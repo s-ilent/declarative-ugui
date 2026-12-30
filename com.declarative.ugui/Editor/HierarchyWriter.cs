@@ -125,14 +125,14 @@ namespace DeclarativeUGUI.Editor
             foreach(var pair in flowSlots)
             {
                 var id=pair.Key.Split('|')[1];
-                if(baked||!desired.TryGetValue(id,out var owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
+                if(baked||!desired.TryGetValue(id,out var owner)||NativeAuthoring.PercentFlowItem(result,owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
                     CheckDelete(pair.Value);
             }
             foreach(var pair in betweenGaps)
             {
                 var id=pair.Key.Split('|')[1];
                 if(baked||!desired.TryGetValue(id,out var owner)||owner.Parent==null||
-                    result.Styles[owner.Parent.Index].Justify!="space-between"||
+                    result.Styles[owner.Parent.Index].Justify!="space-between"||NativeAuthoring.PercentFlowHost(result,owner.Parent)||
                     !NativeAuthoring.SpaceBetweenItem(owner,result.Styles[owner.Index]))
                     CheckDelete(pair.Value);
             }
@@ -267,6 +267,11 @@ namespace DeclarativeUGUI.Editor
                     var rect=(RectTransform)go.transform; var le=Ensure<LayoutElement>(go);
                     Record(rect); HorizonLayout.FillOverlay(rect,le,result.Styles[n.Parent.Index]); Dirty(rect); Dirty(le);
                 }
+                else if(NativeAuthoring.PercentFlowItem(result,n))
+                {
+                    var rect=(RectTransform)go.transform;var le=Ensure<LayoutElement>(go);
+                    Record(rect);HorizonLayout.PercentFlow(rect,le,result,n);Dirty(rect);Dirty(le);
+                }
                 else if(NativeTooltip.IsTooltip(n)) PlaceTooltip(n,go,s);
                 else if(s.IsAbsolute||s.Anchor!="none") PlaceOverlay(n,go,s);
                 else Size(n,go,s);
@@ -400,7 +405,7 @@ namespace DeclarativeUGUI.Editor
                 if(n.Tag=="select") continue; // options are native dropdown data
                 bool isNew=!existing.TryGetValue(c.Id,out var child);
                 var style=result.Styles[c.Index];
-                bool slotted=!baked&&NativeAuthoring.NeedsFlowSlot(style);
+                bool slotted=!baked&&!NativeAuthoring.PercentFlowItem(result,c)&&NativeAuthoring.NeedsFlowSlot(style);
                 GameObject slot=null;
                 Transform host=childParent;
                 if(slotted)
@@ -428,7 +433,7 @@ namespace DeclarativeUGUI.Editor
                     ordered.Add(slot.transform);
                 }
                 else ordered.Add(child.transform);
-                if(!baked&&s.Justify=="space-between"&&NativeAuthoring.SpaceBetweenItem(c,style))
+                if(!baked&&s.Justify=="space-between"&&!NativeAuthoring.PercentFlowHost(result,n)&&NativeAuthoring.SpaceBetweenItem(c,style))
                     between.Add(new KeyValuePair<AuiNode,Transform>(c,ordered[ordered.Count-1]));
             }
             if(between.Count>0)

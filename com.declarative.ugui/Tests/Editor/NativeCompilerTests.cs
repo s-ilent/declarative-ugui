@@ -19,11 +19,57 @@ namespace DeclarativeUGUI.Tests
             var result=Compile(markup);
             Assert.IsFalse(result.HasErrors,string.Join("\n",result.Diagnostics.Items));
             Assert.IsTrue(NativeAuthoring.NeedsFlowSlot(result.Styles[result.Doc.FindById("card").Index]));
-            foreach(var invalid in new[]{markup.Replace("height: 80","height: 80%"),
+            foreach(var invalid in new[]{markup.Replace("height: 80","height: 101%"),
                 markup.Replace("width: 75%","width: 101%"),markup.Replace("margin: 4","margin: -4"),
                 markup.Replace("width: 75%","width: 75%; min-width: 20")})
                 Assert.IsTrue(Compile(invalid).HasErrors,invalid);
         }
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PercentagePartitionsUseLiveContentExtentWithFixedSiblings(bool row)
+        {
+            const string source=@"<view name=""Test"" id=""root"" width=""400"" height=""300"" style=""flex-direction: DIR; padding: 10 20 30 40; gap: 8; align: stretch""><panel id=""a"" style=""MAIN: 35%; margin: 2 4 6 8""/><panel id=""b"" style=""MAIN: 40""/><panel id=""c"" style=""MAIN: 40%""/></view>";
+            var markup=source.Replace("DIR",row?"row":"column").Replace("MAIN",row?"width":"height");
+            var r=Compile(markup);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsTrue(NativeAuthoring.PercentFlowHost(r,r.Doc.Root));
+            foreach(var invalid in new[]{markup.Replace("35%","80%"),markup.Replace(": 40\"",": auto\""),markup.Replace("align: stretch","align: center"),markup.Replace("gap: 8","gap: 8; justify: space-between")})
+                Assert.IsTrue(Compile(invalid).HasErrors,invalid);
+            var root=new UnityEngine.GameObject("Root",typeof(UnityEngine.RectTransform));
+            try
+            {
+                var host=(UnityEngine.RectTransform)root.transform;
+                var items=new System.Collections.Generic.List<UnityEngine.RectTransform>();
+                foreach(var n in r.Doc.Root.Children)
+                {
+                    var child=new UnityEngine.GameObject(n.Id,typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement));
+                    child.transform.SetParent(host,false);
+                    var rect=(UnityEngine.RectTransform)child.transform;
+                    DeclarativeUGUI.Editor.HorizonLayout.PercentFlow(rect,child.GetComponent<UnityEngine.UI.LayoutElement>(),r,n);
+                    items.Add(rect);
+                }
+                foreach(float extent in new[]{400f,600f})
+                {
+                    host.sizeDelta=new UnityEngine.Vector2(extent,extent);
+                    host.ForceUpdateRectTransforms();
+                    float available=extent-(row?60:40);
+                    float padding=row?40:10,margin=row?8:2,marginSum=row?12:8;
+                    Assert.AreEqual(available*.35f,row?items[0].rect.width:items[0].rect.height,.05f);
+                    Assert.AreEqual(40,row?items[1].rect.width:items[1].rect.height,.05f);
+                    Assert.AreEqual(available*.40f,row?items[2].rect.width:items[2].rect.height,.05f);
+                    float Start(UnityEngine.RectTransform t)
+                    {
+                        var point=host.InverseTransformPoint(t.TransformPoint(new UnityEngine.Vector3(t.rect.xMin,t.rect.yMax,0)));
+                        return row?point.x-host.rect.xMin:host.rect.yMax-point.y;
+                    }
+                    Assert.AreEqual(padding+margin,Start(items[0]),.05f);
+                    Assert.AreEqual(padding+available*.35f+marginSum+8,Start(items[1]),.05f);
+                    Assert.AreEqual(padding+available*.35f+marginSum+8+40+8,Start(items[2]),.05f);
+                }
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [Test]
         public void IntegralMarginSlotDelegatesLiveIntrinsicSizingAndResetsToAnchors()
         {

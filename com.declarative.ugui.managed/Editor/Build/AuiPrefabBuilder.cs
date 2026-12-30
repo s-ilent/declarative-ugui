@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 46;
+        public const int BuilderVersion = 47;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -283,7 +283,7 @@ namespace Armagan.AUI.Managed.Editor
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
                     var host=c.ScrollContent.TryGetValue(go,out var scrollContent)?scrollContent.gameObject:go;
-                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&s.Justify!="space-between"&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
+                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&s.Justify!="space-between"&&!NativeAuthoring.PercentFlowHost(r,n)&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
                         !(n.Tag=="scroll"&&n.Children.Count==1&&n.Children[0].Tag=="repeat"&&Flag(n.Children[0],"virtual")))
                         c.View.nativeCreateHosts[e]=host.transform;
                     foreach(Transform child in host.transform)
@@ -328,6 +328,11 @@ namespace Armagan.AUI.Managed.Editor
                     rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
                     rect.sizeDelta=new Vector2(s.Width.Value,s.Height.Value);
                     rect.anchoredPosition=new Vector2((p.Left-p.Right)*.5f,(p.Bottom-p.Top)*.5f);
+                    continue;
+                }
+                if(NativeAuthoring.PercentFlowItem(r,n))
+                {
+                    DeclarativeUGUI.Editor.HorizonLayout.PercentFlow((RectTransform)go.transform,le,r,n);
                     continue;
                 }
                 if(s.IsAbsolute||s.Anchor!="none")
@@ -424,6 +429,7 @@ namespace Armagan.AUI.Managed.Editor
                 var style=r.Styles[ni];
                 if(!NativeAuthoring.NeedsFlowSlot(style))continue;
                 var n=nodes[ni];var go=c.Objects[e];
+                if(NativeAuthoring.PercentFlowItem(r,n))continue;
                 var rect=(RectTransform)go.transform;
                 var host=rect.parent;
                 int sibling=rect.GetSiblingIndex();
@@ -476,7 +482,7 @@ namespace Armagan.AUI.Managed.Editor
                 if(ni<0||ni>=r.Doc.Nodes.Count||c.Objects[e]==null)continue;
                 var n=r.Doc.Nodes[ni];
                 var s=r.Styles[ni];
-                if(s.Justify!="space-between")continue;
+                if(s.Justify!="space-between"||NativeAuthoring.PercentFlowHost(r,n))continue;
                 var host=c.Objects[e].transform;
                 var members=new List<int>();
                 bool distribute=true;

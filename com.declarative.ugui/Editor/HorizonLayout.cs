@@ -78,6 +78,56 @@ namespace DeclarativeUGUI.Editor
             o1=padStart+last.y-last.x*(padStart+padEnd);
         }
 
+        // Fixed-membership percentage flow: solve the same prefix sum as AUI
+        // once, symbolically (fraction of content + absolute units). Unity
+        // evaluates the resulting anchors whenever the parent is resized.
+        public static void PercentFlow(RectTransform rect,LayoutElement layout,AuiCompileResult r,AuiNode n)
+        {
+            var parent=r.Styles[n.Parent.Index];
+            var style=r.Styles[n.Index];
+            bool row=parent.IsRow;
+            var whole=new Vector2(1,0);
+            Vector2 prefix=Vector2.zero,total=Vector2.zero,span=Vector2.zero;
+            int count=0,index=0;
+            foreach(var child in n.Parent.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(!NativeAuthoring.SpaceBetweenItem(child,cs))continue;
+                var m=cs.Margin;
+                if(count>0)total.y+=parent.Gap;
+                var size=Affine(row?cs.Width:cs.Height);
+                if(child==n){prefix=total+new Vector2(0,row?m.Left:m.Top);span=size;index=count;}
+                total+=size+new Vector2(0,row?m.Horizontal:m.Vertical);
+                count++;
+            }
+            var free=whole-total;
+            // Validation guarantees nonnegative affine surplus for non-start
+            // justification. Start alignment does not depend on free space.
+            if(parent.Justify=="center")prefix+=free*.5f;
+            else if(parent.Justify=="end")prefix+=free;
+            else if(parent.Justify=="space-between"&&count>1)prefix+=free*((float)index/(count-1));
+            var margin=style.Margin;
+            float before=row?margin.Top:margin.Left,after=row?margin.Bottom:margin.Right;
+            var cross=row?style.Height:style.Width;
+            var crossSpan=cross.IsSet&&!cross.IsAuto?Affine(cross):whole-new Vector2(0,before+after);
+            float align=parent.Align=="center"?.5f:parent.Align=="end"?1:0;
+            var crossStart=new Vector2(0,before)+(whole-crossSpan-new Vector2(0,before+after))*align;
+            var x0=row?prefix:crossStart;var x1=x0+(row?span:crossSpan);
+            var y0=row?crossStart:prefix;var y1=y0+(row?crossSpan:span);
+            var p=parent.Padding;
+            layout.ignoreLayout=true;
+            rect.anchorMin=new Vector2(x0.x,1-y1.x);
+            rect.anchorMax=new Vector2(x1.x,1-y0.x);
+            rect.pivot=new Vector2(.5f,.5f);
+            rect.offsetMin=new Vector2(ContentOffset(x0,p.Left,p.Right),-ContentOffset(y1,p.Top,p.Bottom));
+            rect.offsetMax=new Vector2(ContentOffset(x1,p.Left,p.Right),-ContentOffset(y0,p.Top,p.Bottom));
+            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+            var pos=rect.anchoredPosition3D;pos.z=0;rect.anchoredPosition3D=pos;
+        }
+
+        static float ContentOffset(Vector2 edge,float start,float end)
+            =>start+edge.y-edge.x*(start+end);
+
         // Shared anchor placement for the editor and the original runtime.
         public static void Tooltip(RectTransform rect,LayoutElement layout,AuiNode n,AuiResolvedStyle s)
         {

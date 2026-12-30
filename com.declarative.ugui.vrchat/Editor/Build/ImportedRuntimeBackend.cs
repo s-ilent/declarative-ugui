@@ -149,10 +149,12 @@ namespace Armagan.AUI.Editor
                         Error(r,n,"DUI302","Fixed nested dimensions must match "+child.ViewName+" ("+child.ChildInfo.Width+" x "+child.ChildInfo.Height+").");
                 }
             }
-            if(s.Justify=="space-between") NativeAuthoring.ValidateSpaceBetween(r,n,s);
+            bool percentFlow=NativeAuthoring.PercentFlowHost(r,n);
+            if(percentFlow) NativeAuthoring.ValidatePercentFlow(r,n);
+            else if(s.Justify=="space-between") NativeAuthoring.ValidateSpaceBetween(r,n,s);
             if(s.MinWidth.IsPercent||s.MinHeight.IsPercent)
                 Error(r,n,"DUI302","Native runtime flow does not implement percentage min sizes.");
-            if(NativeAuthoring.HasMargin(s)||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent)))
+            if(!NativeAuthoring.PercentFlowItem(r,n)&&(NativeAuthoring.HasMargin(s)||(!overlay&&(s.Width.IsPercent||s.Height.IsPercent))))
                 NativeAuthoring.ValidateFlowSlot(r,n,s);
             if(s.Has("shrink")&&s.Number("shrink",0)!=0&&s.Number("shrink",0)!=1)
                 Error(r,n,"DUI302","Native shrink accepts 0 or 1.");
