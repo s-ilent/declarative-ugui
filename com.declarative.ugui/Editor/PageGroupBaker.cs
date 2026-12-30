@@ -22,6 +22,8 @@ namespace DeclarativeUGUI.Editor
         public Button[] Tabs;
         public Button[] Links;
         public int[] LinkDestinations;
+        public int HistoryCapacity;
+        public Button[] BackButtons, ForwardButtons;
         public Selectable[] InitialFocus;
         public LifecyclePlan[] Contents;
         public TMPro.TMP_Dropdown Selector;
@@ -96,6 +98,12 @@ namespace DeclarativeUGUI.Editor
                 return control;
             }).ToArray();
             var contents=group.Pages.Select(n=>LifecycleBaker.BuildPlan(r,objects,n)).ToArray();
+            var historyCapacity=NativePageGroups.HistoryCapacity(group);
+            if(historyCapacity>0&&backend==PresentationBackend.Animator)
+                throw new InvalidOperationException("page-history requires LitMotion or VRCTween. Animator supports explicit page-link destinations.");
+            var backButtons=NativePageGroups.HistoryButtons(r,group,false).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray();
+            var forwardButtons=NativePageGroups.HistoryButtons(r,group,true).Select(n=>objects[n.Index].GetComponent<Button>()).ToArray();
+            foreach(var button in backButtons.Concat(forwardButtons))button.interactable=false;
             var selected=group.DefaultIndex;
             float duration=NativePageGroups.Duration(group);
             bool sequential=group.Mode=="sequential";
@@ -128,6 +136,7 @@ namespace DeclarativeUGUI.Editor
                 {
                     Root=root,Pages=pages,AncestorPages=ancestorPages,Strip=strip,Tabs=tabs,Links=links,LinkDestinations=linkDestinations,Selector=selector,DefaultIndex=selected,InitialFocus=initialFocus,
                     Duration=duration,Sequential=sequential,Contents=contents.Any(x=>x!=null)?contents:null,
+                    HistoryCapacity=historyCapacity,BackButtons=backButtons,ForwardButtons=forwardButtons,
                     EnterDuration=enterDuration,ExitDuration=exitDuration,EnterEffect=enterEffect,ExitEffect=exitEffect,EnterEase=enterEase,ExitEase=exitEase
                 });
                 return;

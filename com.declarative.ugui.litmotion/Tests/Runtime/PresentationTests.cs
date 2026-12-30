@@ -773,6 +773,57 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator HistoryTruncatesBranchesEvictsOldVisitsAndSurvivesDisable()
+        {
+            var root=new GameObject("History");root.SetActive(false);
+            var driver=root.AddComponent<AuiLitPages>();
+            CanvasGroup Group(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            Button ButtonAt(string name,Transform parent)
+            {
+                var b=new GameObject(name,typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                b.transform.SetParent(parent,false);return b;
+            }
+            driver.strip=Group("Strip");
+            driver.pages=new[]{Group("A"),Group("B"),Group("C")};
+            driver.tabs=new[]{ButtonAt("A tab",driver.strip.transform),ButtonAt("B tab",driver.strip.transform),ButtonAt("C tab",driver.strip.transform)};
+            var back=ButtonAt("Back",root.transform);var forward=ButtonAt("Forward",root.transform);
+            driver.backButtons=new[]{back};driver.forwardButtons=new[]{forward};driver.historyCapacity=3;driver.duration=.04f;
+            back.onClick.AddListener(driver.Back);forward.onClick.AddListener(driver.Forward);
+            var ancestor=root.AddComponent<CanvasGroup>();driver.ancestorPages=new[]{ancestor};
+            try
+            {
+                root.SetActive(true);Assert.IsFalse(back.interactable);Assert.IsFalse(forward.interactable);
+                driver.Request(0);driver.Back();driver.Forward();
+                Assert.IsFalse(back.interactable);
+                driver.Request(1);driver.Request(2); // rejected while moving
+                Assert.IsFalse(back.interactable);Assert.IsFalse(forward.interactable);
+                yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(driver.pages[1].gameObject.activeSelf);Assert.IsTrue(back.interactable);
+                driver.Request(2);yield return new WaitForSeconds(.12f);
+                back.onClick.Invoke();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(driver.pages[1].gameObject.activeSelf);Assert.IsTrue(forward.interactable);
+                ancestor.interactable=false;driver.Back();driver.Forward();ancestor.interactable=true;
+                Assert.IsTrue(driver.pages[1].gameObject.activeSelf);
+                driver.Request(0);yield return new WaitForSeconds(.12f); // A,B,A; C discarded
+                Assert.IsFalse(forward.interactable);
+                driver.Request(2);yield return new WaitForSeconds(.12f); // B,A,C; oldest A evicted
+                driver.Back();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(driver.pages[0].gameObject.activeSelf);
+                driver.Back();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(driver.pages[1].gameObject.activeSelf);Assert.IsFalse(back.interactable);Assert.IsTrue(forward.interactable);
+                driver.Forward();root.SetActive(false); // accepted visit settles on disable
+                yield return new WaitForSeconds(.12f);root.SetActive(true);
+                Assert.IsTrue(driver.pages[0].gameObject.activeSelf);Assert.IsTrue(back.interactable);Assert.IsTrue(forward.interactable);
+                driver.Forward();yield return new WaitForSeconds(.12f);
+                Assert.IsTrue(driver.pages[2].gameObject.activeSelf);Assert.IsFalse(forward.interactable);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator CrossfadePages(){yield return ExercisePages(false);}
         [UnityTest] public IEnumerator SequentialPages(){yield return ExercisePages(true);}
         private IEnumerator ExercisePages(bool sequential)

@@ -54,6 +54,11 @@ namespace Armagan.AUI.Core
         public static bool IsPrimaryLink(AuiCompileResult r,AuiNode node)
             =>node.Tag=="button"&&node.HasAttribute("page-link")&&r.Info.PageGroups.Any(g=>
                 g.IndexOfPage(node.Get("page-link"))>=0&&Menu(r,g)!=null&&Within(node,Menu(r,g)));
+        // Bounded per-group visit list, including the current page. Zero is opt-out.
+        public static int HistoryCapacity(AuiPageGroup group)
+            =>int.TryParse(group.Node.Get("page-history"),out var n)&&n>=2&&n<=64?n:0;
+        public static IEnumerable<AuiNode> HistoryButtons(AuiCompileResult r,AuiPageGroup group,bool forward)
+            =>r.Doc.Nodes.Where(n=>n.Tag=="button"&&n.Get(forward?"page-forward":"page-back")==group.Id);
         public static void Validate(AuiCompileResult r,bool baked)
         {
             var hosts=new HashSet<AuiNode>();
@@ -62,6 +67,8 @@ namespace Armagan.AUI.Core
             {
                 var n=group.Node;
                 var host=n.Parent;
+                if(n.HasAttribute("page-history")&&HistoryCapacity(group)==0)
+                    Error(r,n,"page-history must be an integer visit capacity from 2 to 64.");
                 if(baked)Error(r,n,"Editor-only page groups require native layout. The original AUI runtime retains its baked pages.");
                 var selector=Selector(r,group);
                 bool dropdown=n.HasAttribute("page-select"),menuMode=n.HasAttribute("page-nav");
@@ -159,6 +166,21 @@ namespace Armagan.AUI.Core
                     {Error(r,link,"A page-link cannot be hidden by its authored container.");break;}
                 if(primary&&NativeMotion.Button(link))
                     Error(r,link,"Primary page-link buttons use native Selectable tint/sprite states; animate separate page contents instead.");
+            }
+            foreach(var button in r.Doc.Nodes.Where(n=>n.HasAttribute("page-back")||n.HasAttribute("page-forward")))
+            {
+                bool back=button.HasAttribute("page-back"),forward=button.HasAttribute("page-forward");
+                var id=button.Get(back?"page-back":"page-forward");
+                var group=r.Info.PageGroups.FirstOrDefault(g=>g.Id==id);
+                if(button.Tag!="button"||back&&forward||group==null||HistoryCapacity(group)==0)
+                {Error(r,button,"Use one page-back or page-forward action naming a page-history group on a native button.");continue;}
+                var host=group.Node.Parent;
+                if(host==null||!Within(button,host)||allHosts.Any(other=>other!=host&&Within(other,host)&&Within(button,other)))
+                    Error(r,button,"A history button must be within its own group host, not a nested or unrelated group.");
+                if(NativeAuthoring.Flag(button,"disabled")||NativeAuthoring.Flag(button,"hidden")||
+                    r.Styles[button.Index].IsDisplayNone||button.HasAttribute("keep")||button.HasAttribute("page-link")||
+                    button.HasAttribute("open-modal")||button.HasAttribute("close-modal")||button.HasAttribute("motion-action"))
+                    Error(r,button,"History owns button availability; use an enabled source-owned button with no competing action.");
             }
             foreach(var group in r.Info.PageGroups)
             {

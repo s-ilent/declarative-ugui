@@ -499,6 +499,28 @@ namespace DeclarativeUGUI.Tests
             Assert.IsFalse(NativePageGroups.IsPrimaryLink(r,r.Doc.FindById("next")));
         }
 
+        [TestCase("16","page-back","pages",false)]
+        [TestCase("2","page-forward","pages",false)]
+        [TestCase("64","page-forward","pages",false)]
+        [TestCase("1","page-back","pages",true)]
+        [TestCase("65","page-back","pages",true)]
+        [TestCase("x","page-back","pages",true)]
+        [TestCase("16","page-back","unknown",true)]
+        public void NavigationHistoryValidatesCapacityAndOwnership(string capacity,string action,string target,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 400; height: 300; align: stretch"">
+                <tabs id=""nav"" for=""pages"" style=""height: 32; flex-direction: row""><tab id=""ta"" page=""a"">A</tab><tab id=""tb"" page=""b"">B</tab></tabs>
+                <button id=""history"" ACTION=""TARGET"">History</button>
+                <pages id=""pages"" page-history=""CAPACITY"" style=""grow: 1""><page id=""a""/><page id=""b""/></pages>
+            </panel></view>".Replace("ACTION",action).Replace("TARGET",target).Replace("CAPACITY",capacity);
+            var r=Compile(markup);
+            Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI104"));return;}
+            var group=r.Info.PageGroups.Single();
+            Assert.AreEqual(int.Parse(capacity),NativePageGroups.HistoryCapacity(group));
+            CollectionAssert.AreEqual(new[]{"history"},NativePageGroups.HistoryButtons(r,group,action=="page-forward").Select(n=>n.Id));
+        }
+
         [Test]
         public void PageGroupsRejectMissingTabsAndConflictingPageGeometry()
         {

@@ -16,6 +16,10 @@ namespace Armagan.AUI
         [HideInInspector] public AuiVrcPresentation[] contents;
         [HideInInspector] public float[] contentEnterTime,contentExitTime;
         [HideInInspector] public Button[] tabs;
+        [HideInInspector] public int historyCapacity;
+        [HideInInspector] public Button[] backButtons,forwardButtons;
+        private int[] history;
+        private int historyCount,historyCursor;
         [HideInInspector] public TMPro.TMP_Dropdown selector;
         [HideInInspector] public CanvasGroup strip;
         [HideInInspector] public int defaultIndex;
@@ -79,13 +83,58 @@ namespace Armagan.AUI
         public void Page6(){Request(6);}
         public void Page7(){Request(7);}
 
-        private void Request(int index)
+        // Visit history is local to this group and survives ancestor deactivation.
+        // Mutate only after a request passes the same gates as normal navigation.
+        private void EnsureHistory()
+        {
+            if(historyCapacity<2||historyCapacity>64||history!=null)return;
+            history=new int[historyCapacity];history[0]=current;
+            historyCount=1;historyCursor=0;
+        }
+        private void UpdateHistoryButtons()
+        {
+            bool back=!moving&&history!=null&&historyCursor>0;
+            bool forward=!moving&&history!=null&&historyCursor+1<historyCount;
+            if(backButtons!=null)for(int i=0;i<backButtons.Length;i++)
+                if(backButtons[i]!=null)backButtons[i].interactable=back;
+            if(forwardButtons!=null)for(int i=0;i<forwardButtons.Length;i++)
+                if(forwardButtons[i]!=null)forwardButtons[i].interactable=forward;
+        }
+        public void Back()
+        {
+            if(history!=null&&historyCursor>0)Navigate(history[historyCursor-1],-1);
+        }
+        public void Forward()
+        {
+            if(history!=null&&historyCursor+1<historyCount)Navigate(history[historyCursor+1],1);
+        }
+        private void RecordVisit(int index,int traversal)
+        {
+            EnsureHistory();
+            if(history==null)return;
+            if(traversal!=0){historyCursor+=traversal;return;}
+            // A new visit after Back discards the forward branch. At capacity,
+            // evict the oldest entry, retaining the newest history.
+            historyCount=historyCursor+1;
+            if(historyCount==history.Length)
+            {
+                for(int i=1;i<historyCount;i++)history[i-1]=history[i];
+                historyCount--;
+            }
+            historyCursor=historyCount;
+            history[historyCount++]=index;
+        }
+
+        private void Request(int index)=>Navigate(index,0);
+        private void Navigate(int index,int traversal)
         {
             if(!gameObject.activeInHierarchy||!enabled||!Configured()||!AncestorsAllowNavigation()||moving||index<0||index>=pages.Length)return;
             if(current<0)Initialize();
             if(index==current)return;
+            RecordVisit(index,traversal);
 
             destination=index;moving=true;
+            UpdateHistoryButtons();
             strip.interactable=false;strip.blocksRaycasts=false;
             for(int i=0;i<pages.Length;i++)
             {
@@ -184,6 +233,7 @@ namespace Armagan.AUI
             }
             if(selector!=null)selector.SetValueWithoutNotify(current);
             strip.interactable=true;strip.blocksRaycasts=true;
+            EnsureHistory();UpdateHistoryButtons();
         }
     }
 }

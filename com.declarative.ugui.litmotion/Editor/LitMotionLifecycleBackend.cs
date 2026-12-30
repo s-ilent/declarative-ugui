@@ -73,6 +73,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             }
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.ancestorPages=p.AncestorPages;
+            driver.historyCapacity=p.HistoryCapacity;driver.backButtons=p.BackButtons;driver.forwardButtons=p.ForwardButtons;
             if(p.AncestorPages!=null&&p.AncestorPages.Length>0)
             {
                 var parent=p.AncestorPages[0];
@@ -95,6 +96,8 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
                 UnityEventTools.AddIntPersistentListener(p.Tabs[i].onClick,driver.Request,i);
             for(int i=0;i<p.Links.Length;i++)
                 UnityEventTools.AddIntPersistentListener(p.Links[i].onClick,driver.Request,p.LinkDestinations[i]);
+            foreach(var button in p.BackButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Back);
+            foreach(var button in p.ForwardButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Forward);
         }
         public override void Bake(AssetImportContext ctx,LifecyclePlan p)
         {

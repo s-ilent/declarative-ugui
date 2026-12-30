@@ -128,6 +128,7 @@ namespace Armagan.AUI.Editor
             }
             driver.pages=p.Pages;driver.tabs=p.Tabs;driver.strip=p.Strip;driver.selector=p.Selector;
             driver.ancestorPages=p.AncestorPages;
+            driver.historyCapacity=p.HistoryCapacity;driver.backButtons=p.BackButtons;driver.forwardButtons=p.ForwardButtons;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
@@ -136,6 +137,10 @@ namespace Armagan.AUI.Editor
             var ub=UdonSharpEditorUtility.GetBackingUdonBehaviour(driver);
             if(ub==null||!ub.publicVariables.TryGetVariableValue("pages",out object value)||!(value is CanvasGroup[] groups)||groups.Length!=p.Pages.Length)
                 throw new InvalidOperationException("VRCTween program did not receive page targets; recompile the package Udon program.");
+            if(p.HistoryCapacity>0&&(!ub.publicVariables.TryGetVariableValue("historyCapacity",out object capacity)||!Equals(capacity,p.HistoryCapacity)||
+                !ub.publicVariables.TryGetVariableValue("backButtons",out object back)||!(back is UnityEngine.UI.Button[] backs)||!backs.SequenceEqual(p.BackButtons)||
+                !ub.publicVariables.TryGetVariableValue("forwardButtons",out object forward)||!(forward is UnityEngine.UI.Button[] forwards)||!forwards.SequenceEqual(p.ForwardButtons)))
+                throw new InvalidOperationException("VRCTween program did not receive page history; recompile the package Udon program.");
             if(p.AncestorPages!=null&&p.AncestorPages.Length>0&&
                 (!ub.publicVariables.TryGetVariableValue("ancestorPages",out object ancestors)||!(ancestors is CanvasGroup[] ancestorGroups)||!ancestorGroups.SequenceEqual(p.AncestorPages)))
                 throw new InvalidOperationException("VRCTween program did not receive ancestor page gates; recompile the package Udon program.");
@@ -162,6 +167,8 @@ namespace Armagan.AUI.Editor
                 UnityEventTools.AddStringPersistentListener(p.Tabs[i].onClick,ub.SendCustomEvent,"Page"+i);
             for(int i=0;i<p.Links.Length;i++)
                 UnityEventTools.AddStringPersistentListener(p.Links[i].onClick,ub.SendCustomEvent,"Page"+p.LinkDestinations[i]);
+            foreach(var button in p.BackButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcPages.Back));
+            foreach(var button in p.ForwardButtons)UnityEventTools.AddStringPersistentListener(button.onClick,ub.SendCustomEvent,nameof(AuiVrcPages.Forward));
         }
         public override void Bake(AssetImportContext ctx,LifecyclePlan p)
         {

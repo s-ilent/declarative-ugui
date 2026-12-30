@@ -780,6 +780,9 @@ namespace Armagan.AUI.Core
                 case "page-select":
                 case "page-nav":
                 case "page-link":
+                case "page-history":
+                case "page-back":
+                case "page-forward":
                     if (!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to editor-only page presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;

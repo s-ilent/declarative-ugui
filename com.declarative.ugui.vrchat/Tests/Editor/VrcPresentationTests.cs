@@ -81,6 +81,36 @@ namespace Armagan.AUI.Tests
             finally{AssetDatabase.DeleteAsset(folder);}
         }
 
+        [Test] public void NavigationHistoryImportsIndependentNestedHistories()
+        {
+            string folder="Assets/DUI-History-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
+            string path=folder+"/History.aui";
+            try
+            {
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+                File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/02 Advanced Templates/NavigationHistory.aui.txt"),path,true);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
+                var drivers=root.GetComponentsInChildren<AuiVrcPages>(true);
+                Assert.AreEqual(2,drivers.Length);
+                var outer=drivers.Single(d=>d.historyCapacity==16);var inner=drivers.Single(d=>d.historyCapacity==8);
+                Assert.AreSame(outer.pages[1],inner.ancestorPages[0]);
+                foreach(var driver in drivers)
+                {
+                    Assert.AreEqual(1,driver.backButtons.Length);Assert.AreEqual(1,driver.forwardButtons.Length);
+                    Assert.IsFalse(driver.backButtons[0].interactable);Assert.IsFalse(driver.forwardButtons[0].interactable);
+                    Assert.AreSame(UdonSharpEditor.UdonSharpEditorUtility.GetBackingUdonBehaviour(driver),driver.backButtons[0].onClick.GetPersistentTarget(0));
+                    Assert.AreEqual("SendCustomEvent",driver.backButtons[0].onClick.GetPersistentMethodName(0));
+                    Assert.AreEqual("SendCustomEvent",driver.forwardButtons[0].onClick.GetPersistentMethodName(0));
+                }
+                Assert.IsEmpty(root.GetComponentsInChildren<Animator>(true));
+            }
+            finally{AssetDatabase.DeleteAsset(folder);}
+        }
+
         [Test] public void SharedDetailsImportsOneContextSurface()
         {
             string folder="Assets/DUI-SharedDetails-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));

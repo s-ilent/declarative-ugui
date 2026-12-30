@@ -18,6 +18,10 @@ namespace DeclarativeUGUI.LitMotionBackend
         [HideInInspector] public AuiLitPresentation[] contents;
         [HideInInspector] public float[] contentEnterTime,contentExitTime;
         [HideInInspector] public Button[] tabs;
+        [HideInInspector] public int historyCapacity;
+        [HideInInspector] public Button[] backButtons,forwardButtons;
+        private int[] history;
+        private int historyCount,historyCursor;
         [HideInInspector] public Selectable[] initialFocus;
         private Selectable[] rememberedFocus;
         private bool focusPending,keepSelector;
@@ -75,14 +79,59 @@ namespace DeclarativeUGUI.LitMotionBackend
             Request(index);
         }
 
-        public void Request(int index)
+        // Visit history is local to this group and survives ancestor deactivation.
+        // Mutate only after a request passes the same gates as normal navigation.
+        private void EnsureHistory()
+        {
+            if(historyCapacity<2||historyCapacity>64||history!=null)return;
+            history=new int[historyCapacity];history[0]=current;
+            historyCount=1;historyCursor=0;
+        }
+        private void UpdateHistoryButtons()
+        {
+            bool back=!moving&&history!=null&&historyCursor>0;
+            bool forward=!moving&&history!=null&&historyCursor+1<historyCount;
+            if(backButtons!=null)for(int i=0;i<backButtons.Length;i++)
+                if(backButtons[i]!=null)backButtons[i].interactable=back;
+            if(forwardButtons!=null)for(int i=0;i<forwardButtons.Length;i++)
+                if(forwardButtons[i]!=null)forwardButtons[i].interactable=forward;
+        }
+        public void Back()
+        {
+            if(history!=null&&historyCursor>0)Navigate(history[historyCursor-1],-1);
+        }
+        public void Forward()
+        {
+            if(history!=null&&historyCursor+1<historyCount)Navigate(history[historyCursor+1],1);
+        }
+        private void RecordVisit(int index,int traversal)
+        {
+            EnsureHistory();
+            if(history==null)return;
+            if(traversal!=0){historyCursor+=traversal;return;}
+            // A new visit after Back discards the forward branch. At capacity,
+            // evict the oldest entry, retaining the newest history.
+            historyCount=historyCursor+1;
+            if(historyCount==history.Length)
+            {
+                for(int i=1;i<historyCount;i++)history[i-1]=history[i];
+                historyCount--;
+            }
+            historyCursor=historyCount;
+            history[historyCount++]=index;
+        }
+
+        public void Request(int index)=>Navigate(index,0);
+        private void Navigate(int index,int traversal)
         {
             if(!isActiveAndEnabled||!Configured()||!AncestorsAllowNavigation()||moving||index<0||index>=pages.Length)return;
             if(current<0){current=defaultIndex;ApplyStable();}
             if(index==current)return;
+            RecordVisit(index,traversal);
 
             CaptureFocus();
             destination=index;moving=true;
+            UpdateHistoryButtons();
             strip.interactable=false;strip.blocksRaycasts=false;
             for(int i=0;i<pages.Length;i++)
             {
@@ -175,6 +224,15 @@ namespace DeclarativeUGUI.LitMotionBackend
             rememberedFocus[page]=item;
             if(parentPages!=null)parentPages.RememberFocus(parentPageIndex,item);
         }
+        private bool IsHistoryButton(GameObject item)
+        {
+            if(item==null)return false;
+            if(backButtons!=null)foreach(var button in backButtons)
+                if(button!=null&&button.gameObject==item)return true;
+            if(forwardButtons!=null)foreach(var button in forwardButtons)
+                if(button!=null&&button.gameObject==item)return true;
+            return false;
+        }
         private void CaptureFocus()
         {
             focusPending=false;keepSelector=false;
@@ -186,9 +244,9 @@ namespace DeclarativeUGUI.LitMotionBackend
                 RememberFocus(current,selected.GetComponent<Selectable>());
                 focusPending=true;events.SetSelectedGameObject(null);
             }
-            else if(AuiLitFocusRelay.Inside(selected,strip.transform))
+            else if(AuiLitFocusRelay.Inside(selected,strip.transform)||IsHistoryButton(selected))
             {
-                focusPending=true;keepSelector=selector!=null;
+                focusPending=true;keepSelector=selector!=null&&AuiLitFocusRelay.Inside(selected,strip.transform);
                 // The dropdown owns its cloned item's selection until Hide has finished.
                 if(!keepSelector)events.SetSelectedGameObject(null);
             }
@@ -232,6 +290,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             }
             if(selector!=null)selector.SetValueWithoutNotify(current);
             strip.interactable=true;strip.blocksRaycasts=true;
+            EnsureHistory();UpdateHistoryButtons();
         }
     }
 }
