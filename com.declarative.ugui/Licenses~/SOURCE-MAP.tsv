@@ -29,7 +29,7 @@ Core/Resolve/AuiSdfMorph.cs	-	new	MPL-2.0	a13958465aa0e7ecbade893e68922a3190c4de
 Core/Resolve/AuiSdfStyle.cs	-	new	MPL-2.0	039dbdd5273fc6199e618aa9e4dd21b9fa2d88059be372e1b0c6da37518eba43
 Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	36494aaddffe402ab1b37c8b54073730c8e4c19c4c17e82ced4a0472760b9334
 Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	2c5d8a5b6a9f3718056f73c033a5a36d79dbc7ad837599674d591727b4d95738
-Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	185146af6b0dcc3909773231efe5028e057fd3705c9676d988379485754ad65a
+Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	5cd0b0f08f2171fc51d9a27131c51acdcab5e6866abb9454ecf92631c6aa1e52
 Core/Resolve/NativeLifecycle.cs	-	new	MPL-2.0	382e1e369b86dcebef5ad58c469db69866550e83490441f1146a452f5ec8eed4
 Core/Resolve/NativeModal.cs	-	new	MPL-2.0	dc555654ea357e57751510b84d60b7bf5b96764eef9f57cba880acc6f2f46091
 Core/Resolve/NativeMotion.cs	-	new	MPL-2.0	3d7b5434b580f95df8fac10fe03392ca2e61e3d727e66c616fa0ec4bf781c854
@@ -37,7 +37,7 @@ Core/Resolve/NativePageGroups.cs	-	new	MPL-2.0	49e6e361dcd258ddb409978b62d80e8cb
 Core/Resolve/NativeTooltip.cs	-	new	MPL-2.0	6254f6c5f429166288c0ab28b95dfbb85d99e521d7e8771afe2dd3a0b6104343
 Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	5f338f0409b4b391e60a171aa4cdb04ca8868e793917f0b9dbc3932243c5d04a
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
-Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	27149b8fb85d8e615abcbca2a97cfcd60d19446f02d12ef127160c52a629cfe7
+Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	67ae1f69a0d5dff61af2aef9cc3caed9b34a0323762bc1f11bfba5142cec78f3
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	1efb9eb7a800524c0b873d6a3ed3b1f3d4d55ad184d121f20e34102f39865e85
 Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	178954ca1b719a18a394d206b57e8427cc059d81f534bf46982aa4631d6f9704
@@ -51,8 +51,8 @@ Documentation~/VALIDATION.md	-	new	MPL-2.0	732c52572977d763c1b6e0ec22070babb2036
 Editor/AuiChrome.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8e61380d52a7060df4ec3e4574aa09f82e994d22a81a094b82158b8ddbf12917
 Editor/AuthoringCompiler.cs	-	new	MPL-2.0	db4ae243610c54492105617c4e3a25eac260a8c91bf505c20edf05da765f2bbb
 Editor/Declarative.UGUI.Editor.asmdef	-	new	MPL-2.0	72569558c6c80391cd46250caf7382ade3c237f0cb3789d8b8f1ced5562e49cb
-Editor/HierarchyWriter.cs	-	new	MPL-2.0	f052d5a84c522c3cee822923e118f4a6a5cbe4cd38f3b12aa8d610465ffdb3dd
-Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	947b8c864b2ba0a33660354ce837ff897293c59d51bbc51724f8cfc8d85daf1a
+Editor/HierarchyWriter.cs	-	new	MPL-2.0	4bc557de5a2745cdddaabb100b3b32eab5d6066c1a170208b41fada93bc9c230
+Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	9484418c329376b89cbeb216ae298a31f86f2812e36c18b8b1427bb30f8019bc
 Editor/LifecycleBaker.cs	-	new	MPL-2.0	ad3b469cb107b4689a92ce76f9f97d18ddc015e3b7ffe34cd30add682d0607a6
 Editor/ModalBaker.cs	-	new	MPL-2.0	d3a9317b7053edad9748f18010c0591e90136325aa6c08160c68abcaf40a2727
 Editor/NativeMotionBaker.cs	-	new	MPL-2.0	b79a14e80867578d05fdeb0239d19caf732371881c243b1347d6b5aefa1da988
@@ -65,7 +65,7 @@ Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	5b0a7be6573c8e8f06c3f4f6313c27e821432620f0cd8b1c635d6cb7a8f566df
 Editor/Typography.cs	-	new	MPL-2.0	082b0ee7528d111a1a0cdc2d90bd2598c7fda8418dfddb5240ea3dec0d128bc3
 Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	944aa19e9d8902cf918d91a22635c8c2fd30d2edb4a7d73f63367afda933adf7
-Editor/ViewImporter.cs	-	new	MPL-2.0	600a9cdf5e27f9b17a482b827b5d2739f61793e61c2586f4a7db02501b6e89dd
+Editor/ViewImporter.cs	-	new	MPL-2.0	e46f3abc75229b45e86a52e1b4c96d5cf03371d9a12ec7bf120cb83601a6cffc
 Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	66f5d7566da4b59dfdbcfe26db5b4b6ea9136ca9bf32675f8a2ffe025836c1e4
 Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
 Editor/ViewSourceInspector.cs	-	new	MPL-2.0	90a44f83a53a19c76b8affbb8c9ce86369079dc2bff4d468a55e2863b5237776
@@ -86,7 +86,7 @@ Samples~/Native/Common.auis	-	new	MPL-2.0	0580b8972c507d5a054fd3659233e6c8d0095a
 Samples~/Native/MonitorPanel.aui	-	new	MPL-2.0	c7739dcd34a44917010e04040994bb0301c837c08a5acc11574cc5d7d3479900
 Samples~/Native/MonitorSignal.png	-	new	MPL-2.0	1ef349a4be021cc2d6e9bc380902d773e9e87f7c1c01c05948aeafe3f0fdd37b
 Samples~/Native/NativeHud.aui	-	new	MPL-2.0	d0c650608195e690cb3ca8b6fa33d6268e517826535b1ff5bd603df94f1f68e0
-Samples~/Native/SettingsPanel.aui	-	new	MPL-2.0	d3ae620295529c079c1568c883468dd1d533c45bb2499bd47990adcd0f93b31b
+Samples~/Native/SettingsPanel.aui	-	new	MPL-2.0	27306aab65ce81c49757927ebbed82b6af1e6c7c0f31f5008a41d223145fd05c
 Samples~/Native/StatusChip.prefab	-	new	MPL-2.0	ebd25a42178294a22077a274c0848da56d1efd87ee335b36ee9a2dba0ee6699d
 Samples~/Presentation/00 Start Here/PresentationShowcase.aui	-	new	MPL-2.0	f209346462a718c1c0ae55087c672d1cdd95ca25b85995140dc1b04e4e7010b6
 Samples~/Presentation/01 Feature Guides/ArrivalGuide.aui	-	new	MPL-2.0	f3ccff5f152f179613a9234a129fc99b55be5a8a13fb2cd6870aefbc84245c42
@@ -177,8 +177,8 @@ Tests/Editor/Declarative.UGUI.Tests.asmdef	-	new	MPL-2.0	9b790a7718fc5cf24441e17
 Tests/Editor/Fixtures~/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tests/Editor/Golden/Demo.g.cs.txt	AUI/Tests/Editor/Golden/Demo.g.cs.txt	verbatim	MPL-2.0	e570359725b99a1e3bb71b548a5f6eb451400d1a6e7c338bd4a8ead8427bf1b2
 Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	32c0aebb427bce52e427b0ebdc20af66b97fc424c065c25f02dfe6cf16fa9b83
-Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	42d06549b0291e81159169817a7751cd0172e0485a6068b0a0341064f452f94b
-Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	78199d7370d9321d9d9e46b989c6679adb48d086265b93dc800a5f6e6458115e
+Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	b79cfdfe06076c4510982f0832bc6d6cdaf46e15aeecf27b7874ceddb811b81f
+Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	eda935562cd3b286d4643ad7e121ffc7069fd2e351b7ca019bc397c700c66f34
 Tests/Editor/SampleTests.cs	-	new	MPL-2.0	047d1074b990d9c4c045f6709f988fdb60e73f267a7709c7647b95ed2592283b
 Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	6fa252ea4ad839cf199409746699dc5f4fa8327b2cdcb4f3f17ff1402518b6a5
 Tools~/aui-lsp/AuiLsp.csproj	AUI/tools~/aui-lsp/AuiLsp.csproj	verbatim	MPL-2.0	c05f3ff13c1f100b36cf1707a8c37cc47abf2699ce8f2ee692eb7f8b8488082e

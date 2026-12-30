@@ -41,6 +41,61 @@ namespace DeclarativeUGUI.Tests
             var c=canvasGo.GetComponent<Canvas>();c.renderMode=RenderMode.WorldSpace;return c;
         }
         [Test]
+        public void MeasuredWidthTextReflowsInsideScrollAndRegeneratesWithoutReplacingControls()
+        {
+            const string markup=@"<view name=""Regen"" id=""root"" width=""400"" height=""320"" style=""align: stretch""><scroll id=""scroll"" style=""height: 250; padding: 8; align: center; gap: 6"" scrollbar=""hidden""><text id=""copy"" wrap=""true"" style=""width: 75%; margin: 2 0 6; font-size: 18"">Short text.</text><button id=""next"" style=""width: 90; height: 36"">Next</button></scroll></view>";
+            Write(markup);
+            var canvas=MakeCanvas();
+            var root=PrefabAuthoring.ApplyToCanvas(path,canvas);
+            var label=Find(root,"copy").GetComponent<TextMeshProUGUI>();
+            var next=Find(root,"next");
+            var scroll=Find(root,"scroll").GetComponent<ScrollRect>();
+            var content=scroll.content;
+            var slot=(RectTransform)label.transform.parent;
+            var leading=slot.GetChild(0);
+            var trailing=slot.GetChild(2);
+            var item=label.GetComponent<LayoutElement>();
+            Assert.IsFalse(item.ignoreLayout);
+            Assert.AreEqual(-1,item.preferredHeight);
+            void Rebuild()
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            }
+            Rebuild();
+            float shortHeight=label.rectTransform.rect.height;
+            Assert.AreEqual((content.rect.width-16)*.75f,label.rectTransform.rect.width,.1f);
+            label.text=string.Join(" ",Enumerable.Repeat("A longer passage of readable text.",24));
+            Rebuild();
+            Assert.Greater(label.rectTransform.rect.height,shortHeight);
+            Assert.AreEqual(label.rectTransform.rect.height+8,slot.rect.height,.1f);
+            Assert.Greater(content.rect.height,scroll.viewport.rect.height);
+            Assert.AreEqual(leading.GetComponent<LayoutElement>().flexibleWidth,.125f,.001f);
+            Assert.AreEqual(trailing.GetComponent<LayoutElement>().flexibleWidth,.125f,.001f);
+            var wideHeight=label.rectTransform.rect.height;
+            var viewport=scroll.viewport;
+            viewport.offsetMax=new Vector2(-120,viewport.offsetMax.y);
+            Rebuild();
+            Assert.AreEqual((content.rect.width-16)*.75f,label.rectTransform.rect.width,.1f);
+            Assert.Greater(label.rectTransform.rect.height,wideHeight);
+            Write(markup.Replace("width: 75%","width: 75%; height: 80"));
+            Assert.AreSame(root,PrefabAuthoring.ApplyToCanvas(path,canvas));
+            Assert.AreSame(label,Find(root,"copy").GetComponent<TextMeshProUGUI>());
+            Assert.AreSame(next,Find(root,"next"));
+            Assert.AreSame(slot,label.transform.parent);
+            Assert.AreEqual(1,slot.childCount);
+            Assert.IsTrue(item.ignoreLayout);
+            Write(markup);
+            PrefabAuthoring.ApplyToCanvas(path,canvas);
+            Assert.AreSame(slot,label.transform.parent);
+            Assert.AreEqual(3,slot.childCount);
+            Assert.IsFalse(item.ignoreLayout);
+            Assert.AreEqual(-1,item.preferredHeight);
+        }
+
+        [Test]
         public void SpaceBetweenRegenerationRetainsControlsAndRemovesObsoleteGaps()
         {
             const string markup=@"<view name=""Regen"" id=""root"" width=""400"" height=""180""><panel id=""row"" style=""flex-direction: row; width: 300; height: 40; justify: space-between; gap: 10""><button id=""first"" style=""width: 50"">First</button><button id=""middle"" hidden=""true"" style=""width: 60"">Middle</button><button id=""last"" style=""width: 70"">Last</button><panel id=""overlay"" style=""position: absolute; left: 0; top: 0; width: 5; height: 5""/></panel></view>";

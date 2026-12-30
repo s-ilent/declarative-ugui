@@ -12,13 +12,13 @@ Editor/Build/AuiInputPanelBuilder.cs	AUI/Editor/Build/AuiInputPanelBuilder.cs	ve
 Editor/Build/AuiIterationBenchmark.cs	-	new	MPL-2.0	cba92f9f560f7472294f2d61de215d039bdffddbaab85e83112d5efd83c46afc
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	verbatim	MPL-2.0	2c57e0d375820bb3d8fdc0d2ab2f41e7d4c9b43daf4bcfd90c2655959c628610
 Editor/Build/AuiMenu.cs	AUI/Editor/Build/AuiMenu.cs	modified	MPL-2.0	72efb003ec716f9197bdffdb5eabc28976c06d4b7f88a9bfb0c8a2092a5a30be
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	b4eae572be9337628862aefa1dfc39567484473a8e5efa97b49b61f3740fed8c
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8d21be25545aba1537d1818ab51cb319b4ed2678bd45163b501e07415cdae8a8
 Editor/Build/AuiProgramAssets.cs	AUI/Editor/Build/AuiProgramAssets.cs	modified	MPL-2.0	84214bbe0076c9ceb57ef67e77ee75914284ca3a396b611a05aa5dc7ee89ea9d
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	6c95b303d2b92eaa4fe74d3f379818fdbe2a66cbec2769be48537b7fedb44744
 Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modified	MPL-2.0	dd820362d13edb974b6aabf59bc9ad72f838bc56978cd683b8c61824cd398869
 Editor/Build/ImportedRuntimeBackend.cs	-	new	MPL-2.0	7ec6b65935a2e923afa356ed3ad18c006d8ae1ec9b604add54b63337847ba929
 Editor/Build/RuntimeBuildQueue.cs	-	new	MPL-2.0	d42c3deadf8608a10a122fd18075ce5f7dc0359b9473214a125b7b06a80e43a4
-Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	89ac27835c2d550f50c6e4b29093ab4df3bc31071d595ef3b8c51e1bdf559705
+Editor/Build/RuntimePrefabAudit.cs	-	new	MPL-2.0	d7c191cfcd4625899daf88b0520c84096b8fffd4f8740391da9498772510b47d
 Editor/Build/VRCTweenLifecycleBackend.cs	-	new	MPL-2.0	a26a58a02430afb780cc2cdf946ba5d7db835b7a4496e73d82f792cd4fbf051c
 Editor/Build/VRCTweenStateMotionBackend.cs	-	new	MPL-2.0	fe36c7e47c9a7a553e98d1ff19035807ebc0b8e8a9b6b2bf09ff3b7cee9163f1
 Editor/Diagnostics/AuiLog.cs	AUI/Editor/Diagnostics/AuiLog.cs	verbatim	MPL-2.0	4aa593d9bfda6c803b2b4fcfcef8bece06bb95395c6807c653bb6bef4561eae6
@@ -133,7 +133,7 @@ Samples~/Demo/Views/Gallery/LayoutDemo.aui	AUI/Samples~/Demo/Views/Gallery/Layou
 Samples~/Demo/Views/Gallery/LayoutDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/LayoutDemo.cs	verbatim	MPL-2.0	545c9c29499d6829bee2f9d7ff632737f715eff9b13329ad66bcedc1502d1fa7
 Samples~/Demo/Views/Gallery/ListDemo.aui	AUI/Samples~/Demo/Views/Gallery/ListDemo.aui	verbatim	MPL-2.0	a9e7dc5bf45f6ee460a2b2e2c01dfb0c9a7f91facef17c96a6cfc567295b6eb0
 Samples~/Demo/Views/Gallery/ListDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ListDemo.cs	verbatim	MPL-2.0	0481a58e9f13ee37aad8a6894e3164fee5e4cd5c6f68809bf3bbd58dc802b43c
-Samples~/Demo/Views/Gallery/NativeAudioRack.aui	-	new	MPL-2.0	dbf4c99721094110d68447322f021591e12911644716c5ba7597334fbc2e1c16
+Samples~/Demo/Views/Gallery/NativeAudioRack.aui	-	new	MPL-2.0	2401a9125cc70457efb7d111a57186d881169b1a2e89e29677e25c5e02165499
 Samples~/Demo/Views/Gallery/NativeAudioRack.aui.meta	-	new	MPL-2.0	649ec9d41f680843f884dc2b3b8559b34ea56321539d71b5baab571a556d345e
 Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt	-	new	MPL-2.0	3d8d30fcf7a7a8750ec8ecd4751513da1aa0233ab3278333579369f31aa62cc8
 Samples~/Demo/Views/Gallery/NativeAudioRack.cs.txt.meta	-	new	MPL-2.0	2d142568a2a65ee273bad5d519470df11de42365b153836e35050ee887270cd2
