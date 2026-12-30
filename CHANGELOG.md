@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add native runtime `stack-below` responsive rows with intrinsic and unequal-sized children, stable control identity and shared width-change scheduling. Add responsive mixer samples and regression fixtures; Unity execution pending.
+
 - Add opt-in width-fitted native runtime grids (`grid-fit="true"`) with adaptive columns, equal width distribution, and native preferred height. Preserve control identity and ordinary fixed-cell wrapping.
 - Extend responsive library demos and compiler, layout and imported-asset regression coverage. Unity/UdonSharp qualification pending.
 

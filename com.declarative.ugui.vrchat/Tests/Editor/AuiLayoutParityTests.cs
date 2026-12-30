@@ -261,6 +261,87 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void ResponsiveStackValidatesOwnershipAndBreakpoint()
+        {
+            const string markup="<view name=\"V\" width=\"400\" height=\"300\" backend=\"native\"><panel id=\"stack\" stack-below=\"300\" class=\"stack\"><text id=\"a\">Caption</text><button id=\"b\">Apply</button></panel></view>";
+            const string styles="|view { align: stretch } .stack { flex-direction: row; align: start; gap: 8 } text { grow: 1 } button { width: 100; height: 40 }";
+            AuiCompileResult Check(string fixture)
+            {
+                var r=Compile(fixture,null);
+                NativeAuthoring.ValidateStack(r,r.Doc.FindById("stack"),true);
+                return r;
+            }
+            var valid=Check(markup+styles);
+            Assert.IsFalse(valid.HasErrors,string.Join("\n",valid.Diagnostics.Items));
+            foreach(var invalid in new[]{
+                markup+styles.Replace("align: stretch","align: start"),
+                markup.Replace("stack-below=\"300\"","stack-below=\"0\"")+styles,
+                markup.Replace("backend=\"native\"","backend=\"baked\"")+styles,
+                markup+styles.Replace("width: 100","width: 50%"),
+                markup+styles.Replace("gap: 8","gap: 8; wrap: true")})
+                Assert.IsTrue(Check(invalid).HasErrors,invalid);
+        }
+
+        [Test]
+        public void ResponsiveStackRetainsUnequalMembersAndNativePreferredHeight()
+        {
+            var root=new GameObject("stack",typeof(RectTransform),typeof(UnityEngine.UI.VerticalLayoutGroup));
+            try
+            {
+                var host=(RectTransform)root.transform;
+                RectTransform Child(string name,Transform parent)
+                {
+                    var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();
+                    rect.SetParent(parent,false);return rect;
+                }
+                void Flow(UnityEngine.UI.HorizontalOrVerticalLayoutGroup group,float gap)
+                {
+                    group.spacing=gap;group.childControlWidth=group.childControlHeight=true;
+                    group.childForceExpandWidth=group.childForceExpandHeight=false;
+                    group.childAlignment=TextAnchor.UpperLeft;
+                }
+                Flow(root.GetComponent<UnityEngine.UI.VerticalLayoutGroup>(),0);
+                var row=Child("row",host);var column=Child("column",host);
+                Flow(row.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>(),8);
+                Flow(column.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>(),8);
+                foreach(var rect in new[]{row,column})
+                {
+                    var le=rect.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+                    le.minWidth=le.preferredWidth=0;le.flexibleWidth=1;
+                }
+                var first=Child("caption",row).gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+                first.minWidth=80;first.preferredWidth=80;first.flexibleWidth=1;first.preferredHeight=24;
+                var second=Child("button",row).gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+                second.minWidth=120;second.preferredWidth=120;second.preferredHeight=40;second.flexibleWidth=0;
+                var button=second.gameObject.AddComponent<UnityEngine.UI.Button>();
+                var items=new[]{first,second};var recipes=new[]{new Vector4(80,1,0,1),new Vector4(120,0,120,0)};
+                column.gameObject.SetActive(false);
+                void Fit(float width,bool narrow,float height)
+                {
+                    host.sizeDelta=new Vector2(width,200);
+                    AuiView.FitNativeStack(host,row,column,300,items,recipes,0,2);
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(host);
+                    var target=narrow?column:row;
+                    Assert.AreEqual(narrow,column.gameObject.activeSelf);
+                    Assert.AreEqual(!narrow,row.gameObject.activeSelf);
+                    Assert.AreSame(first.transform,target.GetChild(0));
+                    Assert.AreSame(button.transform,target.GetChild(1));
+                    Assert.AreEqual(height,UnityEngine.UI.LayoutUtility.GetPreferredHeight(host),.01f);
+                    if(first.gameObject.activeSelf)
+                        Assert.AreEqual(narrow?width:width-128,((RectTransform)first.transform).rect.width,.01f);
+                    Assert.AreEqual(120,((RectTransform)second.transform).rect.width,.01f);
+                    Assert.IsFalse(AuiView.FitNativeStack(host,row,column,300,items,recipes,0,2));
+                }
+                Fit(400,false,40);Fit(299,true,72);Fit(240,true,72);Fit(300,false,40);
+                first.gameObject.SetActive(false);
+                Fit(250,true,40);
+                Assert.IsFalse(first.gameObject.activeSelf);
+                first.gameObject.SetActive(true);Fit(250,true,72);Fit(500,false,40);
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+
+        [Test]
         public void NativeFitGridFillsWidthAndChangesColumnsWithoutReplacingCells()
         {
             var root=new GameObject("grid",typeof(RectTransform),typeof(UnityEngine.UI.GridLayoutGroup));

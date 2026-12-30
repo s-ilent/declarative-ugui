@@ -75,7 +75,7 @@ namespace Armagan.AUI.Core
                 {
                     bool allowed = Array.IndexOf(NativeMotion.Attributes,a.Name)>=0 || Common.Contains(a.Name) || (n.Tag == "view" && (a.Name == "name" || a.Name == "width" || a.Name == "height" || a.Name == "backend")) ||
                         (n.Tag == "text" && (a.Name == "wrap" || a.Name == "ellipsis" || a.Name == "rich" || a.Name == "sprite-asset" || a.Name == "valign")) ||
-                        ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap"||a.Name=="tooltip-delay"||a.Name=="tooltip-viewport"||a.Name=="grid-fit"||a.Name=="notice"||a.Name=="notice-timeout"||a.Name=="notice-duration")) ||
+                        ((n.Tag=="panel"||n.Tag=="div") && (a.Name=="tooltip-side"||a.Name=="tooltip-gap"||a.Name=="tooltip-delay"||a.Name=="tooltip-viewport"||a.Name=="grid-fit"||a.Name=="stack-below"||a.Name=="notice"||a.Name=="notice-timeout"||a.Name=="notice-duration")) ||
                         (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation"||a.Name=="popup-side"||a.Name=="popup-gap"||a.Name=="modal-fit"||a.Name=="modal-margin"||a.Name=="popup-align"||a.Name=="popup-flip"||a.Name=="modal-dim"||a.Name=="modal-text-to"||a.Name=="initial-focus")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal"||a.Name=="click-sound"||a.Name=="modal-text-from"||a.Name=="page-link"||a.Name=="page-back"||a.Name=="page-forward"||a.Name=="show-notice"||a.Name=="hide-notice")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration"||a.Name=="page-select"||a.Name=="page-nav"||a.Name=="page-history")) || (n.Tag=="page" && a.Name=="initial-focus") || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && (a.Name=="checked"||a.Name=="disclosure"||a.Name=="disclosure-group"||a.Name=="disclosure-duration")) || ((n.Tag=="slider" || n.Tag=="progress") && (a.Name=="min" || a.Name=="max" || a.Name=="value" || n.Tag=="slider" && a.Name=="step")) || (n.Tag == "spacer" && a.Name == "size") ||
@@ -138,6 +138,7 @@ namespace Armagan.AUI.Core
                 if (n == root && (s.Has("width") || s.Has("height") || s.Has("min-width") || s.Has("min-height") || s.Has("max-width") || s.Has("max-height") || s.Has("grow") || s.Has("shrink") || s.IsDisplayNone || Flag(n,"hidden") || s.IsAbsolute || s.Anchor!="none" || HasEdges(s))) Error(r,n,"DUI012","Use root width/height attributes; root sizing and visibility cannot use flow properties.");
                 if (s.Has("shrink") && (baked || (s.Number("shrink", 0) != 0 && s.Number("shrink", 0) != 1))) Error(r,n,"DUI013","shrink is native-only and accepts 0 or 1.");
                 ValidateFitGrid(r,n,false);
+                ValidateStack(r,n,false);
                 if (baked) continue;
                 foreach (var key in new[] { "min-width", "min-height", "max-width", "max-height", "gap", "font-size" })
                     if(s.Length(key).IsPercent||s.Length(key).IsAuto)Error(r,n,"DUI014","Native "+key+" must be an absolute number.");
@@ -224,6 +225,45 @@ namespace Armagan.AUI.Core
         // The enclosing stretched column owns width; the grid reports row height.
         public static bool FitGrid(AuiNode n)=>n.Get("grid-fit")=="true";
 
+        // The horizontal and vertical hosts share the actual authored children.
+        // Width is allocated by the surrounding column, not by the active host.
+        public static bool Stack(AuiNode n)=>n.HasAttribute("stack-below");
+        public static float StackBelow(AuiNode n)
+            =>AuiNum.TryParse(n.Get("stack-below"),out float value)?value:0;
+
+        public static void ValidateStack(AuiCompileResult r,AuiNode n,bool runtime)
+        {
+            if(!Stack(n))return;
+            float threshold=StackBelow(n);
+            if(!runtime||r.Doc.Root.Get("backend")!="native"||!(threshold>0)||float.IsInfinity(threshold))
+            {Error(r,n,"DUI033","stack-below requires a positive finite width in a native AUI runtime view.");return;}
+            var s=r.Styles[n.Index];
+            var parent=n.Parent==null?null:r.Styles[n.Parent.Index];
+            if(!(n.Tag=="panel"||n.Tag=="div")||parent==null||parent.IsRow||parent.Wrap||parent.Align!="stretch"||
+                !(n.Parent.Tag=="view"||n.Parent.Tag=="panel"||n.Parent.Tag=="div"||n.Parent.Tag=="page"||n.Parent.Tag=="scroll")||
+                !AllocatedAxis(r,n,true)||!s.IsRow||s.Wrap||FitGrid(n)||s.Align!="start"||s.Justify!="start"||
+                s.Width.IsSet&&!s.Width.IsAuto||s.Height.IsSet&&!s.Height.IsAuto||s.MinWidth.IsSet||s.MaxWidth.IsSet||
+                s.MinHeight.IsSet||s.MaxHeight.IsSet||s.Grow!=0||s.Has("shrink")||s.IsOutOfFlow||s.Anchor!="none"||
+                HasMargin(s)||Keep(n,"layout")||NativeTooltip.IsTooltip(n)||n.HasAttribute("notice")||
+                n.Children.Count==0||s.Gap<0||s.Padding.Horizontal<0||s.Padding.Vertical<0)
+                Error(r,n,"DUI033","stack-below needs an auto-sized ordinary row (align:start; justify:start) in an allocated stretch column, without host flex, margins, wrap or overlays.");
+            for(var ancestor=n.Parent;ancestor!=null;ancestor=ancestor.Parent)
+                if(Stack(ancestor)||FitGrid(ancestor)||ancestor.Tag=="repeat"||ancestor.Tag=="template")
+                {Error(r,n,"DUI033","Responsive stacks cannot nest in a stack, fitted grid, repeat or pool.");break;}
+            foreach(var child in n.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(!(child.Tag=="panel"||child.Tag=="div"||child.Tag=="text"||child.Tag=="button"||
+                    child.Tag=="slider"||child.Tag=="toggle"||child.Tag=="input"||child.Tag=="select"||
+                    child.Tag=="progress"||child.Tag=="image"||child.Tag=="rawimage"||child.Tag=="icon")||
+                    !SpaceBetweenItem(child,cs)||HasMargin(cs)||cs.Width.IsPercent||cs.Height.IsPercent||
+                    cs.MaxWidth.IsSet||cs.MaxHeight.IsSet||cs.Number("shrink",0)!=0||
+                    Keep(child,"layout")||NativeMotion.UsesMotion(child)||NativeLifecycle.Uses(child,cs)||
+                    Stack(child)||FitGrid(child)||child.HasAttribute("notice"))
+                    Error(r,child,"DUI033","Stack children need ordinary intrinsic or fixed flow sizes; no margins, percentages, max sizes, shrink, overlays or special ownership. Use grow for wide-row distribution.");
+            }
+        }
+
         public static void ValidateFitGrid(AuiCompileResult r,AuiNode n,bool runtime)
         {
             if(!n.HasAttribute("grid-fit"))return;
@@ -243,7 +283,7 @@ namespace Armagan.AUI.Core
                 !UniformWrap(r,n,out _,out _))
                 Error(r,n,"DUI032","grid-fit needs an auto-sized uniform wrapping row in an allocated stretch column; no host margins, fixed dimensions or flex constraints.");
             for(var p=n.Parent;p!=null;p=p.Parent)
-                if(p.Tag=="repeat"||p.Tag=="template"||FitGrid(p))
+                if(p.Tag=="repeat"||p.Tag=="template"||FitGrid(p)||Stack(p))
                 {Error(r,n,"DUI032","Fitted grids cannot be repeated, pooled or nested inside another fitted grid.");break;}
             foreach(var child in n.Children)
             {

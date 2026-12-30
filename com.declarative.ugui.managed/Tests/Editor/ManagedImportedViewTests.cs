@@ -140,6 +140,54 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator MixerResponsiveRowsFollowLiveWidthAndKeepValueBindings()
+        {
+            Load("ManagedMixerDemo");
+            yield return new EnterPlayMode();
+            var root=UnityEngine.Object.Instantiate(Load("ManagedMixerDemo"));
+            try
+            {
+                var view=root.GetComponentInChildren<AuiView>(true);
+                yield return null;
+                view.EnsureStarted();
+                Assert.AreEqual(2,view.nativeStackHosts.Length);
+                int volume=Element(view,"volume"),status=Element(view,"status");
+                var slider=view.elemSliders[volume];
+                var items=view.nativeStackItems.ToArray();
+                var rect=(RectTransform)view.transform;
+                void Check(bool volumeStacked,bool statusStacked)
+                {
+                    for(int i=0;i<view.nativeStackHosts.Length;i++)
+                    {
+                        bool narrow=view.nativeStackHosts[i].name=="panel#volumeLine"?volumeStacked:statusStacked;
+                        Assert.AreEqual(narrow,view.nativeStackColumns[i].gameObject.activeSelf);
+                        Assert.AreEqual(!narrow,view.nativeStackRows[i].gameObject.activeSelf);
+                    }
+                    CollectionAssert.AreEqual(items,view.nativeStackItems);
+                    Assert.AreSame(slider,view.elemSliders[volume]);
+                }
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,560);
+                yield return null;yield return null;yield return null;
+                Check(false,false);
+                slider.value=61;Assert.AreEqual("volume 61",view.GetText(status));
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,420);
+                yield return null;yield return null;yield return null;
+                Check(false,true);
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,340);
+                yield return null;yield return null;yield return null;
+                Check(true,true);
+                Assert.AreEqual(61,slider.value,.01f);
+                slider.value=72;Assert.AreEqual("volume 72",view.GetText(status));
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,560);
+                yield return null;yield return null;yield return null;
+                Check(false,false);
+                Assert.AreEqual(72,slider.value,.01f);
+            }
+            finally{UnityEngine.Object.Destroy(root);}
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
         public IEnumerator SelectTooltipClampsAndDismissesBeforeDropdownTakesInput()
         {
             Load("ManagedMixerDemo");

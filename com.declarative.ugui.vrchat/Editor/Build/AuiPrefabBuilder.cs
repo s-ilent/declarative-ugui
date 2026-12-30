@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 55;
+        public const int BuilderVersion = 56;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -139,6 +139,7 @@ namespace Armagan.AUI.Editor
             public Vector2 NativeSize;
             public bool ShowTooltips;
             internal readonly Dictionary<GridLayoutGroup,Vector4> FitGrids=new Dictionary<GridLayoutGroup,Vector4>();
+            internal readonly List<System.Action> FitStacks=new List<System.Action>();
             // One validated compile per nested source, shared across its instances.
             public readonly Dictionary<string,AuiCompileResult> NestedResults=new Dictionary<string,AuiCompileResult>(System.StringComparer.OrdinalIgnoreCase);
             /// <summary>"ViewName/groupId" -> page id to show instead of the group's default.</summary>
@@ -163,16 +164,18 @@ namespace Armagan.AUI.Editor
         {
             opt=opt??new AuiPreviewOptions();
             opt.FitGrids.Clear();
+            opt.FitStacks.Clear();
             try
             {
                 BuildPreviewTree(r, settings, ws, opt, root, false, 0);
                 // Parent layout now allocated nested preview view widths too.
+                foreach(var fit in opt.FitStacks)fit();
                 foreach(var pair in opt.FitGrids)
                     AuiView.FitNativeGrid(pair.Key,(RectTransform)pair.Key.transform,pair.Value);
-                if(opt.FitGrids.Count>0)
+                if(opt.FitGrids.Count>0||opt.FitStacks.Count>0)
                     LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform);
             }
-            finally{opt.FitGrids.Clear();}
+            finally{opt.FitGrids.Clear();opt.FitStacks.Clear();}
         }
 
         private static void BuildPreviewTree(AuiCompileResult r, AuiSettings settings, AuiWorkspace ws, AuiPreviewOptions opt, GameObject root, bool nested, int depth)
@@ -300,13 +303,20 @@ namespace Armagan.AUI.Editor
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
                     var host=c.ScrollContent.TryGetValue(go,out var scrollContent)?scrollContent.gameObject:go;
-                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&s.Justify!="space-between"&&!NativeAuthoring.PercentFlowHost(r,n)&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
+                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&!NativeAuthoring.Stack(n)&&s.Justify!="space-between"&&!NativeAuthoring.PercentFlowHost(r,n)&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
                         !(n.Tag=="scroll"&&n.Children.Count==1&&n.Children[0].Tag=="repeat"&&Flag(n.Children[0],"virtual")))
                         c.View.nativeCreateHosts[e]=host.transform;
                     foreach(Transform child in host.transform)
                         if(!elementObjects.Contains(child.gameObject))
                             Ensure<LayoutElement>(child.gameObject).ignoreLayout=true;
-                    if(s.Wrap&&!NativeAuthoring.FixedWrapHost(r,n))
+                    if(NativeAuthoring.Stack(n))
+                    {
+                        var bridge=Ensure<VerticalLayoutGroup>(host);
+                        DeclarativeUGUI.Editor.HorizonLayout.Flow(bridge,s);
+                        bridge.padding=new RectOffset();bridge.spacing=0;
+                        bridge.childAlignment=TextAnchor.UpperLeft;
+                    }
+                    else if(s.Wrap&&!NativeAuthoring.FixedWrapHost(r,n))
                     {
                         NativeAuthoring.UniformWrap(r,n,out float width,out float height);
                         var grid=Ensure<GridLayoutGroup>(host);
@@ -481,6 +491,7 @@ namespace Armagan.AUI.Editor
                 }
             }
             ApplyNativeBetween(c);
+            var fitStacks=ConfigureNativeStacks(c);
             for(int i=0;i<fitGrids.Count;i++)
             {
                 // Do not let the grid's preferred width influence the width
@@ -500,8 +511,9 @@ namespace Armagan.AUI.Editor
                 }
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
-            if(fitGrids.Count>0)
+            if(fitGrids.Count>0||fitStacks.Count>0)
             {
+                foreach(var fit in fitStacks)fit();
                 for(int i=0;i<fitGrids.Count;i++)
                     AuiView.FitNativeGrid(fitGrids[i],fitRects[i],fitSpecs[i]);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(c.ContentRect);
@@ -516,8 +528,12 @@ namespace Armagan.AUI.Editor
                 {
                     LayoutRebuilder.ForceRebuildLayoutImmediate(childContent);
                     var childView=nested.GetComponent<AuiView>();
-                    if(childView!=null&&childView.RefreshNativeFitGrids())
-                        LayoutRebuilder.ForceRebuildLayoutImmediate(childContent);
+                    if(childView!=null)
+                    {
+                        bool changed=childView.RefreshNativeStacks();
+                        if(childView.RefreshNativeFitGrids())changed=true;
+                        if(changed)LayoutRebuilder.ForceRebuildLayoutImmediate(childContent);
+                    }
                 }
             }
             for(int e=0;e<c.Rects.Length;e++) if(c.Rects[e]!=null)c.BasePos[e]=c.Rects[e].anchoredPosition;
@@ -525,6 +541,67 @@ namespace Armagan.AUI.Editor
                 for(int i=0;i<r.Info.Selects.Count;i++) c.View._AuiPlaceNativeSelect(i);
             else
                 foreach(var sel in r.Info.Selects) PositionNativeSelectPreview(c,sel);
+        }
+
+        // Create two ordinary uGUI hosts under the measured outer panel.
+        // Do this after native item sizing, so the row recipe is exactly the
+        // usual native sizing path, not a second implementation.
+        private static List<System.Action> ConfigureNativeStacks(Ctx c)
+        {
+            var r=c.R;
+            var hosts=new List<RectTransform>();var rows=new List<RectTransform>();var cols=new List<RectTransform>();
+            var thresholds=new List<float>();var starts=new List<int>{0};
+            var items=new List<LayoutElement>();var widths=new List<Vector4>();
+            for(int e=0;e<c.Objects.Length;e++)
+            {
+                int ni=r.Rules.ElemNode[e];
+                if(ni<0||ni>=r.Doc.Nodes.Count||c.Objects[e]==null)continue;
+                var n=r.Doc.Nodes[ni];if(!NativeAuthoring.Stack(n))continue;
+                var s=r.Styles[ni];
+                var host=(RectTransform)c.Objects[e].transform;
+                var row=Child(host,"Responsive Row");
+                var column=Child(host,"Responsive Column");
+                DeclarativeUGUI.Editor.HorizonLayout.Flow(Ensure<HorizontalLayoutGroup>(row.gameObject),s);
+                DeclarativeUGUI.Editor.HorizonLayout.Flow(Ensure<VerticalLayoutGroup>(column.gameObject),s);
+                foreach(var rt in new[]{row,column})
+                    DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(Ensure<LayoutElement>(rt.gameObject),0,-1,0,-1,1,0);
+                var outer=Ensure<LayoutElement>(host.gameObject);
+                outer.minWidth=0;outer.preferredWidth=0;outer.flexibleWidth=1;
+                // Source order comes from the already constructed direct
+                // members; no duplicated controls or per-mode event tables.
+                foreach(var child in n.Children)
+                {
+                    int index=r.Map.Elem(child,0);
+                    if(index<0||c.Objects[index]==null)throw new System.InvalidOperationException("Missing responsive stack member");
+                    var item=Ensure<LayoutElement>(c.Objects[index]);
+                    var cs=r.Styles[child.Index];
+                    bool auto=!cs.Width.IsSet||cs.Width.IsAuto;
+                    float min=auto?(cs.MinWidth.IsSet?cs.MinWidth.Value:0):item.minWidth;
+                    items.Add(item);widths.Add(new Vector4(item.minWidth,item.flexibleWidth,min,auto?1:0));
+                    item.transform.SetParent(row,false);
+                    item.transform.SetAsLastSibling();
+                }
+                column.gameObject.SetActive(false);
+                hosts.Add(host);rows.Add(row);cols.Add(column);
+                thresholds.Add(NativeAuthoring.StackBelow(n));starts.Add(items.Count);
+            }
+            var h=hosts.ToArray();var a=rows.ToArray();var b=cols.ToArray();
+            var t=thresholds.ToArray();var offsets=starts.ToArray();var members=items.ToArray();var recipes=widths.ToArray();
+            if(c.View!=null&&h.Length>0)
+            {
+                c.View.nativeStackHosts=h;c.View.nativeStackRows=a;c.View.nativeStackColumns=b;
+                c.View.nativeStackBreakpoints=t;c.View.nativeStackStarts=offsets;
+                c.View.nativeStackItems=members;c.View.nativeStackWidths=recipes;
+            }
+            var callbacks=new List<System.Action>();
+            for(int i=0;i<h.Length;i++)
+            {
+                int index=i;
+                System.Action fit=()=>AuiView.FitNativeStack(h[index],a[index],b[index],t[index],members,recipes,offsets[index],offsets[index+1]);
+                callbacks.Add(fit);
+                if(c.Preview)c.Opt.FitStacks.Add(fit);
+            }
+            return callbacks;
         }
 
         // Build a gap before each direct flow item, including initially

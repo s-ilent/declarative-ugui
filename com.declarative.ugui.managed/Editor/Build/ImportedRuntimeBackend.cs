@@ -73,6 +73,7 @@ namespace Armagan.AUI.Managed.Editor
                         Error(result,n,"DUI301","Runtime clip must be true or false on a panel or div. Scrolls already clip their viewport.");
                     if(NativeMotion.UsesMotion(n)||NativeLifecycle.Uses(n,result.Styles[n.Index])) Error(result,n,"DUI301","Native presentation authoring attributes are available only in the editor-only backend. Use existing AUI runtime state styles instead.");
                     NativeAuthoring.ValidateFitGrid(result,n,true);
+                    NativeAuthoring.ValidateStack(result,n,true);
                     if(layout=="native") ValidateNative(result,n);
                 }
             }

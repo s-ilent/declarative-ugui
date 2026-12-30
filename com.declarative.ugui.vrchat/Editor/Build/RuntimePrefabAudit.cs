@@ -51,6 +51,7 @@ namespace Armagan.AUI.Editor
                 InspectFlowSlots(ub,objects,errors,prefix);
                 InspectBetweenGaps(ub,objects,errors,prefix);
                 InspectFitGrids(ub,objects,errors,prefix);
+                InspectStacks(ub,objects,errors,prefix);
                 // Check the actual Udon heap, not just the editor proxy, for native parking.
                 if (Read(ub, "layoutEnabled") is bool baked && !baked &&
                     Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
@@ -216,6 +217,44 @@ namespace Armagan.AUI.Editor
                     (row?gap.flexibleWidth:gap.flexibleHeight)!=flex)
                     errors.Add(prefix+"Invalid native space-between visibility or flexibility at element "+e);
                 if(visible)seen.Add(p);
+            }
+        }
+
+        private static void InspectStacks(UdonBehaviour ub,GameObject[] objects,List<string> errors,string prefix)
+        {
+            var hosts=Read(ub,"nativeStackHosts") as RectTransform[];
+            if(hosts==null||hosts.Length==0)return;
+            var rows=Read(ub,"nativeStackRows") as RectTransform[];
+            var columns=Read(ub,"nativeStackColumns") as RectTransform[];
+            var widths=Read(ub,"nativeStackWidths") as Vector4[];
+            var items=Read(ub,"nativeStackItems") as LayoutElement[];
+            var starts=Read(ub,"nativeStackStarts") as int[];
+            var thresholds=Read(ub,"nativeStackBreakpoints") as float[];
+            int count=hosts.Length;
+            if(rows==null||columns==null||widths==null||items==null||starts==null||thresholds==null||
+                rows.Length!=count||columns.Length!=count||thresholds.Length!=count||starts.Length!=count+1||
+                widths.Length!=items.Length||starts[0]!=0||starts[count]!=items.Length)
+            {errors.Add(prefix+"Mismatched responsive stack tables.");return;}
+            var used=new HashSet<LayoutElement>();
+            for(int i=0;i<count;i++)
+            {
+                var host=hosts[i];var row=rows[i];var col=columns[i];
+                if(host==null||row==null||col==null||!objects.Contains(host.gameObject)||
+                    row.parent!=host||col.parent!=host||row.gameObject.activeSelf==col.gameObject.activeSelf||
+                    host.GetComponent<VerticalLayoutGroup>()==null||row.GetComponent<HorizontalLayoutGroup>()==null||
+                    col.GetComponent<VerticalLayoutGroup>()==null||!(thresholds[i]>0)||float.IsInfinity(thresholds[i])||
+                    starts[i]<0||starts[i+1]<=starts[i]||starts[i+1]>items.Length)
+                {errors.Add(prefix+"Invalid responsive stack "+i+".");continue;}
+                var active=row.gameObject.activeSelf?row:col;var inactive=active==row?col:row;
+                if(inactive.childCount!=0||active.childCount!=starts[i+1]-starts[i])
+                    errors.Add(prefix+"Responsive stack "+i+" has duplicate or missing member objects.");
+                for(int j=starts[i];j<starts[i+1];j++)
+                {
+                    var item=items[j];
+                    if(item==null||!used.Add(item)||!objects.Contains(item.gameObject)||item.transform.parent!=active||
+                        item.transform.GetSiblingIndex()!=j-starts[i])
+                        errors.Add(prefix+"Invalid responsive stack member "+j+".");
+                }
             }
         }
 

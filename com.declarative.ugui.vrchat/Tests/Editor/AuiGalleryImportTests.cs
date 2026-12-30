@@ -291,6 +291,40 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void NativeMixerResponsiveRowsKeepSerializedControlIdentity()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeRuntimeDemo")),scene);
+                var view=instance.GetComponentInChildren<AuiView>(true);
+                Assert.AreEqual(2,view.nativeStackHosts.Length);
+                var volume=view.elemSliders.Single(slider=>slider!=null&&slider.gameObject.name=="slider#volume");
+                var root=(RectTransform)view.transform;
+                var members=view.nativeStackItems.ToArray();
+                void Resize(float width,bool volumeStacked,bool statusStacked)
+                {
+                    root.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
+                    Canvas.ForceUpdateCanvases();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                    view.RefreshNativeStacks();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                    for(int i=0;i<view.nativeStackHosts.Length;i++)
+                    {
+                        bool narrow=view.nativeStackHosts[i].name=="panel#volumeLine"?volumeStacked:statusStacked;
+                        Assert.AreEqual(narrow,view.nativeStackColumns[i].gameObject.activeSelf);
+                        Assert.AreEqual(!narrow,view.nativeStackRows[i].gameObject.activeSelf);
+                    }
+                    CollectionAssert.AreEqual(members,view.nativeStackItems);
+                    Assert.IsTrue(view.elemSliders.Contains(volume));
+                    Assert.That(RuntimePrefabAudit.Inspect(instance),Is.Empty);
+                }
+                Resize(560,false,false);Resize(420,false,true);Resize(340,true,true);Resize(560,false,false);
+            }
+            finally{EditorSceneManager.ClosePreviewScene(scene);}
+        }
+
+        [Test]
         public void NativeLibraryFilterGridUsesLiveWidthAndPreservesButtons()
         {
             var scene=EditorSceneManager.NewPreviewScene();

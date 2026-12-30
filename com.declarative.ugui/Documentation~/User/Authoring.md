@@ -29,6 +29,20 @@ view { padding: 16; gap: 10; align: stretch; }
 
 Automatic sizing can use the size Unity or TextMeshPro calculates for the content. Native layouts support percentages and margins within limits; percentage sizes need a parent with a calculable dimension. Use cells of the same outer size for responsive grids and fixed-size panels for wrapping elements of different sizes. The package does not promise general CSS sizing or every combination of nested flex layouts. The importer reports unsupported constraints in its diagnostics. Resize the generated Canvas to check how your layout behaves.
 
+### Responsive rows and stacks
+
+Use `stack-below="360"` on an ordinary row in a native AUI runtime view to switch its direction when the **panel's own width** is below 360 layout units. The panel must be auto-sized in a column with `align: stretch`. Its children keep their identity, binding values and listeners as the layout changes.
+
+```xml
+<panel id="levelRow" stack-below="360"
+    style="flex-direction: row; align: start; gap: 10">
+  <text id="levelLabel" style="grow: 1">Output level</text>
+  <slider id="level" bind="{level}" style="width: 190; height: 36"/>
+</panel>
+```
+
+Above the breakpoint, `grow` distributes the spare row width. Below it, children appear in source order, auto widths stretch, fixed widths remain fixed, and native layout measures the combined height. At exactly the breakpoint the row is horizontal. Choose a breakpoint large enough for the row's preferred widths and a narrow layout wide enough for any fixed-width controls. Keep the panel and direct children free of margins, percentage dimensions, maximum sizes, shrink, overlays and independent layout motion; use padding inside child panels instead. Stacks cannot be nested, repeated or pooled. This feature uses the existing AUI runtime, not the SDK-free authoring backend. See the volume and status-input rows of the runtime mixer demos.
+
 ### Width-fitted runtime grids
 
 In a native AUI runtime view, opt into `grid-fit="true"` on a uniform wrapping panel. Its fixed cell width becomes the desired minimum width; the fixed cell height stays unchanged. The grid selects as many columns as fit, then expands their widths equally to occupy the available content width. At narrow widths it becomes a single column, without recreating any controls.

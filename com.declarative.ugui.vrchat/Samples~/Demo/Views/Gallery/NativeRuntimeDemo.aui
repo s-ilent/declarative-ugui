@@ -13,7 +13,7 @@
     .native-field:selected { background: #324e63; color: #fff; }
   </style>
   <text id="heading" class="title">Native runtime qualification</text>
-  <panel id="volumeLine" class="native-line">
+  <panel id="volumeLine" class="native-line" stack-below="360" style="align: start">
     <text class="native-value">Volume</text>
     <slider id="volume" bind="{volume}" min="0" max="100" step="1" onchange="VolumeChanged" style="width: 190; height: 36"/>
   </panel>
@@ -34,7 +34,7 @@
       <empty><text>No rows</text></empty>
     </repeat>
   </scroll>
-  <panel class="native-line">
+  <panel id="statusLine" class="native-line" stack-below="400" style="align: start">
     <text>Status text</text>
     <input id="statusInput" class="native-field" bind="{status}" maxlength="16" placeholder="Enter status" style="grow: 1; height: 36"/>
   </panel>

@@ -47,7 +47,54 @@ namespace Armagan.AUI.Managed
         [HideInInspector] public GridLayoutGroup[] nativeFitGrids;
         [HideInInspector] public RectTransform[] nativeFitGridRects;
         [HideInInspector] public Vector4[] nativeFitGridSpecs;
+        // Stacks have two native hosts but only one set of authored children.
+        // Prefix offsets index the flat member and width-recipe arrays.
+        [HideInInspector] public RectTransform[] nativeStackHosts, nativeStackRows, nativeStackColumns;
+        [HideInInspector] public float[] nativeStackBreakpoints;
+        [HideInInspector] public int[] nativeStackStarts;
+        [HideInInspector] public LayoutElement[] nativeStackItems;
+        [HideInInspector] public Vector4[] nativeStackWidths; // row min/flex, column min/flex
         private bool _nativeFitPending;
+
+        public static bool FitNativeStack(RectTransform host,RectTransform row,RectTransform column,float threshold,
+            LayoutElement[] items,Vector4[] widths,int start,int end)
+        {
+            if(host==null||row==null||column==null||threshold<=0||host.rect.width<=0||
+                items==null||widths==null||items.Length!=widths.Length||start<0||end>items.Length||start>=end)return false;
+            bool narrow=host.rect.width<threshold;
+            RectTransform target=narrow?column:row, old=narrow?row:column;
+            if(target.gameObject.activeSelf&&!old.gameObject.activeSelf)return false;
+            // Activate the destination first. Moving live children between live
+            // parents does not disable their input or runtime signal behaviour.
+            target.gameObject.SetActive(true);
+            for(int i=start;i<end;i++)
+            {
+                var item=items[i];
+                if(item==null)continue;
+                Vector4 w=widths[i];
+                item.minWidth=narrow?w.z:w.x;
+                item.flexibleWidth=narrow?w.w:w.y;
+                item.transform.SetParent(target,false);
+                item.transform.SetAsLastSibling();
+            }
+            old.gameObject.SetActive(false);
+            return true;
+        }
+
+        public bool RefreshNativeStacks()
+        {
+            if(layoutEnabled||nativeStackHosts==null||nativeStackRows==null||nativeStackColumns==null||
+                nativeStackBreakpoints==null||nativeStackStarts==null)return false;
+            int count=nativeStackHosts.Length;
+            if(nativeStackRows.Length!=count||nativeStackColumns.Length!=count||
+                nativeStackBreakpoints.Length!=count||nativeStackStarts.Length!=count+1)return false;
+            bool changed=false;
+            for(int i=0;i<count;i++)
+                if(nativeStackHosts[i]!=null&&nativeStackHosts[i].gameObject.activeInHierarchy&&
+                    FitNativeStack(nativeStackHosts[i],nativeStackRows[i],nativeStackColumns[i],nativeStackBreakpoints[i],
+                        nativeStackItems,nativeStackWidths,nativeStackStarts[i],nativeStackStarts[i+1]))changed=true;
+            return changed;
+        }
 
         // One implementation for import, editor preview and both runtimes.
         // Unity's GridLayoutGroup remains responsible for all row placement,
@@ -80,7 +127,9 @@ namespace Armagan.AUI.Managed
         private void StartNativeFitGrids()
         {
             if(layoutEnabled||!_visible||content==null||!content.activeInHierarchy||
-                nativeFitGrids==null||nativeFitGrids.Length==0||_nativeFitPending)return;
+                _nativeFitPending)return;
+            if((nativeFitGrids==null||nativeFitGrids.Length==0)&&(nativeStackHosts==null||nativeStackHosts.Length==0))return;
+            RefreshNativeStacks();
             RefreshNativeFitGrids();
             _nativeFitPending=true;
             AuiManagedScheduler.Frames(this, _AuiFollowFitGrids, 1);
