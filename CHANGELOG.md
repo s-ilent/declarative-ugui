@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Expand native lifecycle, page and modal easing across Animator, LitMotion and VRCTween to the same thirteen monotone presets. Preserve existing ease IDs and add compiler/curve fixtures.
+
 - Add a typed view motion profile for distances, direction, scaling origin, easing, durations and reduced motion. Preserve active poses during reversal and guard sequential page entry and view completion against stale delayed events. Regenerate managed projections and add motion fixtures (Unity execution pending).
 
 - Extend typed anchored popups to repeat-row controls and cascading modal branches. Reject ambiguous/cyclic ownership; close descendants when a parent closes and invalidate stale anchors on repeat remaps/page exits. Extend the catalogue example and add branch/codegen regression fixtures (Unity execution pending).

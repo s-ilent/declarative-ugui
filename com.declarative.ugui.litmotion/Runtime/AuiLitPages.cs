@@ -160,7 +160,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         private float Seconds(float[] values,int index,float fallback)
             =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
         private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
-        private Ease EaseFor(int value)=>value==1?Ease.InQuad:value==2?Ease.OutQuad:value==3?Ease.InOutQuad:Ease.Linear;
+        private Ease EaseFor(int value)=>value==1?Ease.InQuad:value==2?Ease.OutQuad:value==3?Ease.InOutQuad:value==4?Ease.InCubic:value==5?Ease.OutCubic:value==6?Ease.InOutCubic:value==7?Ease.InQuart:value==8?Ease.OutQuart:value==9?Ease.InOutQuart:value==10?Ease.InSine:value==11?Ease.OutSine:value==12?Ease.InOutSine:Ease.Linear;
         private MotionHandle Scale(RectTransform rect,Vector3 target,float time,float delay,Ease ease)
             =>LMotion.Create(rect.localScale,target,time).WithEase(ease).WithDelay(delay).Bind(rect,(v,t)=>t.localScale=v);
         private MotionHandle Slide(RectTransform rect,Vector2 target,float time,float delay,Ease ease)

@@ -163,7 +163,7 @@ namespace Armagan.AUI
         private float Seconds(float[] values,int index,float fallback)
             =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
         private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
-        private VRCTweenEase EaseFor(int value)=>value==1?VRCTweenEase.InQuad:value==2?VRCTweenEase.OutQuad:value==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
+        private VRCTweenEase EaseFor(int value)=>value==1?VRCTweenEase.InQuad:value==2?VRCTweenEase.OutQuad:value==3?VRCTweenEase.InOutQuad:value==4?VRCTweenEase.InCubic:value==5?VRCTweenEase.OutCubic:value==6?VRCTweenEase.InOutCubic:value==7?VRCTweenEase.InQuart:value==8?VRCTweenEase.OutQuart:value==9?VRCTweenEase.InOutQuart:value==10?VRCTweenEase.InSine:value==11?VRCTweenEase.OutSine:value==12?VRCTweenEase.InOutSine:VRCTweenEase.Linear;
         private VRCTweenHandle Scale(RectTransform rect,Vector3 target,float time,float delay,VRCTweenEase ease)
             =>rect.TweenScale(target,time,ease).SetDelay(delay);
         private VRCTweenHandle Slide(RectTransform rect,Vector2 target,float time,float delay,VRCTweenEase ease)

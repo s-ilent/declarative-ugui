@@ -27,7 +27,7 @@ namespace Armagan.AUI
         void OnEnable(){if(started&&!scoped)Enter();}
         void OnDisable(){if(scoped)ResetScoped();else{Cancel();phase=0;}}
         void OnDestroy(){Cancel();}
-        private VRCTweenEase EaseFor(int e) => e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
+        private VRCTweenEase EaseFor(int e)=>e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:e==4?VRCTweenEase.InCubic:e==5?VRCTweenEase.OutCubic:e==6?VRCTweenEase.InOutCubic:e==7?VRCTweenEase.InQuart:e==8?VRCTweenEase.OutQuart:e==9?VRCTweenEase.InOutQuart:e==10?VRCTweenEase.InSine:e==11?VRCTweenEase.OutSine:e==12?VRCTweenEase.InOutSine:VRCTweenEase.Linear;
         private void Kill(VRCTweenHandle h){if(h.IsActive)h.Kill();}
         private void Cancel()
         {

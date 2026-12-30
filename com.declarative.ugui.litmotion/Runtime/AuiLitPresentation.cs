@@ -24,7 +24,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         void OnEnable(){if(!scoped)Enter();}
         void OnDisable(){if(scoped)ResetScoped();else{Cancel();phase=0;}}
         void OnDestroy(){Cancel();}
-        private Ease EaseFor(int e) => e==1?Ease.InQuad:e==2?Ease.OutQuad:e==3?Ease.InOutQuad:Ease.Linear;
+        private Ease EaseFor(int e)=>e==1?Ease.InQuad:e==2?Ease.OutQuad:e==3?Ease.InOutQuad:e==4?Ease.InCubic:e==5?Ease.OutCubic:e==6?Ease.InOutCubic:e==7?Ease.InQuart:e==8?Ease.OutQuart:e==9?Ease.InOutQuart:e==10?Ease.InSine:e==11?Ease.OutSine:e==12?Ease.InOutSine:Ease.Linear;
         private void Kill(MotionHandle h){h.TryCancel();}
         private void Cancel()
         {

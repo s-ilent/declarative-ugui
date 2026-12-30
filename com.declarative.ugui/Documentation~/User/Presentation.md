@@ -108,6 +108,10 @@ Use the generated page-binding property or `SelectSectionsPage(int page)` method
 
 A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Fixed-size trigger-relative popup placement, repeat-row anchors and cascading ownership are available; viewport resizing and text-copy remain native-only. Runtime navigation history and alternate navigation are described below. Manual notices and instant disclosure are available as described below.
 
+### Native lifecycle easing
+
+The SDK-free Animator baker and optional LitMotion/VRCTween native presentation adapters share thirteen monotone lifecycle easing presets: linear plus in/out/in-out quadratic, cubic, quartic and sine. The same names apply to descendant lifecycle tracks, page roots and modal roots. For example, `enter: fade-scale-slide 240ms out-cubic` and `exit: fade-slide 160ms in-sine` are valid page/modal effects. Overshooting eases are reserved for other motion channels rather than driving native lifecycle alpha outside its authored range.
+
 ### Typed runtime motion profile
 
 Set a view-wide motion profile on either typed AUI runtime; unmentioned options retain the existing defaults. It controls view, page and modal transitions without changing the page/modal state machines.

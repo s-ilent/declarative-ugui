@@ -21,7 +21,7 @@ namespace Armagan.AUI.Core
         {
             t=default;
             if(string.IsNullOrEmpty(value)||value=="none")return true;
-            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale"||overlay&&(t.Property=="fade-slide"||t.Property=="fade-scale-slide")) && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && new[]{"linear","in-quad","out-quad","in-out-quad"}.Contains(t.Ease);
+            return AuiTransition.TryParse(value,out t,out _) && (t.Property=="fade"||t.Property=="fade-scale"||overlay&&(t.Property=="fade-slide"||t.Property=="fade-scale-slide")) && t.Duration>=.016f&&t.Duration<=10 && !float.IsNaN(t.Duration) && SupportedEase(t.Ease);
         }
         // Nearest presentation root owns descendant tracks; null is the view lifecycle.
         public static AuiNode Scope(AuiNode node)
@@ -42,7 +42,7 @@ namespace Armagan.AUI.Core
                 // Modal and page root effects belong to their own presentation schedules.
                 if(n.Tag=="modal"||n.Tag=="page")continue;
                 bool valid=Read(s.Get("enter"),out var enter)&Read(s.Get("exit"),out var exit);
-                if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
+                if(!valid)Error(r,n,"enter/exit: fade or fade-scale <16ms–10s> linear, quad, cubic, quart or sine easing, or none.");
                 foreach(var key in new[]{"stagger","enter-delay","exit-delay"})if(s.Has(key)&&(!AuiNum.TryParse(s.Get(key),out var v)||!Finite(v)))Error(r,n,key+" takes seconds between 0 and 10.");
                 if(s.Has("stagger")&&!NativeAuthoring.Container(n))Error(r,n,"stagger requires a container; it spaces its directly animated children.");
                 if(n.HasAttribute("motion-action")&&(n.Tag!="button"||n.Get("motion-action")!="exit"||Scope(n)!=null))Error(r,n,"motion-action=exit is supported only on view lifecycle buttons outside modal and page scopes.");
@@ -86,8 +86,27 @@ namespace Armagan.AUI.Core
         }
         // Shared presentation effect bits; the modal and page adapters use the same values.
         public static int EffectIndex(string name)=>name=="fade-scale"?1:name=="fade-slide"?2:name=="fade-scale-slide"?3:0;
-        // Shared polynomial easing for the Animator curve baker. Tween adapters use the matching presets.
-        public static int EaseIndex(string name)=>name=="in-quad"?1:name=="out-quad"?2:name=="in-out-quad"?3:0;
-        public static float Evaluate(int ease,float t)=>ease==1?t*t:ease==2?1-(1-t)*(1-t):ease==3?t<.5f?2*t*t:1-2*(1-t)*(1-t):t;
+        // Monotone easing keeps alpha inside its authored range. IDs match the
+        // original AUI ease table, preserving the original four serialized IDs.
+        private static bool SupportedEase(string name)
+        {
+            int index=AuiSchema.IndexOf(AuiSchema.Eases,name);
+            return index>=0&&index<=12;
+        }
+        public static int EaseIndex(string name)=>SupportedEase(name)?AuiSchema.IndexOf(AuiSchema.Eases,name):0;
+        public static float Evaluate(int ease,float t)
+        {
+            if(ease>=10&&ease<=12)
+            {
+                if(ease==10)return 1-(float)Math.Cos(t*Math.PI*.5);
+                if(ease==11)return (float)Math.Sin(t*Math.PI*.5);
+                return .5f*(1-(float)Math.Cos(t*Math.PI));
+            }
+            if(ease<1||ease>9)return t;
+            int power=2+(ease-1)/3,mode=(ease-1)%3;
+            if(mode==0)return (float)Math.Pow(t,power);
+            if(mode==1)return 1-(float)Math.Pow(1-t,power);
+            return t<.5f?.5f*(float)Math.Pow(2*t,power):1-.5f*(float)Math.Pow(2*(1-t),power);
+        }
     }
 }

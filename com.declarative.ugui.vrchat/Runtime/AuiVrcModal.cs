@@ -136,7 +136,7 @@ namespace Armagan.AUI
             else if(show)dialog.alpha=backdrop.alpha=1;
             timer=VRCTween.DelayedCall(this,nameof(Finish),total);
         }
-        private VRCTweenEase EaseFor(int e)=>e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:VRCTweenEase.Linear;
+        private VRCTweenEase EaseFor(int e)=>e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:e==4?VRCTweenEase.InCubic:e==5?VRCTweenEase.OutCubic:e==6?VRCTweenEase.InOutCubic:e==7?VRCTweenEase.InQuart:e==8?VRCTweenEase.OutQuart:e==9?VRCTweenEase.InOutQuart:e==10?VRCTweenEase.InSine:e==11?VRCTweenEase.OutSine:e==12?VRCTweenEase.InOutSine:VRCTweenEase.Linear;
 
         private void AnimatePose(bool show,int effect,float seconds,float delay,VRCTweenEase ease)
         {

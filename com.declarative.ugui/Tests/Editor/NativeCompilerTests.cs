@@ -417,6 +417,8 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(1,NativeModal.Alignment(m));Assert.IsFalse(NativeModal.Flip(m));Assert.AreEqual(.2f,NativeModal.Dim(m),.001f);
         }
 
+        [TestCase("fade-scale-slide 200ms in-out-cubic",3,0.2f,6,false)]
+        [TestCase("fade-scale 240ms out-sine",1,0.24f,11,false)]
         [TestCase("fade-scale-slide 200ms in-out-quad",3,0.2f,3,false)]
         [TestCase("fade-scale 240ms out-quad",1,0.24f,2,false)]
         [TestCase("fade-slide 120ms in-quad",2,0.12f,1,false)]
@@ -846,6 +848,27 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(.04f,tracks[1].ExitDelay,.0001f);Assert.AreEqual(.2f,tracks[1].Enter.Duration,.0001f);
             Assert.AreEqual(.75f,NativeLifecycle.Evaluate(2,.5f),.0001f);
         }
+        [Test]
+        public void NativeLifecycleEasesRemainMonotoneAndBounded()
+        {
+            for(int ease=0;ease<=12;ease++)
+            {
+                Assert.AreEqual(ease,NativeLifecycle.EaseIndex(AuiSchema.Eases[ease]));
+                Assert.AreEqual(0,NativeLifecycle.Evaluate(ease,0),.00001f);
+                Assert.AreEqual(1,NativeLifecycle.Evaluate(ease,1),.00001f);
+                float prior=0;
+                for(int i=1;i<=100;i++)
+                {
+                    float value=NativeLifecycle.Evaluate(ease,i/100f);
+                    Assert.GreaterOrEqual(value,prior-.00001f);
+                    Assert.LessOrEqual(value,1.00001f);
+                    prior=value;
+                }
+            }
+            Assert.AreEqual(.875f,NativeLifecycle.Evaluate(5,.5f),.00001f);
+            Assert.AreEqual(.9375f,NativeLifecycle.Evaluate(8,.5f),.00001f);
+        }
+
         [TestCase("enter: fade 0ms linear")]
         [TestCase("enter: slide 200ms out-quad")]
         [TestCase("enter-delay: .3")]

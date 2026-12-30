@@ -181,7 +181,7 @@ namespace Armagan.AUI.Core
                     Error(r,n,"Provide an open-modal button outside the dialog.");
                 foreach(var key in new[]{"enter","exit"})
                     if(s.Has(key)&&!NativeLifecycle.Read(s.Get(key),out _,true))
-                        Error(r,n,key+" on a modal accepts fade, fade-scale, fade-slide or fade-scale-slide <16ms–10s> linear/in-quad/out-quad/in-out-quad, or none.");
+                        Error(r,n,key+" on a modal accepts fade, fade-scale, fade-slide or fade-scale-slide <16ms–10s> linear, quad, cubic, quart or sine easing, or none.");
                 if(!NativeLifecycle.ValidStagger(s)||s.Has("enter-delay")||s.Has("exit-delay")||n.HasAttribute("motion-action"))
                     Error(r,n,"Modal root delays and view lifecycle actions are unsupported; stagger must be 0 to 10 seconds.");
                 if(NativeMotion.Properties(s).Contains("opacity")||NativeMotion.Properties(s).Contains("scale"))
