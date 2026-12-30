@@ -160,6 +160,28 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void InstantBoundVisibilityUsesExistingFlowAndResetsDeadline()
+        {
+            var root = new GameObject("visibility", typeof(RectTransform));
+            try
+            {
+                AuiView v = StackedModals(root);
+                var init = typeof(AuiView).GetMethod("InitBoundVisibility", Private);
+                var configure = typeof(AuiView).GetMethod("ConfigureBoundVisibility", Private);
+                var set = typeof(AuiView).GetMethod("SetBoundVisibility", Private);
+                init.Invoke(v, new object[] { 1 });
+                configure.Invoke(v, new object[] { 0, 2, 0f, 10f, false });
+                set.Invoke(v, new object[] { 0, true });
+                Assert.IsTrue(v.elemObjects[2].activeSelf);
+                Assert.Greater(Get<float[]>(v, "_visDue")[0], Time.time);
+                set.Invoke(v, new object[] { 0, false });
+                Assert.IsFalse(v.elemObjects[2].activeSelf);
+                Assert.AreEqual(0, Get<float[]>(v, "_visDue")[0]);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void RuntimeMotionProfileUsesExplicitDirectionDistanceAndOrigin()
         {
             var root = new GameObject("motion", typeof(RectTransform));

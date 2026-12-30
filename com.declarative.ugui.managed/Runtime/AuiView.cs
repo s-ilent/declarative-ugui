@@ -216,6 +216,7 @@ namespace Armagan.AUI.Managed
                 _PageSnap();
             }
             FinishModalMotion();
+            FinishBoundVisibilityMotion();
             CloseSelect();
             for (int id = 0; id < _signalCount; id++)
             {

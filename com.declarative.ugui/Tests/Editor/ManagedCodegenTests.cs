@@ -143,7 +143,7 @@ namespace Armagan.AUI.Tests
         [TestCase("<panel><toggle disclosure=\"body\">Open</toggle><panel id=\"body\"/></panel>", "bound toggle")]
         [TestCase("<panel><toggle bind=\"{open}\" disclosure=\"body\">Open</toggle><panel id=\"body\" if=\"{open}\"/></panel>", "second if")]
         [TestCase("<panel id=\"notice\" notice=\"true\"/>", "if={boolBinding}")]
-        [TestCase("<panel id=\"notice\" notice=\"true\" if=\"{shown}\" notice-timeout=\"3\"/>", "supports only zero")]
+        [TestCase("<panel id=\"notice\" notice=\"true\" if=\"{shown}\" notice-timeout=\"121\"/>", "takes zero")]
         [TestCase("<button show-notice=\"missing\">Show</button>", "fixed notice panel")]
         public void InvalidRuntimeVisibilityReportsDiagnostics(string content, string expected)
         {
@@ -277,6 +277,27 @@ namespace Armagan.AUI.Tests
         {
             var result = Compile("<view name=\"Demo\" " + attribute + "><text>Hello</text></view>", AuiRuntimeTarget.Managed);
             Assert.IsTrue(result.HasErrors);
+        }
+
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void AnimatedDisclosureAndNoticeTimeoutUseTypedBinding(AuiRuntimeTarget target)
+        {
+            const string markup = "<view name=\"Demo\" backend=\"native\"><panel style=\"align: stretch\">" +
+                "<toggle bind=\"{expanded}\" disclosure=\"body\" disclosure-duration=\"0.2\">Information</toggle>" +
+                "<panel id=\"body\" clip=\"true\"><text>Body</text></panel></panel>" +
+                "<button show-notice=\"saved\">Save</button><panel id=\"saved\" notice=\"true\" if=\"{shown}\" notice-timeout=\"3\" notice-duration=\"0.15\"><text>Saved</text></panel></view>";
+            var result = Compile(markup, target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            string src = result.GeneratedSource;
+            int body = result.Map.Elem(result.Doc.FindById("body"), 0);
+            int notice = result.Map.Elem(result.Doc.FindById("saved"), 0);
+            StringAssert.Contains("InitBoundVisibility(2);", src);
+            StringAssert.Contains("ConfigureBoundVisibility(0, " + body + ", 0.2f, 0f, true);", src);
+            StringAssert.Contains("ConfigureBoundVisibility(1, " + notice + ", 0.15f, 3f, false);", src);
+            StringAssert.Contains("SetBoundVisibility(0, _expanded);", src);
+            StringAssert.Contains("SetBoundVisibility(1, _shown);", src);
+            StringAssert.Contains("if (track == 1) { Shown = false; return; }", src);
         }
 
         [Test]

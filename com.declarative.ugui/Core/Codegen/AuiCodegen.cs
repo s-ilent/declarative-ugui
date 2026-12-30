@@ -214,6 +214,7 @@ namespace Armagan.AUI.Core
                 EmitRenderMethods();
                 EmitRetranslate();
                 EmitAfterStart();
+                EmitNoticeExpired();
                 EmitInputResult();
                 EmitColorResult();
                 EmitDispatch();
@@ -500,6 +501,39 @@ namespace Armagan.AUI.Core
                 L();
             }
 
+            private bool HasVisibilityMotion(AuiNode node)
+            {
+                return node.Get("notice") == "true"
+                    ? NativeNotice.Seconds(node, "notice-duration") > 0 || NativeNotice.Seconds(node, "notice-timeout") > 0
+                    : node.Tag == "toggle" && node.HasAttribute("disclosure") && NativeDisclosure.Duration(node) > 0;
+            }
+
+            private int VisibilityTrack(AuiNode node)
+            {
+                int index = 0;
+                foreach (AuiNode n in _info.Doc.Nodes)
+                {
+                    if (!HasVisibilityMotion(n)) continue;
+                    if (n == node) return index;
+                    index++;
+                }
+                return -1;
+            }
+
+            private void EmitNoticeExpired()
+            {
+                bool started = false;
+                foreach (AuiNode n in _info.Doc.Nodes)
+                {
+                    if (n.Get("notice") != "true" || NativeNotice.Seconds(n, "notice-timeout") <= 0) continue;
+                    AuiBinding b = BindingFor(n, n.Get("if"));
+                    if (b == null || b.IsItem || b.Type != AuiBindingType.Bool) continue;
+                    if (!started) { Open("protected override void _OnNoticeExpired(int track)"); started = true; }
+                    L("if (track == " + VisibilityTrack(n) + ") { " + b.PropertyName + " = false; return; }");
+                }
+                if (started) { Close(); L(); }
+            }
+
             private static bool VisibilityPresentationBinding(AuiBinding b)
             {
                 foreach (AuiBindingUse u in b.Uses)
@@ -572,7 +606,9 @@ namespace Armagan.AUI.Core
                         L(RenderName(n) + "(" + (row ?? "") + ");");
                         break;
                     case "if":
-                        L("SetActiveElem(" + ex + ", " + valueExpr + ");");
+                        if (n.Get("notice") == "true" && HasVisibilityMotion(n))
+                            L("SetBoundVisibility(" + VisibilityTrack(n) + ", " + valueExpr + ");");
+                        else L("SetActiveElem(" + ex + ", " + valueExpr + ");");
                         break;
                     case "class":
                         L("SetClassSlot(" + ex + ", " + u.Slot + ", " + valueExpr + ");");
@@ -616,7 +652,11 @@ namespace Armagan.AUI.Core
                                 if (n.HasAttribute("disclosure") && !inRepeat)
                                 {
                                     AuiNode body = _info.Doc.FindById(n.Get("disclosure"));
-                                    if (body != null && E(body) >= 0) L("SetActiveElem(" + E(body) + ", " + valueExpr + ");");
+                                    if (body != null && E(body) >= 0)
+                                    {
+                                        if (HasVisibilityMotion(n)) L("SetBoundVisibility(" + VisibilityTrack(n) + ", " + valueExpr + ");");
+                                        else L("SetActiveElem(" + E(body) + ", " + valueExpr + ");");
+                                    }
                                 }
                                 break;
                             case "progress":
@@ -1069,6 +1109,23 @@ namespace Armagan.AUI.Core
                         MotionNumber("motion-in-duration") + ", " + MotionNumber("motion-out-duration") + ", " +
                         MotionNumber("motion-page-duration") + ", " + MotionNumber("motion-modal-duration") + ", " +
                         (root.Get("reduced-motion") == "true" ? "true" : "false") + ");");
+                }
+                int visibilityTracks = 0;
+                foreach (AuiNode n in _info.Doc.Nodes) if (HasVisibilityMotion(n)) visibilityTracks++;
+                if (visibilityTracks > 0)
+                {
+                    lines.Add("InitBoundVisibility(" + visibilityTracks + ");");
+                    foreach (AuiNode n in _info.Doc.Nodes)
+                    {
+                        if (!HasVisibilityMotion(n)) continue;
+                        bool notice = n.Get("notice") == "true";
+                        AuiNode body = notice ? n : _info.Doc.FindById(n.Get("disclosure"));
+                        if (body == null || E(body) < 0) continue;
+                        float duration = notice ? NativeNotice.Seconds(n, "notice-duration") : NativeDisclosure.Duration(n);
+                        float timeout = notice ? NativeNotice.Seconds(n, "notice-timeout") : 0;
+                        lines.Add("ConfigureBoundVisibility(" + VisibilityTrack(n) + ", " + E(body) + ", " +
+                            FloatLiteral(duration) + ", " + FloatLiteral(timeout) + ", " + (notice ? "false" : "true") + ");");
+                    }
                 }
                 // Configure placement before any bound modal visibility is applied.
                 for (int i = 0; i < _info.Modals.Count; i++)

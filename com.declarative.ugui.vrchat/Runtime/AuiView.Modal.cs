@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using VRC.SDK3.Components;
 
 namespace Armagan.AUI
@@ -39,6 +40,196 @@ namespace Armagan.AUI
         private float[] _popupGap, _popupMargin;
         private bool[] _popupFlip;
         private bool _modalPopupFollowPending;
+
+        // Typed notices and disclosure share one visibility schedule per view.
+        // Only configured surfaces allocate tracks; no permanent Update loop.
+        private int[] _visElem;
+        private bool[] _visOpen, _visMoving, _visInitialized;
+        private float[] _visDuration, _visTimeout, _visDue, _visStart, _visEnd;
+        private float[] _visFrom, _visTo, _visAlpha, _visMin, _visPreferred, _visFlexible;
+        private bool[] _visInteractable, _visRaycasts;
+        private LayoutElement[] _visHeightItem;
+        private bool _visFramePending;
+        private float _visWakeAt;
+
+        protected void InitBoundVisibility(int count)
+        {
+            _visElem = new int[count];
+            _visOpen = new bool[count]; _visMoving = new bool[count]; _visInitialized = new bool[count];
+            _visDuration = new float[count]; _visTimeout = new float[count]; _visDue = new float[count];
+            _visStart = new float[count]; _visEnd = new float[count]; _visFrom = new float[count]; _visTo = new float[count];
+            _visAlpha = new float[count]; _visMin = new float[count]; _visPreferred = new float[count]; _visFlexible = new float[count];
+            _visInteractable = new bool[count]; _visRaycasts = new bool[count]; _visHeightItem = new LayoutElement[count];
+            for (int i = 0; i < count; i++) _visElem[i] = -1;
+        }
+
+        protected void ConfigureBoundVisibility(int track, int elem, float duration, float timeout, bool disclosure)
+        {
+            if (_visElem == null || track < 0 || track >= _visElem.Length || elem < 0 || elem >= elemObjects.Length || elemObjects[elem] == null) return;
+            CanvasGroup gate = elemGroups[elem];
+            if (gate == null) return;
+            _visElem[track] = elem; _visDuration[track] = duration; _visTimeout[track] = timeout;
+            _visAlpha[track] = gate.alpha; _visInteractable[track] = gate.interactable; _visRaycasts[track] = gate.blocksRaycasts;
+            if (disclosure)
+            {
+                LayoutElement item = elemObjects[elem].GetComponent<LayoutElement>();
+                if (item != null && !item.ignoreLayout)
+                {
+                    _visHeightItem[track] = item;
+                    _visMin[track] = item.minHeight; _visPreferred[track] = item.preferredHeight; _visFlexible[track] = item.flexibleHeight;
+                }
+            }
+        }
+
+        private void RestoreVisibilityHeight(int track)
+        {
+            LayoutElement item = _visHeightItem[track];
+            if (item == null) return;
+            item.minHeight = _visMin[track]; item.preferredHeight = _visPreferred[track]; item.flexibleHeight = _visFlexible[track];
+        }
+
+        private void ApplyVisibilityHeight(int track, float height)
+        {
+            LayoutElement item = _visHeightItem[track];
+            if (item == null) return;
+            height = Mathf.Max(0, height);
+            item.minHeight = height; item.preferredHeight = height; item.flexibleHeight = 0;
+        }
+
+        protected void SetBoundVisibility(int track, bool open)
+        {
+            if (_visElem == null || track < 0 || track >= _visElem.Length) return;
+            int elem = _visElem[track];
+            if (elem < 0) return;
+            bool same = _visInitialized[track] && _visOpen[track] == open;
+            if (same)
+            {
+                // A repeated Show refreshes the dwell of a settled notice.
+                if (open && !_visMoving[track] && _visTimeout[track] > 0)
+                {
+                    _visDue[track] = Time.time + _visTimeout[track];
+                    ScheduleVisibilityWake();
+                }
+                return;
+            }
+            _visInitialized[track] = true; _visOpen[track] = open; _visDue[track] = 0;
+            CanvasGroup gate = elemGroups[elem];
+            RectTransform body = elemRects[elem];
+            bool active = elemObjects[elem].activeSelf;
+            if (!open) ResetPointerStatesUnder(elem);
+            if (!_startDone || !Tweens() || !_visible || _visDuration[track] <= 0 || !active && !open)
+            {
+                FinishVisibilityTrack(track);
+                return;
+            }
+            gate.interactable = false; gate.blocksRaycasts = false;
+            if (_visHeightItem[track] != null && body != null)
+            {
+                float start = active ? (_visMoving[track] ? _visHeightItem[track].preferredHeight : body.rect.height) : 0;
+                float end = 0;
+                if (open)
+                {
+                    RestoreVisibilityHeight(track);
+                    SetActiveElem(elem, true);
+                    RectTransform parent = body.parent as RectTransform;
+                    if (parent != null) LayoutRebuilder.ForceRebuildLayoutImmediate(parent);
+                    end = Mathf.Max(0, LayoutUtility.GetPreferredHeight(body));
+                }
+                gate.alpha = _visAlpha[track];
+                _visFrom[track] = Mathf.Max(0, start); _visTo[track] = end;
+                ApplyVisibilityHeight(track, _visFrom[track]);
+            }
+            else
+            {
+                if (open) SetActiveElem(elem, true);
+                if (!active) gate.alpha = 0;
+                _visFrom[track] = gate.alpha; _visTo[track] = open ? _visAlpha[track] : 0;
+            }
+            _visStart[track] = Time.time; _visEnd[track] = Time.time + _visDuration[track];
+            _visMoving[track] = true;
+            if (!_visFramePending)
+            {
+                _visFramePending = true;
+                SendCustomEventDelayedFrames(nameof(_BoundVisibilityFrame), 1);
+            }
+        }
+
+        private void FinishVisibilityTrack(int track)
+        {
+            int elem = _visElem[track];
+            if (elem < 0) return;
+            _visMoving[track] = false;
+            bool open = _visOpen[track];
+            RestoreVisibilityHeight(track);
+            CanvasGroup gate = elemGroups[elem];
+            gate.alpha = open ? _visAlpha[track] : 0;
+            gate.interactable = open && _visInteractable[track]; gate.blocksRaycasts = open && _visRaycasts[track];
+            SetActiveElem(elem, open);
+            _visDue[track] = open && _visTimeout[track] > 0 ? Time.time + _visTimeout[track] : 0;
+            ScheduleVisibilityWake();
+        }
+
+        private void FinishBoundVisibilityMotion()
+        {
+            if (_visElem == null) return;
+            for (int i = 0; i < _visElem.Length; i++)
+                if (_visMoving[i]) FinishVisibilityTrack(i);
+        }
+
+        public void _BoundVisibilityFrame()
+        {
+            _visFramePending = false;
+            if (_visElem == null) return;
+            bool pending = false;
+            for (int i = 0; i < _visElem.Length; i++)
+            {
+                if (!_visMoving[i]) continue;
+                float t = Mathf.Clamp01((Time.time - _visStart[i]) / Mathf.Max(.0001f, _visEnd[i] - _visStart[i]));
+                if (t >= 1f || _reducedMotion || !_visible) { FinishVisibilityTrack(i); continue; }
+                float eased = t < .5f ? 2f*t*t : 1f-2f*(1f-t)*(1f-t);
+                float value = Mathf.Lerp(_visFrom[i], _visTo[i], eased);
+                if (_visHeightItem[i] != null) ApplyVisibilityHeight(i, value);
+                else elemGroups[_visElem[i]].alpha = value;
+                pending = true;
+            }
+            if (pending && !_visFramePending)
+            {
+                _visFramePending = true;
+                SendCustomEventDelayedFrames(nameof(_BoundVisibilityFrame), 1);
+            }
+        }
+
+        private void ScheduleVisibilityWake()
+        {
+            float earliest = 0;
+            for (int i = 0; i < _visDue.Length; i++)
+                if (_visDue[i] > 0 && (earliest == 0 || _visDue[i] < earliest)) earliest = _visDue[i];
+            if (earliest == 0) { _visWakeAt = 0; return; }
+            if (_visWakeAt > 0 && _visWakeAt <= earliest) return;
+            _visWakeAt = earliest;
+            SendCustomEventDelayedSeconds(nameof(_BoundVisibilityTimeout), Mathf.Max(0, earliest - Time.time) + .02f);
+        }
+
+        public void _BoundVisibilityTimeout()
+        {
+            if (_visElem == null || _visWakeAt == 0) return;
+            float left = _visWakeAt - Time.time;
+            if (left > .005f)
+            {
+                SendCustomEventDelayedSeconds(nameof(_BoundVisibilityTimeout), left + .02f);
+                return;
+            }
+            _visWakeAt = 0;
+            for (int i = 0; i < _visDue.Length; i++)
+            {
+                if (_visDue[i] <= 0 || _visDue[i] > Time.time + .005f) continue;
+                _visDue[i] = 0;
+                if (_visOpen[i]) _OnNoticeExpired(i);
+            }
+            ScheduleVisibilityWake();
+        }
+
+        protected virtual void _OnNoticeExpired(int track) { }
 
         protected void ConfigureModalPopup(int modal, int owner, int side, float gap, int alignment, bool flip, float margin, float dim)
         {

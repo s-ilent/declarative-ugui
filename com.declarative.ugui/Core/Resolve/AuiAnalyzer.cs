@@ -697,7 +697,7 @@ namespace Armagan.AUI.Core
             var openGroups = new HashSet<string>();
             foreach (AuiNode n in info.Doc.Nodes)
             {
-                bool notice = n.HasAttribute("notice");
+                bool notice = n.HasAttribute("notice") || n.HasAttribute("notice-timeout") || n.HasAttribute("notice-duration");
                 bool disclosure = n.HasAttribute("disclosure") || n.HasAttribute("disclosure-group") || n.HasAttribute("disclosure-duration");
                 if (!notice && !disclosure) continue;
                 string error = null;
@@ -979,8 +979,9 @@ namespace Armagan.AUI.Core
                 case "notice-timeout":
                 case "notice-duration":
                 case "disclosure-duration":
-                    if (!ctx.AuthoringOnly && (!AuiNum.TryParse(a.Value, out var seconds) || seconds != 0))
-                        d.Error(AuiCodes.BadAttributeValue, a.Name + " supports only zero in typed runtime views; animated/timed presentation is not yet available here.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    if (!ctx.AuthoringOnly && (!AuiNum.TryParse(a.Value, out var seconds) ||
+                        !(seconds == 0 || seconds >= .016f && seconds <= (a.Name == "notice-timeout" ? 120f : 2f))))
+                        d.Error(AuiCodes.BadAttributeValue, a.Name + " takes zero or 0.016–" + (a.Name == "notice-timeout" ? "120" : "2") + " seconds.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
                 case "page-duration":
                     if (!ctx.AuthoringOnly)

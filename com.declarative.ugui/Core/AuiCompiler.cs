@@ -136,6 +136,7 @@ namespace Armagan.AUI.Core
 
             NativeTooltip.Resolve(r,r.Doc.Root.Get("backend")!="native",true);
             ValidateRuntimePopups(r);
+            ValidateRuntimeVisibilityMotion(r);
             // ---- indices, layout, code
             r.Map = AuiIndexMap.Build(r.Doc, r.Info, r.Styles);
             r.Rules = AuiRuleTable.Build(resolver, r.Doc, r.Map, r.Diagnostics, r.Styles);
@@ -375,6 +376,44 @@ namespace Armagan.AUI.Core
             foreach (AuiNode n in r.Doc.Nodes)
                 if (n.Get("open-modal") == modal.Id) return RuntimePopupParent(r, n);
             return null;
+        }
+
+        // The runtime uses Unity's native layout measurement and the existing
+        // flow visibility API. Restrict height tracks to simple flow items so
+        // an animated LayoutElement cannot fight a separate sizing owner.
+        private static void ValidateRuntimeVisibilityMotion(AuiCompileResult r)
+        {
+            var timed = new System.Collections.Generic.HashSet<AuiBinding>();
+            foreach (AuiNode n in r.Doc.Nodes)
+            {
+                bool notice = n.Get("notice") == "true";
+                float duration = notice ? NativeNotice.Seconds(n, "notice-duration") : NativeDisclosure.Duration(n);
+                float timeout = notice ? NativeNotice.Seconds(n, "notice-timeout") : 0;
+                if (duration <= 0 && timeout <= 0) continue;
+                AuiNode body = notice ? n : NativeDisclosure.Body(r, n);
+                if (body == null || body.Parent == null) continue;
+                var s = r.Styles[body.Index]; var parent = r.Styles[body.Parent.Index];
+                string error = null;
+                if (duration > 0 && (s.IsDisplayNone || s.IsAbsolute || s.Anchor != "none" || s.Has("opacity") ||
+                    NativeMotion.UsesMotion(body) || NativeLifecycle.Uses(body, s)))
+                    error = "Animated visibility owns body opacity and requires an ordinary visible flow panel.";
+                if (!notice && duration > 0 &&
+                    (parent.IsRow || parent.Wrap || parent.Align != "stretch" || parent.Justify != "start" ||
+                    s.Grow != 0 || s.Height.IsPercent || s.Width.IsPercent || s.Has("margin") || s.Has("shrink") ||
+                    s.Has("max-height") || NativeAuthoring.NeedsFlowSlot(s) || NativeAuthoring.PercentFlowHost(r, body.Parent) ||
+                    body.Get("clip") != "true"))
+                    error = "Animated disclosure needs clip=true on an ordinary body in a vertical stretch/start section without margins, grow or competing height constraints.";
+                if (notice && timeout > 0)
+                {
+                    string token = n.Get("if");
+                    if (token != null && token.StartsWith("{") && token.EndsWith("}"))
+                    {
+                        AuiBinding b = r.Info.FindBinding(token.Substring(1, token.Length - 2), null);
+                        if (b != null && !timed.Add(b)) error = "Each timed notice needs a distinct timeout-owned boolean binding.";
+                    }
+                }
+                if (error != null) r.Diagnostics.Error(AuiCodes.BadAttributeValue, error, n.Line, n.Column, n.Tag.Length + 1);
+            }
         }
 
         private static bool PopupRange(AuiNode n, string key, float fallback, float max)
