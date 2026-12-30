@@ -872,7 +872,13 @@ namespace Armagan.AUI
                 hx + hw <= 0f || hx >= root.width || hy + hh <= 0f || hy >= root.height) return false;
             PlaceSelectRect(s, hx, hy, Mathf.Min(hw, root.width - 8f), hh, root.width, root.height);
             // Original outside-click surface follows the actual canvas size.
-            RectTransform scrim = popup.childCount > 0 ? popup.GetChild(0) as RectTransform : null;
+            // UdonSharp's binder hits a NullReferenceException on the conditional
+            // expression form here, so keep the same behavior as explicit statements.
+            RectTransform scrim = null;
+            if (popup.childCount > 0)
+            {
+                scrim = popup.GetChild(0).GetComponent<RectTransform>();
+            }
             if (scrim != null)
             {
                 Vector2 size = new Vector2(root.width * 3f, root.height * 3f);

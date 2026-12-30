@@ -194,6 +194,47 @@ namespace Armagan.AUI.Tests
             Assert.AreEqual(40f, r.Layout[icon.Index].Local.H, 0.01, "max-width must not be mistaken for width, nor block height");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NativeSelectUpdatesScrimWhenPresent(bool hasScrim)
+        {
+            var go = new GameObject("native select", typeof(RectTransform));
+            try
+            {
+                var v = go.AddComponent<AuiView>();
+                var root = (RectTransform)go.transform;
+                root.sizeDelta = new Vector2(320, 240);
+                var header = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
+                header.SetParent(root, false);
+                header.sizeDelta = new Vector2(120, 28);
+                var popup = new GameObject("Popup", typeof(RectTransform)).GetComponent<RectTransform>();
+                popup.SetParent(root, false);
+                popup.sizeDelta = new Vector2(100, 64);
+                RectTransform scrim = null;
+                if (hasScrim)
+                {
+                    scrim = new GameObject("Scrim", typeof(RectTransform)).GetComponent<RectTransform>();
+                    scrim.SetParent(popup, false);
+                }
+                v.layoutEnabled = false;
+                v.contentRect = root;
+                v.elemRects = new[] { header, popup };
+                v.elemBasePos = new Vector2[2];
+                v.selectElem = new[] { 0 };
+                v.selectPopupElem = new[] { 1 };
+                v.selectOptionFirst = new[] { 0 };
+                v.selectOptionCount = new[] { 0 };
+
+                Assert.IsTrue(v._AuiPlaceNativeSelect(0));
+                Assert.AreEqual(120f, popup.sizeDelta.x, 0.01f);
+                if (hasScrim) Assert.AreEqual(new Vector2(960, 720), scrim.sizeDelta);
+                root.sizeDelta = new Vector2(400, 300);
+                Assert.IsTrue(v._AuiPlaceNativeSelect(0));
+                if (hasScrim) Assert.AreEqual(new Vector2(1200, 900), scrim.sizeDelta);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test]
         public void TablesHaveConsistentTree()
         {

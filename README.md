@@ -23,7 +23,7 @@ https://github.com/s-ilent/declarative-ugui.git?path=/com.declarative.ugui
 
 Install the optional packages separately when needed; their external dependencies are listed in their manifests and documentation. See the [base package documentation](com.declarative.ugui/README.md) for setup and examples.
 
-The current integrated release is 0.2.0. All four packages share a release version; use matching versions when installing optional integrations. Native controls and presentation features from both development tracks are included; the combined tree still requires Unity and VRChat SDK qualification. See [release history](CHANGELOG.md).
+The current integrated release is 0.2.1. All four packages share a release version; use matching versions when installing optional integrations. Native controls and presentation features from both development tracks are included; the combined tree still requires Unity and VRChat SDK qualification. See [release history](CHANGELOG.md).
 
 ## Acknowledgements and licensing
 

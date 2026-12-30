@@ -2,6 +2,11 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
+## 0.2.1
+
+- Fix UdonSharp compilation of native select scrim lookup by using explicit guarded component retrieval rather than a conditional cast expression. Preserve the same resize behavior in the generated managed runtime.
+- Add shared native select scrim resize and missing-child regression cases (Unity execution pending).
+
 ## 0.2.0
 
 - Retire the `0.1.0-preview.N` package version scheme and synchronize all four package manifests and internal dependency pins.

@@ -73,7 +73,7 @@ Runtime/AuiSettings.cs	AUI/Runtime/AuiSettings.cs	modified	MPL-2.0	f6b93dda07682
 Runtime/AuiSignal.cs	AUI/Runtime/AuiSignal.cs	modified	MPL-2.0	f1b766b91820fcde60f6f02ef04db609ad33f490d19d564716f704be7efbbca3
 Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	ce77422fa0f98d670f80e1d4f97f7f5ad727e87f8e0f133b7683a78e47e8928c
 Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	76a3aba3ee6bf2024ec4a7f5f1ac13b9d70344d881ae320c003fc437e00c2004
-Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	9dd7556b301efc9427ed05654f532ec3174aa5eec387c553c4c21d04c2deff15
+Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	8251fdcc1ba0ffb200b07ed69633e0f9cb53eb0d769dfd0abf6db66b0d907122
 Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	e88293300d3518684de5f0ad91e6584249090bcc4e7716774a2613bfcac78aea
 Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	777b30ea7f9691904d0ad0303a3a2bf636b02e05c8bdfa4092c1f77268860ccf
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	d19b63d94a2c3b27f967c7c9965e2b3bd9a309ee8508fc9dfc6e5083550b82ad
@@ -96,7 +96,7 @@ Samples~/Demo/ManagedVirtualListDemo.cs.txt	-	modified	MPL-2.0	e4bb0d90773590857
 Samples~/Demo/README.md	-	new	MPL-2.0	7ab4f6732a19d9c15323227b700f05a86a1932a7e4f4991d4c309f56f44743af
 Samples~/Demo/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbatim	MPL-2.0	496aeb883b2546d59db58cbedec961968b75e478632b25d72a8b43711ecac2d6
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
-Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	e084a27264ac65048b9e70c9ff01b79d080ad6a39491cabb58f7c9fc4c00a00c
+Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	be91e774d18590a93ae37852d7da0e525e15db937a8f147c3fea6aa74511ef2b
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	8d192701030e8f61c587febb7eb43cf7f5feeebaa112a87eaa062c7217ea4742
 Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	cec0b45b21a136deb427858f109983aef79eeaef4bef9c38ebfd485abdd14b45
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
