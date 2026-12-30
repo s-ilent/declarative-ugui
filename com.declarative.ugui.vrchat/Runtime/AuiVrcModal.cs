@@ -22,6 +22,7 @@ namespace Armagan.AUI
         // Negative durations retain compatibility with earlier imported assets.
         [HideInInspector] public float enterDuration=-1,exitDuration=-1;
         [HideInInspector] public float scaleFactor=.94f;
+        [HideInInspector] public int scaleOrigin=-1;
         [HideInInspector] public Vector2 slideOffset=new Vector2(0,-16);
         [HideInInspector] public int enterEffect,exitEffect,enterEase,exitEase;
         private Vector3 settledScale;
@@ -140,10 +141,25 @@ namespace Armagan.AUI
         }
         private VRCTweenEase EaseFor(int e)=>e==1?VRCTweenEase.InQuad:e==2?VRCTweenEase.OutQuad:e==3?VRCTweenEase.InOutQuad:e==4?VRCTweenEase.InCubic:e==5?VRCTweenEase.OutCubic:e==6?VRCTweenEase.InOutCubic:e==7?VRCTweenEase.InQuart:e==8?VRCTweenEase.OutQuart:e==9?VRCTweenEase.InOutQuart:e==10?VRCTweenEase.InSine:e==11?VRCTweenEase.OutSine:e==12?VRCTweenEase.InOutSine:VRCTweenEase.Linear;
 
+        private Vector2 OriginOffset(RectTransform rect,int origin,float factor,Vector3 baseScale)
+        {
+            if(origin<0)return Vector2.zero;
+            float x=origin==3||origin==5||origin==7?0f:origin==4||origin==6||origin==8?1f:.5f;
+            float y=origin==1||origin==5||origin==6?1f:origin==2||origin==7||origin==8?0f:.5f;
+            var point=Vector2.Scale(new Vector2(x,y)-rect.pivot,rect.rect.size);
+            var delta=rect.localRotation*Vector3.Scale(new Vector3(point.x,point.y,0),baseScale)*(1-factor);
+            return new Vector2(delta.x,delta.y);
+        }
         private void AnimatePose(bool show,int effect,float seconds,float delay,VRCTweenEase ease)
         {
             if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
+            var hiddenOffset=(effect&2)!=0?slideOffset:Vector2.zero;
+            if((effect&1)!=0&&scaleOrigin>=0)
+            {
+                hiddenOffset+=OriginOffset(rect,scaleOrigin,scaleFactor,rect.localScale);
+                effect|=2;
+            }
             poseEffect=effect;
             if((effect&1)!=0)
             {
@@ -155,7 +171,7 @@ namespace Armagan.AUI
             if((effect&2)!=0)
             {
                 settledPosition=rect.anchoredPosition;
-                var offset=slideOffset;
+                var offset=hiddenOffset;
                 if(show)rect.anchoredPosition=settledPosition+offset;
                 var to=show?settledPosition:settledPosition+offset;
                 slideTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease).SetDelay(delay);

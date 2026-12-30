@@ -25,6 +25,7 @@ namespace DeclarativeUGUI.Editor
         public LifecyclePlan Contents;
         public float Duration, EnterDuration, ExitDuration;
         public float ScaleFactor=.94f;
+        public int ScaleOrigin=-1;
         public Vector2 SlideOffset=new Vector2(0,-16);
         public int EnterEffect, ExitEffect, EnterEase, ExitEase;
         public RectTransform PopupAnchor;
@@ -104,6 +105,7 @@ namespace DeclarativeUGUI.Editor
                 p.PreferredSize=new Vector2(r.Styles[info.Node.Index].Width.Value,r.Styles[info.Node.Index].Height.Value);
                 var motionStyle=r.Styles[info.Node.Index];
                 p.ScaleFactor=NativeLifecycle.ScaleFactor(motionStyle);
+                p.ScaleOrigin=NativeLifecycle.Origin(motionStyle);
                 p.SlideOffset=new Vector2(NativeLifecycle.SlideX(motionStyle),NativeLifecycle.SlideY(motionStyle));
                 NativeModal.Motion(info,motionStyle,true,out p.EnterDuration,out p.EnterEffect,out p.EnterEase);
                 NativeModal.Motion(info,r.Styles[info.Node.Index],false,out p.ExitDuration,out p.ExitEffect,out p.ExitEase);
@@ -208,14 +210,16 @@ namespace DeclarativeUGUI.Editor
                         Bind(c,rect,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
                     }
                 }
-                if(((p.EnterEffect|p.ExitEffect)&2)!=0)
+                if(((p.EnterEffect|p.ExitEffect)&2)!=0 || (p.ScaleOrigin>=0&&((p.EnterEffect|p.ExitEffect)&1)!=0))
                 {
+                    var hidden=(effect&2)!=0?p.SlideOffset:Vector2.zero;
+                    if((effect&1)!=0)hidden+=LifecycleBaker.OriginOffset(rect,p.ScaleOrigin,p.ScaleFactor);
                     foreach(var axis in new[]{"x","y"})
                     {
                         float v=axis=="x"?rect.anchoredPosition.x:rect.anchoredPosition.y;
-                        float offset=axis=="x"?p.SlideOffset.x:p.SlideOffset.y;
-                        float a=moving&&to&&(effect&2)!=0?v+offset:v;
-                        float b=moving&&!to&&(effect&2)!=0?v+offset:v;
+                        float offset=axis=="x"?hidden.x:hidden.y;
+                        float a=moving&&to?v+offset:v;
+                        float b=moving&&!to?v+offset:v;
                         Bind(c,rect,typeof(RectTransform),"m_AnchoredPosition."+axis,LifecycleBaker.Curve(a,b,delay,moving?seconds:time,ease,time));
                     }
                 }

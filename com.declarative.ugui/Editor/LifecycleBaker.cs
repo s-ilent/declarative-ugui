@@ -117,7 +117,16 @@ namespace DeclarativeUGUI.Editor
                 }
             }
         }
-        // Piecewise linear samples approximate the selected quadratic ease at 120 Hz.
+        // A hidden-end pose keeps the selected local point stationary while scaling.
+        // Animator samples the imported rect; tween adapters evaluate the live rect.
+        internal static Vector2 OriginOffset(RectTransform rect,int origin,float factor)
+        {
+            if(origin<0)return Vector2.zero;
+            var point=Vector2.Scale(new Vector2(NativeLifecycle.OriginX(origin),NativeLifecycle.OriginY(origin))-rect.pivot,rect.rect.size);
+            var delta=rect.localRotation*Vector3.Scale(new Vector3(point.x,point.y,0),rect.localScale)*(1-factor);
+            return new Vector2(delta.x,delta.y);
+        }
+        // Piecewise linear samples approximate the selected ease at 120 Hz.
         // Hold during the delay, including the initial key. Curves never drive layout geometry.
         internal static AnimationCurve Curve(float from,float to,float delay,float duration,int ease,float end)
         {

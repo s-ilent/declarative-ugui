@@ -32,6 +32,7 @@ namespace DeclarativeUGUI.Editor
         public bool Sequential;
         public float[] EnterDuration, ExitDuration, ScaleFactor;
         public Vector2[] SlideOffset;
+        public int[] ScaleOrigin;
         public int[] EnterEffect, ExitEffect, EnterEase, ExitEase;
     }
 
@@ -110,12 +111,14 @@ namespace DeclarativeUGUI.Editor
             bool sequential=group.Mode=="sequential";
             var enterDuration=new float[pages.Length];var exitDuration=new float[pages.Length];
             var scaleFactor=new float[pages.Length];var slideOffset=new Vector2[pages.Length];
+            var scaleOrigin=new int[pages.Length];
             var enterEffect=new int[pages.Length];var exitEffect=new int[pages.Length];
             var enterEase=new int[pages.Length];var exitEase=new int[pages.Length];
             for(int i=0;i<pages.Length;i++)
             {
                 var style=r.Styles[group.Pages[i].Index];
                 scaleFactor[i]=NativeLifecycle.ScaleFactor(style);
+                scaleOrigin[i]=NativeLifecycle.Origin(style);
                 slideOffset[i]=new Vector2(NativeLifecycle.SlideX(style),NativeLifecycle.SlideY(style));
                 NativePageGroups.Motion(group,style,true,out enterDuration[i],out enterEffect[i],out enterEase[i]);
                 NativePageGroups.Motion(group,style,false,out exitDuration[i],out exitEffect[i],out exitEase[i]);
@@ -142,7 +145,7 @@ namespace DeclarativeUGUI.Editor
                     Duration=duration,Sequential=sequential,Contents=contents.Any(x=>x!=null)?contents:null,
                     HistoryCapacity=historyCapacity,BackButtons=backButtons,ForwardButtons=forwardButtons,
                     EnterDuration=enterDuration,ExitDuration=exitDuration,EnterEffect=enterEffect,ExitEffect=exitEffect,EnterEase=enterEase,ExitEase=exitEase,
-                    ScaleFactor=scaleFactor,SlideOffset=slideOffset
+                    ScaleFactor=scaleFactor,SlideOffset=slideOffset,ScaleOrigin=scaleOrigin
                 });
                 return;
             }
@@ -192,14 +195,16 @@ namespace DeclarativeUGUI.Editor
                             Bind(clip,path,typeof(Transform),"m_LocalScale."+axis,LifecycleBaker.Curve(a,b,effectDelay,effectDuration,easing,end));
                         }
                     }
-                    if(((enterEffect[i]|exitEffect[i])&2)!=0)
+                    if(((enterEffect[i]|exitEffect[i])&2)!=0 || (scaleOrigin[i]>=0&&((enterEffect[i]|exitEffect[i])&1)!=0))
                     {
+                        var hidden=(effect&2)!=0?slideOffset[i]:Vector2.zero;
+                        if((effect&1)!=0)hidden+=LifecycleBaker.OriginOffset(rect,scaleOrigin[i],scaleFactor[i]);
                         foreach(var axis in new[]{"x","y"})
                         {
                             float v=axis=="x"?rect.anchoredPosition.x:rect.anchoredPosition.y;
-                            float offset=axis=="x"?slideOffset[i].x:slideOffset[i].y;
-                            float a=moving&&final&&(effect&2)!=0?v+offset:v;
-                            float b=moving&&initial&&(effect&2)!=0?v+offset:v;
+                            float offset=axis=="x"?hidden.x:hidden.y;
+                            float a=moving&&final?v+offset:v;
+                            float b=moving&&initial?v+offset:v;
                             Bind(clip,path,typeof(RectTransform),"m_AnchoredPosition."+axis,LifecycleBaker.Curve(a,b,effectDelay,effectDuration,easing,end));
                         }
                     }

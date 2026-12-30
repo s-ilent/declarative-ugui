@@ -200,6 +200,7 @@ namespace Armagan.AUI.Core
             new AuiPropDef { Name = "enter", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "fade or fade-scale duration ease" },
             new AuiPropDef { Name = "exit", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "fade or fade-scale duration ease" },
             new AuiPropDef { Name = "stagger", Kind = AuiPropKind.Number, BakeOnly = true, Doc = "Seconds between directly animated children" },
+            new AuiPropDef { Name = "motion-scale-origin", Kind = AuiPropKind.Enum, EnumValues = MotionOrigins, BakeOnly = true, Doc = "Visual scale origin for native page/modal roots." },
             new AuiPropDef { Name = "motion-scale-factor", Kind = AuiPropKind.Number, BakeOnly = true, Doc = "Hidden-end lifecycle scale factor (0.1–2)." },
             new AuiPropDef { Name = "motion-slide-x", Kind = AuiPropKind.Number, BakeOnly = true, Doc = "Hidden-end horizontal page/modal displacement in UI units." },
             new AuiPropDef { Name = "motion-slide-y", Kind = AuiPropKind.Number, BakeOnly = true, Doc = "Hidden-end vertical page/modal displacement in UI units." },

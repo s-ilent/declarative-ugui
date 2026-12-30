@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add named visual scale origins for native page and modal effects across Animator, LitMotion and VRCTween. Combine origin compensation with slide offsets without changing layout pivots. Add geometry and compiler regression fixtures.
+
 - Add import-time reduced presentation motion for native-only views across Animator and tween adapters, preserving navigation, exit actions and notification dwell. Correct the native style allowlist for scale and slide tuning and add regression fixtures.
 
 - Add configurable native lifecycle scale factors and horizontal/vertical page and modal slide offsets across Animator, LitMotion and VRCTween, preserving defaults for existing assets. Validate effect channel ownership and add compiler fixtures.

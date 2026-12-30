@@ -51,7 +51,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
-            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;driver.scaleOrigin=p.ScaleOrigin;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
@@ -102,7 +102,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
             }
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
-            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;driver.scaleOrigin=p.ScaleOrigin;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.initialFocus=p.InitialFocus;
             for(int i=0;i<p.Pages.Length;i++)

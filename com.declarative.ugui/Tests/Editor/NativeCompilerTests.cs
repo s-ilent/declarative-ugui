@@ -902,15 +902,40 @@ namespace DeclarativeUGUI.Tests
         [Test]
         public void NativeLifecycleUsesAuthoredScaleAndSlideValues()
         {
-            var r=Compile(@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""details"">Open</button><modal id=""details"" style=""anchor: center; width: 240; height: 180; enter: fade-scale-slide 240ms out-cubic; motion-scale-factor: .8; motion-slide-x: 32; motion-slide-y: 0""><button id=""close"" close-modal=""details"">Close</button></modal></view>");
+            var r=Compile(@"<view name=""Test"" id=""root""><button id=""open"" open-modal=""details"">Open</button><modal id=""details"" style=""anchor: center; width: 240; height: 180; enter: fade-scale-slide 240ms out-cubic; motion-scale-factor: .8; motion-scale-origin: top-right; motion-slide-x: 32; motion-slide-y: 0""><button id=""close"" close-modal=""details"">Close</button></modal></view>");
             Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
             var style=r.Styles[r.Doc.FindById("details").Index];
             Assert.AreEqual(.8f,NativeLifecycle.ScaleFactor(style),.0001f);
+            Assert.AreEqual(6,NativeLifecycle.Origin(style));
             Assert.AreEqual(32f,NativeLifecycle.SlideX(style));
             Assert.AreEqual(0f,NativeLifecycle.SlideY(style));
         }
 
-        [TestCase("enter: fade-scale 200ms linear; motion-scale-factor: .05")]
+        [Test]
+        public void NativeOriginCompensationPreservesVisualPoint()
+        {
+            var go=new UnityEngine.GameObject("origin",typeof(UnityEngine.RectTransform));
+            try
+            {
+                var rect=(UnityEngine.RectTransform)go.transform;
+                rect.sizeDelta=new UnityEngine.Vector2(200,100);
+                rect.pivot=new UnityEngine.Vector2(.5f,.5f);
+                rect.localScale=new UnityEngine.Vector3(2,1,1);
+                var offset=DeclarativeUGUI.Editor.LifecycleBaker.OriginOffset(rect,6,.8f);
+                Assert.AreEqual(40f,offset.x,.001f);
+                Assert.AreEqual(10f,offset.y,.001f);
+                Assert.AreEqual(UnityEngine.Vector2.zero,DeclarativeUGUI.Editor.LifecycleBaker.OriginOffset(rect,-1,.8f));
+                for(int i=0;i<AuiSchema.MotionOrigins.Length;i++)
+                {
+                    Assert.That(NativeLifecycle.OriginX(i),Is.InRange(0f,1f));
+                    Assert.That(NativeLifecycle.OriginY(i),Is.InRange(0f,1f));
+                }
+            }
+            finally{UnityEngine.Object.DestroyImmediate(go);}
+        }
+
+        [TestCase("enter: fade-scale 200ms linear; motion-scale-origin: top")]
+        [TestCase("enter: fade-scale 200ms linear; motion-scale-factor: .05")]]
         [TestCase("enter: fade 200ms linear; motion-scale-factor: .8")]
         [TestCase("enter: fade-scale 200ms linear; motion-slide-x: 20")]
         [TestCase("enter: fade 0ms linear")]

@@ -16,7 +16,7 @@ namespace Armagan.AUI.Core
             public bool HasEnter => Enter.Property != null;
             public bool HasExit => Exit.Property != null;
         }
-        public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay","motion-scale-factor","motion-slide-x","motion-slide-y"}.Any(s.Has);
+        public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay","motion-scale-factor","motion-scale-origin","motion-slide-x","motion-slide-y"}.Any(s.Has);
         // Import-time accessibility preference. Keep the authored tracks for
         // validation and exit action wiring, but collapse their effective schedule.
         public static bool Reduced(AuiNode n)
@@ -26,6 +26,10 @@ namespace Armagan.AUI.Core
             return n.Get("reduced-motion")=="true";
         }
         public static float EffectiveSeconds(AuiNode n,float seconds)=>Reduced(n)?0f:seconds;
+        // -1 is an omitted origin: retain the original layout pivot.
+        public static int Origin(AuiResolvedStyle style)=>AuiSchema.IndexOf(AuiSchema.MotionOrigins,style.Get("motion-scale-origin"));
+        public static float OriginX(int origin)=>origin==3||origin==5||origin==7?0f:origin==4||origin==6||origin==8?1f:.5f;
+        public static float OriginY(int origin)=>origin==1||origin==5||origin==6?1f:origin==2||origin==7||origin==8?0f:.5f;
         public static float ScaleFactor(AuiResolvedStyle style)=>style.Number("motion-scale-factor",.94f);
         public static float SlideX(AuiResolvedStyle style)=>style.Number("motion-slide-x",0f);
         public static float SlideY(AuiResolvedStyle style)=>style.Number("motion-slide-y",-16f);
@@ -52,10 +56,12 @@ namespace Armagan.AUI.Core
             {
                 var s=r.Styles[n.Index];if(s==null||!Uses(n,s))continue;
                 bool overlay=n.Tag=="modal"||n.Tag=="page";
-                if(s.Has("motion-scale-factor")||s.Has("motion-slide-x")||s.Has("motion-slide-y"))
+                if(s.Has("motion-scale-factor")||s.Has("motion-scale-origin")||s.Has("motion-slide-x")||s.Has("motion-slide-y"))
                 {
                     bool parsed=Read(s.Get("enter"),out var incoming,overlay)&Read(s.Get("exit"),out var outgoing,overlay);
                     int channels=EffectIndex(incoming.Property)|EffectIndex(outgoing.Property);
+                    if(s.Has("motion-scale-origin")&&(!parsed||!overlay||(channels&1)==0||Origin(s)<0))
+                        Error(r,n,"motion-scale-origin requires a named origin and a page/modal scale effect; flow child positions remain layout-owned.");
                     foreach(var key in new[]{"motion-scale-factor","motion-slide-x","motion-slide-y"})
                     {
                         if(!s.Has(key))continue;

@@ -27,7 +27,18 @@ namespace Armagan.AUI
         [HideInInspector] public bool sequential;
         [HideInInspector] public float[] enterDuration,exitDuration,scaleFactor;
         [HideInInspector] public Vector2[] slideOffset;
+        [HideInInspector] public int[] scaleOrigin;
         private float Factor(int i)=>scaleFactor!=null&&i>=0&&i<scaleFactor.Length?scaleFactor[i]:.94f;
+        private int Origin(int i)=>scaleOrigin!=null&&i>=0&&i<scaleOrigin.Length?scaleOrigin[i]:-1;
+        private Vector2 OriginOffset(RectTransform rect,int origin,float factor,Vector3 baseScale)
+        {
+            if(origin<0)return Vector2.zero;
+            float x=origin==3||origin==5||origin==7?0f:origin==4||origin==6||origin==8?1f:.5f;
+            float y=origin==1||origin==5||origin==6?1f:origin==2||origin==7||origin==8?0f:.5f;
+            var point=Vector2.Scale(new Vector2(x,y)-rect.pivot,rect.rect.size);
+            var delta=rect.localRotation*Vector3.Scale(new Vector3(point.x,point.y,0),baseScale)*(1-factor);
+            return new Vector2(delta.x,delta.y);
+        }
         private Vector2 Offset(int i)=>slideOffset!=null&&i>=0&&i<slideOffset.Length?slideOffset[i]:new Vector2(0,-16);
         [HideInInspector] public int[] enterEffect,exitEffect,enterEase,exitEase;
         private RectTransform outgoingRect,incomingRect;
@@ -178,7 +189,19 @@ namespace Armagan.AUI
         {
             outgoingRect=from;incomingRect=to;
             outgoingEffect=Setting(exitEffect,current);incomingEffect=Setting(enterEffect,destination);
-            var outOffset=Offset(current);var inOffset=Offset(destination);
+            var outOffset=(outgoingEffect&2)!=0?Offset(current):Vector2.zero;
+            var inOffset=(incomingEffect&2)!=0?Offset(destination):Vector2.zero;
+            int outOrigin=Origin(current),inOrigin=Origin(destination);
+            if((outgoingEffect&1)!=0&&outOrigin>=0)
+            {
+                outOffset+=OriginOffset(from,outOrigin,Factor(current),from.localScale);
+                outgoingEffect|=2;
+            }
+            if((incomingEffect&1)!=0&&inOrigin>=0)
+            {
+                inOffset+=OriginOffset(to,inOrigin,Factor(destination),to.localScale);
+                incomingEffect|=2;
+            }
             if((outgoingEffect&1)!=0)
             {
                 outgoingBaseScale=from.localScale;

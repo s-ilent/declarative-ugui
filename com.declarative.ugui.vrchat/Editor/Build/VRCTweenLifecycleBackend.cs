@@ -93,7 +93,7 @@ namespace Armagan.AUI.Editor
             driver.underlyingInteractable=p.UnderlyingInteractable;driver.underlyingRaycasts=p.UnderlyingRaycasts;
             driver.startOpen=p.StartOpen;driver.duration=p.Duration;driver.dismissable=p.Dismissable;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
-            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;driver.scaleOrigin=p.ScaleOrigin;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;
             driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             driver.popupAnchor=p.PopupAnchor;driver.popupAnchors=p.PopupAnchors??Array.Empty<RectTransform>();driver.popupSide=p.PopupSide;driver.popupGap=p.PopupGap;
@@ -177,7 +177,7 @@ namespace Armagan.AUI.Editor
             driver.historyCapacity=p.HistoryCapacity;driver.backButtons=p.BackButtons;driver.forwardButtons=p.ForwardButtons;
             driver.defaultIndex=p.DefaultIndex;driver.duration=p.Duration;driver.sequential=p.Sequential;
             driver.enterDuration=p.EnterDuration;driver.exitDuration=p.ExitDuration;
-            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;
+            driver.scaleFactor=p.ScaleFactor;driver.slideOffset=p.SlideOffset;driver.scaleOrigin=p.ScaleOrigin;
             driver.enterEffect=p.EnterEffect;driver.exitEffect=p.ExitEffect;driver.enterEase=p.EnterEase;driver.exitEase=p.ExitEase;
             AuiProgramAssets.ApplySyncMode(driver);
             UdonSharpEditorUtility.CopyProxyToUdon(driver);

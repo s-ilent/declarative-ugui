@@ -19,6 +19,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         // Negative durations retain compatibility with earlier imported assets.
         [HideInInspector] public float enterDuration=-1,exitDuration=-1;
         [HideInInspector] public float scaleFactor=.94f;
+        [HideInInspector] public int scaleOrigin=-1;
         [HideInInspector] public Vector2 slideOffset=new Vector2(0,-16);
         [HideInInspector] public int enterEffect,exitEffect,enterEase,exitEase;
         private Vector3 settledScale;
@@ -161,10 +162,25 @@ namespace DeclarativeUGUI.LitMotionBackend
 
         private Ease EaseFor(int e)=>e==1?Ease.InQuad:e==2?Ease.OutQuad:e==3?Ease.InOutQuad:e==4?Ease.InCubic:e==5?Ease.OutCubic:e==6?Ease.InOutCubic:e==7?Ease.InQuart:e==8?Ease.OutQuart:e==9?Ease.InOutQuart:e==10?Ease.InSine:e==11?Ease.OutSine:e==12?Ease.InOutSine:Ease.Linear;
 
+        private Vector2 OriginOffset(RectTransform rect,int origin,float factor,Vector3 baseScale)
+        {
+            if(origin<0)return Vector2.zero;
+            float x=origin==3||origin==5||origin==7?0f:origin==4||origin==6||origin==8?1f:.5f;
+            float y=origin==1||origin==5||origin==6?1f:origin==2||origin==7||origin==8?0f:.5f;
+            var point=Vector2.Scale(new Vector2(x,y)-rect.pivot,rect.rect.size);
+            var delta=rect.localRotation*Vector3.Scale(new Vector3(point.x,point.y,0),baseScale)*(1-factor);
+            return new Vector2(delta.x,delta.y);
+        }
         private void AnimatePose(bool show,int effect,float seconds,float delay,Ease ease)
         {
             if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
+            var hiddenOffset=(effect&2)!=0?slideOffset:Vector2.zero;
+            if((effect&1)!=0&&scaleOrigin>=0)
+            {
+                hiddenOffset+=OriginOffset(rect,scaleOrigin,scaleFactor,rect.localScale);
+                effect|=2;
+            }
             poseEffect=effect;
             if((effect&1)!=0)
             {
@@ -176,7 +192,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             if((effect&2)!=0)
             {
                 settledPosition=rect.anchoredPosition;
-                var offset=slideOffset;
+                var offset=hiddenOffset;
                 if(show)rect.anchoredPosition=settledPosition+offset;
                 var to=show?settledPosition:settledPosition+offset;
                 slideTween=LMotion.Create(rect.anchoredPosition,to,seconds).WithEase(ease).WithDelay(delay).Bind(rect,(value,t)=>t.anchoredPosition=value);
