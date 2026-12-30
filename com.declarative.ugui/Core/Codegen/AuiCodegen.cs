@@ -429,6 +429,7 @@ namespace Armagan.AUI.Core
                     case AuiBindingType.Bool:
                         // A bound modal starts closed unless a declared prop supplies a default.
                         foreach (AuiModalInfo m in _info.Modals) if (m.Binding == b) return "false";
+                        if (VisibilityPresentationBinding(b)) return "false";
                         // An if= element is baked active, so its binding starts true to match.
                         foreach (AuiBindingUse u in b.Uses) if (u.Attribute == "if") return "true";
                         return "false";
@@ -462,11 +463,52 @@ namespace Armagan.AUI.Core
                     // (AuiBinding.IsRich); the comment makes the missing Escape visible in the .g.cs.
                     if (b.IsRich) L("// rich: stored WITHOUT Escape; only <text rich=\"true\"> labels read it");
                     L(f + " = " + (b.Type == AuiBindingType.String && !b.IsRich ? "Escape(" + started + ")" : started) + ";");
+                    EmitAccordionPeers(b, f);
                     foreach (AuiBindingUse u in b.Uses) EmitApplyUse(b, u, f, null);
                     Close();
                     Close();
                 }
                 L();
+            }
+
+            private static bool VisibilityPresentationBinding(AuiBinding b)
+            {
+                foreach (AuiBindingUse u in b.Uses)
+                    if (u.Attribute == "bind" && u.Node.Tag == "toggle" && u.Node.HasAttribute("disclosure") ||
+                        u.Attribute == "if" && u.Node.Get("notice") == "true") return true;
+                return false;
+            }
+
+            // Apply sibling bindings directly, rather than calling their public setters:
+            // Udon must not require recursive property methods for an exclusive group.
+            private void EmitAccordionPeers(AuiBinding b, string field)
+            {
+                if (b.Type != AuiBindingType.Bool) return;
+                var peers = new HashSet<AuiBinding>();
+                foreach (AuiBindingUse u in b.Uses)
+                {
+                    AuiNode header = u.Node;
+                    string group = header.Get("disclosure-group");
+                    if (u.Attribute != "bind" || header.Tag != "toggle" || group == null) continue;
+                    foreach (AuiNode n in _info.Doc.Nodes)
+                    {
+                        if (n == header || n.Tag != "toggle" || n.Get("disclosure-group") != group) continue;
+                        AuiBinding peer = BindingFor(n, n.Get("bind"));
+                        if (peer != null && peer != b && !peer.IsItem && peer.Type == AuiBindingType.Bool)
+                            peers.Add(peer);
+                    }
+                }
+                if (peers.Count == 0) return;
+                Open("if (" + field + ")");
+                // Iterate the model's stable binding order, not the HashSet order.
+                foreach (AuiBinding peer in _info.Bindings)
+                {
+                    if (!peers.Contains(peer)) continue;
+                    string f = AuiNaming.Field(peer.Name);
+                    L(f + " = false;");
+                    foreach (AuiBindingUse u in peer.Uses) EmitApplyUse(peer, u, f, null);
+                }
+                Close();
             }
 
             /// <summary>The statements that push a binding's value into one element use. row = null outside repeats.</summary>
@@ -540,7 +582,14 @@ namespace Armagan.AUI.Core
                     case "bind":
                         switch (n.Tag)
                         {
-                            case "toggle": L("SetToggle(" + ex + ", " + valueExpr + ");"); break;
+                            case "toggle":
+                                L("SetToggle(" + ex + ", " + valueExpr + ");");
+                                if (n.HasAttribute("disclosure") && !inRepeat)
+                                {
+                                    AuiNode body = _info.Doc.FindById(n.Get("disclosure"));
+                                    if (body != null && E(body) >= 0) L("SetActiveElem(" + E(body) + ", " + valueExpr + ");");
+                                }
+                                break;
                             case "progress":
                                 L("if (elemSliders[" + ex + "] != null) elemSliders[" + ex + "].SetValueWithoutNotify(" + valueExpr + ");");
                                 break;
@@ -852,6 +901,9 @@ namespace Armagan.AUI.Core
                 foreach (AuiModalInfo m in _info.Modals)
                     if (m.Binding != null && presentationBindings.Add(m.Binding))
                         lines.Add(m.Binding.PropertyName + " = " + AuiNaming.Field(m.Binding.Name) + ";");
+                foreach (AuiBinding b in _info.Bindings)
+                    if (b.Type == AuiBindingType.Bool && VisibilityPresentationBinding(b) && presentationBindings.Add(b))
+                        lines.Add(b.PropertyName + " = " + AuiNaming.Field(b.Name) + ";");
                 foreach (AuiNode n in _renderTexts) if (n.Get("text") != null && Stride(n) == 0) lines.Add(RenderName(n) + "();");
                 foreach (AuiNode n in _sliders)
                 {
@@ -1079,6 +1131,17 @@ namespace Armagan.AUI.Core
                         if (p >= 0) return "SelectPage(" + GroupIndex(g) + ", " + p + ", true)";
                     }
                 }
+                string notice = n.Get("show-notice") ?? n.Get("hide-notice");
+                if (notice != null)
+                {
+                    AuiNode panel = _info.Doc.FindById(notice);
+                    if (panel != null && panel.Get("notice") == "true")
+                    {
+                        AuiBinding b = BindingFor(panel, panel.Get("if"));
+                        if (b != null && !b.IsItem && b.Type == AuiBindingType.Bool)
+                            return b.PropertyName + " = " + (n.HasAttribute("show-notice") ? "true" : "false");
+                    }
+                }
                 string modal = n.Get("open-modal") ?? n.Get("close-modal");
                 if (modal != null)
                     for (int i = 0; i < _info.Modals.Count; i++)
@@ -1098,7 +1161,7 @@ namespace Armagan.AUI.Core
                     if (h.Node.Tag == "toggle")
                     {
                         AuiBinding b = BindingFor(h.Node, h.Node.Get("bind") ?? "");
-                        string bind = b != null && !b.IsItem ? (b.Uses.Count > 1 ? b.PropertyName : AuiNaming.Field(b.Name)) + " = GetToggle(" + Ex(h.Node, Stride(h.Node) > 0 ? "row" : null) + "); " : "";
+                        string bind = b != null && !b.IsItem ? (b.Uses.Count > 1 || VisibilityPresentationBinding(b) ? b.PropertyName : AuiNaming.Field(b.Name)) + " = GetToggle(" + Ex(h.Node, Stride(h.Node) > 0 ? "row" : null) + "); " : "";
                         call = bind + h.Name + "(" + (h.HasRow ? "row, " : "") + "GetToggle(" + Ex(h.Node, Stride(h.Node) > 0 ? "row" : null) + "))";
                         done.Add(h.Node);
                     }
@@ -1116,7 +1179,7 @@ namespace Armagan.AUI.Core
                     if (done.Contains(n) || Stride(n) > 0) continue;
                     AuiBinding b = BindingFor(n, n.Get("bind"));
                     if (b == null) continue;
-                    EmitSignalCase(n, null, (b.Uses.Count > 1 ? b.PropertyName : AuiNaming.Field(b.Name)) + " = GetToggle(" + E(n) + ")", null);
+                    EmitSignalCase(n, null, (b.Uses.Count > 1 || VisibilityPresentationBinding(b) ? b.PropertyName : AuiNaming.Field(b.Name)) + " = GetToggle(" + E(n) + ")", null);
                 }
                 foreach (AuiNode n in presentationActions)
                     if (!done.Contains(n)) EmitSignalCase(n, null, PresentationAction(n), null);

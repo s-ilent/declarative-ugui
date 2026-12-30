@@ -99,6 +99,59 @@ namespace Armagan.AUI.Tests
                 (x.Message.Contains("must name one") || x.Message.Contains("exactly one"))));
         }
 
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
+        public void BoundRuntimeAccordionAndNoticeUseOrdinaryProperties(AuiRuntimeTarget target)
+        {
+            const string markup = "<view name=\"Demo\" backend=\"native\" width=\"500\" height=\"400\">" +
+                "<prop name=\"firstOpen\" type=\"bool\" default=\"true\"/>" +
+                "<panel id=\"sections\" style=\"align: stretch\"><panel id=\"firstSection\" style=\"align: stretch\">" +
+                "<toggle id=\"firstHeader\" bind=\"{firstOpen}\" disclosure=\"firstBody\" disclosure-group=\"sections\">First</toggle>" +
+                "<panel id=\"firstBody\"><text>First body</text></panel></panel>" +
+                "<panel id=\"secondSection\" style=\"align: stretch\"><toggle id=\"secondHeader\" bind=\"{secondOpen}\" disclosure=\"secondBody\" disclosure-group=\"sections\" onchange=\"Expanded\">Second</toggle>" +
+                "<panel id=\"secondBody\"><text>Second body</text></panel></panel></panel>" +
+                "<button id=\"save\" show-notice=\"saved\" onclick=\"Save\">Save</button>" +
+                "<panel id=\"messages\"><panel id=\"saved\" notice=\"true\" if=\"{savedVisible}\">" +
+                "<text text=\"{message}\"/><button hide-notice=\"saved\">Dismiss</button></panel></panel></view>";
+            var result = Compile(markup, target);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items));
+            string src = result.GeneratedSource;
+            int first = result.Map.Elem(result.Doc.FindById("firstBody"), 0);
+            int second = result.Map.Elem(result.Doc.FindById("secondBody"), 0);
+            int notice = result.Map.Elem(result.Doc.FindById("saved"), 0);
+            StringAssert.Contains("private bool _firstOpen = true;", src);
+            StringAssert.Contains("private bool _secondOpen = false;", src);
+            StringAssert.Contains("private bool _savedVisible = false;", src);
+            StringAssert.Contains("FirstOpen = _firstOpen;", src);
+            StringAssert.Contains("SecondOpen = _secondOpen;", src);
+            StringAssert.Contains("SavedVisible = _savedVisible;", src);
+            StringAssert.Contains("SetActiveElem(" + first + ", _firstOpen);", src);
+            StringAssert.Contains("SetActiveElem(" + second + ", _secondOpen);", src);
+            StringAssert.Contains("SetActiveElem(" + notice + ", _savedVisible);", src);
+            StringAssert.Contains("if (_firstOpen)", src);
+            StringAssert.Contains("_secondOpen = false;", src);
+            StringAssert.Contains("if (_secondOpen)", src);
+            StringAssert.Contains("_firstOpen = false;", src);
+            StringAssert.Contains("FirstOpen = GetToggle(", src);
+            StringAssert.Contains("SecondOpen = GetToggle(", src);
+            StringAssert.Contains("Save(); SavedVisible = true;", src);
+            StringAssert.Contains("SavedVisible = false;", src);
+            StringAssert.DoesNotContain("SecondOpen = false;", src);
+            StringAssert.DoesNotContain("FirstOpen = false;", src);
+        }
+
+        [TestCase("<panel><toggle disclosure=\"body\">Open</toggle><panel id=\"body\"/></panel>", "bound toggle")]
+        [TestCase("<panel><toggle bind=\"{open}\" disclosure=\"body\">Open</toggle><panel id=\"body\" if=\"{open}\"/></panel>", "second if")]
+        [TestCase("<panel id=\"notice\" notice=\"true\"/>", "if={boolBinding}")]
+        [TestCase("<panel id=\"notice\" notice=\"true\" if=\"{shown}\" notice-timeout=\"3\"/>", "supports only zero")]
+        [TestCase("<button show-notice=\"missing\">Show</button>", "fixed notice panel")]
+        public void InvalidRuntimeVisibilityReportsDiagnostics(string content, string expected)
+        {
+            var result = Compile("<view name=\"Demo\" backend=\"native\">" + content + "</view>", AuiRuntimeTarget.Udon);
+            Assert.IsTrue(result.HasErrors);
+            Assert.IsTrue(result.Diagnostics.Items.Any(x => x.Message.Contains(expected)), string.Join("\n", result.Diagnostics.Items));
+        }
+
         [Test]
         public void RuntimeActionsRejectCompetingRepeatRootSelection()
         {

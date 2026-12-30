@@ -106,7 +106,37 @@ Declare the target page inside an ordinary runtime `pages` group. Its tabs can r
 
 Use the generated page-binding property or `SelectSectionsPage(int page)` method (for a group named sections) from application code. Both keep the binding and displayed page synchronized; controller-driven selection is silent. The generated `OpenDetails()` and `CloseDetails()` methods remain available and notify their normal lifecycle hooks. Setting `DetailsVisible` directly is silent. Dismissing the modal through a user action updates the property and all of its bound consumers, including a toggle or conditional panel that shares it. A bound page starts at its authored default index, and a bound modal starts closed, unless a declared property supplies a different default. Shared toggle bindings propagate changes through the existing property setter.
 
-A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Those advanced profiles are not yet integrated into typed runtime views.
+A button has one presentation action. Use a child button for an action in a repeat with row selection; a pooled template or competing row-root action is not supported. These actions use the original runtime's pages, modal stacking and transitions, not the editor-only popup placement, text-copy, navigation history, notice or accordion drivers. Advanced popup placement, text-copy and history are not yet integrated into typed runtime views. Manual notices and instant disclosure are available as described below.
+
+### Bound runtime disclosure and notifications
+
+In either typed AUI runtime, use a normal boolean binding for a disclosure toggle. Its sibling body is shown or hidden by that property; no second visibility binding or animator is necessary. Declare a bool prop with `default="true"` to start expanded, otherwise it starts collapsed.
+
+```xml
+<prop name="trackInfoOpen" type="bool" default="true"/>
+<panel id="trackInfo" style="align: stretch; gap: 4">
+  <toggle id="trackHeader" bind="{trackInfoOpen}" disclosure="trackBody">Track information</toggle>
+  <panel id="trackBody" style="align: stretch">
+    <text text="{trackTitle}"/>
+  </panel>
+</panel>
+```
+
+Set `TrackInfoOpen` from the controller or click the header. Both paths update the same typed property and native flow layout. Use `disclosure-group` on sibling section headers for an accordion; each header needs its own boolean binding. Opening one section closes its peers, including their bound consumers, without firing peer change handlers. At most one may declare a true default.
+
+For a manual runtime notification, bind the notice panel's existing `if` property:
+
+```xml
+<button id="save" show-notice="saved" onclick="Save">Save</button>
+<panel id="messages" style="align: stretch">
+  <panel id="saved" notice="true" if="{savedVisible}" style="align: stretch; padding: 8">
+    <text text="{saveMessage}"/>
+    <button id="dismiss" hide-notice="saved">Dismiss</button>
+  </panel>
+</panel>
+```
+
+The controller can set `SavedVisible` directly. The button's typed handler can update `SaveMessage` before the notice is displayed. The same notice is reused, and its default is false unless explicitly declared otherwise. Keep these panels in native flow, outside repeats and pooled templates. Runtime disclosure and notices are instant/manual for now: nonzero durations and timeouts are rejected instead of silently ignored. Existing editor-only animated/timed profiles are unchanged.
 
 ### Collapsible sections and accordions
 

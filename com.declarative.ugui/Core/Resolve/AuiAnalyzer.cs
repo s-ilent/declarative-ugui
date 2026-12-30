@@ -39,6 +39,7 @@ namespace Armagan.AUI.Core
 
             var ids = new Dictionary<string, AuiNode>();
             foreach (AuiNode n in doc.Nodes) AnalyzeNode(n, ctx, info, ids, d);
+            if (!ctx.AuthoringOnly) ValidateRuntimeVisibility(info, d);
             CheckRichBindings(info, d);
 
             return info;
@@ -677,14 +678,79 @@ namespace Armagan.AUI.Core
 
         // Runtime actions lower to the existing typed dispatch, not separate event listeners.
         // Resolve the whole view before codegen; a link may originate on a different page or in a data row.
+        private static bool IsInsideNotice(AuiNode node, AuiNode target)
+        {
+            for (AuiNode p = node; p != null; p = p.Parent) if (p == target) return true;
+            return false;
+        }
+
+        // Runtime visibility uses the existing typed bool property and SetActiveElem,
+        // which already owns flow visibility, relayout and tooltip cancellation.
+        private static void ValidateRuntimeVisibility(AuiViewInfo info, AuiDiagnosticBag d)
+        {
+            var bodies = new HashSet<AuiNode>();
+            var owners = new HashSet<AuiBinding>();
+            var openGroups = new HashSet<string>();
+            foreach (AuiNode n in info.Doc.Nodes)
+            {
+                bool notice = n.HasAttribute("notice");
+                bool disclosure = n.HasAttribute("disclosure") || n.HasAttribute("disclosure-group") || n.HasAttribute("disclosure-duration");
+                if (!notice && !disclosure) continue;
+                string error = null;
+                if (info.Doc.Root.Get("backend") != "native" || info.RepeatContaining(n) != null)
+                    error = "Runtime notices and disclosure require fixed elements in a native layout view.";
+                else if (notice)
+                {
+                    string condition = n.Get("if");
+                    if (n.Get("notice") != "true" || (n.Tag != "panel" && n.Tag != "div") ||
+                        string.IsNullOrEmpty(n.Id) || n.Parent == null || !IsBindingValue(condition) || IsItemBinding(condition) ||
+                        n.HasAttribute("hidden") || n.HasAttribute("keep") || NativeTooltip.IsTooltip(n))
+                        error = "A runtime notice needs notice=true and if={boolBinding} on a named, ordinary panel/div.";
+                }
+                else
+                {
+                    AuiNode body = info.Doc.FindById(n.Get("disclosure"));
+                    string token = n.Get("bind");
+                    AuiBinding binding = IsBindingValue(token) && !IsItemBinding(token) ? info.FindBinding(BindingName(token), null) : null;
+                    if (n.Tag != "toggle" || binding == null || binding.Type != AuiBindingType.Bool || n.Parent == null ||
+                        (n.Parent.Tag != "panel" && n.Parent.Tag != "div") || body == null || body.Parent != n.Parent ||
+                        (body.Tag != "panel" && body.Tag != "div") || n.Parent.Children.IndexOf(body) != n.Parent.Children.IndexOf(n) + 1)
+                        error = "Use a bound toggle immediately before its sibling disclosure panel/div in a vertical section.";
+                    else if (body.HasAttribute("if") || body.HasAttribute("hidden") || body.HasAttribute("keep") ||
+                        body.HasAttribute("notice") || NativeTooltip.IsTooltip(body) || n.HasAttribute("hidden") || n.HasAttribute("keep"))
+                        error = "Disclosure owns its body's visibility; do not give the body a second if, notice, hidden or keep.";
+                    else if (!bodies.Add(body) || !owners.Add(binding))
+                        error = "Each runtime disclosure needs a distinct body and distinct bool binding.";
+                    else if (n.HasAttribute("disclosure-group"))
+                    {
+                        string group = n.Get("disclosure-group");
+                        AuiNode host = info.Doc.FindById(group);
+                        if (host == null || host != n.Parent.Parent || (host.Tag != "panel" && host.Tag != "div"))
+                            error = "A disclosure-group names the panel/div directly containing the sections.";
+                        else if (binding.Default == "true" && !openGroups.Add(group))
+                            error = "At most one accordion binding can default to true.";
+                    }
+                }
+                if (error != null) d.Error(AuiCodes.BadAttributeValue, error, n.Line, n.Column, n.Tag.Length + 1);
+            }
+        }
+
         private static void ValidatePresentationAction(AuiNode n, AuiAttribute a, AuiRepeatInfo repeat, AuiViewInfo info, AuiDiagnosticBag d)
         {
             string error = null;
-            int count = (n.HasAttribute("open-modal") ? 1 : 0) + (n.HasAttribute("close-modal") ? 1 : 0) + (n.HasAttribute("page-link") ? 1 : 0);
+            int count = (n.HasAttribute("open-modal") ? 1 : 0) + (n.HasAttribute("close-modal") ? 1 : 0) + (n.HasAttribute("page-link") ? 1 : 0) + (n.HasAttribute("show-notice") ? 1 : 0) + (n.HasAttribute("hide-notice") ? 1 : 0);
             if (n.Tag != "button" || count != 1)
-                error = "A runtime presentation button must declare exactly one of open-modal, close-modal or page-link.";
+                error = "A runtime presentation button must declare exactly one presentation action (page, modal or notice).";
             else if (repeat != null && (repeat.IsTemplate || repeat.Template == n && repeat.Node.HasAttribute("onselect")))
                 error = "Use presentation actions on a button inside a repeat row, not a pooled template or a row root with onselect.";
+            else if (a.Name == "show-notice" || a.Name == "hide-notice")
+            {
+                AuiNode target = info.Doc.FindById(a.Value);
+                if (target == null || target.Get("notice") != "true" || info.RepeatContaining(target) != null)
+                    error = a.Name + " must name one fixed notice panel.";
+                else if (a.Name == "show-notice" && IsInsideNotice(n, target))
+                    error = "A show-notice button cannot be inside its own notice.";
+            }
             else if (a.Name == "page-link")
             {
                 int matches = 0;
@@ -795,6 +861,8 @@ namespace Armagan.AUI.Core
                 case "open-modal":
                 case "close-modal":
                 case "page-link":
+                case "show-notice":
+                case "hide-notice":
                     if (!ctx.AuthoringOnly) ValidatePresentationAction(n, a, repeat, info, d);
                     break;
                 case "modal-text-from":
@@ -813,17 +881,20 @@ namespace Armagan.AUI.Core
                     break;
                 case "page-select":
                 case "page-nav":
-                case "notice":
-                case "notice-timeout":
-                case "notice-duration":
-                case "show-notice":
-                case "hide-notice":
                     if(!ctx.AuthoringOnly)
                         d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to native imported presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
+                case "notice":
                 case "disclosure":
                 case "disclosure-group":
+                    // Validated together after all typed bindings and IDs are collected.
+                    break;
+                case "notice-timeout":
+                case "notice-duration":
                 case "disclosure-duration":
+                    if (!ctx.AuthoringOnly && (!AuiNum.TryParse(a.Value, out var seconds) || seconds != 0))
+                        d.Error(AuiCodes.BadAttributeValue, a.Name + " supports only zero in typed runtime views; animated/timed presentation is not yet available here.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "page-history":
                 case "page-back":
                 case "page-forward":
