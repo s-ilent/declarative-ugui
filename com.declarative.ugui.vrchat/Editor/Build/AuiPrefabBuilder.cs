@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 50;
+        public const int BuilderVersion = 51;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -410,15 +410,8 @@ namespace Armagan.AUI.Editor
                     DeclarativeUGUI.Editor.HorizonLayout.LimitFlowAxis(w,s.MinWidth,s.MaxWidth,parent.IsRow,parent.Align,shrink,ref minW,ref pw,ref fw);
                     DeclarativeUGUI.Editor.HorizonLayout.LimitFlowAxis(h,s.MinHeight,s.MaxHeight,!parent.IsRow,parent.Align,shrink,ref minH,ref ph,ref fh);
                     DeclarativeUGUI.Editor.HorizonLayout.SetLayoutSize(le,minW,minH,pw,ph,fw,fh);
-                    // For native single-line labels the LayoutGroup must also allocate
-                    // a safe height; TMP's unrounded preferredHeight can be too short.
-                    var label=c.Text[e];
-                    if(n.Tag=="text"&&ph<0&&label!=null&&!label.enableWordWrapping&&label.font!=null)
-                    {
-                        float safe=AuiTextMeasurer.SafeLineHeight(label);
-                        le.minHeight=Mathf.Max(le.minHeight,safe);
-                        le.preferredHeight=Mathf.Max(safe,label.preferredHeight);
-                    }
+                    if(n.Tag=="text")
+                        DeclarativeUGUI.Editor.HorizonLayout.NativeTextHeight(le,c.Text[e],s);
                 }
             }
             // Wrap after ordinary flow sizing. The actual element retains
@@ -441,7 +434,18 @@ namespace Armagan.AUI.Editor
                 // Keep recursive layout passes connected through the host;
                 // the anchored child ignores the empty native group.
                 Ensure<HorizontalLayoutGroup>(slot.gameObject);
-                DeclarativeUGUI.Editor.HorizonLayout.FlowSlot(rect,Ensure<LayoutElement>(go),slotItem,style,r.Styles[n.Parent.Index]);
+                var parent=r.Styles[n.Parent.Index];
+                var item=Ensure<LayoutElement>(go);
+                if(NativeAuthoring.UsesMeasuredWidthSlot(style,parent))
+                {
+                    var leading=Child(slot,"Measure Leading");
+                    var trailing=Child(slot,"Measure Trailing");
+                    leading.SetAsFirstSibling();
+                    trailing.SetAsLastSibling();
+                    DeclarativeUGUI.Editor.HorizonLayout.MeasuredWidthSlot(rect,item,slotItem,
+                        Ensure<LayoutElement>(leading.gameObject),Ensure<LayoutElement>(trailing.gameObject),style,parent);
+                }
+                else DeclarativeUGUI.Editor.HorizonLayout.FlowSlot(rect,item,slotItem,style,parent);
                 slot.gameObject.SetActive(go.activeSelf);
                 if(c.View!=null)
                 {

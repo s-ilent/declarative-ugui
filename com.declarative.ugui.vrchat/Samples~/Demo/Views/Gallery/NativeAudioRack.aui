@@ -20,7 +20,7 @@
     <NativeChannelStrip id="voice" class="rack-channel" caption="Voice" level="{voiceGain}" muted="{voiceMuted}" on-level-changed="VoiceChanged" on-mute-changed="VoiceMutedChanged"/>
   </panel>
   <panel class="rack-bottom rack-bounded">
-    <text id="status" text="{status}"/>
+    <text id="status" text="{status}" wrap="true" style="width: 80%; margin: 2 0"/>
     <panel class="rack-header">
       <text style="grow: 1">Monitor level</text>
       <slider id="monitor" bind="{monitorGain}" min="0" max="1" style="width: 240; max-width: 180; min-width: 96; shrink: 1; height: 28"/>

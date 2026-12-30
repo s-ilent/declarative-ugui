@@ -127,6 +127,12 @@ namespace DeclarativeUGUI.Editor
                 var id=pair.Key.Split('|')[1];
                 if(baked||!desired.TryGetValue(id,out var owner)||NativeAuthoring.PercentFlowItem(result,owner)||NativeAuthoring.FixedWrapItem(result,owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
                     CheckDelete(pair.Value);
+                else if(owner.Parent==null||!NativeAuthoring.UsesMeasuredWidthSlot(result.Styles[owner.Index],result.Styles[owner.Parent.Index]))
+                    foreach(string role in new[]{"measure-leading","measure-trailing"})
+                    {
+                        var part=FindPart(pair.Value,PartName(owner,role));
+                        if(part!=null)CheckDelete(part);
+                    }
             }
             foreach(var pair in betweenGaps)
             {
@@ -285,6 +291,10 @@ namespace DeclarativeUGUI.Editor
             if (n.Tag=="text")
             {
                 if (text || go.GetComponent<TextMeshProUGUI>()==null) Label(go,n,s,false);
+                if(!baked&&layout&&n.Parent!=null&&go.GetComponent<LayoutElement>() is LayoutElement item)
+                {
+                    Record(item);HorizonLayout.NativeTextHeight(item,go.GetComponent<TextMeshProUGUI>(),s);Dirty(item);
+                }
             }
             else if (n.Tag=="slider") BuildSlider(n,go,s,layout,visual,control);
             else if (n.Tag=="progress") BuildProgress(n,go,s,layout,visual,control);
@@ -441,7 +451,23 @@ namespace DeclarativeUGUI.Editor
                     // layout for an anchored child. Record before switching modes.
                     var slotGroup=Ensure<HorizontalLayoutGroup>(slot);
                     Record(rect);
-                    HorizonLayout.FlowSlot(rect,item,slotItem,style,s);
+                    if(NativeAuthoring.UsesMeasuredWidthSlot(style,s))
+                    {
+                        var leading=Ensure<LayoutElement>(Part(slot,c,"measure-leading"));
+                        var trailing=Ensure<LayoutElement>(Part(slot,c,"measure-trailing"));
+                        Order(slot.transform,new List<Transform>{leading.transform,rect,trailing.transform});
+                        HorizonLayout.MeasuredWidthSlot(rect,item,slotItem,leading,trailing,style,s);
+                        Dirty(leading);Dirty(trailing);
+                    }
+                    else
+                    {
+                        foreach(string role in new[]{"measure-leading","measure-trailing"})
+                        {
+                            var part=FindPart(slot,PartName(c,role));
+                            if(part!=null){CheckDelete(part);Delete(part);}
+                        }
+                        HorizonLayout.FlowSlot(rect,item,slotItem,style,s);
+                    }
                     Dirty(slotGroup);
                     Record(slot);slot.SetActive(child.activeSelf);
                     Dirty(slot);Dirty(rect);Dirty(item);Dirty(slotItem);

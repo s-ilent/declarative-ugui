@@ -47,6 +47,21 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void MeasuredPercentageWidthRequiresAnAllocatedColumn()
+        {
+            const string markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"" style=""align: center""><text id=""copy"" wrap=""true"" style=""width: 75%; margin: 2 0 6"">Responsive help text.</text></view>";
+            var r=Compile(markup);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsTrue(NativeAuthoring.UsesMeasuredWidthSlot(r.Styles[r.Doc.FindById("copy").Index],r.Styles[r.Doc.Root.Index]));
+            foreach(var invalid in new[]{
+                markup.Replace("margin: 2 0 6","margin: 2 5 6"),
+                markup.Replace("width: 75%","width: 75%; grow: 1"),
+                markup.Replace("width: 75%","width: 75%; min-width: 20"),
+                markup.Replace("align: center","flex-direction: row; align: center")})
+                Assert.IsTrue(Compile(invalid).HasErrors,invalid);
+        }
+
+        [Test]
         public void NativeFlowSlotsAcceptCrossPercentAndMargins()
         {
             const string markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"">
@@ -502,7 +517,7 @@ namespace DeclarativeUGUI.Tests
         [Test]
         public void UnsupportedNativePropertiesAndDuplicateIdsAreErrors()
         {
-            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""x"" style=""offset: 1 2; width: 50%""/><text id=""x"">Text</text></view>");
+            var r=Compile(@"<view name=""Test"" id=""root""><panel id=""x"" style=""offset: 1 2; width: 50%; margin: 0 5""/><text id=""x"">Text</text></view>");
             Assert.IsTrue(r.HasErrors);
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI011"&&d.Line==1&&d.Column>0));
             Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI028"));

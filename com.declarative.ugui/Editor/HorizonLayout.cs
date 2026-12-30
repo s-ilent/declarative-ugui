@@ -7,6 +7,7 @@
 // Modified: operate on existing objects/components, caller supplies Undo and resolved AUI values.
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using Armagan.AUI.Core;
 
 namespace DeclarativeUGUI.Editor
@@ -200,6 +201,45 @@ namespace DeclarativeUGUI.Editor
             preferred=Mathf.Min(size.Value,max.Value);
             minimum=NativeAuthoring.Fixed(min)?min.Value:shrink?Mathf.Max(0,Mathf.Min(minimum,preferred)):preferred;
             flexible=0;
+        }
+
+        // Preserve a safe single-line minimum but leave the actual preferred
+        // height to TMP. A baked preferredHeight masks later multiline, rich,
+        // translated or bound text measurements.
+        public static void NativeTextHeight(LayoutElement item,TextMeshProUGUI label,AuiResolvedStyle style)
+        {
+            if(label==null||label.font==null||item.ignoreLayout||
+                style.Height.IsSet&&!style.Height.IsAuto||style.MaxHeight.IsSet)return;
+            float floor=Mathf.Ceil(label.GetPreferredValues("Mg",Mathf.Infinity,Mathf.Infinity).y+1f);
+            item.minHeight=Mathf.Max(item.minHeight,floor);
+            item.preferredHeight=-1;
+        }
+
+        // Three flexible children with zero width bases split the allocated
+        // content width exactly. The horizontal group then forwards the
+        // measured vertical preferred size to the outer column.
+        public static void MeasuredWidthSlot(RectTransform rect,LayoutElement item,LayoutElement slot,
+            LayoutElement leading,LayoutElement trailing,AuiResolvedStyle s,AuiResolvedStyle parent)
+        {
+            var group=slot.GetComponent<HorizontalLayoutGroup>();
+            Flow(group,parent);
+            group.padding=new RectOffset(0,0,(int)s.Margin.Top,(int)s.Margin.Bottom);
+            group.spacing=0;
+            group.childAlignment=TextAnchor.UpperLeft;
+            float fraction=s.Width.Value/100f;
+            float align=parent.Align=="center"?.5f:parent.Align=="end"?1f:0f;
+            float before=(1-fraction)*align;
+            SetLayoutSize(leading,0,0,0,0,before,0);
+            SetLayoutSize(trailing,0,0,0,0,1-fraction-before,0);
+            SetLayoutSize(slot,0,-1,0,-1,1,-1);
+            item.ignoreLayout=false;
+            item.minWidth=item.preferredWidth=0;
+            item.flexibleWidth=fraction;
+            item.flexibleHeight=0;
+            rect.anchorMin=rect.anchorMax=new Vector2(0,1);
+            rect.pivot=new Vector2(.5f,.5f);
+            rect.localRotation=Quaternion.identity;rect.localScale=Vector3.one;
+            var pos=rect.anchoredPosition3D;pos.z=0;rect.anchoredPosition3D=pos;
         }
 
         // The outer layout element owns flow; the original control retains its

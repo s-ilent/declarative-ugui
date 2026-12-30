@@ -28,5 +28,5 @@
     <text id="renameLabel" class="setting-label">New preset</text>
     <input id="newPreset" class="field field-skin" placeholder="Enter a name" maxlength="32"/>
   </panel>
-  <text id="note" class="muted">Native TMP controls; wire UnityEvents on a scene instance.</text>
+  <text id="note" class="muted" wrap="true" style="width: 80%; margin: 4 0">Native TMP controls retain their events when the panel is regenerated. This help text wraps to the available width and grows vertically without a fixed height.</text>
 </view>

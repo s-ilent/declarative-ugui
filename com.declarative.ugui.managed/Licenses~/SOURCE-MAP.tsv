@@ -3,7 +3,7 @@ Editor/Armagan.AUI.Managed.Editor.asmdef	-	new	MPL-2.0	164ed541f7391a230f24fe8fa
 Editor/AuiEditorEnv.cs	AUI/Editor/AuiEditorEnv.cs	modified	MPL-2.0	10ae5f2c729ad94af6958b4f9006b51a909ae7bec233c861e1150c65b9fa55bc
 Editor/Build/AuiBuildReport.cs	AUI/Editor/Build/AuiBuildReport.cs	modified	MPL-2.0	e2738c3aa925b985661348a923668b32aacda00b5152c09c212d90ff5a6b0be8
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	modified	MPL-2.0	a8c89f604e18d2f55952cf1b62f58f182c3ab2d4d298926fd1c236a75e891638
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	ac0018eb3f4e327bd8c5d4fc9cbf9e58f257636be805b3424915f9361d7ad720
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	c318b04a907165d25df0a8026bb02bf138f1b750131010f8a39126b3d79aad30
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	2847f6616ba49299d949cc3b73815cda91d0889dd1ccdc2f3ac672f17c0d884f
 Editor/Build/ImportedRuntimeBackend.cs	-	modified	MPL-2.0	39920306414dccc15f9ae23b320368896b69e11826304bf9418a208a811b932e
 Editor/Build/RuntimeBuildQueue.cs	-	modified	MPL-2.0	13bf872b3110af56508a142d608a7791ce04adf7f4f90be24170cf447fd4aae2
@@ -79,7 +79,7 @@ Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	777b30e
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	d19b63d94a2c3b27f967c7c9965e2b3bd9a309ee8508fc9dfc6e5083550b82ad
 Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	07f834b35e35964bde04f4e03e7c78baea86fd99e316241bbae45634833ecb76
 Runtime/Shaders/AuiCircleMask.shader	AUI/Runtime/Shaders/AuiCircleMask.shader	modified	MPL-2.0	5c93c9ebeb04aa245973a3c58bbd32bcbb9792bdc5b306a4ca8927efb820eafd
-Samples~/Demo/ManagedAudioRack.aui	-	modified	MPL-2.0	2361fc09206700489fec122c740e948a7bcfd8ee30ef131f1927ae91cb587852
+Samples~/Demo/ManagedAudioRack.aui	-	modified	MPL-2.0	a348f2017338d0f2a3bc3c88bd1394ba6c62576b3bed806c55308bb5e6d7d5f6
 Samples~/Demo/ManagedAudioRack.aui.meta	-	new	MPL-2.0	740ec5209b7e371c0f40919527ee052454c9adf492faaa0383aedbeb548bb06b
 Samples~/Demo/ManagedAudioRack.cs.txt	-	modified	MPL-2.0	dcada5db8e32998c5a30e27d8ebdf4c016bbb0908ef25de232ef05a3c394a419
 Samples~/Demo/ManagedAudioRack.cs.txt.meta	-	new	MPL-2.0	43c52429607047ba36ef03451ab9e6a6a0d2fa73ade91a98078d6cdb8c93e524

@@ -158,8 +158,24 @@ namespace Armagan.AUI.Editor
                 bool delegated=outer!=null&&inner!=null&&!inner.ignoreLayout&&group!=null&&
                     outer.minWidth<0&&outer.minHeight<0&&outer.preferredWidth<0&&outer.preferredHeight<0&&
                     outer.flexibleWidth<0&&outer.flexibleHeight<0&&group.childControlWidth&&group.childControlHeight;
+                bool measured=false;
+                if(outer!=null&&inner!=null&&!inner.ignoreLayout&&group!=null&&
+                    outer.minWidth==0&&outer.preferredWidth==0&&outer.flexibleWidth==1&&
+                    outer.minHeight<0&&outer.preferredHeight<0&&outer.flexibleHeight<0&&
+                    slot.transform.childCount==3&&slot.transform.GetChild(1)==item.transform)
+                {
+                    var leading=slot.transform.GetChild(0).GetComponent<LayoutElement>();
+                    var trailing=slot.transform.GetChild(2).GetComponent<LayoutElement>();
+                    measured=leading!=null&&trailing!=null&&!leading.ignoreLayout&&!trailing.ignoreLayout&&
+                        leading.GetComponent<Graphic>()==null&&trailing.GetComponent<Graphic>()==null&&
+                        inner.minWidth==0&&inner.preferredWidth==0&&inner.flexibleWidth>0&&
+                        leading.minWidth==0&&leading.preferredWidth==0&&leading.flexibleWidth>=0&&
+                        trailing.minWidth==0&&trailing.preferredWidth==0&&trailing.flexibleWidth>=0&&
+                        Mathf.Abs(leading.flexibleWidth+inner.flexibleWidth+trailing.flexibleWidth-1)<.0001f&&
+                        group.childControlWidth&&group.childControlHeight&&!group.childForceExpandWidth;
+                }
                 if(!used.Add(slot)||item==null||item.transform.parent!=slot.transform||
-                    outer==null||outer.ignoreLayout||inner==null||(!inner.ignoreLayout&&!delegated)||
+                    outer==null||outer.ignoreLayout||inner==null||(!inner.ignoreLayout&&!delegated&&!measured)||
                     slot.activeSelf!=item.activeSelf||slot.GetComponent<Graphic>()!=null)
                     errors.Add(prefix+"Invalid native flow slot at element "+e);
             }

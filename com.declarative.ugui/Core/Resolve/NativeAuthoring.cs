@@ -362,6 +362,11 @@ namespace Armagan.AUI.Core
         // structural roots, or independently animated/parked slot geometry.
         // A single-child native group forwards intrinsic measurements with
         // integral RectOffset margins. Percentage slots still need anchors.
+        // A vertical flow can allocate an exact percentage width before
+        // measuring the child's preferred height in Unity's vertical pass.
+        public static bool UsesMeasuredWidthSlot(AuiResolvedStyle s,AuiResolvedStyle parent)
+            =>!parent.IsRow&&s.Width.IsPercent&&(!s.Height.IsSet||s.Height.IsAuto);
+
         public static bool UsesIntrinsicMarginSlot(AuiResolvedStyle s,AuiResolvedStyle parent)
         {
             if(!HasMargin(s)||s.Width.IsPercent||s.Height.IsPercent)return false;
@@ -393,8 +398,24 @@ namespace Armagan.AUI.Core
             var main=parent.IsRow?s.Width:s.Height;
             var cross=parent.IsRow?s.Height:s.Width;
             bool intrinsic=UsesIntrinsicMarginSlot(s,parent);
-            if(main.IsPercent||Fixed(main)&&main.Value<=0||!Fixed(main)&&!intrinsic)
-                Error(r,n,"DUI028","Native flow slots need a positive fixed main-axis basis or integral margins with intrinsic sizing. Main-axis percentages require baked layout.");
+            bool measured=UsesMeasuredWidthSlot(s,parent);
+            if(main.IsPercent||Fixed(main)&&main.Value<=0||!Fixed(main)&&!intrinsic&&!measured)
+                Error(r,n,"DUI028","Native flow slots need a positive fixed main-axis basis, integral intrinsic margins or a percentage-width auto-height item in a column.");
+            if(measured)
+            {
+                if(!(n.Tag=="text"||n.Tag=="panel"||n.Tag=="div")||
+                    s.Grow!=0||s.Number("shrink",0)!=0||s.MaxHeight.IsSet||
+                    m.Left!=0||m.Right!=0||m.Top!=Math.Round(m.Top)||m.Bottom!=Math.Round(m.Bottom)||
+                    !AllocatedAxis(r,host,true)||s.Has("offset"))
+                    Error(r,n,"DUI028","Percentage-width auto-height slots need text or a panel in an allocated column, no horizontal margins, integral vertical margins, and no grow/shrink or maximum height.");
+                if(n.Tag=="panel"||n.Tag=="div")
+                    foreach(var child in n.Children)
+                    {
+                        var cs=r.Styles[child.Index];
+                        if(SpaceBetweenItem(child,cs)&&!s.IsRow&&(cs.Height.IsPercent||cs.Grow>0))
+                            Error(r,child,"DUI028","An auto-height percentage-width panel cannot derive its height from a percentage-height or growing child.");
+                    }
+            }
             if(cross.IsPercent)
             {
                 if(cross.Value<=0||cross.Value>100||
