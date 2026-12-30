@@ -134,7 +134,7 @@ namespace Armagan.AUI.Core
                     ValidateFlowSlot(r,n,s);
                 var pad = s.Padding;
                 if (pad.Top != Math.Round(pad.Top) || pad.Right != Math.Round(pad.Right) || pad.Bottom != Math.Round(pad.Bottom) || pad.Left != Math.Round(pad.Left)) Error(r,n,"DUI015","Native RectOffset padding requires integral units.");
-                if (s.Justify == "space-between") Error(r,n,"DUI016","Native groups cannot distribute space-between; use growing spacers.");
+                if (s.Justify == "space-between") ValidateSpaceBetween(r,n,s);
                 if(n.Parent!=null)
                 {
                     var parent=r.Styles[n.Parent.Index];
@@ -167,6 +167,34 @@ namespace Armagan.AUI.Core
             NativePageGroups.Validate(r,baked);
             NativeModal.Validate(r,baked);
         }
+        // Only ordinary direct flow items take part; overlays and parked
+        // holders must not introduce invisible extra gaps.
+        public static bool SpaceBetweenItem(AuiNode n,AuiResolvedStyle s)
+            => !s.IsAbsolute&&s.Anchor=="none"&&n.Tag!="modal"&&n.Tag!="page"&&
+                n.Tag!="template"&&n.Tag!="option"&&n.Tag!="empty"&&!NativeTooltip.IsTooltip(n);
+
+        public static void ValidateSpaceBetween(AuiCompileResult r,AuiNode n,AuiResolvedStyle s)
+        {
+            if(!(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="page"||n.Tag=="modal")||
+                s.Wrap||Keep(n,"layout")||s.Gap<0)
+            {
+                Error(r,n,"DUI016","Native space-between needs a generated, non-wrapping view, panel, div, page or modal flow with nonnegative gap.");
+                return;
+            }
+            for(var p=n.Parent;p!=null;p=p.Parent)
+                if(p.Tag=="repeat"||p.Tag=="template")
+                {Error(r,n,"DUI016","Native space-between is not supported inside repeat or parked template subtrees.");break;}
+            foreach(var child in n.Children)
+            {
+                var cs=r.Styles[child.Index];
+                if(!SpaceBetweenItem(child,cs))continue;
+                if(child.Tag=="repeat"||Keep(child,"layout")||Keep(child,"active")||
+                    NativeLifecycle.Uses(child,cs)||
+                    (child.Tag=="spacer"&&!child.HasAttribute("size")&&!cs.Has("grow")&&!cs.Width.IsSet&&!cs.Height.IsSet))
+                    Error(r,child,"DUI016","Space-between needs ordinary source-owned flow children; put repeats or lifecycle targets in a containing panel and use explicit spacer sizes or grow.");
+            }
+        }
+
         public static bool HasMargin(AuiResolvedStyle s)
         {
             var m=s.Margin;

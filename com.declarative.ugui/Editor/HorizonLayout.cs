@@ -211,7 +211,7 @@ namespace DeclarativeUGUI.Editor
         }
         public static void Flow(HorizontalOrVerticalLayoutGroup group, AuiResolvedStyle s)
         {
-            group.spacing = s.Gap;
+            group.spacing = s.Justify=="space-between"?0:s.Gap;
             group.padding = Padding(s);
             group.childAlignment = Anchor(s);
             group.childControlWidth = true;
@@ -224,6 +224,16 @@ namespace DeclarativeUGUI.Editor
             var reverse = serialized.FindProperty("m_ReverseArrangement");
             if (reverse != null && reverse.boolValue) { reverse.boolValue = false; serialized.ApplyModifiedProperties(); }
         }
+        // Native groups share spare main-axis space among equally flexible gaps.
+        // An inactive first gap avoids leading space; authored gap is the minimum.
+        public static void BetweenGap(LayoutElement gap,AuiResolvedStyle parent,bool active,bool distribute)
+        {
+            float size=parent.Gap, flex=distribute?1:0;
+            SetLayoutSize(gap,parent.IsRow?size:0,parent.IsRow?0:size,
+                parent.IsRow?size:0,parent.IsRow?0:size,parent.IsRow?flex:0,parent.IsRow?0:flex);
+            gap.gameObject.SetActive(active);
+        }
+
         public static void Grid(GridLayoutGroup grid, AuiResolvedStyle s, Vector2 cell)
         {
             grid.cellSize = cell;

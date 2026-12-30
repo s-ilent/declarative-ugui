@@ -61,6 +61,8 @@ namespace Armagan.AUI.Managed
         // Optional outer layout slot. Registered elements remain the original
         // controls and their IDs are unchanged.
         [HideInInspector] public GameObject[] nativeFlowSlots;
+        // Optional native space-between gaps, indexed by the following flow item.
+        [HideInInspector] public LayoutElement[] nativeBetweenGaps;
         [HideInInspector] public RectTransform[] elemRects;
         [HideInInspector] public CanvasGroup[] elemGroups;
         [HideInInspector] public Image[] elemBg;
@@ -775,6 +777,34 @@ namespace Armagan.AUI.Managed
             if(on&&slot!=null&&!slot.activeSelf)slot.SetActive(true);
             if(elemObjects[e].activeSelf!=on)elemObjects[e].SetActive(on);
             if(!on&&slot!=null&&slot.activeSelf)slot.SetActive(false);
+            if(nativeBetweenGaps!=null&&e>=0&&e<nativeBetweenGaps.Length&&nativeBetweenGaps[e]!=null&&layParent!=null&&e<layParent.Length)
+                RefreshNativeBetween(layParent[e]);
+        }
+
+        // Unity owns measurement, shrink and surplus distribution. Only gap
+        // participation changes, using the existing linked children.
+        private void RefreshNativeBetween(int parent)
+        {
+            if(parent<0||nativeBetweenGaps==null||nativeBetweenGaps.Length!=elemObjects.Length||
+                layFirstChild==null||parent>=layFirstChild.Length||layNextSibling==null||
+                layGrow==null||layFlags==null)return;
+            bool distribute=true;
+            for(int c=layFirstChild[parent];c>=0;c=layNextSibling[c])
+                if(nativeBetweenGaps[c]!=null&&elemObjects[c]!=null&&elemObjects[c].activeSelf&&layGrow[c]>0)
+                    {distribute=false;break;}
+            bool seen=false,row=(layFlags[parent]&LF_ROW)!=0;
+            float flex=distribute?1f:0f;
+            for(int c=layFirstChild[parent];c>=0;c=layNextSibling[c])
+            {
+                LayoutElement gap=nativeBetweenGaps[c];
+                if(gap==null)continue;
+                bool visible=elemObjects[c]!=null&&elemObjects[c].activeSelf;
+                bool active=visible&&seen;
+                if(gap.gameObject.activeSelf!=active)gap.gameObject.SetActive(active);
+                if(row){if(gap.flexibleWidth!=flex)gap.flexibleWidth=flex;}
+                else if(gap.flexibleHeight!=flex)gap.flexibleHeight=flex;
+                if(visible)seen=true;
+            }
         }
 
         public void SetActiveElem(int elem, bool on)

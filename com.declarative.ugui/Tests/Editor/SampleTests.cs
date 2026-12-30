@@ -117,9 +117,15 @@ namespace DeclarativeUGUI.Tests
                 input.text="Quiet mix";dropdown.value=0;Assert.AreEqual(2,changes);Assert.AreEqual("Mono",dropdown.captionText.text);
                 foreach(var control in new[]{input.transform,empty.transform,dropdown.transform})Inside(panel,(RectTransform)control);
                 var oldWidth=((RectTransform)input.transform).rect.width;var cr=(RectTransform)canvas.transform;
+                var nameRow=Find(instance,"nameRow");
+                var gap=nameRow.GetComponentsInChildren<LayoutElement>(true).Single(x=>x.name=="DUIPART|presetName|between-gap");
+                Assert.IsTrue(gap.gameObject.activeSelf);
+                float oldGap=((RectTransform)gap.transform).rect.width;
                 cr.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,620);
                 Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(panel);Canvas.ForceUpdateCanvases();
-                Assert.Greater(((RectTransform)input.transform).rect.width,oldWidth);Assert.AreEqual("Quiet mix",input.text);Assert.AreEqual(0,dropdown.value);
+                Assert.AreEqual(oldWidth,((RectTransform)input.transform).rect.width,.1f);
+                Assert.AreEqual(oldGap+100,((RectTransform)gap.transform).rect.width,.5f);
+                Assert.AreEqual("Quiet mix",input.text);Assert.AreEqual(0,dropdown.value);
             }
             finally{UnityEngine.Object.DestroyImmediate(instance);}
         }

@@ -30,6 +30,8 @@ namespace DeclarativeUGUI.Editor
         readonly List<GameObject> obsolete = new List<GameObject>();
         readonly Dictionary<string,GameObject> flowSlots=new Dictionary<string,GameObject>(StringComparer.Ordinal);
         readonly HashSet<GameObject> retainedSlots=new HashSet<GameObject>();
+        readonly Dictionary<string,GameObject> betweenGaps=new Dictionary<string,GameObject>(StringComparer.Ordinal);
+        readonly HashSet<GameObject> retainedGaps=new HashSet<GameObject>();
         public HierarchyWriter(string path, AuiCompileResult result, bool undo, TMP_FontAsset defaultFont = null, string sourceGuid = null, UnityEditor.AssetImporters.AssetImportContext importContext = null)
         {
             if (result.HasErrors) throw new InvalidOperationException("Cannot emit a view with diagnostics.");
@@ -86,6 +88,11 @@ namespace DeclarativeUGUI.Editor
                         if(flowSlots.ContainsKey(child.name))throw new InvalidOperationException("Duplicate native flow slot "+child.name);
                         flowSlots.Add(child.name,child);
                     }
+                    if(child.name.EndsWith("|between-gap",StringComparison.Ordinal))
+                    {
+                        if(betweenGaps.ContainsKey(child.name))throw new InvalidOperationException("Duplicate native distribution gap "+child.name);
+                        betweenGaps.Add(child.name,child);
+                    }
                     Collect(child.transform);
                 }
                 // Hand-authored children and nested prefab interiors are opaque.
@@ -99,7 +106,7 @@ namespace DeclarativeUGUI.Editor
         }
         public void Preflight(GameObject root)
         {
-            existing.Clear(); obsolete.Clear();flowSlots.Clear();retainedSlots.Clear();
+            existing.Clear(); obsolete.Clear();flowSlots.Clear();retainedSlots.Clear();betweenGaps.Clear();retainedGaps.Clear();
             if (root == null) return;
             if ((root.name != RootName && FindPart(root,SourceMarker)==null) || !(root.transform is RectTransform)) throw new InvalidOperationException("Output root belongs to a different source or root ID. Do not rename generated objects.");
             Collect(root.transform);
@@ -119,6 +126,14 @@ namespace DeclarativeUGUI.Editor
             {
                 var id=pair.Key.Split('|')[1];
                 if(baked||!desired.TryGetValue(id,out var owner)||!NativeAuthoring.NeedsFlowSlot(result.Styles[owner.Index]))
+                    CheckDelete(pair.Value);
+            }
+            foreach(var pair in betweenGaps)
+            {
+                var id=pair.Key.Split('|')[1];
+                if(baked||!desired.TryGetValue(id,out var owner)||owner.Parent==null||
+                    result.Styles[owner.Parent.Index].Justify!="space-between"||
+                    !NativeAuthoring.SpaceBetweenItem(owner,result.Styles[owner.Index]))
                     CheckDelete(pair.Value);
             }
             foreach (var n in result.Doc.Nodes)
@@ -215,6 +230,8 @@ namespace DeclarativeUGUI.Editor
             // Retire obsolete generated slots only after moving surviving controls.
             foreach(var slot in flowSlots.Values)
                 if(slot!=null&&!retainedSlots.Contains(slot))Delete(slot);
+            foreach(var gap in betweenGaps.Values)
+                if(gap!=null&&!retainedGaps.Contains(gap))Delete(gap);
             // Adding graphics/layout components may initialize a RectTransform. Finalize
             // the root dimensions AFTER creation; children must lay out against this size.
             if (manageRootSize) SetRootSize(rect,authoredSize,false);
@@ -359,6 +376,7 @@ namespace DeclarativeUGUI.Editor
                 else if(mask!=null){Record(mask);mask.enabled=false;Dirty(mask);}
             }
             var ordered=new List<Transform>();
+            var between=new List<KeyValuePair<AuiNode,Transform>>();
             foreach (var c in n.Children)
             {
                 if(n.Tag=="select") continue; // options are native dropdown data
@@ -392,6 +410,27 @@ namespace DeclarativeUGUI.Editor
                     ordered.Add(slot.transform);
                 }
                 else ordered.Add(child.transform);
+                if(!baked&&s.Justify=="space-between"&&NativeAuthoring.SpaceBetweenItem(c,style))
+                    between.Add(new KeyValuePair<AuiNode,Transform>(c,ordered[ordered.Count-1]));
+            }
+            if(between.Count>0)
+            {
+                bool distribute=!between.Any(x=>x.Value.gameObject.activeSelf&&result.Styles[x.Key.Index].Grow>0);
+                bool seen=false;
+                foreach(var x in between)
+                {
+                    string name=PartName(x.Key,"between-gap");
+                    if(!betweenGaps.TryGetValue(name,out var gap))gap=New(name,childParent);
+                    else Reparent(gap.transform,childParent);
+                    retainedGaps.Add(gap);
+                    var item=Ensure<LayoutElement>(gap);
+                    bool visible=x.Value.gameObject.activeSelf;
+                    Record(gap);
+                    HorizonLayout.BetweenGap(item,s,visible&&seen,distribute);
+                    Dirty(item);Dirty(gap);
+                    if(visible)seen=true;
+                    ordered.Insert(ordered.IndexOf(x.Value),gap.transform);
+                }
             }
             Order(childParent,ordered);
             if (visual && n.Tag!="text" && n.Tag!="spacer" && n.Tag!="prefab" && n.Tag!="image" && n.Tag!="rawimage" && n.Tag!="slider")

@@ -2,15 +2,16 @@
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; gap: 12; }
-    .rack-header { flex-direction: row; align: center; gap: 12; }
+    .rack-header { flex-direction: row; align: center; gap: 12; justify: space-between; }
     .rack-bounded { max-width: 640; }
-    .rack-title { grow: 1; shrink: 1; }
+    .rack-title { shrink: 1; min-width: 100; }
     .rack-pair { flex-direction: row; align: stretch; gap: 12; grow: 1; }
     .rack-channel { grow: 1; shrink: 1; min-width: 172; }
     .rack-bottom { background: sprite(Rounded8) var(--panel); padding: 12; align: stretch; gap: 6; }
   </style>
-  <panel class="rack-header rack-bounded">
+  <panel id="rackHeader" class="rack-header rack-bounded">
     <text class="title rack-title">Listening room mixer</text>
+    <text id="musicMutedChip" if="{musicMuted}" class="hint" style="width: 78">Music muted</text>
     <button id="reset" onclick="ResetMix" style="width: 108; height: 36">Reset mix</button>
   </panel>
   <text class="hint">Music and voice / local monitor mix</text>

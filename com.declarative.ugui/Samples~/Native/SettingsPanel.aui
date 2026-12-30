@@ -1,9 +1,9 @@
 <view name="SettingsPanel" id="settingsRoot" width="520" height="300">
   <link href="Common.auis"/>
   <style>
-    .setting { flex-direction: row; align: center; gap: 12; height: 42; }
+    .setting { flex-direction: row; align: center; justify: space-between; gap: 12; height: 42; }
     .setting-label { width: 138; font-size: 17; }
-    .field { grow: 1; height: 38; padding: 4 10; background: #263748; radius: 4; border: #446F81; font-size: 17; }
+    .field { width: 260; min-width: 100; shrink: 1; height: 38; padding: 4 10; background: #263748; radius: 4; border: #446F81; font-size: 17; }
   </style>
   <text id="title" class="heading">Audio settings</text>
   <panel id="nameRow" class="setting">

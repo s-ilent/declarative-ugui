@@ -41,6 +41,33 @@ namespace DeclarativeUGUI.Tests
             var c=canvasGo.GetComponent<Canvas>();c.renderMode=RenderMode.WorldSpace;return c;
         }
         [Test]
+        public void SpaceBetweenRegenerationRetainsControlsAndRemovesObsoleteGaps()
+        {
+            const string markup=@"<view name=""Regen"" id=""root"" width=""400"" height=""180""><panel id=""row"" style=""flex-direction: row; width: 300; height: 40; justify: space-between; gap: 10""><button id=""first"" style=""width: 50"">First</button><button id=""middle"" hidden=""true"" style=""width: 60"">Middle</button><button id=""last"" style=""width: 70"">Last</button><panel id=""overlay"" style=""position: absolute; left: 0; top: 0; width: 5; height: 5""/></panel></view>";
+            Write(markup);
+            var canvas=MakeCanvas();
+            var root=PrefabAuthoring.ApplyToCanvas(path,canvas);
+            var first=Find(root,"first");var last=Find(root,"last");
+            var row=(RectTransform)Find(root,"row").transform;
+            LayoutElement Gap(string id)=>row.GetComponentsInChildren<LayoutElement>(true).Single(x=>x.name=="DUIPART|"+id+"|between-gap");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+            var lastGap=Gap("last");
+            Assert.IsFalse(Gap("first").gameObject.activeSelf);Assert.IsFalse(Gap("middle").gameObject.activeSelf);
+            Assert.AreEqual(180,((RectTransform)lastGap.transform).rect.width,.05f);
+            Write(markup.Replace(@" hidden=""true""",""));
+            Assert.AreSame(root,PrefabAuthoring.ApplyToCanvas(path,canvas));
+            LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+            Assert.AreSame(lastGap,Gap("last"));
+            Assert.AreEqual(60,((RectTransform)Gap("middle").transform).rect.width,.05f);
+            Assert.AreEqual(60,((RectTransform)lastGap.transform).rect.width,.05f);
+            Write(markup.Replace("justify: space-between","justify: start"));
+            PrefabAuthoring.ApplyToCanvas(path,canvas);
+            Assert.AreSame(first,Find(root,"first"));Assert.AreSame(last,Find(root,"last"));
+            Assert.IsFalse(row.GetComponentsInChildren<LayoutElement>(true).Any(x=>x.name.EndsWith("|between-gap")));
+            Assert.AreEqual(10,row.GetComponent<HorizontalLayoutGroup>().spacing);
+        }
+
+        [Test]
         public void ReferencedRectTransformAssetsImportAsNestedControls()
         {
             var source=new GameObject("StatusChip",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Button));

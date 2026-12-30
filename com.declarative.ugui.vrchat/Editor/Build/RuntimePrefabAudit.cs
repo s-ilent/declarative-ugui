@@ -49,6 +49,7 @@ namespace Armagan.AUI.Editor
                 InspectProcedural(ub,objects,sliders,errors,prefix);
                 InspectTooltips(ub,objects,signals,errors,prefix);
                 InspectFlowSlots(ub,objects,errors,prefix);
+                InspectBetweenGaps(ub,objects,errors,prefix);
                 // Check the actual Udon heap, not just the editor proxy, for native parking.
                 if (Read(ub, "layoutEnabled") is bool baked && !baked &&
                     Read(ub, "repeatIsTemplate") is bool[] templates && templates.Any(t => t))
@@ -161,6 +162,43 @@ namespace Armagan.AUI.Editor
                     outer==null||outer.ignoreLayout||inner==null||(!inner.ignoreLayout&&!delegated)||
                     slot.activeSelf!=item.activeSelf||slot.GetComponent<Graphic>()!=null)
                     errors.Add(prefix+"Invalid native flow slot at element "+e);
+            }
+        }
+
+        private static void InspectBetweenGaps(UdonBehaviour ub,GameObject[] objects,List<string> errors,string prefix)
+        {
+            var gaps=Read(ub,"nativeBetweenGaps") as LayoutElement[];
+            if(gaps==null||gaps.Length==0)return;
+            var slots=Read(ub,"nativeFlowSlots") as GameObject[];
+            var parents=Read(ub,"layParent") as int[];
+            var grow=Read(ub,"layGrow") as float[];
+            var flags=Read(ub,"layFlags") as int[];
+            if(gaps.Length!=objects.Length||parents==null||parents.Length!=objects.Length||
+                grow==null||grow.Length!=objects.Length||flags==null||flags.Length!=objects.Length)
+            {errors.Add(prefix+"Invalid native space-between table lengths.");return;}
+            var growing=new HashSet<int>();
+            for(int e=0;e<gaps.Length;e++)
+                if(gaps[e]!=null&&objects[e]!=null&&objects[e].activeSelf&&grow[e]>0)growing.Add(parents[e]);
+            var seen=new HashSet<int>();var used=new HashSet<LayoutElement>();
+            for(int e=0;e<gaps.Length;e++)
+            {
+                var gap=gaps[e];if(gap==null)continue;
+                var owner=slots!=null&&e<slots.Length&&slots[e]!=null?slots[e]:objects[e];
+                int p=parents[e];
+                if(owner==null||p<0||p>=objects.Length||objects[p]==null||
+                    !used.Add(gap)||gap.transform.parent!=owner.transform.parent||
+                    gap.transform.parent!=objects[p].transform||
+                    gap.transform.GetSiblingIndex()!=owner.transform.GetSiblingIndex()-1||
+                    gap.ignoreLayout||gap.GetComponent<Graphic>()!=null)
+                {errors.Add(prefix+"Invalid native space-between gap at element "+e);continue;}
+                bool visible=owner.activeSelf;
+                bool expected=visible&&seen.Contains(p);
+                float flex=growing.Contains(p)?0:1;
+                bool row=(flags[p]&AuiView.LF_ROW)!=0;
+                if(gap.gameObject.activeSelf!=expected||
+                    (row?gap.flexibleWidth:gap.flexibleHeight)!=flex)
+                    errors.Add(prefix+"Invalid native space-between visibility or flexibility at element "+e);
+                if(visible)seen.Add(p);
             }
         }
 

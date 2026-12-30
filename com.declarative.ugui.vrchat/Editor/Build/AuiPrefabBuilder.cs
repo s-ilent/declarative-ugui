@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 44;
+        public const int BuilderVersion = 45;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -285,7 +285,7 @@ namespace Armagan.AUI.Editor
                 {
                     // Preserve layered graphics and the upstream label/icon chrome outside flow.
                     var host=c.ScrollContent.TryGetValue(go,out var scrollContent)?scrollContent.gameObject:go;
-                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
+                    if(c.View!=null&&hasParking&&!parked&&!repeated&&!s.Wrap&&s.Justify!="space-between"&&(n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||n.Tag=="scroll"||n.Tag=="page"||n.Tag=="modal")&&
                         !(n.Tag=="scroll"&&n.Children.Count==1&&n.Children[0].Tag=="repeat"&&Flag(n.Children[0],"virtual")))
                         c.View.nativeCreateHosts[e]=host.transform;
                     foreach(Transform child in host.transform)
@@ -444,6 +444,7 @@ namespace Armagan.AUI.Editor
                     c.View.nativeFlowSlots[e]=slot.gameObject;
                 }
             }
+            ApplyNativeBetween(c);
             if(c.View!=null)
             {
                 c.View.layoutEnabled=false;
@@ -464,6 +465,53 @@ namespace Armagan.AUI.Editor
                 for(int i=0;i<r.Info.Selects.Count;i++) c.View._AuiPlaceNativeSelect(i);
             else
                 foreach(var sel in r.Info.Selects) PositionNativeSelectPreview(c,sel);
+        }
+
+        // Build a gap before each direct flow item, including initially
+        // hidden/first items. Preview uses the identical native lowering.
+        private static void ApplyNativeBetween(Ctx c)
+        {
+            var r=c.R;
+            for(int e=0;e<c.Objects.Length;e++)
+            {
+                int ni=r.Rules.ElemNode[e];
+                if(ni<0||ni>=r.Doc.Nodes.Count||c.Objects[e]==null)continue;
+                var n=r.Doc.Nodes[ni];
+                var s=r.Styles[ni];
+                if(s.Justify!="space-between")continue;
+                var host=c.Objects[e].transform;
+                var members=new List<int>();
+                bool distribute=true;
+                foreach(var child in n.Children)
+                {
+                    var style=r.Styles[child.Index];
+                    if(!NativeAuthoring.SpaceBetweenItem(child,style))continue;
+                    int i=r.Map.Elem(child,0);
+                    if(i<0||i>=c.Objects.Length||c.Objects[i]==null)continue;
+                    var actual=c.Objects[i].transform;
+                    if(actual.parent!=host)actual=actual.parent; // optional flow slot
+                    if(actual==null||actual.parent!=host)continue;
+                    members.Add(i);
+                    if(actual.gameObject.activeSelf&&style.Grow>0)distribute=false;
+                }
+                bool seen=false;
+                foreach(int i in members)
+                {
+                    var actual=c.Objects[i].transform;
+                    if(actual.parent!=host)actual=actual.parent;
+                    var gap=Child(host,"Between Gap "+c.Objects[i].name);
+                    gap.SetSiblingIndex(actual.GetSiblingIndex());
+                    var layout=Ensure<LayoutElement>(gap.gameObject);
+                    bool visible=actual.gameObject.activeSelf;
+                    DeclarativeUGUI.Editor.HorizonLayout.BetweenGap(layout,s,visible&&seen,distribute);
+                    if(visible)seen=true;
+                    if(c.View!=null)
+                    {
+                        if(c.View.nativeBetweenGaps==null)c.View.nativeBetweenGaps=new LayoutElement[c.N];
+                        c.View.nativeBetweenGaps[i]=layout;
+                    }
+                }
+            }
         }
 
         private static void ConfigureVirtualRepeats(Ctx c)
