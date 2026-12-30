@@ -127,7 +127,7 @@ namespace DeclarativeUGUI.Tests
             var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
             Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
             Assert.IsTrue(AuiSdfStyle.HasFeather(r.Styles[r.Doc.FindById("dialogue").Index],out _));
-            var invalid=AuiCompiler.Compile(fixture.Replace("id=""dialogue""","id=""dialogue"" clip=""true"""),"Test.aui",opts);
+            var invalid=AuiCompiler.Compile(fixture.Replace("id=\"dialogue\"","id=\"dialogue\" clip=\"true\""),"Test.aui",opts);
             Assert.IsTrue(invalid.Diagnostics.Items.Any(d=>d.Code=="DUI310"));
         }
 
