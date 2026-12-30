@@ -39,7 +39,7 @@ namespace Armagan.AUI.Core
         public static bool IsNativeControl(AuiNode n)=>n.Tag=="slider"||n.Tag=="toggle"||
             n.Tag=="select"||n.Tag=="input"||n.Tag=="progress";
 
-        public static readonly string[] ControlRoles={"fill","thumb","box","mark","popup","option","selection"};
+        public static readonly string[] ControlRoles={"fill","thumb","box","mark","popup","option","selection","scrollbar-track","scrollbar-thumb"};
         public static bool IsPartDecoration(string property)=>property=="background"||property=="border"||Properties.Contains(property);
         public static bool PartProperty(string name,out string role,out string property)
         {
@@ -57,11 +57,13 @@ namespace Armagan.AUI.Core
             {
                 case "slider": return role=="fill"||role=="thumb";
                 case "progress": return role=="fill";
+                case "scroll": return IsScrollbarPart(role);
                 case "toggle": return role=="box"||role=="mark";
                 case "select": return role=="popup"||role=="option"||role=="selection";
                 default:return false;
             }
         }
+        public static bool IsScrollbarPart(string role)=>role=="scrollbar-track"||role=="scrollbar-thumb";
         // Project already-cascaded declarations to the existing panel recipe.
         public static AuiResolvedStyle Part(AuiResolvedStyle owner,string role)
         {
@@ -276,16 +278,20 @@ namespace Armagan.AUI.Core
                 {
                     var part=Part(s,role);
                     if(part==null)continue;
-                    if(!AllowsPart(n,role)||!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle"&&n.Tag!="select")
-                        Error("Procedural "+role+" decoration requires a matching supported control; runtime parts currently support sliders, progress indicators, toggles and selects.");
+                    if(!AllowsPart(n,role))
+                        Error("Procedural "+role+" decoration requires a matching supported control.");
+                    if(IsScrollbarPart(role)&&(!authoringOnly?r.Doc.Root.Get("backend")!="native":r.Doc.Root.Get("backend")=="baked"))
+                        Error("Procedural scrollbar parts require native layout.");
+                    if(IsScrollbarPart(role)&&part.HasStateRules)
+                        Error("Scrollbar recipes are static; the native Scrollbar owns its own interaction tint.");
                     var partBg=part.Background;
                     if(!partBg.IsSet||partBg.IsNone||partBg.Sprite!=null||partBg.HasMaterial)
                         Error(role+"-background requires an explicit color or gradient.");
                     if(part.Has("box-shadow")&&TryShadows(part.Get("box-shadow"),out var partShadows)&&partShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("Control parts support inset shadows only; wrap in a panel for exterior shadows.");
                     foreach(var state in part.States.Values)
-                        if(!(authoringOnly?SupportsControlState(n,role+"-background"):(n.Tag=="slider"&&(role=="fill"||role=="thumb")||n.Tag=="toggle"&&(role=="box"||role=="mark")||n.Tag=="select"&&(role=="popup"||role=="option"||role=="selection")))||
-                            !AuiBackground.TryParse(state["background"],out var tint)||tint.IsNone||tint.Gradient!=null||tint.Sprite!=null||tint.HasMaterial)
+                        if(!IsScrollbarPart(role)&&(!(authoringOnly?SupportsControlState(n,role+"-background"):(n.Tag=="slider"&&(role=="fill"||role=="thumb")||n.Tag=="toggle"&&(role=="box"||role=="mark")||n.Tag=="select"&&(role=="popup"||role=="option"||role=="selection")))||
+                            !AuiBackground.TryParse(state["background"],out var tint)||tint.IsNone||tint.Gradient!=null||tint.Sprite!=null||tint.HasMaterial))
                             Error("State "+role+"-background must be a plain color on the control's Selectable target.");
                 }
                 if(!authoringOnly&&n.Tag=="option"&&n.Parent!=null&&Part(r.Styles[n.Parent.Index],"option")!=null)

@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 45;
+        public const int BuilderVersion = 46;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -752,7 +752,7 @@ namespace Armagan.AUI.Managed.Editor
                     var sliding=Child(track,"Sliding Area");
                     var handle=Child(sliding,"Handle");
                     DeclarativeUGUI.Editor.HorizonLayout.ScrollbarChrome(scroll,track,track.gameObject.AddComponent<Image>(),
-                        sliding,handle,handle.gameObject.AddComponent<Image>(),track.gameObject.AddComponent<Scrollbar>(),n.Get("scrollbar","auto")!="hidden");
+                        sliding,handle,handle.gameObject.AddComponent<Image>(),track.gameObject.AddComponent<Scrollbar>(),n.Get("scrollbar","auto")!="hidden",true,c.Sdf,s);
                     c.ScrollContent[go]=scrollContent;
                     break;
                 }

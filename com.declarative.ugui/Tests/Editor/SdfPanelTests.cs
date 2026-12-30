@@ -401,6 +401,112 @@ namespace DeclarativeUGUI.Tests
             Assert.IsTrue(AuiCompiler.Compile(fixture.Replace("background: #bde","border: #bde"),"Test.aui",opts).HasErrors);
         }
 
+        [TestCase(true,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Udon)]
+        public void ScrollbarPartsSharePanelGrammarButRejectUnsupportedStates(bool authoring,AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""320"" height=""200"" backend=""native"">
+<style>
+scroll { height: 120; scrollbar-track-background: #223; scrollbar-track-border-radius: 5;
+ scrollbar-thumb-background: linear-gradient(90deg, #345, #678); scrollbar-thumb-border-radius: 4; }
+</style>
+<scroll id=""list""><panel id=""row"" style=""height: 300; background: #333""/></scroll></view>";
+            var opts=new AuiCompileOptions{AuthoringOnly=authoring,RuntimeTarget=target,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var s=r.Styles[r.Doc.FindById("list").Index];
+            Assert.IsNotNull(AuiSdfStyle.Part(s,"scrollbar-track"));
+            Assert.IsNotNull(AuiSdfStyle.Part(s,"scrollbar-thumb").Background.Gradient);
+            foreach(var invalid in new[]{
+                fixture.Replace("scrollbar-track-background: #223;",""),
+                fixture.Replace("</style>","scroll:hover { scrollbar-thumb-background: #fff; }</style>"),
+                fixture.Replace("scrollbar-thumb-border-radius: 4;","scrollbar-thumb-border-radius: 4; scrollbar-thumb-box-shadow: 0 2 3 #0008;"),
+                fixture.Replace("scroll {","panel {").Replace("<scroll id=","<panel id=").Replace("</scroll>","</panel>")})
+                Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ScrollbarFactoryPreservesNativeGeometryWhenRepainting(bool horizontal)
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var root=new GameObject("Scroll",typeof(RectTransform),typeof(ScrollRect));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root,scene);
+                RectTransform Child(string name,Transform parent)
+                {
+                    var go=new GameObject(name,typeof(RectTransform));
+                    go.transform.SetParent(parent,false);
+                    return (RectTransform)go.transform;
+                }
+                var scroll=root.GetComponent<ScrollRect>();
+                scroll.horizontal=horizontal;scroll.vertical=!horizontal;
+                var track=Child("Track",root.transform);
+                var area=Child("Slide",track);
+                var handle=Child("Handle",area);
+                var trackImage=track.gameObject.AddComponent<Image>();
+                var handleImage=handle.gameObject.AddComponent<Image>();
+                var bar=track.gameObject.AddComponent<Scrollbar>();
+                var painter=new SdfPanelMaterials("Scrollbar fixture",preview:true);
+                var style=new AuiResolvedStyle();
+                style.Values["scrollbar-track-background"]="#223";
+                style.Values["scrollbar-track-border-radius"]="5";
+                style.Values["scrollbar-thumb-background"]="linear-gradient(90deg, #345, #678)";
+                style.Values["scrollbar-thumb-border-radius"]="4";
+                HorizonLayout.ScrollbarChrome(scroll,track,trackImage,area,handle,handleImage,bar,true,true,painter,style);
+                Assert.AreSame(bar,horizontal?scroll.horizontalScrollbar:scroll.verticalScrollbar);
+                Assert.IsNull(horizontal?scroll.verticalScrollbar:scroll.horizontalScrollbar);
+                Assert.AreSame(handle,bar.handleRect);
+                Assert.AreSame(handleImage,bar.targetGraphic);
+                Assert.IsNull(trackImage.sprite);Assert.IsNull(handleImage.sprite);
+                var trackMaterial=trackImage.material;
+                var handleMaterial=handleImage.material;
+                var min=track.offsetMin;var max=track.offsetMax;
+                bar.size=.25f;bar.SetValueWithoutNotify(.4f);
+                var handleMin=handle.anchorMin;var handleMax=handle.anchorMax;
+                HorizonLayout.PaintScrollbarChrome(trackImage,handleImage,painter,style);
+                Assert.AreSame(trackMaterial,trackImage.material);
+                Assert.AreSame(handleMaterial,handleImage.material);
+                Assert.AreEqual(min,track.offsetMin);Assert.AreEqual(max,track.offsetMax);
+                Assert.AreEqual(handleMin,handle.anchorMin);Assert.AreEqual(handleMax,handle.anchorMax);
+                Assert.AreEqual(.4f,bar.value,.0001f);
+                HorizonLayout.PaintScrollbarChrome(trackImage,handleImage,painter,new AuiResolvedStyle());
+                Assert.AreNotSame(trackMaterial,trackImage.material);
+                Assert.AreNotSame(handleMaterial,handleImage.material);
+                Assert.AreEqual(Image.Type.Sliced,trackImage.type);
+                Assert.AreEqual(Image.Type.Sliced,handleImage.type);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+                SdfPanelMaterials.PrunePreview();
+            }
+        }
+
+        [Test]
+        public void ImportedScrollbarKeepsNativeHandleAndFullQuadMaterials()
+        {
+            var scroll=Sample().GetComponentsInChildren<ScrollRect>(true).Single(s=>s.name=="DUI|scroll|scroll");
+            var bar=scroll.verticalScrollbar;
+            Assert.IsNotNull(bar);
+            var track=bar.GetComponent<Image>();
+            var handle=bar.handleRect.GetComponent<Image>();
+            Assert.AreSame(handle,bar.targetGraphic);
+            Assert.AreEqual(Scrollbar.Direction.BottomToTop,bar.direction);
+            Assert.AreEqual(ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport,scroll.verticalScrollbarVisibility);
+            foreach(var image in new[]{track,handle})
+            {
+                Assert.IsNull(image.sprite);
+                Assert.AreEqual(Image.Type.Simple,image.type);
+                Assert.AreEqual(SdfPanelMaterials.ShaderPath,AssetDatabase.GetAssetPath(image.material.shader));
+                Assert.IsTrue(image.raycastTarget);
+            }
+            Assert.IsTrue(track.material.IsKeywordEnabled(SdfPanelMaterials.RoundedKeyword));
+            Assert.IsTrue(handle.material.IsKeywordEnabled(SdfPanelMaterials.CircularSurfaceKeyword));
+        }
+
         [Test]
         public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
         {

@@ -209,7 +209,7 @@ namespace Armagan.AUI.Core
                 foreach (var prop in source)
                     if (AuiSdfStyle.IsPartDecoration(prop.Name))
                         list.Add(new AuiPropDef { Name = role + "-" + prop.Name, Kind = prop.Kind,
-                            EnumValues = prop.EnumValues, Animatable = prop.Name == "background",
+                            EnumValues = prop.EnumValues, Animatable = prop.Name == "background"&&!AuiSdfStyle.IsScrollbarPart(role),
                             BakeOnly = !(prop.Name=="background"&&(role=="fill"||role=="thumb"||role=="box"||role=="mark"||role=="popup")), Doc = "Procedural " + role + " graphic: " + prop.Doc });
             return list.ToArray();
         }

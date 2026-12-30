@@ -271,3 +271,22 @@ This is per-import sharing, not a global runtime material pool. Compatible adjac
 Open **Procedural graphics and materials** in the imported .aui inspector or either AUI live preview window. The report scans the actual built Image hierarchy (including inactive pages and reserved templates), groups base material object references, displays per-tier counts, hierarchy-enabled uses, the most-used recipes, same-key separate objects, and exterior-shadow, Canvas and ancestor-mask counts. Invalid full-quad geometry, conflicting shader keywords and raycasting exterior shadows are flagged. Material names can be pinged in the editor. A repeated generated key is a useful inspection hint, not proof that edited materials are equivalent.
 
 The foldout is lazy; the imported report refreshes on asset dependency changes, and the live report refreshes on successful preview rebuilds or root replacement. Use Refresh graphics report for manual hierarchy changes. A retained last-good preview is explicitly labeled. Neither report calls materialForRendering, creates stencil copies, forces a Canvas update or mutates the hierarchy. Counts include inactive objects; hierarchy-enabled does not mean unculled, nontransparent or on screen. Mask counts describe enabled ancestors, not stencil depth or effective clipping. Base material sharing is not actual batching: use Unity Frame Debugger for draw calls. A focused EditMode fixture covers reference counting, hidden objects, duplicate keys, tiers, mask ancestry and geometry diagnostics; Unity execution is still required.
+
+### Procedural scrollbar chrome
+
+Native scroll views can author two independent immutable panel recipes without rounded sprite textures:
+
+```css
+scroll {
+  scrollbar-track-background: #192b3a;
+  scrollbar-track-border-radius: 8;
+  scrollbar-thumb-background: linear-gradient(90deg, #567b91, #9ac9cf);
+  scrollbar-thumb-border-radius: 6;
+  scrollbar-thumb-border: #8aaeba;
+  scrollbar-thumb-border-width: 1;
+}
+```
+
+The same panel decorations (including inset layers) apply to both parts; each declared part needs an explicit background. Exterior shadows, bound declarations and authored pseudo-state styles on scrollbar parts are unsupported. The ordinary Unity Scrollbar owns dragging, click paging, handle sizing and its native Selectable tint; ScrollRect owns visibility, viewport expansion and axis changes. Both the native authoring importer and original AUI runtime builder use the same chrome factory, including the managed projection and live preview. Omit either recipe to retain that part's legacy sprite. Reverting a recipe clears its SDF material and restores the sliced sprite contract. The existing scrollbar geometry and hidden/auto behavior are unchanged; keep=visual retains the existing visual when regenerating layout. The procedural galleries now use both recipes. This removes the need to fetch rounded sprites for these parts, not the package's shared legacy sprite dependencies.
+
+Compiler and imported prefab regression fixtures cover valid recipes, rejection of unsupported states/shadows, native handle references and full-quad materials. Unity compilation, import and runtime scrolling remain to be qualified.

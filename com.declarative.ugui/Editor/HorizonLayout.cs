@@ -247,7 +247,8 @@ namespace DeclarativeUGUI.Editor
         // The upstream factory builds these three objects for a new hierarchy. Here the caller
         // supplies them so scene regeneration keeps object/component identity and UnityEvents.
         public static void ScrollbarChrome(ScrollRect scroll, RectTransform track, Image trackImg,
-            RectTransform slidingArea, RectTransform handle, Image handleImg, Scrollbar bar, bool visible, bool visual=true)
+            RectTransform slidingArea, RectTransform handle, Image handleImg, Scrollbar bar, bool visible, bool visual=true,
+            SdfPanelMaterials sdf=null,AuiResolvedStyle style=null)
         {
             bool horizontal=scroll.horizontal&&!scroll.vertical;
             track.anchorMin = horizontal ? Vector2.zero : new Vector2(1, 0);
@@ -261,17 +262,7 @@ namespace DeclarativeUGUI.Editor
             handle.pivot = new Vector2(.5f, .5f);
             handle.sizeDelta = Vector2.zero;
             handle.anchoredPosition = Vector2.zero;
-            if(visual)
-            {
-                trackImg.sprite = AuiChrome.Rounded(8, false);
-                trackImg.type = Image.Type.Sliced;
-                trackImg.color = new Color(1, 1, 1, .10f);
-                trackImg.raycastTarget = true;
-                handleImg.sprite = AuiChrome.Rounded(8, false);
-                handleImg.type = Image.Type.Sliced;
-                handleImg.color = new Color(1, 1, 1, .55f);
-                handleImg.raycastTarget = true;
-            }
+            if(visual)PaintScrollbarChrome(trackImg,handleImg,sdf,style);
             bar.direction = horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop;
             bar.handleRect = handle;
             bar.targetGraphic = handleImg;
@@ -283,6 +274,28 @@ namespace DeclarativeUGUI.Editor
             scroll.horizontalScrollbarSpacing = 4;
             scroll.verticalScrollbarSpacing = 4;
             track.gameObject.SetActive(visible);
+        }
+        public static void PaintScrollbarChrome(Image trackImg,Image handleImg,SdfPanelMaterials sdf,AuiResolvedStyle style)
+        {
+            // Only load the legacy sprite for a part that has no recipe.
+            // Reset the entire visual contract when returning to sprite chrome.
+            void Paint(Image image,string role,float opacity)
+            {
+                var recipe=style!=null?AuiSdfStyle.Part(style,role):null;
+                if(recipe!=null&&sdf!=null)sdf.Paint(image,recipe);
+                else
+                {
+                    image.material=null;
+                    image.overrideSprite=null;
+                    image.sprite=AuiChrome.Rounded(8,false);
+                    image.type=Image.Type.Sliced;
+                    image.preserveAspect=false;
+                    image.color=new Color(1,1,1,opacity);
+                }
+                image.raycastTarget=true;
+            }
+            Paint(trackImg,"scrollbar-track",.10f);
+            Paint(handleImg,"scrollbar-thumb",.55f);
         }
         // Native Slider from HorizonGUIFactory.CreateSlider, with AUI's filled track and shared
         // Circle thumb. The whole input is still a normal Unity Slider, not a runtime adapter.

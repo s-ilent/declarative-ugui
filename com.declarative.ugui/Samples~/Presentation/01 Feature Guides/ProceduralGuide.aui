@@ -64,7 +64,10 @@
     .mode:pressed { background: #9db7cd; option-background: #24384b; }
     .mode:selected { background: #d7ecff; option-background: #4a6d87; }
     .mode:disabled { background: #84909b; option-background: #27303a; }
-    .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10; }
+    .scroll { height: 190; padding: 8; gap: 10; background: #0e1521; border-radius: 10;
+      scrollbar-track-background: #192b3a; scrollbar-track-border-radius: 8;
+      scrollbar-thumb-background: linear-gradient(90deg, #567b91, #9ac9cf);
+      scrollbar-thumb-border-radius: 6; scrollbar-thumb-border: #8aaeba; scrollbar-thumb-border-width: 1; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
   <text id="title" class="title">Procedural surfaces</text>

@@ -350,11 +350,29 @@ namespace DeclarativeUGUI.Editor
                         HorizonLayout.Scroll(sc,vr,cr,fit,s.IsRow); Dirty(cr);Dirty(sc); Dirty(fit);
                         var track=Part(go,n,"scrollbar"); var sliding=Part(track,n,"sliding"); var handle=Part(sliding,n,"handle");
                         var tr=(RectTransform)track.transform; var sr=(RectTransform)sliding.transform; var hr=(RectTransform)handle.transform;
+                        bool newChrome=track.GetComponent<Image>()==null||handle.GetComponent<Image>()==null;
                         var ti=Ensure<Image>(track); var hi=Ensure<Image>(handle); var bar=Ensure<Scrollbar>(track);
-                        Record(track); Record(tr); Record(sr); Record(hr);
-                        HorizonLayout.ScrollbarChrome(sc,tr,ti,sr,hr,hi,bar,n.Get("scrollbar","auto")!="hidden",visual||ti.sprite==null);
+                        Record(track); Record(tr); Record(sr); Record(hr);Record(ti);Record(hi);Record(bar);
+                        HorizonLayout.ScrollbarChrome(sc,tr,ti,sr,hr,hi,bar,n.Get("scrollbar","auto")!="hidden",visual||newChrome,sdf,s);
                         Dirty(track); Dirty(tr); Dirty(sr); Dirty(hr); Dirty(ti); Dirty(hi); Dirty(bar); Dirty(sc);
                         Group(content,n,s);
+                    }
+                    else if(visual)
+                    {
+                        // A visual-only regeneration must not disturb scrollbar
+                        // anchors, handle size or the current ScrollRect position.
+                        var sc=go.GetComponent<ScrollRect>();
+                        var bar=sc!=null?(sc.horizontalScrollbar??sc.verticalScrollbar):null;
+                        // Hidden bars are detached from ScrollRect but remain in the hierarchy.
+                        if(bar==null)bar=FindPart(go,PartName(n,"scrollbar"))?.GetComponent<Scrollbar>();
+                        var ti=bar!=null?bar.GetComponent<Image>():null;
+                        var hi=bar!=null&&bar.handleRect!=null?bar.handleRect.GetComponent<Image>():null;
+                        if(ti!=null&&hi!=null)
+                        {
+                            Record(ti);Record(hi);
+                            HorizonLayout.PaintScrollbarChrome(ti,hi,sdf,s);
+                            Dirty(ti);Dirty(hi);
+                        }
                     }
                     childParent=content.transform;
                 }
