@@ -18,6 +18,7 @@ namespace DeclarativeUGUI.Editor
     public sealed class SdfPanelMaterials
     {
         public const string ShaderPath="Packages/com.declarative.ugui/Shaders/SdfPanel.shader";
+        public const string SymbolUvKeyword="DUI_SYMBOL_UV";
         public const string SymbolShaderPath="Packages/com.declarative.ugui/Shaders/SdfSymbol.shader";
         public const string FlatKeyword="DUI_SDF_FLAT";
         public const string RoundedKeyword="DUI_SDF_ROUNDED";
@@ -255,6 +256,8 @@ namespace DeclarativeUGUI.Editor
             var material=original==null?new Material(shader):new Material(original);
             material.name=key;config.Apply(material);
             if(panel)config.SelectPanelTier(material);
+            else if(original==null&&recipeShaderPath==SymbolShaderPath&&config.Floats.ContainsKey("_UVGeometry"))
+                material.EnableKeyword(SymbolUvKeyword);
             if(context!=null)
             {
                 context.DependsOnArtifact(original==null?recipeShaderPath:AssetDatabase.GetAssetPath(original));
@@ -329,7 +332,7 @@ namespace DeclarativeUGUI.Editor
         }
         // Immutable, tint-independent recipes; two independent capsule segments
         // also cover a one-stroke symbol by repeating its segment.
-        public void PaintSymbol(Image image,string symbol,Color tint)
+        public void PaintSymbol(Image image,string symbol,Color tint,bool uvGeometry=false)
         {
             var c=new Config();
             Vector4 a,b;
@@ -346,6 +349,7 @@ namespace DeclarativeUGUI.Editor
                 default: throw new ArgumentException("Unknown procedural symbol: "+symbol);
             }
             c.Vectors["_SegmentA"]=a;c.Vectors["_SegmentB"]=b;
+            if(uvGeometry)c.Floats["_UVGeometry"]=1;
             var shader=AssetDatabase.LoadAssetAtPath<Shader>(SymbolShaderPath);
             if(shader==null)throw new InvalidOperationException("Procedural shader missing: "+SymbolShaderPath);
             image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;

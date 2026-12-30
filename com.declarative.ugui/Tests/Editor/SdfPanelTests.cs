@@ -507,6 +507,45 @@ scroll { height: 120; scrollbar-track-background: #223; scrollbar-track-border-r
             Assert.IsTrue(handle.material.IsKeywordEnabled(SdfPanelMaterials.CircularSurfaceKeyword));
         }
 
+        [TestCase(true,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Udon)]
+        public void StandaloneSymbolIconsRequireLiteralBuiltInNames(bool authoring,AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"" backend=""native"">
+<icon id=""check"" name=""check"" mode=""procedural"" size=""24"" style=""width: 48; height: 24; icon-color: #abc""/>
+<icon id=""plus"" name=""plus"" mode=""procedural-uv"" size=""18""/></view>";
+            var opts=new AuiCompileOptions{AuthoringOnly=authoring,RuntimeTarget=target,ReadFile=_=>null,IconExists=_=>false};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsTrue(AuiSdfStyle.IsSymbolIcon(r.Doc.FindById("check")));
+            Assert.IsTrue(AuiSdfStyle.IsSymbolIcon(r.Doc.FindById("plus")));
+            foreach(var invalid in new[]{
+                fixture.Replace("name=\"check\"","name=\"unknown\""),
+                fixture.Replace("name=\"check\"","name=\"{symbol}\""),
+                fixture.Replace("mode=\"procedural\"","mode=\"unsupported\""),
+                fixture.Replace("size=\"24\"","size=\"-1\"")})
+                Assert.IsTrue(AuiCompiler.Compile(invalid,"Test.aui",opts).HasErrors,invalid);
+        }
+
+        [Test]
+        public void ImportedStandaloneSymbolsUseTheirOwnMaterialTiers()
+        {
+            var root=Sample();
+            Image Find(string id)=>root.GetComponentsInChildren<Image>(true).Single(i=>i.name=="DUI|"+id+"|icon");
+            var check=Find("symbolCheck");var plus=Find("symbolPlus");var close=Find("symbolClose");
+            foreach(var image in new[]{check,plus,close})
+            {
+                Assert.AreEqual(SdfPanelMaterials.SymbolShaderPath,AssetDatabase.GetAssetPath(image.material.shader));
+                Assert.IsNull(image.sprite);Assert.IsFalse(image.raycastTarget);
+                Assert.IsFalse(ShaderUtil.ShaderHasError(image.material.shader));
+            }
+            Assert.IsFalse(check.material.IsKeywordEnabled(SdfPanelMaterials.SymbolUvKeyword));
+            Assert.IsTrue(plus.material.IsKeywordEnabled(SdfPanelMaterials.SymbolUvKeyword));
+            Assert.IsTrue(close.material.IsKeywordEnabled(SdfPanelMaterials.SymbolUvKeyword));
+            Assert.AreNotSame(plus.material,close.material);
+        }
+
         [Test]
         public void SymbolRecipesShareAcrossTintAndSizeWithoutPanelKeywords()
         {
@@ -514,17 +553,23 @@ scroll { height: 120; scrollbar-track-background: #223; scrollbar-track-border-r
             try
             {
                 var painter=new SdfPanelMaterials("Symbols",preview:true);
-                Image Paint(string symbol,Color color,Vector2 size)
+                Image Paint(string symbol,Color color,Vector2 size,bool uv=false)
                 {
                     var go=new GameObject(symbol,typeof(RectTransform),typeof(Image));
                     UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
                     var image=go.GetComponent<Image>();image.rectTransform.sizeDelta=size;
-                    painter.PaintSymbol(image,symbol,color);
+                    painter.PaintSymbol(image,symbol,color,uv);
                     return image;
                 }
                 var first=Paint("check",Color.red,new Vector2(18,18));
                 var second=Paint("check",Color.green,new Vector2(40,20));
                 Assert.AreSame(first.material,second.material);
+                var fast=Paint("check",Color.blue,new Vector2(18,18),true);
+                var fast2=Paint("check",Color.white,new Vector2(24,24),true);
+                Assert.AreNotSame(first.material,fast.material);
+                Assert.AreSame(fast.material,fast2.material);
+                Assert.IsTrue(fast.material.IsKeywordEnabled(SdfPanelMaterials.SymbolUvKeyword));
+                Assert.IsFalse(first.material.IsKeywordEnabled(SdfPanelMaterials.SymbolUvKeyword));
                 Assert.AreEqual(Color.green,second.color);
                 Assert.IsFalse(second.material.IsKeywordEnabled(SdfPanelMaterials.FlatKeyword));
                 Assert.IsNull(second.sprite);Assert.IsFalse(second.preserveAspect);

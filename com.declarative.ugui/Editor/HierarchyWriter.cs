@@ -291,6 +291,16 @@ namespace DeclarativeUGUI.Editor
             else if (n.Tag=="toggle") BuildToggle(n,go,s,layout,visual,text,control);
             else if (n.Tag=="input") BuildInput(n,go,s,layout,visual,text,control);
             else if (n.Tag=="select") BuildSelect(n,go,s,layout,visual,text,control);
+            else if(n.Tag=="icon")
+            {
+                if(visual||go.GetComponent<Image>()==null)
+                {
+                    var icon=Ensure<Image>(go);Record(icon);
+                    sdf.PaintSymbol(icon,n.Get("name"),s.Color("icon-color",out var tint)?ColorOf(tint):Color.white,
+                        n.Get("mode")=="procedural-uv");
+                    Dirty(icon);
+                }
+            }
             else if (n.Tag=="rawimage")
             {
                 if(visual||go.GetComponent<RawImage>()==null)
@@ -799,6 +809,11 @@ namespace DeclarativeUGUI.Editor
             if(n.Tag=="input"||n.Tag=="select")
             {
                 if(prefW<0)prefW=180;if(prefH<0)prefH=36;if(minW<0)minW=64;if(minH<0)minH=24;
+            }
+            if(n.Tag=="icon")
+            {
+                float size=AuiSdfStyle.Number(n.Get("size","18"),out var authored)?authored:18;
+                if(prefW<0)prefW=size;if(prefH<0)prefH=size;
             }
             if(n.Tag=="rawimage")
             {

@@ -6,6 +6,7 @@ Shader "Declarative uGUI/SDF Symbol"
     {
         [PerRendererData] _MainTex ("UI texture (white quad)", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
+        [Toggle(DUI_SYMBOL_UV)] _UVGeometry ("Stretch in UV space", Float) = 0
         _SegmentA ("First segment XY XY", Vector) = (-.28,.02,-.08,-.18)
         _SegmentB ("Second segment XY XY", Vector) = (-.08,-.18,.29,.23)
         [HideInInspector] _StencilComp ("Stencil comparison", Float) = 8
@@ -31,6 +32,7 @@ Shader "Declarative uGUI/SDF Symbol"
             #pragma target 3.0
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
+            #pragma multi_compile_local _ DUI_SYMBOL_UV
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
             struct Attributes
@@ -95,12 +97,19 @@ Shader "Declarative uGUI/SDF Symbol"
             float4 frag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                #ifdef DUI_SYMBOL_UV
+                float2 p=i.uv-.5;
+                #else
                 float2 size=QuadSize(i.local,i.uv);
                 float shortSide=min(size.x,size.y);
                 float2 p=(i.uv-.5)*size/max(shortSide,1e-5);
+                #endif
                 float d=sqrt(min(SegmentSq(p,_SegmentA),SegmentSq(p,_SegmentB)))-.065;
                 float coverage=saturate(.5-d/max(fwidth(d),1e-5));
-                float alpha=i.color.a*coverage*(shortSide>1e-5?1:0);
+                float alpha=i.color.a*coverage;
+                #ifndef DUI_SYMBOL_UV
+                alpha*=shortSide>1e-5?1:0;
+                #endif
                 float4 c=float4(i.color.rgb*alpha,alpha);
                 #ifdef UNITY_UI_CLIP_RECT
                 float2 m=saturate((_ClipRect.zw-_ClipRect.xy-abs(i.mask.xy))*i.mask.zw);

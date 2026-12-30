@@ -66,7 +66,7 @@ namespace DeclarativeUGUI.Editor
                 if(!usages.TryGetValue(material,out var usage))
                 {
                     var keywords=Tiers.Where(t=>material.IsKeywordEnabled(t.keyword)).ToArray();
-                    usage=new Usage{Material=material,Tier=symbol?"Symbol":keywords.Length==0?"Full":keywords.Length==1?keywords[0].label:"Conflicting keywords"};
+                    usage=new Usage{Material=material,Tier=symbol?(material.IsKeywordEnabled(SdfPanelMaterials.SymbolUvKeyword)?"Symbol UV":"Symbol aspect-correct"):keywords.Length==0?"Full":keywords.Length==1?keywords[0].label:"Conflicting keywords"};
                     usages.Add(material,usage);
                     if(keywords.Length>1)issues.Add(material.name+": multiple mutually exclusive SDF tier keywords.");
                 }

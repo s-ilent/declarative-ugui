@@ -306,3 +306,26 @@ The normalized standalone fragment body was checked against the staged source (1
 | gfx1201 | 812 / 24 | 982 / 25 |
 
 This confirms native offline fragment compilation, not Unity's pipeline. The symbol is a texture-free scalable alternative, not evidence of lower cost than sampling a tiny icon sprite. It uses a separate base material and shader from the panel, so may split batches. Unity import, masking, stereo and physical GPU performance require validation. Compiler, material and imported control regression fixtures have been added, not executed here.
+
+### Standalone procedural icons and the UV-space fast path
+
+```xml
+<icon id="confirm" name="check" mode="procedural" size="24"
+      style="icon-color: #a9e5de"/>
+<icon id="add" name="plus" mode="procedural-uv" size="24"
+      style="width: 24; height: 24; icon-color: #d2c39b"/>
+```
+
+All eight built-in names (check, chevron-down/up/left/right, plus, minus, close) are now available as ordinary standalone icon elements in the native authoring backend and both AUI runtime integrations. An explicit mode chooses a literal procedural recipe rather than loading a Lucide sprite. Names cannot be bound on these fixed symbols; use icon-color for tint, including the original runtime cascade. Native authoring supports these two procedural icon modes; legacy runtime sprite icons and their binding API are preserved. The imported native icon uses size as its intrinsic preferred dimensions, which normal width/height layout can override. Generated materials remain independent of size and tint. The native authoring style whitelist also accepts control-symbols and icon-color.
+
+The optional `procedural-uv` mode deliberately evaluates the signed distance in normalized UV space. On square geometry it produces the same normalized shape, without reconstructing the two quad axes in the fragment. On a non-square rect or nonuniformly transformed quad it stretches, by design; choose ordinary `procedural` for aspect preservation. This is an explicit authoring choice rather than an inference from dimensions that might later change through responsive layout. Existing control-symbol recipes retain the aspect-correct mode. The editor report distinguishes the two material tiers.
+
+The new fast fragment was compiled for gfx1100/gfx1151/gfx1201 with the previous v13 DXC/LLPC configuration, and both clip modes. The normalized extracted shader fragment matches the staged source SHA-256 `12564cd974843ccd9c4d5a7c53e40fc54b51140a3cfa82fe831cf291e15e5e04` (1260 characters). All six reports were produced, with zero scratch bytes and no unknown opcodes. The enclosing parallel tool invocation timed out after reports were written; results below come from the completed report JSONs, not an assertion that every child process exited normally. Compared to the previous aspect-correct baseline, static non-memory weights (not cycles) and compiler VGPR counts:
+
+| Target | Unclipped aspect → UV | Clipped aspect → UV |
+|---|---:|---:|
+| gfx1100 | 832 / 24 → 370 / 16 | 1000 / 25 → 535 / 19 |
+| gfx1151 | 818 / 24 → 356 / 12 | 988 / 25 → 523 / 15 |
+| gfx1201 | 812 / 24 → 354 / 10 | 982 / 25 → 521 / 14 |
+
+The separate UV variant avoids the cost of the Jacobian calculation and aspect correction. These are offline fragment comparisons against the preceding baseline reports; neither actual GPU timings nor Unity ShaderLab/stereo qualification is claimed. Both galleries include standalone examples, and new EditMode fixtures test literal-name validation, sprite-independent import, and distinct/shared material identities. Unity execution remains outstanding.

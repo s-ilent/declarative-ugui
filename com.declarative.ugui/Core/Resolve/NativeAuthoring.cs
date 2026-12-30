@@ -8,9 +8,9 @@ namespace Armagan.AUI.Core
 {
     public static class NativeAuthoring
     {
-        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "scroll", "prefab", "spacer", "toggle", "slider", "progress", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab", "modal" };
+        static readonly HashSet<string> Tags = new HashSet<string> { "view", "panel", "div", "text", "button", "image", "icon", "scroll", "prefab", "spacer", "toggle", "slider", "progress", "rawimage", "input", "select", "option", "pages", "page", "tabs", "tab", "modal" };
         static readonly HashSet<string> Common = new HashSet<string> { "id", "class", "style", "hidden", "keep", "font-asset", "material", "clip", "motion-action" };
-        static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "margin", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border", "border-radius", "corner-curve", "border-width", "border2-color", "border2-width", "box-shadow", "bevel", "radial-overlay", "hsv-gradient", "shader-properties" };
+        static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "margin", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border", "border-radius", "corner-curve", "border-width", "border2-color", "border2-width", "box-shadow", "bevel", "radial-overlay", "hsv-gradient", "shader-properties", "icon-color", "control-symbols" };
         static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
         public static bool Fixed(AuiLength l) => l.IsSet && !l.IsAuto && !l.IsPercent;
         public static bool Flag(AuiNode n, string attr) => n.HasAttribute(attr) && n.Get(attr) != "false";
@@ -46,6 +46,10 @@ namespace Armagan.AUI.Core
             {
                 if ((n.Tag!="option"||n.Id!=null) && (string.IsNullOrEmpty(n.Id) || !Regex.IsMatch(n.Id, "^[A-Za-z_][A-Za-z0-9_-]*$"))) Error(r, n, "DUI004", "Every emitted element needs a stable explicit id (letters, digits, underscores or hyphens).");
                 if (!Tags.Contains(n.Tag) || (baked && (n.Tag == "scroll" || n.Tag == "prefab" || n.Tag == "slider" || n.Tag=="progress" || n.Tag == "toggle" || n.Tag=="input" || n.Tag=="select" || n.Tag=="option"))) Error(r, n, "DUI005", "Element <" + n.Tag + "> is not supported by this backend.");
+                if(n.Tag=="icon"&&!AuiSdfStyle.IsSymbolIcon(n))
+                    Error(r,n,"DUI005","Native authoring supports icon mode=procedural or procedural-uv; use image for sprite assets.");
+                if(n.Tag=="icon"&&n.HasAttribute("material"))
+                    Error(r,n,"DUI009","Procedural icons own their generated material.");
                 // Options are dropdown data, not generated GameObjects.
                 if(n.Tag=="option")
                 {
@@ -70,7 +74,8 @@ namespace Armagan.AUI.Core
                         (n.Tag=="modal" && (a.Name=="enabled"||a.Name=="dismissable"||a.Name=="modal-duration"||a.Name=="modal-presentation"||a.Name=="popup-side"||a.Name=="popup-gap"||a.Name=="modal-fit"||a.Name=="modal-margin"||a.Name=="popup-align"||a.Name=="popup-flip"||a.Name=="modal-dim"||a.Name=="modal-text-to"||a.Name=="initial-focus")) || (n.Tag=="button" && (a.Name=="open-modal"||a.Name=="close-modal"||a.Name=="click-sound"||a.Name=="modal-text-from"||a.Name=="page-link")) ||
                         (n.Tag=="pages" && (a.Name=="mode"||a.Name=="default"||a.Name=="page-duration"||a.Name=="page-select"||a.Name=="page-nav")) || (n.Tag=="page" && a.Name=="initial-focus") || (n.Tag=="tabs" && a.Name=="for") || (n.Tag=="tab" && a.Name=="page") ||
                         (n.Tag == "scroll" && a.Name == "scrollbar") || ((n.Tag == "button" || n.Tag == "toggle" || n.Tag == "slider" || n.Tag=="input" || n.Tag=="select") && a.Name == "disabled") || (n.Tag=="input" && (a.Name=="type"||a.Name=="placeholder"||a.Name=="maxlength"||a.Name=="value")) || (n.Tag=="select" && a.Name=="value") || (n.Tag=="toggle" && a.Name=="checked") || ((n.Tag=="slider" || n.Tag=="progress") && (a.Name=="min" || a.Name=="max" || a.Name=="value" || n.Tag=="slider" && a.Name=="step")) || (n.Tag == "spacer" && a.Name == "size") ||
-                        ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode");
+                        ((n.Tag == "image" || n.Tag == "rawimage" || n.Tag == "prefab") && a.Name == "src") || (n.Tag == "image" && a.Name == "mode") ||
+                        (n.Tag=="icon"&&(a.Name=="name"||a.Name=="size"||a.Name=="mode"));
                     if (!allowed || (a.Name != "style" && a.Value.Contains("{"))) r.Diagnostics.Error("DUI007", "Unsupported authoring attribute or runtime binding: " + a.Name, a.Line, a.Column, a.Name.Length);
                 }
                 foreach (var k in (n.Get("keep") ?? "").Split(new[] {' ', ','}, StringSplitOptions.RemoveEmptyEntries))

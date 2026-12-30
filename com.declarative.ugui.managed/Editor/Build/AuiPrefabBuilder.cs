@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 49;
+        public const int BuilderVersion = 50;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -1244,11 +1244,17 @@ namespace Armagan.AUI.Managed.Editor
         private static void BuildIcon(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s)
         {
             var img = go.AddComponent<Image>();
-            img.sprite = IconSprite(c, n.Get("name"));
-            img.preserveAspect = true;
-            img.raycastTarget = false;
             AuiColor col;
-            img.color = s.Color("icon-color", out col) ? ToColor(col) : Color.white;
+            Color tint=s.Color("icon-color",out col)?ToColor(col):Color.white;
+            if(AuiSdfStyle.IsSymbolIcon(n))
+                c.Sdf.PaintSymbol(img,n.Get("name"),tint,n.Get("mode")=="procedural-uv");
+            else
+            {
+                img.sprite=IconSprite(c,n.Get("name"));
+                img.preserveAspect=true;
+                img.color=tint;
+                img.raycastTarget=false;
+            }
             c.Icon[e] = img;
         }
 
@@ -2104,7 +2110,7 @@ namespace Armagan.AUI.Managed.Editor
             var icons = new List<string>();
             foreach (AuiNode n in r.Doc.Nodes)
             {
-                string ic = n.Tag == "icon" ? n.Get("name") : n.Get("icon");
+                string ic = n.Tag == "icon" ? (AuiSdfStyle.IsSymbolIcon(n)?null:n.Get("name")) : n.Get("icon");
                 if (ic != null && !icons.Contains(ic)) icons.Add(ic);
             }
             string preload = r.Doc.Root.Get("icons");

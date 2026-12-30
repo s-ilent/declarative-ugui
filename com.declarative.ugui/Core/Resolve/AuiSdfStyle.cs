@@ -82,6 +82,16 @@ namespace Armagan.AUI.Core
         // Runtime checkbox chrome is a leading 18-unit box, with a six-unit label gap.
         public const float ToggleBoxSize=18f, ToggleLabelGap=6f;
         public static bool ProceduralSymbols(AuiResolvedStyle s)=>s.Get("control-symbols")=="procedural";
+        public static bool IsSymbolIcon(AuiNode n)=>n.Tag=="icon"&&(n.Get("mode")=="procedural"||n.Get("mode")=="procedural-uv");
+        public static bool IsSymbolName(string name)
+        {
+            switch(name)
+            {
+                case "check":case "chevron-down":case "chevron-up":case "chevron-left":
+                case "chevron-right":case "plus":case "minus":case "close":return true;
+                default:return false;
+            }
+        }
         public static bool HasToggleParts(AuiNode n,AuiResolvedStyle s)=>
             n.Tag=="toggle"&&(Part(s,"box")!=null||Part(s,"mark")!=null||ProceduralSymbols(s));
         public static bool SupportsControlState(AuiNode n,string prop)=>

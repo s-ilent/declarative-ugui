@@ -69,7 +69,12 @@
       scrollbar-thumb-border-radius: 6; scrollbar-thumb-border: #8aaeba; scrollbar-thumb-border-width: 1; }
     .item { height: 50; border-radius: 10; background: linear-gradient(180deg, #3b5369, #1e2c40); border: #657b93; border-width: 1; }
   </style>
-  <text id="title" class="title">Procedural surfaces</text>
+  <panel id="titleRow" class="row">
+    <text id="title" class="title" style="grow: 1">Procedural surfaces</text>
+    <icon id="symbolCheck" name="check" mode="procedural" size="24" style="width: 24; height: 24; icon-color: #a9e5de"/>
+    <icon id="symbolPlus" name="plus" mode="procedural-uv" size="24" style="width: 24; height: 24; icon-color: #a9e5de"/>
+    <icon id="symbolClose" name="close" mode="procedural-uv" size="24" style="width: 24; height: 24; icon-color: #d2c39b"/>
+  </panel>
   <panel id="row1" class="row">
     <button id="flat" class="flat" style="width: 126">Flat</button>
     <button id="rounded" class="rounded" style="grow: 1">Asymmetric corners</button>

@@ -539,6 +539,13 @@ namespace Armagan.AUI.Core
                     break;
                 case "icon":
                     if (n.Get("name") == null) d.Error(AuiCodes.MissingRequiredAttribute, "<icon> needs name=\"lucide-name\".", n.Line, n.Column, 5);
+                    else if (AuiSdfStyle.IsSymbolIcon(n))
+                    {
+                        if(!AuiSdfStyle.IsSymbolName(n.Get("name")))
+                            d.Error(AuiCodes.BadAttributeValue,"Procedural icon needs a literal built-in symbol name (check, chevron-down/up/left/right, plus, minus or close).",n.Line,n.Column,5);
+                        if(n.HasAttribute("size")&&(!AuiSdfStyle.Number(n.Get("size"),out float symbolSize)||symbolSize<=0))
+                            d.Error(AuiCodes.BadAttributeValue,"Procedural icon size must be positive and finite.",n.Line,n.Column,5);
+                    }
                     else if (!IsBindingValue(n.Get("name")) && ctx.IconExists != null && !ctx.IconExists(n.Get("name")))
                         d.Error(AuiCodes.UnknownIcon, "No icon named '" + n.Get("name") + "'.", n.FindAttribute("name").ValueLine, n.FindAttribute("name").ValueColumn, n.Get("name").Length);
                     break;
@@ -819,6 +826,8 @@ namespace Armagan.AUI.Core
                     break;
                 }
                 case "mode":
+                    if(n.Tag=="icon"&&a.Value!="sprite"&&a.Value!="procedural"&&a.Value!="procedural-uv")
+                        d.Error(AuiCodes.BadAttributeValue,"icon mode must be sprite, procedural or procedural-uv.",a.ValueLine,a.ValueColumn,a.Value.Length);
                     if (n.Tag == "image" && a.Value != "simple" && a.Value != "sliced" && a.Value != "fit")
                         d.Error(AuiCodes.BadAttributeValue, "image mode must be simple, sliced or fit.", a.ValueLine, a.ValueColumn, a.Value.Length);
                     break;
@@ -853,7 +862,7 @@ namespace Armagan.AUI.Core
                     break;
                 }
                 case "name":
-                    if (n.Tag == "icon" && IsBindingValue(a.Value)) AddBinding(n, a, AuiBindingType.String, repeat, info, d);
+                    if (n.Tag == "icon" && !AuiSdfStyle.IsSymbolIcon(n) && IsBindingValue(a.Value)) AddBinding(n, a, AuiBindingType.String, repeat, info, d);
                     break;
                 case "icon":
                     if (IsBindingValue(a.Value)) AddBinding(n, a, AuiBindingType.String, repeat, info, d);
