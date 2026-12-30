@@ -36,7 +36,7 @@
     .check:pressed { box-background: #284153; }
     .check:selected { background: #263848; color: #e6eaf2; box-background: #284b61; mark-background: #ffffff; }
     .check:disabled { opacity: .55; box-background: #252e39; mark-background: #84929d; }
-    .pick { height: 40; background: linear-gradient(180deg, #2f4559, #18232f); border-radius: 6;
+    .pick { control-symbols: procedural; height: 40; background: linear-gradient(180deg, #2f4559, #18232f); border-radius: 6;
       border: #657e91; border-width: 1; color: #e6eaf2; icon-color: #a5cbd9;
       popup-background: #172532; popup-border-radius: 8; popup-border: #5e788d; popup-border-width: 1;
       option-background: linear-gradient(90deg, #263a4b, #20303f); option-border-radius: 4;

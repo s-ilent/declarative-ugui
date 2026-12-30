@@ -26,7 +26,7 @@ Core/Resolve/AuiLayoutTables.cs	AUI/Core/Resolve/AuiLayoutTables.cs	verbatim	MPL
 Core/Resolve/AuiPoolSynthesizer.cs	AUI/Core/Resolve/AuiPoolSynthesizer.cs	verbatim	MPL-2.0	36078c9ee76f841e87e91c99ad2af634d8d948ca0f5e659739f9dc290ecfcbf0
 Core/Resolve/AuiRuleTable.cs	AUI/Core/Resolve/AuiRuleTable.cs	verbatim	MPL-2.0	c54cee1a1f480aa9484d2d9f80235f8282addbc28ca65fb677460fdebde446f8
 Core/Resolve/AuiSdfMorph.cs	-	new	MPL-2.0	a13958465aa0e7ecbade893e68922a3190c4deccad3d4528a4940299f0847d91
-Core/Resolve/AuiSdfStyle.cs	-	new	MPL-2.0	af9ab32eab8e8d2a82bca1ea0e4cb6d1eca1370062e87c5bff50ac88cc3ccee4
+Core/Resolve/AuiSdfStyle.cs	-	new	MPL-2.0	332fb93367b2c2a22226cc81cded49befe8814be4c37f5c6a716375fda91ceb1
 Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	36494aaddffe402ab1b37c8b54073730c8e4c19c4c17e82ced4a0472760b9334
 Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	2c5d8a5b6a9f3718056f73c033a5a36d79dbc7ad837599674d591727b4d95738
 Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	44cb184fddd19b8a26bd69dc578be0ae6a624dbe2d1e9c8d158fcd5f0266cf96
@@ -35,12 +35,12 @@ Core/Resolve/NativeModal.cs	-	new	MPL-2.0	dc555654ea357e57751510b84d60b7bf5b9676
 Core/Resolve/NativeMotion.cs	-	new	MPL-2.0	3d7b5434b580f95df8fac10fe03392ca2e61e3d727e66c616fa0ec4bf781c854
 Core/Resolve/NativePageGroups.cs	-	new	MPL-2.0	a1137e9f6df23db76ad6cef76f1e93a724a7d8d0575cb63c39c75a6a4f050d5e
 Core/Resolve/NativeTooltip.cs	-	new	MPL-2.0	6254f6c5f429166288c0ab28b95dfbb85d99e521d7e8771afe2dd3a0b6104343
-Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	b84b7f92fe756cf68d02319ea98a71c49e08dc7fff946444acf7e05a2bfd218c
+Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	bd3f2c111e50687287de26ca58c5b62d8de19f7a45c6173cd8091142b4fbea4a
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
 Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	27149b8fb85d8e615abcbca2a97cfcd60d19446f02d12ef127160c52a629cfe7
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	70534394fe4e703a6ff5819bca88691bd21f77ad64d9a232637d7eb63db9b3c4
-Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	748cfd0841e8896a5f66a3014db26d4669b0d2e425a37981bb536c2d4fc51ef6
+Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	58690acf9dbd1ebf5a583409e0f0278c555b278abdb35f3fdcb1c7f2e3315f63
 Documentation~/README.md	AUI/README.md	verbatim	MPL-2.0	bcceac666c7d4c5a202b0bc839231476cfd688c329933a55ee18fbe97eb5a733
 Documentation~/REFERENCE.md	AUI/REFERENCE.md	verbatim	MPL-2.0	cda7da370f53a2b025170cdbf3b01a9caeeaa5e1dc165b951da4cc2b435a3614
 Documentation~/RUNTIME-QUALIFICATION.md	-	new	MPL-2.0	f1cfc3e54ef54af3a5dff8392ff73100418b9d32fc965c6981fdf56f99c4d9d1
@@ -51,21 +51,21 @@ Documentation~/VALIDATION.md	-	new	MPL-2.0	732c52572977d763c1b6e0ec22070babb2036
 Editor/AuiChrome.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8e61380d52a7060df4ec3e4574aa09f82e994d22a81a094b82158b8ddbf12917
 Editor/AuthoringCompiler.cs	-	new	MPL-2.0	db4ae243610c54492105617c4e3a25eac260a8c91bf505c20edf05da765f2bbb
 Editor/Declarative.UGUI.Editor.asmdef	-	new	MPL-2.0	72569558c6c80391cd46250caf7382ade3c237f0cb3789d8b8f1ced5562e49cb
-Editor/HierarchyWriter.cs	-	new	MPL-2.0	6e43117cd5f38908e8f762c0e41563ab2c42ded0fe3dcb38aa9e51d3122e8d87
-Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	9ce73ac0ae225351d385903e9e646b733ad95b4fe9860d541254f9d5762a98a9
+Editor/HierarchyWriter.cs	-	new	MPL-2.0	9ae20aba4412963f6f59752006fb785bdd315f6fb643e0a8537c13f8137a3522
+Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	947b8c864b2ba0a33660354ce837ff897293c59d51bbc51724f8cfc8d85daf1a
 Editor/LifecycleBaker.cs	-	new	MPL-2.0	ad3b469cb107b4689a92ce76f9f97d18ddc015e3b7ffe34cd30add682d0607a6
 Editor/ModalBaker.cs	-	new	MPL-2.0	d3a9317b7053edad9748f18010c0591e90136325aa6c08160c68abcaf40a2727
 Editor/NativeMotionBaker.cs	-	new	MPL-2.0	b79a14e80867578d05fdeb0239d19caf732371881c243b1347d6b5aefa1da988
 Editor/PageGroupBaker.cs	-	new	MPL-2.0	7aed853418e919304555e0da502a340ebc3a3626b92cc0d111c8cea3518e318b
 Editor/PrefabAuthoring.cs	-	new	MPL-2.0	40c32628cf9c29e65cf8b1714f5b5d3514b1bf8514041a4e40cc955ab9a39666
 Editor/SceneAuthoringWindow.cs	-	new	MPL-2.0	47b8b1bde67279bbe192a9cb1e35d6649598c273f5def30bcf4fa5ab27446e81
-Editor/SdfPanelMaterials.cs	-	new	MPL-2.0	7c635cf101628bbea70eb008026b020ce763b46f32cdd08e75c8e7e85123835d
-Editor/SdfPanelReport.cs	-	new	MPL-2.0	08b92041829925d927f41a47edff1ec59a6660cbe68ae843cedec983f271e0bd
+Editor/SdfPanelMaterials.cs	-	new	MPL-2.0	8e783ec3c76811adf2d2f835263c082f27ad8ea3bf6c88df45622cb2259a00fe
+Editor/SdfPanelReport.cs	-	new	MPL-2.0	172bc4659cf8bcc14939ddb9f958c24934986760327162780b4be662df487dfa
 Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3de9b53879c10a03941c19b
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	5b0a7be6573c8e8f06c3f4f6313c27e821432620f0cd8b1c635d6cb7a8f566df
 Editor/Typography.cs	-	new	MPL-2.0	082b0ee7528d111a1a0cdc2d90bd2598c7fda8418dfddb5240ea3dec0d128bc3
 Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	944aa19e9d8902cf918d91a22635c8c2fd30d2edb4a7d73f63367afda933adf7
-Editor/ViewImporter.cs	-	new	MPL-2.0	adf9e34ba845889fc4eeafd4831e5fea31906501fda7361a723897bfbfd6dd5f
+Editor/ViewImporter.cs	-	new	MPL-2.0	2ab46b67d69c86fb0f7840e05a8499ae059b9042ddfd9f00d1df49991d0736e0
 Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	66f5d7566da4b59dfdbcfe26db5b4b6ea9136ca9bf32675f8a2ffe025836c1e4
 Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
 Editor/ViewSourceInspector.cs	-	new	MPL-2.0	90a44f83a53a19c76b8affbb8c9ce86369079dc2bff4d468a55e2863b5237776
@@ -88,11 +88,30 @@ Samples~/Native/MonitorSignal.png	-	new	MPL-2.0	1ef349a4be021cc2d6e9bc380902d773
 Samples~/Native/NativeHud.aui	-	new	MPL-2.0	d0c650608195e690cb3ca8b6fa33d6268e517826535b1ff5bd603df94f1f68e0
 Samples~/Native/SettingsPanel.aui	-	new	MPL-2.0	d3ae620295529c079c1568c883468dd1d533c45bb2499bd47990adcd0f93b31b
 Samples~/Native/StatusChip.prefab	-	new	MPL-2.0	ebd25a42178294a22077a274c0848da56d1efd87ee335b36ee9a2dba0ee6699d
+Samples~/Presentation/00 Start Here/PresentationShowcase.aui	-	new	MPL-2.0	f209346462a718c1c0ae55087c672d1cdd95ca25b85995140dc1b04e4e7010b6
 Samples~/Presentation/01 Feature Guides/ArrivalGuide.aui	-	new	MPL-2.0	f3ccff5f152f179613a9234a129fc99b55be5a8a13fb2cd6870aefbc84245c42
 Samples~/Presentation/01 Feature Guides/ArrivalGuide.auis	-	new	MPL-2.0	465787d7caf0a0a02d0a9d5141c9c0ca28b75496be4b390e3a3e8d52656ed38e
-Samples~/Presentation/03 Resources/Sprite Fixtures/Backdrop.png	-	new	MPL-2.0	6a318bd8236c9cb25c456c0eab307886f6ae47454ac74c860794ad199d134b6f
 Samples~/Presentation/01 Feature Guides/BasicGuide.aui	-	new	MPL-2.0	e5e308ba341f04c357a5fec847546035c77d8f3cdcf7ef547d97f666dedfa247
+Samples~/Presentation/01 Feature Guides/ContextGuide.aui	-	new	MPL-2.0	fcdb6e537f3f8a6c8b76e9aed1178c76a11f63f68b7cee71abb303f5aa014922
+Samples~/Presentation/01 Feature Guides/InteractiveGuide.aui	-	new	MPL-2.0	63b6d262065d906744d6063e88b09b95a99763f9556e87c0ac16a7332fa44045
+Samples~/Presentation/01 Feature Guides/InteractiveGuide.auis	-	new	MPL-2.0	69adb4cdebc82cf52996702e480e67300caf85c845f235f7905c64aedb101ba3
+Samples~/Presentation/01 Feature Guides/ModalGuide.aui	-	new	MPL-2.0	b02a61224177ded6c37fdffb103a1469631b81bdec31274e598bd1df7d9ec5d7
+Samples~/Presentation/01 Feature Guides/MotionGuide.aui	-	new	MPL-2.0	6e51f9087c00ede67e3d2e70001a735076450a7fba907eb53440fcca43ba2ef2
+Samples~/Presentation/01 Feature Guides/MotionGuide.auis	-	new	MPL-2.0	06398a52f6e03f54f14de7b9632e27bc1618d13e8009e97e9917c9898f083082
+Samples~/Presentation/01 Feature Guides/NestedNavigation.aui	-	new	MPL-2.0	c931bade7d6480159c6b4ba92ded060f1645c232c93f7db00ea57579d1de4472
+Samples~/Presentation/01 Feature Guides/PageGuide.aui	-	new	MPL-2.0	80bccc326b1229f83b5f306cf0f230a74d58dae3b7218aceb782f02f354a1763
+Samples~/Presentation/01 Feature Guides/PopupGuide.aui	-	new	MPL-2.0	b45fcfa875ba8ca76fecd0e5abb801fb80dbd619c515b7cb9a507ba675f87fd2
+Samples~/Presentation/01 Feature Guides/ProceduralGuide.aui	-	new	MPL-2.0	cf77a2f2a76b093bd90316e2f60b87a6c0e5eac57361000b8a741c4ebd94bf12
+Samples~/Presentation/01 Feature Guides/RichGuide.aui	-	new	MPL-2.0	8855496c0f1f01c3dc228695048f34d4f1dffebd5ed08b62ce4c0bda0006f814
+Samples~/Presentation/01 Feature Guides/TooltipGuide.aui	-	new	MPL-2.0	2c8c5ce4228e9de06e99f6885dbea58ff9e3603659a50dba8d44850e59e775fb
 Samples~/Presentation/02 Advanced Templates/CascadeGuide.aui.txt	-	new	MPL-2.0	2919229613e6a43d111984cb316a48973359a03dcb00452ec707af9265dfc4ef
+Samples~/Presentation/02 Advanced Templates/FocusGuide.aui.txt	-	new	MPL-2.0	0f42e5868b2eb85461e670a5fffb2116d67bfe3e0b8abce15e168e0f8dc08dec
+Samples~/Presentation/02 Advanced Templates/PresentationShowcase.aui.txt	-	new	MPL-2.0	97a4acfca17828cb491ea91495b556d58b7b7e8914c98e375d81510c107ca3e4
+Samples~/Presentation/02 Advanced Templates/QuestionGuide.aui.txt	-	new	MPL-2.0	909e34e47e29dcb8f673a25df65e4b471207b97ed21acdf809492d04f9c7eaac
+Samples~/Presentation/02 Advanced Templates/SharedDetails.aui.txt	-	new	MPL-2.0	5c891bca2180bef0853caeebbbeb0f85302d03a70229bf0b1a3424ea4ee8471f
+Samples~/Presentation/03 Resources/Guide.auis	-	new	MPL-2.0	1f47aa78fb73f9f4f47327158395fbffe619e929eb2cd1a9ef238135bc9333d3
+Samples~/Presentation/03 Resources/GuideClick.wav	-	new	MPL-2.0	be8f242164d081bf16cacc76cd8d22a96171cab511a478545762040c1f0d48b4
+Samples~/Presentation/03 Resources/Sprite Fixtures/Backdrop.png	-	new	MPL-2.0	6a318bd8236c9cb25c456c0eab307886f6ae47454ac74c860794ad199d134b6f
 Samples~/Presentation/03 Resources/Sprite Fixtures/Category01_0.png	-	new	MPL-2.0	698fa4c7cc52a3fca882a6c4e7e73c4c005fb203761c2ae303e319477bdb416a
 Samples~/Presentation/03 Resources/Sprite Fixtures/Category01_1.png	-	new	MPL-2.0	c6adb472f5ce1ad0e1e2e6ab64b5f3c3de33441db7cc295d7ba69f7b68afbfc4
 Samples~/Presentation/03 Resources/Sprite Fixtures/Category02_0.png	-	new	MPL-2.0	b9c6de2d29cf06ef99bda9803f5774967b94ad5b84b6fd7c83f490db1aabac74
@@ -115,31 +134,16 @@ Samples~/Presentation/03 Resources/Sprite Fixtures/Category10_0.png	-	new	MPL-2.
 Samples~/Presentation/03 Resources/Sprite Fixtures/Category10_1.png	-	new	MPL-2.0	f981a8924ed37e382183637dd7d9d6137fc8e0b9bbd25fa84c08ac2cc4f0d6dd
 Samples~/Presentation/03 Resources/Sprite Fixtures/Category11_0.png	-	new	MPL-2.0	554e1dc720caa025576591344d265c67b1b8c31b228a9f3b5ec7a2d6cb9a6306
 Samples~/Presentation/03 Resources/Sprite Fixtures/Category11_1.png	-	new	MPL-2.0	8f3dbda7524e9044ab3867a1f097ade8927aa9538f29e83e1c56a3d0a2f1aed8
-Samples~/Presentation/01 Feature Guides/ContextGuide.aui	-	new	MPL-2.0	fcdb6e537f3f8a6c8b76e9aed1178c76a11f63f68b7cee71abb303f5aa014922
-Samples~/Presentation/02 Advanced Templates/FocusGuide.aui.txt	-	new	MPL-2.0	0f42e5868b2eb85461e670a5fffb2116d67bfe3e0b8abce15e168e0f8dc08dec
-Samples~/Presentation/03 Resources/Guide.auis	-	new	MPL-2.0	1f47aa78fb73f9f4f47327158395fbffe619e929eb2cd1a9ef238135bc9333d3
-Samples~/Presentation/03 Resources/GuideClick.wav	-	new	MPL-2.0	be8f242164d081bf16cacc76cd8d22a96171cab511a478545762040c1f0d48b4
-Samples~/Presentation/01 Feature Guides/InteractiveGuide.aui	-	new	MPL-2.0	63b6d262065d906744d6063e88b09b95a99763f9556e87c0ac16a7332fa44045
-Samples~/Presentation/01 Feature Guides/InteractiveGuide.auis	-	new	MPL-2.0	69adb4cdebc82cf52996702e480e67300caf85c845f235f7905c64aedb101ba3
 Samples~/Presentation/03 Resources/Sprite Fixtures/MenuHover.png	-	new	MPL-2.0	e8c4551e5be3866f8f70674fdd2a1e9131451a94a52f36066da5dee955fbfd4c
 Samples~/Presentation/03 Resources/Sprite Fixtures/MenuNormal.png	-	new	MPL-2.0	d2966d2cea0c1da57d524f17765e4ec3638becdda0df311c52b9bf05a8f16556
 Samples~/Presentation/03 Resources/Sprite Fixtures/MenuPressed.png	-	new	MPL-2.0	d296d3de8bd45cac7c6ab39798f657349af0ad95220fa77072c6e81d81c09df9
-Samples~/Presentation/01 Feature Guides/ModalGuide.aui	-	new	MPL-2.0	b02a61224177ded6c37fdffb103a1469631b81bdec31274e598bd1df7d9ec5d7
-Samples~/Presentation/01 Feature Guides/MotionGuide.aui	-	new	MPL-2.0	6e51f9087c00ede67e3d2e70001a735076450a7fba907eb53440fcca43ba2ef2
-Samples~/Presentation/01 Feature Guides/MotionGuide.auis	-	new	MPL-2.0	06398a52f6e03f54f14de7b9632e27bc1618d13e8009e97e9917c9898f083082
-Samples~/Presentation/01 Feature Guides/PageGuide.aui	-	new	MPL-2.0	80bccc326b1229f83b5f306cf0f230a74d58dae3b7218aceb782f02f354a1763
-Samples~/Presentation/01 Feature Guides/PopupGuide.aui	-	new	MPL-2.0	b45fcfa875ba8ca76fecd0e5abb801fb80dbd619c515b7cb9a507ba675f87fd2
-Samples~/Presentation/02 Advanced Templates/PresentationShowcase.aui.txt	-	new	MPL-2.0	97a4acfca17828cb491ea91495b556d58b7b7e8914c98e375d81510c107ca3e4
-Samples~/Presentation/01 Feature Guides/ProceduralGuide.aui	-	new	MPL-2.0	1f13a498c004b9b9ea39b84fab3b9efe239fe77bc52dc57110c2e31796586651
-Samples~/Presentation/02 Advanced Templates/QuestionGuide.aui.txt	-	new	MPL-2.0	909e34e47e29dcb8f673a25df65e4b471207b97ed21acdf809492d04f9c7eaac
-Samples~/Presentation/01 Feature Guides/RichGuide.aui	-	new	MPL-2.0	8855496c0f1f01c3dc228695048f34d4f1dffebd5ed08b62ce4c0bda0006f814
 Samples~/Presentation/03 Resources/Sprite Fixtures/Section.png	-	new	MPL-2.0	a42693106c51bc16d7a29d2de7601628419d4db7bc2832f96711e0b886d2c5cb
-Samples~/Presentation/02 Advanced Templates/SharedDetails.aui.txt	-	new	MPL-2.0	5c891bca2180bef0853caeebbbeb0f85302d03a70229bf0b1a3424ea4ee8471f
 Samples~/Presentation/03 Resources/Sprite Fixtures/Sheet.png	-	new	MPL-2.0	256fbc0439801bbf1faf3e626ed2d7eb7aeb1226df7ed02f27be6dc2f70fa394
 Samples~/Presentation/03 Resources/Sprite Fixtures/Title.png	-	new	MPL-2.0	9a4221a7d33a72f79c4692303868053c95810878f4f4c531ebeec7b2d1459422
-Samples~/Presentation/01 Feature Guides/TooltipGuide.aui	-	new	MPL-2.0	2c8c5ce4228e9de06e99f6885dbea58ff9e3603659a50dba8d44850e59e775fb
 Samples~/Presentation/03 Resources/Sprite Fixtures/Watermark.png	-	new	MPL-2.0	454910340606826f0a1eb370a38635106d4020abb349fa09f72490439dbf8e66
+Samples~/Presentation/README.md	-	new	MPL-2.0	544507a02ca52698a32c75982ba3e86abb627170584abf3ced3b6a431aec4dbd
 Shaders/SdfPanel.shader	-	new	MPL-2.0	ee999c1ba4f88f6822f40139e287543b219fc31dcd5fe76133f1a210f40e830b
+Shaders/SdfSymbol.shader	-	new	MPL-2.0	866a2970a4a4ac4394453923d26c8b0964ed24306dc420c7c64e6cef3be2d695
 Sprites/Border12.png	AUI/Sprites/Border12.png	verbatim	MPL-2.0	2e671e2979756e7b2096d10fc920a61daf8fd2344311869cd1449439d217a52d
 Sprites/Border16.png	AUI/Sprites/Border16.png	verbatim	MPL-2.0	c2cd6806bbf549c2885b05ca7e1a437ec1a72fa8e936212187a72e933f7a2fa5
 Sprites/Border24.png	AUI/Sprites/Border24.png	verbatim	MPL-2.0	43bc3a4474f7ca1018fba80a1adacbce936d3cc8a1d4ee10c114cb053a6e0a7a
@@ -175,7 +179,7 @@ Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	32c0aebb427bce52e427b0ebdc20af
 Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	96ea829c29235214d6526e80aab8c65a3c3902d50f9e6abed2c03b6fa492a92f
 Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	b7a4b0222f30785fbda516fe12ed82be64c004c731021fe8da1749280305b5e9
 Tests/Editor/SampleTests.cs	-	new	MPL-2.0	047d1074b990d9c4c045f6709f988fdb60e73f267a7709c7647b95ed2592283b
-Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	07e3787f0e7a7610e301f82cd4616dccf14d91bf50accea2ab4d7708fd8d72ad
+Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	b5e98efa1dbe64b0a473bb59f0f5fb4b2d9fd75e567983c72ac14419cd8ede69
 Tools~/aui-lsp/AuiLsp.csproj	AUI/tools~/aui-lsp/AuiLsp.csproj	verbatim	MPL-2.0	c05f3ff13c1f100b36cf1707a8c37cc47abf2699ce8f2ee692eb7f8b8488082e
 Tools~/aui-lsp/Cursor.cs	AUI/tools~/aui-lsp/Cursor.cs	verbatim	MPL-2.0	e98c1221d68f909485666241e3ea736505d024d47f80260af80a4a87a4fbe743
 Tools~/aui-lsp/Features.cs	AUI/tools~/aui-lsp/Features.cs	verbatim	MPL-2.0	f9f6059978f2556da6fb5a56965c019659f56be94196eeb595af2a377d690f9d
@@ -210,6 +214,3 @@ Tools~/vscode-aui/syntaxes/aui.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/au
 Tools~/vscode-aui/syntaxes/auis.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/auis.tmLanguage.json	verbatim	MPL-2.0	f1d8b20c92cb1e32884ea3ba20dcd3f1e958629b756bedff10364b42534d276b
 Tools~/vscode-aui/tsconfig.json	AUI/tools~/vscode-aui/tsconfig.json	verbatim	MPL-2.0	3c8ba7f6fcae47cc895f9b806e388c8d4ef439326f6d33b75fe4668eddc6d667
 package.json	AUI/package.json	modified	MPL-2.0	eb21088534109f9ea98a799f5b65a4e06a90709182cc75e0678febec3d8f80e4
-Samples~/Presentation/00 Start Here/PresentationShowcase.aui	-	new	MPL-2.0	f209346462a718c1c0ae55087c672d1cdd95ca25b85995140dc1b04e4e7010b6
-Samples~/Presentation/README.md	-	new	MPL-2.0	544507a02ca52698a32c75982ba3e86abb627170584abf3ced3b6a431aec4dbd
-Samples~/Presentation/01 Feature Guides/NestedNavigation.aui	-	new	MPL-2.0	c931bade7d6480159c6b4ba92ded060f1645c232c93f7db00ea57579d1de4472

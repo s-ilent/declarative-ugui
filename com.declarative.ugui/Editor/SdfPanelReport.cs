@@ -57,7 +57,8 @@ namespace DeclarativeUGUI.Editor
             {
                 if(!(graphic is Image image)){result.OtherGraphics++;continue;}
                 var material=image.material;
-                if(material==null||material.shader==null||material.shader.name!="Declarative uGUI/SDF Panel")
+                bool symbol=material!=null&&material.shader!=null&&material.shader.name=="Declarative uGUI/SDF Symbol";
+                if(!symbol&&(material==null||material.shader==null||material.shader.name!="Declarative uGUI/SDF Panel"))
                 {result.OtherGraphics++;continue;}
                 result.Images++;
                 bool active=ActiveWithin(image,root.transform);
@@ -65,7 +66,7 @@ namespace DeclarativeUGUI.Editor
                 if(!usages.TryGetValue(material,out var usage))
                 {
                     var keywords=Tiers.Where(t=>material.IsKeywordEnabled(t.keyword)).ToArray();
-                    usage=new Usage{Material=material,Tier=keywords.Length==0?"Full":keywords.Length==1?keywords[0].label:"Conflicting keywords"};
+                    usage=new Usage{Material=material,Tier=symbol?"Symbol":keywords.Length==0?"Full":keywords.Length==1?keywords[0].label:"Conflicting keywords"};
                     usages.Add(material,usage);
                     if(keywords.Length>1)issues.Add(material.name+": multiple mutually exclusive SDF tier keywords.");
                 }
@@ -76,6 +77,7 @@ namespace DeclarativeUGUI.Editor
                 if(image.sprite!=null||image.overrideSprite!=null||image.type!=Image.Type.Simple||image.preserveAspect)
                     issues.Add(image.name+": procedural Image must use sprite-less Simple full-quad geometry.");
                 if(exterior&&image.raycastTarget)issues.Add(image.name+": exterior shadow is a raycast target.");
+                if(symbol&&image.raycastTarget)issues.Add(image.name+": decorative symbol is a raycast target.");
 
                 var canvas=image.GetComponentInParent<Canvas>(true);
                 if(canvas!=null)canvases.Add(canvas);else result.OutsideCanvas++;

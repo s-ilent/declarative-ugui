@@ -180,6 +180,7 @@ namespace Armagan.AUI.Core
             new AuiPropDef { Name = "opacity", Kind = AuiPropKind.Number, Animatable = true },
             new AuiPropDef { Name = "scale", Kind = AuiPropKind.Number, Animatable = true },
             new AuiPropDef { Name = "offset", Kind = AuiPropKind.Offset, Animatable = true, Doc = "x y displacement in mm, for state styles." },
+            new AuiPropDef { Name = "control-symbols", Kind = AuiPropKind.Enum, EnumValues = new[] { "legacy", "procedural" }, BakeOnly = true, Doc = "Use sprite-less built-in check and select chevron symbols." },
             new AuiPropDef { Name = "icon-color", Kind = AuiPropKind.Color, Inherited = true, Animatable = true },
             new AuiPropDef { Name = "font", Kind = AuiPropKind.Font, Inherited = true, Doc = "weight size, e.g. 600 18. The weight is bake only; the size can change at runtime." },
             new AuiPropDef { Name = "font-weight", Kind = AuiPropKind.FontWeight, Inherited = true, BakeOnly = true, Doc = "Bake only: Udon cannot swap a text's font asset." },

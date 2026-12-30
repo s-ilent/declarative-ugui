@@ -270,9 +270,10 @@ namespace Armagan.AUI.Editor
                     errors.Add(prefix+"Missing or misrouted "+role+" graphic for element "+e);
                     return;
                 }
-                bool sdf=graphic.material!=null&&graphic.material.shader!=null&&
-                    graphic.material.shader.name=="Declarative uGUI/SDF Panel";
-                if(requireSdf&&!sdf)errors.Add(prefix+"Missing SDF material on "+role+" of element "+e);
+                string shader=graphic.material!=null&&graphic.material.shader!=null?graphic.material.shader.name:"";
+                bool panel=shader=="Declarative uGUI/SDF Panel";
+                bool sdf=panel||shader=="Declarative uGUI/SDF Symbol";
+                if(requireSdf&&!panel)errors.Add(prefix+"Missing SDF panel material on "+role+" of element "+e);
                 if(sdf&&(graphic.sprite!=null||graphic.overrideSprite!=null||graphic.type!=Image.Type.Simple||graphic.preserveAspect))
                     errors.Add(prefix+"SDF "+role+" requires a full sprite-less quad at element "+e);
                 if(nonRaycasting&&graphic.raycastTarget)

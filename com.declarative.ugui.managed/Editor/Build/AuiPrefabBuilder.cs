@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 48;
+        public const int BuilderVersion = 49;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -1397,9 +1397,11 @@ namespace Armagan.AUI.Managed.Editor
                 var mark=Child(box,"Check Mark");
                 Stretch(mark,4f,4f,4f,4f);
                 var markImage=mark.gameObject.AddComponent<Image>();
-                markImage.sprite=IconSprite(c,"check");markImage.preserveAspect=true;
                 var markStyle=AuiSdfStyle.Part(s,"mark");
                 if(markStyle!=null)c.Sdf.Paint(markImage,markStyle);
+                else if(AuiSdfStyle.ProceduralSymbols(s))
+                    c.Sdf.PaintSymbol(markImage,"check",s.Color("color",out var checkTint)?ToColor(checkTint):Color.white);
+                else{markImage.sprite=IconSprite(c,"check");markImage.preserveAspect=true;}
                 markImage.raycastTarget=false;
                 markImage.enabled=false;c.SelectionMark[e]=markImage;
                 x+=size+AuiSdfStyle.ToggleLabelGap;
@@ -1656,7 +1658,15 @@ namespace Armagan.AUI.Managed.Editor
         {
             ApplyBackground(c, n, e, go.transform, true);
             AuiBox p = s.Padding;
-            Image chevron = MakeIcon(c, go.transform, "Chevron", "chevron-down", s, IconSize);
+            Image chevron;
+            if(AuiSdfStyle.ProceduralSymbols(s))
+            {
+                var rt=Child(go.transform,"Chevron");
+                rt.sizeDelta=new Vector2(IconSize,IconSize);
+                chevron=rt.gameObject.AddComponent<Image>();
+                c.Sdf.PaintSymbol(chevron,"chevron-down",s.Color("icon-color",out var tint)?ToColor(tint):Color.white);
+            }
+            else chevron=MakeIcon(c, go.transform, "Chevron", "chevron-down", s, IconSize);
             ((RectTransform)chevron.transform).anchorMin = ((RectTransform)chevron.transform).anchorMax = new Vector2(1f, 0.5f);
             ((RectTransform)chevron.transform).pivot = new Vector2(1f, 0.5f);
             ((RectTransform)chevron.transform).anchoredPosition = new Vector2(-p.Right, 0f);
@@ -1798,7 +1808,7 @@ namespace Armagan.AUI.Managed.Editor
                     Stretch((RectTransform)label.transform,os.Padding.Left,0f,os.Padding.Right,0f);
                     c.Text[oe]=label;
                 }
-                if(selectionStyle!=null)
+                if(selectionStyle!=null||AuiSdfStyle.ProceduralSymbols(s))
                 {
                     var mark=Child(ogo.transform,"Selection Mark");
                     mark.anchorMin=mark.anchorMax=new Vector2(1f,.5f);
@@ -1806,7 +1816,8 @@ namespace Armagan.AUI.Managed.Editor
                     mark.sizeDelta=new Vector2(14f,14f);
                     mark.anchoredPosition=new Vector2(-os.Padding.Right,0f);
                     var image=mark.gameObject.AddComponent<Image>();
-                    c.Sdf.Paint(image,selectionStyle);
+                    if(selectionStyle!=null)c.Sdf.Paint(image,selectionStyle);
+                    else c.Sdf.PaintSymbol(image,"check",os.Color("color",out var selectionTint)?ToColor(selectionTint):Color.white);
                     image.raycastTarget=false;
                     image.enabled=built==0&&authored>0;
                     c.SelectionMark[oe]=image;

@@ -508,6 +508,58 @@ scroll { height: 120; scrollbar-track-background: #223; scrollbar-track-border-r
         }
 
         [Test]
+        public void SymbolRecipesShareAcrossTintAndSizeWithoutPanelKeywords()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var painter=new SdfPanelMaterials("Symbols",preview:true);
+                Image Paint(string symbol,Color color,Vector2 size)
+                {
+                    var go=new GameObject(symbol,typeof(RectTransform),typeof(Image));
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                    var image=go.GetComponent<Image>();image.rectTransform.sizeDelta=size;
+                    painter.PaintSymbol(image,symbol,color);
+                    return image;
+                }
+                var first=Paint("check",Color.red,new Vector2(18,18));
+                var second=Paint("check",Color.green,new Vector2(40,20));
+                Assert.AreSame(first.material,second.material);
+                Assert.AreEqual(Color.green,second.color);
+                Assert.IsFalse(second.material.IsKeywordEnabled(SdfPanelMaterials.FlatKeyword));
+                Assert.IsNull(second.sprite);Assert.IsFalse(second.preserveAspect);
+                Assert.AreNotSame(first.material,Paint("chevron-down",Color.white,new Vector2(18,18)).material);
+                foreach(var symbol in new[]{"chevron-up","chevron-left","chevron-right","plus","minus","close"})
+                    Assert.IsNotNull(Paint(symbol,Color.white,new Vector2(18,18)).material);
+            }
+            finally{EditorSceneManager.ClosePreviewScene(scene);SdfPanelMaterials.PrunePreview();}
+        }
+
+        [TestCase(true,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Udon)]
+        public void ProceduralControlSymbolsAreBakeOnly(bool authoring,AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""120"" backend=""native"">
+<style>toggle { control-symbols: procedural; } select { control-symbols: procedural; }</style>
+<toggle id=""enabled"" bind=""{enabled}"">Enabled</toggle>
+<select id=""mode"" bind=""{mode}""><option id=""one"">One</option><option id=""two"">Two</option></select></view>";
+            var source=authoring?fixture.Replace(" bind=\"{enabled}\""," checked=\"true\"").Replace(" bind=\"{mode}\""," value=\"1\""):fixture;
+            var opts=new AuiCompileOptions{AuthoringOnly=authoring,RuntimeTarget=target,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(source,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var node=r.Doc.FindById("enabled");
+            Assert.IsTrue(AuiSdfStyle.HasToggleParts(node,r.Styles[node.Index]));
+            if(!authoring)
+            {
+                int e=r.Map.Elem(node,0);
+                Assert.IsTrue((AuiLayoutTables.Build(r).Flags[e]&AuiLayoutTables.LF_TOGGLE_PARTS)!=0);
+            }
+            Assert.IsTrue(AuiCompiler.Compile(source.Replace("procedural; }","unknown; }"),"Test.aui",opts).HasErrors);
+            Assert.IsTrue(AuiCompiler.Compile(source.Replace("</style>","toggle:hover { control-symbols: legacy; }</style>"),"Test.aui",opts).HasErrors);
+        }
+
+        [Test]
         public void ImportedNativeControlsKeepFullQuadGeometryAndSharedMaterials()
         {
             var root=Sample();
@@ -517,7 +569,7 @@ scroll { height: 120; scrollbar-track-background: #223; scrollbar-track-border-r
             var disabled=sliders.Single(s=>s.name=="DUI|levelDisabled|slider");
             var progress=sliders.Single(s=>s.name=="DUI|meter|progress");
             foreach(var image in new[]{Part("level","track"),Part("level","fill"),Part("level","handle"),
-                Part("monitor","checkbox"),Part("monitor","mark"),Part("mode","template"),Part("mode","item"),Part("mode","check"),Part("meter","fill")})
+                Part("monitor","checkbox"),Part("mode","template"),Part("mode","item"),Part("mode","check"),Part("meter","fill")})
             {
                 Assert.IsNull(image.sprite,image.name);Assert.AreEqual(Image.Type.Simple,image.type,image.name);
                 Assert.AreEqual(SdfPanelMaterials.ShaderPath,AssetDatabase.GetAssetPath(image.material.shader),image.name);
@@ -531,6 +583,13 @@ scroll { height: 120; scrollbar-track-background: #223; scrollbar-track-border-r
             Assert.AreEqual(.74f,progress.normalizedValue,.001f);
             Assert.IsFalse(Part("meter","fill").raycastTarget);
             Assert.IsFalse(Part("monitor","mark").raycastTarget);
+            foreach(var image in new[]{Part("monitor","mark"),Part("mode","symbol")})
+            {
+                Assert.IsNull(image.sprite);
+                Assert.AreEqual(SdfPanelMaterials.SymbolShaderPath,AssetDatabase.GetAssetPath(image.material.shader));
+                Assert.IsFalse(image.raycastTarget);
+                Assert.IsFalse(ShaderUtil.ShaderHasError(image.material.shader));
+            }
         }
 
         static GameObject Sample()

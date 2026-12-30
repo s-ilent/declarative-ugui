@@ -18,6 +18,7 @@ namespace DeclarativeUGUI.Editor
     public sealed class SdfPanelMaterials
     {
         public const string ShaderPath="Packages/com.declarative.ugui/Shaders/SdfPanel.shader";
+        public const string SymbolShaderPath="Packages/com.declarative.ugui/Shaders/SdfSymbol.shader";
         public const string FlatKeyword="DUI_SDF_FLAT";
         public const string RoundedKeyword="DUI_SDF_ROUNDED";
         public const string MorphKeyword="DUI_SDF_MORPH";
@@ -215,9 +216,10 @@ namespace DeclarativeUGUI.Editor
             if(shader==null)throw new InvalidOperationException("Procedural shader missing: "+ShaderPath);
             return shader;
         }
-        Material Get(Config config,Shader shader,Material original=null)
+        Material Get(Config config,Shader shader,Material original=null,string recipeShaderPath=ShaderPath)
         {
-            string source=ShaderPath;
+            bool panel=original==null&&recipeShaderPath==ShaderPath;
+            string source=recipeShaderPath;
             if(original!=null)
             {
                 if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original,out string guid,out long id))
@@ -226,8 +228,8 @@ namespace DeclarativeUGUI.Editor
             }
             // Retain the pre-normalization key only for scene regeneration
             // against an asset imported with the earlier recipe format.
-            string legacyKey=original==null&&context==null&&!preview?config.Key(source):null;
-            if(original==null)config.NormalizePanel();
+            string legacyKey=panel&&context==null&&!preview?config.Key(source):null;
+            if(panel)config.NormalizePanel();
             string key=config.Key(source);
             var store=preview?previewCache:cache;
             if(store.TryGetValue(key,out var found)&&found!=null)return found;
@@ -252,10 +254,10 @@ namespace DeclarativeUGUI.Editor
             }
             var material=original==null?new Material(shader):new Material(original);
             material.name=key;config.Apply(material);
-            if(original==null)config.SelectPanelTier(material);
+            if(panel)config.SelectPanelTier(material);
             if(context!=null)
             {
-                context.DependsOnArtifact(original==null?ShaderPath:AssetDatabase.GetAssetPath(original));
+                context.DependsOnArtifact(original==null?recipeShaderPath:AssetDatabase.GetAssetPath(original));
                 context.AddObjectToAsset(key,material);
             }
             else material.hideFlags=HideFlags.HideAndDontSave;
@@ -325,6 +327,32 @@ namespace DeclarativeUGUI.Editor
             image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
             image.color=StateTint(s,"normal",C(bg.Color));image.material=Get(c,shader);
         }
+        // Immutable, tint-independent recipes; two independent capsule segments
+        // also cover a one-stroke symbol by repeating its segment.
+        public void PaintSymbol(Image image,string symbol,Color tint)
+        {
+            var c=new Config();
+            Vector4 a,b;
+            switch(symbol)
+            {
+                case "check": a=new Vector4(-.28f,.02f,-.08f,-.18f);b=new Vector4(-.08f,-.18f,.29f,.23f);break;
+                case "chevron-down": a=new Vector4(-.26f,.12f,0,-.14f);b=new Vector4(0,-.14f,.26f,.12f);break;
+                case "chevron-up": a=new Vector4(-.26f,-.12f,0,.14f);b=new Vector4(0,.14f,.26f,-.12f);break;
+                case "chevron-left": a=new Vector4(.12f,-.26f,-.14f,0);b=new Vector4(-.14f,0,.12f,.26f);break;
+                case "chevron-right": a=new Vector4(-.12f,-.26f,.14f,0);b=new Vector4(.14f,0,-.12f,.26f);break;
+                case "plus": a=new Vector4(-.28f,0,.28f,0);b=new Vector4(0,-.28f,0,.28f);break;
+                case "minus": a=b=new Vector4(-.28f,0,.28f,0);break;
+                case "close": a=new Vector4(-.22f,-.22f,.22f,.22f);b=new Vector4(-.22f,.22f,.22f,-.22f);break;
+                default: throw new ArgumentException("Unknown procedural symbol: "+symbol);
+            }
+            c.Vectors["_SegmentA"]=a;c.Vectors["_SegmentB"]=b;
+            var shader=AssetDatabase.LoadAssetAtPath<Shader>(SymbolShaderPath);
+            if(shader==null)throw new InvalidOperationException("Procedural shader missing: "+SymbolShaderPath);
+            image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
+            image.color=tint;image.raycastTarget=false;
+            image.material=Get(c,shader,recipeShaderPath:SymbolShaderPath);
+        }
+
         public void ApplyCustomOverrides(Image image,AuiResolvedStyle s)
         {
             if(!s.Has("shader-properties")||!AuiSdfStyle.TryOverrides(s.Get("shader-properties"),out var list)||list.Count==0)return;

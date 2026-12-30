@@ -551,7 +551,13 @@ namespace DeclarativeUGUI.Editor
             {
                 var row=Ensure<HorizontalLayoutGroup>(go); var size=Ensure<LayoutElement>(box); var rect=(RectTransform)mark.transform;
                 Record(rect); HorizonLayout.ToggleChrome(toggle,row,size,bi,rect,mi,s,layout,visual,control);
-                if(visual){PaintPart(bi,s,"box");PaintPart(mi,s,"mark");}
+                if(visual)
+                {
+                    PaintPart(bi,s,"box");
+                    if(AuiSdfStyle.Part(s,"mark")!=null)PaintPart(mi,s,"mark");
+                    else if(AuiSdfStyle.ProceduralSymbols(s))
+                        sdf.PaintSymbol(mi,"check",s.Color("color",out var tint)?ColorOf(tint):Color.white);
+                }
                 Dirty(row);Dirty(size);Dirty(bi);Dirty(rect);Dirty(mi);Dirty(toggle);
             }
             if(control){toggle.SetIsOnWithoutNotify(n.Get("checked","false")=="true");toggle.interactable=!NativeAuthoring.Flag(n,"disabled");Dirty(toggle);}
@@ -602,8 +608,41 @@ namespace DeclarativeUGUI.Editor
         {
             var bg=visual||go.GetComponent<Image>()==null?Paint(go,n,s):Ensure<Image>(go);
             var label=Part(go,n,"caption");var arrow=Part(go,n,"arrow");
-            ControlText(label,n,s,text,"");ControlText(arrow,n,s,text,"▾");
-            var arrowText=arrow.GetComponent<TextMeshProUGUI>();if(text){arrowText.alignment=TextAlignmentOptions.Center;Dirty(arrowText);}
+            ControlText(label,n,s,text,"");
+            var arrowText=arrow.GetComponent<TextMeshProUGUI>();
+            var symbolPart=FindPart(arrow,PartName(n,"symbol"));
+            if(visual||arrowText==null&&symbolPart==null)
+            {
+                if(AuiSdfStyle.ProceduralSymbols(s))
+                {
+                    if(arrowText!=null){Record(arrowText);arrowText.enabled=false;Dirty(arrowText);}
+                    symbolPart=Part(arrow,n,"symbol");
+                    var icon=Ensure<Image>(symbolPart);
+                    var rect=icon.rectTransform;Record(rect);
+                    rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
+                    rect.sizeDelta=new Vector2(18,18);rect.anchoredPosition=Vector2.zero;Dirty(rect);
+                    Record(icon);icon.enabled=true;
+                    sdf.PaintSymbol(icon,"chevron-down",s.Color("icon-color",out var tint)?ColorOf(tint):
+                        s.Color("color",out var textTint)?ColorOf(textTint):Color.white);
+                    Dirty(icon);
+                }
+                else
+                {
+                    if(symbolPart!=null)
+                    {
+                        var icon=symbolPart.GetComponent<Image>();
+                        if(icon!=null){Record(icon);icon.enabled=false;Dirty(icon);}
+                    }
+                    ControlText(arrow,n,s,text,"▾");
+                    arrowText=arrow.GetComponent<TextMeshProUGUI>();
+                    Record(arrowText);arrowText.enabled=true;arrowText.alignment=TextAlignmentOptions.Center;Dirty(arrowText);
+                }
+            }
+            else if(text&&arrowText!=null&&arrowText.enabled)
+            {
+                ControlText(arrow,n,s,text,"▾");
+                arrowText.alignment=TextAlignmentOptions.Center;Dirty(arrowText);
+            }
             var template=Part(go,n,"template");var viewport=Part(template,n,"viewport");var content=Part(viewport,n,"content");
             var item=Part(content,n,"item");var itemLabel=Part(item,n,"label");var check=Part(item,n,"check");
             ControlText(itemLabel,n,s,text,"");
@@ -636,9 +675,13 @@ namespace DeclarativeUGUI.Editor
                 {image.material=null;image.overrideSprite=null;image.preserveAspect=false;image.canvasRenderer.SetColor(Color.white);}
                 panel.sprite=AuiChrome.Rounded(4,false);panel.type=Image.Type.Sliced;panel.color=new Color(.12f,.17f,.22f,1);panel.raycastTarget=true;
                 row.color=new Color(.22f,.3f,.36f,1);row.raycastTarget=true;
-                mark.sprite=AuiChrome.Rounded(4,false);mark.type=Image.Type.Sliced;
+                mark.sprite=AuiSdfStyle.Part(s,"selection")==null&&!AuiSdfStyle.ProceduralSymbols(s)?AuiChrome.Rounded(4,false):null;
+                mark.type=Image.Type.Sliced;
                 mark.color=s.Color("color",out var c)?ColorOf(c):Color.white;mark.raycastTarget=false;
-                PaintPart(panel,s,"popup");PaintPart(row,s,"option");PaintPart(mark,s,"selection");
+                PaintPart(panel,s,"popup");PaintPart(row,s,"option");
+                if(AuiSdfStyle.Part(s,"selection")!=null)PaintPart(mark,s,"selection");
+                else if(AuiSdfStyle.ProceduralSymbols(s))
+                    sdf.PaintSymbol(mark,"check",s.Color("color",out var tint)?ColorOf(tint):Color.white);
                 Dirty(panel);Dirty(row);Dirty(mark);
             }
             if(control||toggle.graphic==null){toggle.targetGraphic=row;toggle.graphic=mark;toggle.SetIsOnWithoutNotify(false);Dirty(toggle);}

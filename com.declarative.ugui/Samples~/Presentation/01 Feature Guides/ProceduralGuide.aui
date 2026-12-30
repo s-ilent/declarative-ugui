@@ -47,15 +47,14 @@
     .level:disabled { thumb-background: #6d7a89; }
     .meter { height: 12; background: #0b121d; border-radius: 6;
       fill-background: linear-gradient(90deg, #427b99, #8ed6d2); fill-border-radius: 6; }
-    .switch { height: 36; gap: 8; color: #dce6ee;
+    .switch { control-symbols: procedural; height: 36; gap: 8; color: #dce6ee;
       box-background: #26394d; box-border-radius: 6; box-border: #607d95; box-border-width: 1;
-      mark-background: linear-gradient(180deg, #a9e5dc, #439a9e); mark-border-radius: 3;
       transition: box-background .12s linear; }
     .switch:hover { box-background: #385773; }
     .switch:pressed { box-background: #203348; }
     .switch:selected { box-background: #426783; }
     .switch:disabled { box-background: #202a36; }
-    .mode { height: 36; padding: 8; background: linear-gradient(180deg, #344b62, #202d3d); border-radius: 8;
+    .mode { control-symbols: procedural; height: 36; padding: 8; background: linear-gradient(180deg, #344b62, #202d3d); border-radius: 8;
       border: #617a90; border-width: 1; color: #e5eef6;
       popup-background: #192534; popup-border-radius: 8; popup-border: #617a90; popup-border-width: 1;
       option-background: #25374a; option-border-radius: 4;

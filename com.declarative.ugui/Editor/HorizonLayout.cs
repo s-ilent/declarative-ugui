@@ -436,8 +436,12 @@ namespace DeclarativeUGUI.Editor
             if(visual)
             {
                 box.material=null;checkedImage.material=null;
-                box.sprite=AuiChrome.Rounded(4,false); box.type=Image.Type.Sliced; box.color=new Color(1,1,1,.2f); box.raycastTarget=true;
-                checkedImage.sprite=AuiChrome.Rounded(4,false); checkedImage.type=Image.Type.Sliced;
+                box.overrideSprite=null;checkedImage.overrideSprite=null;
+                box.sprite=AuiSdfStyle.Part(style,"box")==null?AuiChrome.Rounded(4,false):null;
+                box.type=Image.Type.Sliced; box.color=new Color(1,1,1,.2f); box.raycastTarget=true;
+                checkedImage.sprite=AuiSdfStyle.Part(style,"mark")==null&&!AuiSdfStyle.ProceduralSymbols(style)?AuiChrome.Rounded(4,false):null;
+                checkedImage.type=Image.Type.Sliced;
+                box.preserveAspect=false;checkedImage.preserveAspect=false;
                 checkedImage.color=style.Color("color",out var c)?new Color(c.R,c.G,c.B,c.A):Color.white;
                 checkedImage.raycastTarget=false;
             }

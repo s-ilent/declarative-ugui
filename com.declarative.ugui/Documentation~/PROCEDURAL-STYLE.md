@@ -290,3 +290,19 @@ scroll {
 The same panel decorations (including inset layers) apply to both parts; each declared part needs an explicit background. Exterior shadows, bound declarations and authored pseudo-state styles on scrollbar parts are unsupported. The ordinary Unity Scrollbar owns dragging, click paging, handle sizing and its native Selectable tint; ScrollRect owns visibility, viewport expansion and axis changes. Both the native authoring importer and original AUI runtime builder use the same chrome factory, including the managed projection and live preview. Omit either recipe to retain that part's legacy sprite. Reverting a recipe clears its SDF material and restores the sliced sprite contract. The existing scrollbar geometry and hidden/auto behavior are unchanged; keep=visual retains the existing visual when regenerating layout. The procedural galleries now use both recipes. This removes the need to fetch rounded sprites for these parts, not the package's shared legacy sprite dependencies.
 
 Compiler and imported prefab regression fixtures cover valid recipes, rejection of unsupported states/shadows, native handle references and full-quad materials. Unity compilation, import and runtime scrolling remain to be qualified.
+
+### Sprite-less control symbols
+
+Set `control-symbols: procedural` on a toggle or select. The built-in checkmark and dropdown chevron are drawn as two round-ended segments on a sprite-less Image; a dedicated shader does not increase the panel shader's tier count. It uses the same aspect reconstruction, premultiplied alpha, CanvasGroup, stencil, RectMask2D and stereo conventions as the panel. The normalized square shape is centered in the current rect, without a mesh modifier or extra runtime component. Colours and dimensions remain per Image, while material recipes are shared per imported view. The editor painter also supports up/left/right chevrons, plus, minus and close for future uses.
+
+Explicit mark or selection panel recipes take precedence. This lets an existing decorated selection indicator remain unchanged while its select header becomes procedural. Ordinary native Toggle/TMP_Dropdown and AUI selection dispatch still own visibility and interaction. For AUI toggles this opts into the existing leading checkbox layout, requiring a plain label rather than an icon or child hierarchy. The option is bake-only; the fixed select symbol continues to receive icon-color changes but does not accept SetIcon sprite replacement. Legacy controls and arbitrary Lucide icons retain their previous paths. The procedural shader is included in material diagnostics. Both galleries exercise procedural select headers, and the static gallery exercises a procedural checkmark. Legacy sprite dependencies are still included for other graphics.
+
+The normalized standalone fragment body was checked against the staged source (1173 characters, FNV-1a e37e0d7b) and compiled using the v13 DXC/LLPC lab, ps_6_2, native-16-bit option (all arithmetic here is FP32), for all three RDNA targets with clipping and alpha clip jointly disabled/enabled. All six configurations compiled, with zero scratch bytes and no unknown cost opcodes. Static non-memory class-weight sums (not cycles) and compiler VGPR counts:
+
+| Target | Unclipped | Clipped |
+|---|---:|---:|
+| gfx1100 | 832 / 24 | 1000 / 25 |
+| gfx1151 | 818 / 24 | 988 / 25 |
+| gfx1201 | 812 / 24 | 982 / 25 |
+
+This confirms native offline fragment compilation, not Unity's pipeline. The symbol is a texture-free scalable alternative, not evidence of lower cost than sampling a tiny icon sprite. It uses a separate base material and shader from the panel, so may split batches. Unity import, masking, stereo and physical GPU performance require validation. Compiler, material and imported control regression fixtures have been added, not executed here.

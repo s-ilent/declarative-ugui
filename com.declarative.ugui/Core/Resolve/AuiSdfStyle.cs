@@ -81,8 +81,9 @@ namespace Armagan.AUI.Core
         }
         // Runtime checkbox chrome is a leading 18-unit box, with a six-unit label gap.
         public const float ToggleBoxSize=18f, ToggleLabelGap=6f;
+        public static bool ProceduralSymbols(AuiResolvedStyle s)=>s.Get("control-symbols")=="procedural";
         public static bool HasToggleParts(AuiNode n,AuiResolvedStyle s)=>
-            n.Tag=="toggle"&&(Part(s,"box")!=null||Part(s,"mark")!=null);
+            n.Tag=="toggle"&&(Part(s,"box")!=null||Part(s,"mark")!=null||ProceduralSymbols(s));
         public static bool SupportsControlState(AuiNode n,string prop)=>
             n.Tag=="slider"&&prop=="thumb-background"||
             n.Tag=="toggle"&&prop=="box-background"||
@@ -259,6 +260,10 @@ namespace Armagan.AUI.Core
             {
                 var s=r.Styles[n.Index];var bg=s.Background;bool sdf=Uses(s);
                 void Error(string message)=>r.Diagnostics.Error("DUI310",message,n.Line,n.Column,n.Tag.Length+1);
+                if(s.Has("control-symbols")&&n.Tag!="select"&&n.Tag!="toggle")
+                    Error("control-symbols is supported on select and toggle.");
+                if(s.States.Values.Any(state=>state.ContainsKey("control-symbols")))
+                    Error("control-symbols is a normal-state bake-only choice.");
                 if(n.Tag=="progress"&&!authoringOnly)
                 {
                     if(!Number(n.Get("min","0"),out float min)||!Number(n.Get("max","1"),out float max)||
