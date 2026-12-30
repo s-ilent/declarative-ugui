@@ -41,7 +41,10 @@ namespace DeclarativeUGUI.Editor
             sdf=new SdfPanelMaterials(path,importContext);
             if (string.IsNullOrEmpty(guid)) throw new InvalidOperationException("Source must be an imported Unity asset.");
             baked = result.Doc.Root.Get("backend") == "baked";
-            foreach (var n in result.Doc.Nodes) desired.Add(n.Id,n);
+            // Options are dropdown data, not independently emitted objects.
+            // Their IDs are optional; never use them as hierarchy dictionary keys.
+            foreach (var n in result.Doc.Nodes)
+                if(n.Tag!="option")desired.Add(n.Id,n);
         }
         public static string RootGuid(GameObject go)
         {
@@ -144,6 +147,7 @@ namespace DeclarativeUGUI.Editor
             }
             foreach (var n in result.Doc.Nodes)
             {
+                if(n.Tag=="option")continue;
                 var go = n==result.Doc.Root ? root : existing.TryGetValue(n.Id,out var g) ? g : null;
                 if (go == null) continue;
                 // Check helper names before mutation. Nested prefab interiors are not inspected.

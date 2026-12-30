@@ -2,6 +2,8 @@
 
 ## 0.4.0 qualification checklist
 
+The 0.4.1 importer patch additionally requires a clean first refresh of both sample folders, with anonymous select options, feathered backdrops, nested StatusChip prefab, GuideClick audio and completed Animator modal controllers. Verify that unused fallback chrome/TMP artifact diagnostics no longer flood the Console. Do not force a second import before checking the first result.
+
 The four manifests and internal dependency pins are synchronized at 0.4.0. This version consolidates the presentation, runtime, procedural and responsive layout changes in the changelog. Test source and repository consistency are not evidence of successful compilation or runtime execution. Record the exact package commit, Unity version, SDK/library versions, test logs and visual results for each configuration below.
 
 | Configuration | Required checks | Status at release preparation |

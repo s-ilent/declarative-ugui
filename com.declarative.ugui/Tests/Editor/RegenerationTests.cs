@@ -736,19 +736,50 @@ namespace DeclarativeUGUI.Tests
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/00 Start Here");
             Directory.CreateDirectory(folder+"/00 Start Here");
             Directory.CreateDirectory(folder+"/03 Resources");
+            // Reproduce a fresh sample copy: source and audio first appear together.
             File.Copy(Path.Combine(source,"../03 Resources/GuideClick.wav"),folder+"/03 Resources/GuideClick.wav");
-            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/00 Start Here/PresentationShowcase.aui";
-            Write(File.ReadAllText(Path.Combine(source,"PresentationShowcase.aui")));
+            File.WriteAllText(path,File.ReadAllText(Path.Combine(source,"PresentationShowcase.aui")));
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
             Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
             Assert.AreEqual(PresentationBackend.Animator,((ViewImporter)AssetImporter.GetAtPath(path)).presentationBackend);
             AssertProcedural(asset,"mast","sections","details","deviceA","deviceB");
             Assert.NotNull(asset.GetComponentInChildren<Slider>(true));
-            Assert.NotNull(asset.GetComponentInChildren<TMP_Dropdown>(true));
+            var dropdown=asset.GetComponentInChildren<TMP_Dropdown>(true);
+            Assert.NotNull(dropdown);
+            CollectionAssert.AreEqual(new[]{"Direct","Stereo","Wide"},dropdown.options.Select(o=>o.text).ToArray());
+            Assert.AreEqual(1,dropdown.value);
             Assert.NotNull(asset.GetComponentInChildren<ScrollRect>(true));
+            var sound=asset.GetComponentsInChildren<AudioSource>(true).Single();
+            Assert.NotNull(sound.clip);Assert.AreEqual("GuideClick",sound.clip.name);
+            var modal=asset.GetComponentsInChildren<Animator>(true).Select(a=>a.runtimeAnimatorController)
+                .OfType<UnityEditor.Animations.AnimatorController>()
+                .Single(c=>c.layers.Any(l=>l.name=="modal-details-visibility"));
+            Assert.NotNull(modal.layers.First(l=>l.name=="modal-details-visibility").stateMachine.defaultState);
             Assert.IsEmpty(Directory.GetFiles(folder,"*.png"));
         }
+        [Test] public void NativeDropdownOptionsDoNotRequireHierarchyIds()
+        {
+            Write(@"<view name=""Regen"" id=""root"" width=""300"" height=""180""><select id=""choice"" value=""1""><option>First</option><option id=""second"">Second</option><option>Third</option></select></view>");
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            var dropdown=asset.GetComponentInChildren<TMP_Dropdown>(true);
+            Assert.NotNull(dropdown);Assert.AreEqual(1,dropdown.value);
+            CollectionAssert.AreEqual(new[]{"First","Second","Third"},dropdown.options.Select(o=>o.text).ToArray());
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            Assert.NotNull(PrefabAuthoring.Reimport(path));
+        }
+
+        [Test] public void EarlyDependencyDiscoveryResolvesOnlyReferencedPrefabAndAudio()
+        {
+            const string markup=@"<view name=""Regen"" id=""root"">
+<component name=""Cue""><prop name=""sound""/><button id=""cue"" click-sound=""{sound}"">Click</button></component>
+<prefab id=""chip"" src=""../StatusChip.prefab""/><Cue id=""one"" sound=""../GuideClick.wav""/><Cue id=""two"" sound=""../GuideClick.wav""/>
+<prefab id=""nested"" src=""Nested.aui""/></view>";
+            CollectionAssert.AreEquivalent(new[]{folder+"/StatusChip.prefab",folder+"/GuideClick.wav"},
+                AuthoringCompiler.EarlyArtifactDependencies(folder+"/Views/Regen.aui",markup).ToArray());
+        }
+
         [Test] public void AllPresentationSourcesCompileWithNativeAuthoring()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");

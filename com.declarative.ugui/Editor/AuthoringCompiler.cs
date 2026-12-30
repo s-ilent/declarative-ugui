@@ -52,7 +52,26 @@ namespace DeclarativeUGUI.Editor
             string absolute = Path.Combine(ProjectRoot, path);
             return AuiCompiler.Compile(text, absolute, new AuiCompileOptions { AuthoringOnly = true, ReadFile = Read, Measurer = measurer });
         }
-        public static IEnumerable<string> Dependencies(string path, AuiCompileResult r,TMP_FontAsset defaultFont=null)
+        // Source-only discovery: Unity's scheduling callback cannot load imported objects.
+        public static IEnumerable<string> EarlyArtifactDependencies(string path,string text)
+        {
+            var doc=AuiParser.Parse(text,path);
+            AuiTemplateExpander.Expand(doc,new AuiDiagnosticBag(path));
+            var seen=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var n in doc.Nodes)
+            {
+                // Prefabs and audio can appear in the same refresh as their view.
+                // Keep .aui cycle detection in normal validation.
+                foreach(var reference in new[]{n.Tag=="prefab"?n.Get("src"):null,n.Get("click-sound")})
+                {
+                    var asset=AssetPath(path,reference);
+                    if(asset!=null&&!asset.EndsWith(".aui",StringComparison.OrdinalIgnoreCase)&&
+                        !asset.Equals(path,StringComparison.OrdinalIgnoreCase)&&seen.Add(asset))yield return asset;
+                }
+            }
+        }
+
+        public static IEnumerable<string> Dependencies(string path, AuiCompileResult r,TMP_FontAsset defaultFont=null,bool includeImplicitTypography=true)
         {
             var seen = new HashSet<string>();
             foreach (var d in r.Dependencies) { var asset = AssetPath(path,d); if (asset != null && seen.Add(asset)) yield return asset; }
@@ -77,7 +96,7 @@ namespace DeclarativeUGUI.Editor
                     if(asset!=null&&seen.Add(asset))yield return asset;
                 }
             }
-            foreach(var asset in new Typography(path,r,defaultFont).Dependencies())
+            foreach(var asset in new Typography(path,r,defaultFont).Dependencies(includeImplicitTypography))
                 if(!string.IsNullOrEmpty(asset)&&seen.Add(asset))yield return asset;
         }
         public static T Load<T>(string source,string reference) where T : UnityEngine.Object

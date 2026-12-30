@@ -27,7 +27,8 @@ namespace DeclarativeUGUI.Tests
                 foreach(var file in Directory.GetFiles(source).Where(f=>!f.EndsWith(".meta")&&!f.EndsWith(".md"))) File.Copy(file,Path.Combine(folder,Path.GetFileName(file)));
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 string audio=folder+"/AudioBrowser.aui";
-                var prefab=PrefabAuthoring.Reimport(audio);
+                // A manual second import would hide a failed first bulk refresh.
+                var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(audio);
                 Assert.IsNotNull(prefab);
                 var scroll=prefab.GetComponentInChildren<ScrollRect>(true);Assert.IsNotNull(scroll);Assert.IsNotNull(scroll.content);Assert.AreEqual(7,scroll.content.childCount);
                 var nested=prefab.GetComponentsInChildren<RectTransform>(true).Single(t=>t.name=="DUIPART|status|instance").gameObject;

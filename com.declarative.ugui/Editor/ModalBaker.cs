@@ -254,10 +254,11 @@ namespace DeclarativeUGUI.Editor
             machine.defaultState=p.StartOpen?opened:closed;
             var animator=p.Root.GetComponent<Animator>();
             AnimatorController controller;
-            if(animator==null)
+            bool newAnimator=animator==null;
+            if(newAnimator)
             {
                 controller=Add("controller",new AnimatorController());
-                animator=p.Root.AddComponent<Animator>();animator.runtimeAnimatorController=controller;
+                animator=p.Root.AddComponent<Animator>();
                 animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.UnscaledTime;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
             }
             else
@@ -273,6 +274,8 @@ namespace DeclarativeUGUI.Editor
             controller.layers=(controller.layers??Array.Empty<AnimatorControllerLayer>()).Concat(new[]{
                 new AnimatorControllerLayer{name=prefix+"visibility",stateMachine=machine,defaultWeight=1,blendingMode=AnimatorLayerBlendingMode.Override}
             }).ToArray();
+            // An empty controller is invalid at assignment. Complete its graph first.
+            if(newAnimator)animator.runtimeAnimatorController=controller;
             foreach(var button in p.OpenButtons)UnityEventTools.AddStringPersistentListener(button.onClick,animator.SetTrigger,openTrigger);
             foreach(var button in p.CloseButtons)UnityEventTools.AddStringPersistentListener(button.onClick,animator.SetTrigger,closeTrigger);
         }

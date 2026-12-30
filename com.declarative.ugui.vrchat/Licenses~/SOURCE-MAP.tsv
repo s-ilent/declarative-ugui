@@ -194,4 +194,4 @@ UpstreamReference~/Editor/Model/AuiViewAsset.cs	AUI/Editor/Model/AuiViewAsset.cs
 lang/en.json	AUI/lang/en.json	verbatim	MPL-2.0	c58a7ed03c8c2ddf82805476f88926dcfe63b3a83e72d09f0ab4fff3d1122954
 lang/ja.json	AUI/lang/ja.json	verbatim	MPL-2.0	1735a6622c8e3aea56ab11ea85c3886cfe4cad8a90af6a169edc67c56b5d81d6
 lang/tr.json	AUI/lang/tr.json	verbatim	MPL-2.0	f8b96911924073ba166457f5d745062d19af6faffa7f518393b28dd31824ae24
-package.json	AUI/package.json	modified	MPL-2.0	33a6476bc68fd7adb42211e32c52b9b48f059cd02bc0f5c4c5428ff6ad539a17
+package.json	AUI/package.json	modified	MPL-2.0	4e350ed7f8751ccb17961146bde8aa627973df9d3fbb537e2bbcd0d3e29746cb

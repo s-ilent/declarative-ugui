@@ -2,6 +2,13 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
+## 0.4.1
+
+- Fix native authoring validation for `background-feather` and stop anonymous dropdown options from entering the generated hierarchy ID dictionary.
+- Build modal Animator controller layers before assigning the controller.
+- Discover explicit prefab and click-sound dependencies before import, retain missing-source dependencies, and stop declaring unused fallback chrome/TMP artifacts for native-only views. Include exception stack details in unexpected importer diagnostics.
+- Extend the sample import regressions to check the first bulk refresh, anonymous option labels, click audio and the modal controller graph. Unity verification pending.
+
 ## 0.4.0
 
 Coordinated native layout, presentation, procedural styling and typed-runtime update. All four UPM packages use version 0.4.0. This source release consolidates the implementation and regression fixtures; Unity import, UdonSharp compilation, client interaction and performance qualification of this exact revision remain outstanding. See [the current validation checklist](com.declarative.ugui/Documentation~/VALIDATION.md#040-qualification-checklist).

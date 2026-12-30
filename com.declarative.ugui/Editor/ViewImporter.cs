@@ -14,7 +14,7 @@ namespace DeclarativeUGUI.Editor
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
     public enum AuiRuntimeIntegration { Auto = 0, VRChat = 1, Managed = 2 }
 
-    [ScriptedImporter(54,"aui", 100)]
+    [ScriptedImporter(55,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -31,6 +31,17 @@ namespace DeclarativeUGUI.Editor
         public AuiRuntimeIntegration runtimeIntegration;
         [Tooltip("Presentation backend for entrance/exit, animated button states, sprite sequences, page navigation, overlays and contextual tooltips.")]
         public PresentationBackend presentationBackend=PresentationBackend.Animator;
+
+        static string[] GatherDependenciesFromSourceFile(string path)
+        {
+            try
+            {
+                return AuthoringCompiler.EarlyArtifactDependencies(path,AuthoringCompiler.ReadSource(path))
+                    .OrderBy(dep=>dep,StringComparer.Ordinal).ToArray();
+            }
+            catch(IOException){return Array.Empty<string>();} // normal import reports unreadable source
+            catch(ArgumentException){return Array.Empty<string>();}
+        }
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
@@ -58,19 +69,25 @@ namespace DeclarativeUGUI.Editor
                 // Register dependencies even on failure so missing/repaired inputs trigger another import.
                 metadata.dependencies=AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont)
                     .Where(dep=>dep!=ctx.assetPath).OrderBy(dep=>dep,StringComparer.Ordinal).ToArray();
+                // Keep source tracking even on failure. Only explicit imported objects
+                // need artifact declarations here; the scheduler knows prefab/audio inputs,
+                // and normal asset reads track actual chrome.
+                var explicitAssets=new System.Collections.Generic.HashSet<string>(
+                    AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont,false),StringComparer.Ordinal);
+                var earlyAssets=new System.Collections.Generic.HashSet<string>(
+                    AuthoringCompiler.EarlyArtifactDependencies(ctx.assetPath,metadata.source),StringComparer.Ordinal);
                 foreach(var dep in metadata.dependencies)
                 {
-                    // Track source paths even when a reference is missing on first import.
-                    // Artifact dependencies additionally enforce imported-object ordering.
                     ctx.DependsOnSourceAsset(dep);
-                    if(!dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase) &&
+                    if(!r.HasErrors&&explicitAssets.Contains(dep)&&!earlyAssets.Contains(dep)&&
+                        !dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase)&&
                         !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(dep,AssetPathToGUIDOptions.OnlyExistingAssets)))
                         ctx.DependsOnArtifact(dep);
                 }
-                foreach(var sprite in AuiChrome.Dependencies())ctx.DependsOnArtifact(sprite);
-                if(defaultFont!=null)ctx.DependsOnArtifact(AssetDatabase.GetAssetPath(defaultFont));
+                // TMP caches its defaults globally: source tracking avoids declaring
+                // an artifact that this particular importer may never load.
                 var settings=Resources.Load<TMP_Settings>("TMP Settings");
-                if(settings!=null&&!string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)))ctx.DependsOnArtifact(AssetDatabase.GetAssetPath(settings));
+                if(settings!=null&&!string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)))ctx.DependsOnSourceAsset(AssetDatabase.GetAssetPath(settings));
                 r=PrefabAuthoring.FinishCompile(ctx.assetPath,metadata.source,r,defaultFont);
                 metadata.diagnostics=r.Diagnostics.Items.Select(d=>ViewDiagnostic.From(d,ctx.assetPath)).ToArray();
                 metadata.hasErrors=r.HasErrors;
@@ -98,7 +115,7 @@ namespace DeclarativeUGUI.Editor
             {
                 metadata.hasErrors=true;
                 metadata.diagnostics=(metadata.diagnostics??Array.Empty<ViewDiagnostic>()).Concat(new[]{new ViewDiagnostic
-                { severity=AuiSeverity.Error, code="DUI999", file=ctx.assetPath, message=e.Message }}).ToArray();
+                { severity=AuiSeverity.Error, code="DUI999", file=ctx.assetPath, message=e.Message + (string.IsNullOrEmpty(e.StackTrace) ? "" : "\n" + e.StackTrace) }}).ToArray();
             }
             finally { if(root!=null)DestroyImmediate(root); }
             metadata.importMilliseconds=clock.ElapsedMilliseconds;

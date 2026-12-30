@@ -94,7 +94,7 @@ namespace DeclarativeUGUI.Editor
             else
                 tmp.alignment=align=="center"?TextAlignmentOptions.Center:align=="right"?TextAlignmentOptions.Right:TextAlignmentOptions.Left;
         }
-        public IEnumerable<string> Dependencies()
+        public IEnumerable<string> Dependencies(bool includeImplicit=true)
         {
             foreach(var face in result.Sheets.SelectMany(sheet=>sheet.FontFaces))
                 yield return AuthoringCompiler.AssetPath(face.Sheet.File,Unquote(face.Find("src")?.Value));
@@ -104,12 +104,18 @@ namespace DeclarativeUGUI.Editor
                 if(!NativeAuthoring.HasLabel(n))continue;
                 var s=result.Styles[n.Index];if(s==null)continue;
                 yield return FontPath(n,s,out _,out _);yield return MaterialPath(n,s);
-                var font=Font(n,s,out _,out _);
-                if(font!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(font);
+                if(includeImplicit)
+                {
+                    var font=Font(n,s,out _,out _);
+                    if(font!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(font);
+                }
                 if(n.HasAttribute("sprite-asset") && n.Get("sprite-asset")!="default")
                     yield return AuthoringCompiler.AssetPath(source,n.Get("sprite-asset"));
-                var sprites=SpriteAsset(n);
-                if(sprites!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(sprites);
+                if(includeImplicit)
+                {
+                    var sprites=SpriteAsset(n);
+                    if(sprites!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(sprites);
+                }
             }
         }
         public void Validate()
