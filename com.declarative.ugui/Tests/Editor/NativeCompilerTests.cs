@@ -8,6 +8,41 @@ namespace DeclarativeUGUI.Tests
     public sealed class NativeCompilerTests
     {
         static AuiCompileResult Compile(string markup)=>AuiCompiler.Compile(markup,"Test.aui",new AuiCompileOptions{AuthoringOnly=true,ReadFile=_=>null});
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OverlaySortingIsSerializedEvenUnderInactiveAncestors(bool ownerActive)
+        {
+            var root=new UnityEngine.GameObject("World Canvas",typeof(UnityEngine.RectTransform),typeof(UnityEngine.Canvas));
+            try
+            {
+                root.GetComponent<UnityEngine.Canvas>().renderMode=UnityEngine.RenderMode.WorldSpace;
+                var owner=new UnityEngine.GameObject("Select",typeof(UnityEngine.RectTransform));
+                owner.transform.SetParent(root.transform,false);
+                owner.SetActive(ownerActive);
+                var tip=new UnityEngine.GameObject("Tooltip",typeof(UnityEngine.RectTransform));
+                tip.transform.SetParent(owner.transform,false);
+                tip.SetActive(false);
+                var popup=new UnityEngine.GameObject("Dropdown",typeof(UnityEngine.RectTransform));
+                popup.transform.SetParent(root.transform,false);
+                popup.SetActive(false);
+                var tc=DeclarativeUGUI.Editor.HorizonLayout.ConfigureOverlayCanvas(tip,false);
+                var pc=DeclarativeUGUI.Editor.HorizonLayout.ConfigureOverlayCanvas(popup,true);
+                Assert.AreEqual(ownerActive,owner.activeSelf);
+                Assert.IsFalse(tip.activeSelf);Assert.IsFalse(popup.activeSelf);
+                Assert.IsTrue(tc.overrideSorting);Assert.IsTrue(pc.overrideSorting);
+                Assert.AreEqual(90,tc.sortingOrder);Assert.AreEqual(100,pc.sortingOrder);
+                Assert.IsTrue(new UnityEditor.SerializedObject(tc).FindProperty("m_OverrideSorting").boolValue);
+                Assert.IsTrue(new UnityEditor.SerializedObject(pc).FindProperty("m_OverrideSorting").boolValue);
+                Assert.IsNull(tip.GetComponent<UnityEngine.UI.GraphicRaycaster>());
+                Assert.IsNotNull(popup.GetComponent<UnityEngine.UI.GraphicRaycaster>());
+                owner.SetActive(true);tip.SetActive(true);popup.SetActive(true);
+                UnityEngine.Canvas.ForceUpdateCanvases();
+                Assert.IsTrue(tc.overrideSorting);Assert.IsTrue(pc.overrideSorting);
+                Assert.Less(tc.sortingOrder,pc.sortingOrder);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [Test]
         public void NativeWrappingUsesOuterFootprintsOrFixedAuiRowBreaks()
         {

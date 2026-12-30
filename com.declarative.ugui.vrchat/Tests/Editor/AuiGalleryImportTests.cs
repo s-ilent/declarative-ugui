@@ -69,6 +69,72 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void NativeSelectTooltipSortingSurvivesImportAndAuditDetectsRegression()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("ProceduralRuntimeDemo")),scene);
+                var view=instance.GetComponentInChildren<AuiView>(true);
+                int header=Array.FindIndex(view.elemObjects,o=>o!=null&&o.name=="select#mode");
+                Assert.GreaterOrEqual(header,0);
+                int select=Array.IndexOf(view.selectElem,header);
+                Assert.GreaterOrEqual(select,0);
+                int tipIndex=view.tooltipElem[view.elemSignal[header]];
+                var tip=view.elemObjects[tipIndex];
+                var popup=view.elemObjects[view.selectPopupElem[select]];
+                var tc=tip.GetComponent<Canvas>();
+                var pc=popup.GetComponent<Canvas>();
+                Assert.IsFalse(tip.activeSelf);Assert.IsFalse(popup.activeSelf);
+                Assert.AreSame(view.elemObjects[header].transform,tip.transform.parent);
+                Assert.AreSame(view.contentRect,popup.transform.parent);
+                Assert.IsTrue(tc.overrideSorting);Assert.IsTrue(pc.overrideSorting);
+                Assert.AreEqual(90,tc.sortingOrder);Assert.AreEqual(100,pc.sortingOrder);
+                Assert.IsNull(tip.GetComponent<GraphicRaycaster>());
+                Assert.IsNotNull(popup.GetComponent<GraphicRaycaster>());
+                Assert.IsFalse(tip.GetComponent<CanvasGroup>().blocksRaycasts);
+                Assert.IsTrue(tip.GetComponent<LayoutElement>().ignoreLayout);
+                Assert.AreEqual(4,view.selectOptionCount[select]);
+                for(int i=0;i<4;i++)
+                {
+                    var option=view.elemObjects[view.selectOptionFirst[select]+i];
+                    Assert.AreSame(popup.transform,option.transform.parent);
+                    Assert.AreEqual(i<3,option.activeSelf);
+                }
+                Assert.That(RuntimePrefabAudit.Inspect(instance),Is.Empty);
+
+                // Recreate the malformed serialized state from the original report,
+                // without modifying the imported asset or weakening the audit.
+                var serialized=new SerializedObject(tc);
+                serialized.FindProperty("m_OverrideSorting").boolValue=false;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.IsFalse(tc.overrideSorting);
+                Assert.IsTrue(RuntimePrefabAudit.Inspect(instance).Any(error=>error.Contains("Tooltip "+tipIndex+" must override Canvas sorting")));
+                HorizonLayout.ConfigureOverlayCanvas(tip,false);
+                Assert.That(RuntimePrefabAudit.Inspect(instance),Is.Empty);
+
+                // Opening either Canvas must not reset the stored sorting layer.
+                tip.SetActive(true);popup.SetActive(true);
+                Canvas.ForceUpdateCanvases();
+                Assert.IsTrue(tc.overrideSorting);Assert.IsTrue(pc.overrideSorting);
+                Assert.Less(tc.sortingOrder,pc.sortingOrder);
+                Assert.IsTrue(view._AuiPlaceNativeSelect(select));
+                var bounds=view.contentRect.rect;
+                var corners=new Vector3[4];
+                ((RectTransform)popup.transform).GetWorldCorners(corners);
+                foreach(var corner in corners)
+                {
+                    var p=view.contentRect.InverseTransformPoint(corner);
+                    Assert.That(p.x,Is.InRange(bounds.xMin-.1f,bounds.xMax+.1f));
+                    Assert.That(p.y,Is.InRange(bounds.yMin-.1f,bounds.yMax+.1f));
+                }
+                tip.SetActive(false);popup.SetActive(false);
+                Assert.That(RuntimePrefabAudit.Inspect(instance),Is.Empty);
+            }
+            finally{EditorSceneManager.ClosePreviewScene(scene);}
+        }
+
+        [Test]
         public void AudioRackNestedNativeComponentMeasuresLiveCaption()
         {
             var scene=EditorSceneManager.NewPreviewScene();

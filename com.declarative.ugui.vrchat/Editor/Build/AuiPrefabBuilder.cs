@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 53;
+        public const int BuilderVersion = 54;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -851,9 +851,8 @@ namespace Armagan.AUI.Editor
                 c.Groups[e]=gate;
                 // Draw above ordinary siblings but below the select popup.
                 // No raycaster: the tooltip cannot steal its trigger's hover.
-                var canvas=go.AddComponent<Canvas>();
-                canvas.overrideSorting=true;canvas.sortingOrder=90;
                 go.SetActive(c.Preview&&c.Opt.ShowTooltips);
+                DeclarativeUGUI.Editor.HorizonLayout.ConfigureOverlayCanvas(go,false);
             }
 
             if (n.Tag == "modal" && !ModalShownAtRest(c, n))
@@ -1821,10 +1820,6 @@ namespace Armagan.AUI.Editor
             // Toward the viewer, and on its own sorting layer: whatever is built after it (nested
             // views, later rows) must never draw over an open dropdown.
             prt.anchoredPosition3D = new Vector3(prt.anchoredPosition.x, prt.anchoredPosition.y, -1f);
-            var popupCanvas = popup.AddComponent<Canvas>();
-            popupCanvas.overrideSorting = true;
-            popupCanvas.sortingOrder = 100;
-            popup.AddComponent<GraphicRaycaster>();   // a nested Canvas receives no input without its own raycaster
             Register(c, pe, popup, prt, prt.anchoredPosition);
             c.Kind[pe] = AuiIndexMap.KIND_NONE;
             var pg = popup.AddComponent<CanvasGroup>();
@@ -1930,6 +1925,7 @@ namespace Armagan.AUI.Editor
                 y += rowH;
             }
             if (!(c.Preview && c.Opt.OpenSelects.Contains(AuiPreviewOptions.NodeKey(c.R.ViewName,n)))) popup.SetActive(false);
+            DeclarativeUGUI.Editor.HorizonLayout.ConfigureOverlayCanvas(popup,true);
             // The tooltip is attached to the header, never an option or popup child.
             foreach (AuiNode child in n.Children)
                 if (NativeTooltip.IsTooltip(child)) BuildNode(c, child, go.transform, row, n);

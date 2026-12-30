@@ -2,6 +2,11 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
+## 0.3.1
+
+- Fix contextual runtime tooltip and dropdown Canvas sorting when generated inactive or under an inactive ancestor. Serialize override sorting and layer order through shared overlay construction; tooltip order 90 remains below the interactive popup order 100.
+- Add inactive-overlay, imported select tooltip audit and dismissal regressions. Unity/ClientSim execution is pending.
+
 ## 0.3.0
 
 - Extend existing runtime contextual tooltips to sliders, selects, toggles, tabs and inputs, using the same pointer signals, delay, viewport fitting and dismissal. Select tooltip children are distinct from authored and reserved options.

@@ -60,7 +60,7 @@ Editor/AuiChrome.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8e6138
 Editor/AuthoringCompiler.cs	-	new	MPL-2.0	db4ae243610c54492105617c4e3a25eac260a8c91bf505c20edf05da765f2bbb
 Editor/Declarative.UGUI.Editor.asmdef	-	new	MPL-2.0	72569558c6c80391cd46250caf7382ade3c237f0cb3789d8b8f1ced5562e49cb
 Editor/HierarchyWriter.cs	-	new	MPL-2.0	4bc557de5a2745cdddaabb100b3b32eab5d6066c1a170208b41fada93bc9c230
-Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	2d7b05f2d76370b4bbeba15e8e04ca89e2cae1f55e4077cca7be96cd2bb0f939
+Editor/HorizonLayout.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	d85f1cfa819405c989ec61bf34f30c14867227fa2465b954c2862d8394a5343c
 Editor/LifecycleBaker.cs	-	new	MPL-2.0	caf47923e6b690c7f39d1bdbe6d27917081c523facdd3c80acf0b9f52a59a7ad
 Editor/ModalBaker.cs	-	new	MPL-2.0	d3a9317b7053edad9748f18010c0591e90136325aa6c08160c68abcaf40a2727
 Editor/NativeMotionBaker.cs	-	new	MPL-2.0	b79a14e80867578d05fdeb0239d19caf732371881c243b1347d6b5aefa1da988
@@ -73,7 +73,7 @@ Editor/StyleImporter.cs	-	new	MPL-2.0	9d42a0de7a572b2e07b57d39491b3236d3b161ebf3
 Editor/TweenMotionBaker.cs	-	new	MPL-2.0	5b0a7be6573c8e8f06c3f4f6313c27e821432620f0cd8b1c635d6cb7a8f566df
 Editor/Typography.cs	-	new	MPL-2.0	082b0ee7528d111a1a0cdc2d90bd2598c7fda8418dfddb5240ea3dec0d128bc3
 Editor/VRChat/WorldTools.cs	Horizon-GUI/Editor/HorizonGUIFactory.cs	modified	Apache-2.0	944aa19e9d8902cf918d91a22635c8c2fd30d2edb4a7d73f63367afda933adf7
-Editor/ViewImporter.cs	-	new	MPL-2.0	5c34b64319f37f81258909f4b9927f14289358e01464ca1db2e445adf234a361
+Editor/ViewImporter.cs	-	new	MPL-2.0	b059115177309bb7e80812406366964137365168f6aa61f3d45c69a216f0ed28
 Editor/ViewRuntimeBackend.cs	-	new	MPL-2.0	66f5d7566da4b59dfdbcfe26db5b4b6ea9136ca9bf32675f8a2ffe025836c1e4
 Editor/ViewSource.cs	-	new	MPL-2.0	1346630b855409ea5d09566fcb0b8fe89c828207a0bcbdd362efb67241bd6efa
 Editor/ViewSourceInspector.cs	-	new	MPL-2.0	90a44f83a53a19c76b8affbb8c9ce86369079dc2bff4d468a55e2863b5237776
@@ -186,7 +186,7 @@ Tests/Editor/Declarative.UGUI.Tests.asmdef	-	new	MPL-2.0	9b790a7718fc5cf24441e17
 Tests/Editor/Fixtures~/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tests/Editor/Golden/Demo.g.cs.txt	AUI/Tests/Editor/Golden/Demo.g.cs.txt	verbatim	MPL-2.0	e570359725b99a1e3bb71b548a5f6eb451400d1a6e7c338bd4a8ead8427bf1b2
 Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	32c0aebb427bce52e427b0ebdc20af66b97fc424c065c25f02dfe6cf16fa9b83
-Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	1749aebca6b889cc83ba2aa305a5229fb54c396ceb07cbeffebb32e8d63d44b9
+Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	3858a7faf93c349327131438c72e5a51c014032bfc38326224bfb861a16687cb
 Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	557ef2d601112bd292f2e64a0b94a620ec2f89edc2138d6e166139adafb954a2
 Tests/Editor/SampleTests.cs	-	new	MPL-2.0	047d1074b990d9c4c045f6709f988fdb60e73f267a7709c7647b95ed2592283b
 Tests/Editor/SdfPanelTests.cs	-	new	MPL-2.0	6fa252ea4ad839cf199409746699dc5f4fa8327b2cdcb4f3f17ff1402518b6a5
@@ -223,7 +223,7 @@ Tools~/vscode-aui/src/extension.ts	AUI/tools~/vscode-aui/src/extension.ts	verbat
 Tools~/vscode-aui/syntaxes/aui.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/aui.tmLanguage.json	verbatim	MPL-2.0	46c288645eda6a40c1af3b523e4aa773bf5fd96b4ca2e702a603f0d0d1886221
 Tools~/vscode-aui/syntaxes/auis.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/auis.tmLanguage.json	verbatim	MPL-2.0	f1d8b20c92cb1e32884ea3ba20dcd3f1e958629b756bedff10364b42534d276b
 Tools~/vscode-aui/tsconfig.json	AUI/tools~/vscode-aui/tsconfig.json	verbatim	MPL-2.0	3c8ba7f6fcae47cc895f9b806e388c8d4ef439326f6d33b75fe4668eddc6d667
-package.json	AUI/package.json	modified	MPL-2.0	fcceafa2c23618c66cea09e6c4d1d899f07ebe9cebbe748e201887552264e0b9
+package.json	AUI/package.json	modified	MPL-2.0	f0e57a4bfa46bddb1c6998d38af952a4f7bf93ed9656f2ce962cbb07dd7baa9e
 Core/Resolve/NativeDisclosure.cs	-	new	MPL-2.0	3d0cc306005d9af48ff74ae8333acdbb435ec1ce0e469235f197baca09460971
 Editor/DisclosureBaker.cs	-	new	MPL-2.0	bfdba6ccc068ae919f235a69f96a783c02369fc88dfdf1445787f134a3e273e2
 Samples~/Presentation/01 Feature Guides/DisclosureGuide.aui	-	new	MPL-2.0	a17270b2c7431efc19c7434ea1bc5409eeb77293c8b6ab14a34a088d8c5193ea

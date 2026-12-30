@@ -140,6 +140,86 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator SelectTooltipClampsAndDismissesBeforeDropdownTakesInput()
+        {
+            Load("ManagedMixerDemo");
+            yield return new EnterPlayMode();
+            var root=UnityEngine.Object.Instantiate(Load("ManagedMixerDemo"));
+            try
+            {
+                var view=root.GetComponentInChildren<AuiView>(true);
+                yield return null;
+                view.EnsureStarted();
+                int header=Element(view,"routing"), tipIndex=Element(view,"routingTip");
+                int select=Array.IndexOf(view.selectElem,header);
+                Assert.GreaterOrEqual(select,0);
+                int id=view.elemSignal[header];
+                Assert.AreEqual(tipIndex,view.tooltipElem[id]);
+                var signal=view.signals[id];
+                var tip=view.elemObjects[tipIndex];
+                var popup=view.elemObjects[view.selectPopupElem[select]];
+                var tc=tip.GetComponent<Canvas>();var pc=popup.GetComponent<Canvas>();
+                Assert.IsTrue(tc.overrideSorting);Assert.IsTrue(pc.overrideSorting);
+                Assert.AreEqual(90,tc.sortingOrder);Assert.AreEqual(100,pc.sortingOrder);
+                Assert.IsFalse(tip.activeSelf);Assert.IsFalse(popup.activeSelf);
+                Assert.IsFalse(tip.GetComponent<CanvasGroup>().blocksRaycasts);
+                Assert.IsNull(tip.GetComponent<GraphicRaycaster>());
+                Assert.IsNotNull(popup.GetComponent<GraphicRaycaster>());
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                void WithinView(GameObject overlay)
+                {
+                    var corners=new Vector3[4];
+                    ((RectTransform)overlay.transform).GetWorldCorners(corners);
+                    var bounds=view.contentRect.rect;
+                    foreach(var corner in corners)
+                    {
+                        var p=view.contentRect.InverseTransformPoint(corner);
+                        Assert.That(p.x,Is.InRange(bounds.xMin-.1f,bounds.xMax+.1f));
+                        Assert.That(p.y,Is.InRange(bounds.yMin-.1f,bounds.yMax+.1f));
+                    }
+                }
+                signal._Enter();
+                Assert.IsFalse(tip.activeSelf,"The delay must not be skipped.");
+                yield return new WaitForSeconds(.2f);
+                Assert.IsTrue(tip.activeSelf);
+                WithinView(tip);
+                signal._Down();
+                Assert.IsFalse(tip.activeSelf);
+                signal._Up();
+                view.elemButtons[header].onClick.Invoke();
+                Assert.IsTrue(popup.activeSelf);
+                Assert.IsFalse(tip.activeSelf);
+                signal._Enter();
+                yield return new WaitForSeconds(.25f);
+                Assert.IsFalse(tip.activeSelf,"An open dropdown suppresses its own tooltip.");
+                Assert.IsTrue(popup.activeSelf);
+                WithinView(popup);
+                int first=view.selectOptionFirst[select];
+                Assert.AreEqual(4,view.selectOptionCount[select]);
+                Assert.IsFalse(view.elemObjects[first+2].activeSelf);
+                view.elemButtons[first+1].onClick.Invoke();
+                Assert.AreEqual(1,view.GetSelect(select));
+                Assert.IsFalse(popup.activeSelf);
+                Assert.IsFalse(tip.activeSelf);
+                view.elemButtons[header].onClick.Invoke();
+                Assert.IsTrue(popup.activeSelf);
+                popup.transform.GetChild(0).GetComponent<Button>().onClick.Invoke();
+                Assert.IsFalse(popup.activeSelf,"Outside-click scrim dismisses the popup.");
+                signal._Exit();signal._Enter();
+                yield return new WaitForSeconds(.2f);
+                Assert.IsTrue(tip.activeSelf);
+                signal._Exit();
+                Assert.IsFalse(tip.activeSelf,"Pointer exit dismisses the tooltip.");
+                signal._Enter();signal._Exit();
+                yield return new WaitForSeconds(.2f);
+                Assert.IsFalse(tip.activeSelf,"A stale delayed hover must not reopen the tooltip.");
+            }
+            finally{UnityEngine.Object.Destroy(root);}
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
         public IEnumerator MixerTextAndColorInputUsePreparedAssetInPlayMode()
         {
             Load("ManagedMixerDemo");

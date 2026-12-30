@@ -1,4 +1,4 @@
-<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="620" backend="native">
+<view name="ManagedMixerDemo" id="nativeRuntime" width="560" height="680" backend="native">
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; show: none; }
@@ -37,6 +37,16 @@
   <panel class="native-line">
     <text>Status text</text>
     <input id="statusInput" class="native-field" bind="{status}" maxlength="16" placeholder="Enter status" style="grow: 1; height: 36"/>
+  </panel>
+  <panel class="native-line">
+    <text class="native-value">Output routing</text>
+    <select id="routing" bind="{routing}" max="4" style="width: 180; height: 36">
+      <option value="stereo">Stereo</option>
+      <option value="mono">Mono</option>
+      <panel id="routingTip" tooltip-side="right" tooltip-delay=".1" tooltip-viewport="true" style="width: 220; height: 56; background: #203547; padding: 6">
+        <text wrap="true" style="font-size: 14">Select the output routing. Opening the list dismisses this hint.</text>
+      </panel>
+    </select>
   </panel>
   <panel class="native-line">
     <text class="native-value">Accent colour</text>

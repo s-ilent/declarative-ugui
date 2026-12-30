@@ -243,9 +243,26 @@ namespace Armagan.AUI.Editor
                 var canvas=tip.GetComponent<Canvas>();
                 var layout=tip.GetComponent<LayoutElement>();
                 if(tip.activeSelf||tip.transform.parent!=objects[owner].transform||group==null||group.interactable||group.blocksRaycasts||
-                    canvas==null||!canvas.overrideSorting||tip.GetComponent<GraphicRaycaster>()!=null||
-                    layout==null||!layout.ignoreLayout)
+                    tip.GetComponent<GraphicRaycaster>()!=null||layout==null||!layout.ignoreLayout)
                     errors.Add(prefix+"Tooltip "+e+" must start hidden, out of flow and non-interactive under its trigger.");
+                if(canvas==null||!canvas.overrideSorting||canvas.sortingOrder!=DeclarativeUGUI.Editor.HorizonLayout.TooltipSortingOrder)
+                    errors.Add(prefix+"Tooltip "+e+" must override Canvas sorting at order "+DeclarativeUGUI.Editor.HorizonLayout.TooltipSortingOrder+".");
+                // A select's two overlays have separate ownership and input.
+                // Do not allow a tooltip to become an option or a popup child.
+                var headers=Read(ub,"selectElem") as int[];
+                var popups=Read(ub,"selectPopupElem") as int[];
+                if(headers!=null&&popups!=null&&headers.Length==popups.Length)
+                    for(int si=0;si<headers.Length;si++)
+                    {
+                        if(headers[si]!=owner)continue;
+                        int p=popups[si];
+                        var popup=p>=0&&p<objects.Length?objects[p]:null;
+                        var pc=popup!=null?popup.GetComponent<Canvas>():null;
+                        if(popup==null||popup.activeSelf||objects[0]==null||popup.transform.parent!=objects[0].transform||
+                            pc==null||!pc.overrideSorting||pc.sortingOrder!=DeclarativeUGUI.Editor.HorizonLayout.DropdownSortingOrder||
+                            popup.GetComponent<GraphicRaycaster>()==null||tip.transform.IsChildOf(popup.transform))
+                            errors.Add(prefix+"Select "+owner+" must own a separate hidden interactive dropdown above its tooltip.");
+                    }
                 var trigger=objects[owner].GetComponent<UnityEngine.EventSystems.EventTrigger>();
                 var signal=Backing(signals.GetValue(id));
                 if(trigger==null||signal==null||!trigger.triggers.Any(t=>t.eventID==UnityEngine.EventSystems.EventTriggerType.PointerEnter&&Wired(t.callback,signal))||

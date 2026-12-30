@@ -155,6 +155,31 @@ namespace DeclarativeUGUI.Editor
             }
         }
 
+        public const int TooltipSortingOrder=90;
+        public const int DropdownSortingOrder=100;
+
+        // Unity's Canvas.overrideSorting setter can ignore writes while the
+        // Canvas or any ancestor is inactive. Imported component views may
+        // also have no enclosing Canvas yet. Author the same serialized fields
+        // as Unity's Canvas inspector, without activating a hidden subtree.
+        // Both overlay paths use this contract, including the managed preview.
+        public static Canvas ConfigureOverlayCanvas(GameObject overlay,bool interactive)
+        {
+            var canvas=overlay.GetComponent<Canvas>();
+            if(canvas==null)canvas=overlay.AddComponent<Canvas>();
+            var serialized=new UnityEditor.SerializedObject(canvas);
+            var sorting=serialized.FindProperty("m_OverrideSorting");
+            var order=serialized.FindProperty("m_SortingOrder");
+            if(sorting==null||order==null)
+                throw new System.InvalidOperationException("Cannot configure overlay Canvas sorting on "+overlay.name);
+            sorting.boolValue=true;
+            order.intValue=interactive?DropdownSortingOrder:TooltipSortingOrder;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            if(interactive&&overlay.GetComponent<GraphicRaycaster>()==null)
+                overlay.AddComponent<GraphicRaycaster>();
+            return canvas;
+        }
+
         // Shared anchor placement for the editor and the original runtime.
         public static void Tooltip(RectTransform rect,LayoutElement layout,AuiNode n,AuiResolvedStyle s)
         {
