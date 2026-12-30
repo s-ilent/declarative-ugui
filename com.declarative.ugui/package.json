@@ -16,7 +16,7 @@
     },
     {
       "displayName": "Layered presentation guide",
-      "description": "Start with PresentationShowcase.aui (default Animator). Smaller feature guides and optional tween-backend templates are included.",
+      "description": "Start with 00 Start Here/PresentationShowcase.aui (default Animator). Feature guides and optional tween-backend templates are grouped separately.",
       "path": "Samples~/Presentation"
     }
   ],

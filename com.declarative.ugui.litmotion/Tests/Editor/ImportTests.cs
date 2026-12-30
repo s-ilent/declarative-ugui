@@ -33,17 +33,19 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
         [Test] public void ConsolidatedShowcaseImportsWithoutRasterAssets()
         {
             string folder="Assets/DUI-Showcase-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
-            string path=folder+"/Test.aui";
+            string path=folder+"/02 Advanced Templates/Test.aui";
             try
             {
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
                 var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-                File.Copy(Path.Combine(source,"GuideClick.wav"),folder+"/GuideClick.wav");
-                AssetDatabase.ImportAsset(folder+"/GuideClick.wav",ImportAssetOptions.ForceSynchronousImport);
+                Directory.CreateDirectory(folder+"/02 Advanced Templates");
+                Directory.CreateDirectory(folder+"/03 Resources");
+                File.Copy(Path.Combine(source,"03 Resources/GuideClick.wav"),folder+"/03 Resources/GuideClick.wav");
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
-                File.Copy(Path.Combine(source,"PresentationShowcase.aui.txt"),path,true);
+                File.Copy(Path.Combine(source,"02 Advanced Templates/PresentationShowcase.aui.txt"),path,true);
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
@@ -72,7 +74,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
                 File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
-                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/FocusGuide.aui.txt"),path,true);
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/02 Advanced Templates/FocusGuide.aui.txt"),path,true);
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var modal=root.GetComponentInChildren<AuiLitModal>(true);Assert.NotNull(modal);
@@ -107,7 +109,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
                 File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
-                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/SharedDetails.aui.txt"),path,true);
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/02 Advanced Templates/SharedDetails.aui.txt"),path,true);
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var driver=root.GetComponentsInChildren<AuiLitModal>(true).Single();
@@ -232,21 +234,23 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
         [Test] public void QuestionGuideImportsCategoryNavigationAndEveryAnswer()
         {
             string folder="Assets/DUI-QuestionGuide-"+Guid.NewGuid().ToString("N");AssetDatabase.CreateFolder("Assets",Path.GetFileName(folder));
-            string path=folder+"/Test.aui";
+            string path=folder+"/02 Advanced Templates/Test.aui";
             try
             {
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
                 var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+                Directory.CreateDirectory(folder+"/02 Advanced Templates");
+                Directory.CreateDirectory(folder+"/03 Resources");
                 foreach(var name in new[]{"Guide.auis","GuideClick.wav"})
                 {
-                    File.Copy(Path.Combine(source,name),folder+"/"+name);
-                    File.WriteAllText(folder+"/"+name+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(source,name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));
+                    File.Copy(Path.Combine(source,"03 Resources",name),folder+"/03 Resources/"+name);
+                    File.WriteAllText(folder+"/03 Resources/"+name+".meta",System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(source,"03 Resources",name)+".meta"),"(?m)^guid: [0-9a-f]+$","guid: "+Guid.NewGuid().ToString("N")));
                 }
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.LitMotion;settings.SaveAndReimport();
-                File.Copy(Path.Combine(source,"QuestionGuide.aui.txt"),path,true);
+                File.Copy(Path.Combine(source,"02 Advanced Templates/QuestionGuide.aui.txt"),path,true);
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var pages=root.GetComponentInChildren<AuiLitPages>(true);Assert.NotNull(pages);
@@ -272,7 +276,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             try
             {
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/GuideClick.wav"),folder+"/GuideClick.wav");
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/03 Resources/GuideClick.wav"),folder+"/GuideClick.wav");
                 AssetDatabase.ImportAsset(folder+"/GuideClick.wav",ImportAssetOptions.ForceSynchronousImport);
                 const string plain=@"<view name=""Test"" id=""root"" width=""400"" height=""300""><button id=""owner"" animate=""true"" click-sound=""GuideClick.wav"" style=""width: 100; height: 40; transition: all 120ms linear; background: #334F70""><text id=""caption"">Info</text><panel id=""tip"" tooltip-side=""right"" tooltip-gap=""8"" style=""width: 180; height: 60""><text id=""message"">Context</text></panel></button><button id=""second"" click-sound=""GuideClick.wav"">Second</button></view>";
                 File.WriteAllText(path,plain);AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
@@ -324,7 +328,7 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             try
             {
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-                var sample=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+                var sample=Path.Combine(package.resolvedPath,"Samples~/Presentation/03 Resources/Sprite Fixtures");
                 foreach(var name in new[]{"Category01_0.png","Category01_1.png"})
                 {
                     var dst=folder+"/"+name;File.Copy(Path.Combine(sample,name),dst);

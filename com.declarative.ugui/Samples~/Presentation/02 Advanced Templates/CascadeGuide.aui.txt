@@ -1,5 +1,5 @@
 <view name="CascadeGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
-  <link href="Guide.auis"/>
+  <link href="../03 Resources/Guide.auis"/>
   <style>
     .topics { position: absolute; left: 22; top: 76; width: 202; bottom: 34; padding: 12; gap: 8; background: #172B42E8; }
     .topic { height: 36; padding: 4 10; color: #FFFFFF; background: #334F70; border-radius: 4; transition: background 120ms linear; }
@@ -29,7 +29,7 @@
         <page id="overview" class="page">
           <panel id="overviewBar" class="section-bar"><text id="overviewTitle" class="section-title">Basic operations</text></panel>
           <text id="overviewCopy" class="body" wrap="true">Related topics appear alongside the guide. The chapter and its controls stay in place while the overlay is open.</text>
-          <button id="moreTopics" class="topic" open-modal="related" click-sound="GuideClick.wav">Related topics &gt;</button>
+          <button id="moreTopics" class="topic" open-modal="related" click-sound="../03 Resources/GuideClick.wav">Related topics &gt;</button>
           <spacer id="overviewSpace"/>
           <toggle id="retain" checked="true" style="height: 30; color: #21334A">Show guidance</toggle>
         </page>
@@ -41,7 +41,7 @@
     </panel>
     <panel id="topics" class="topics">
       <text id="topicsTitle" class="menu-title">FIELD MANUAL</text>
-      <button id="controls" class="topic" open-modal="related" click-sound="GuideClick.wav">Controls &gt;</button>
+      <button id="controls" class="topic" open-modal="related" click-sound="../03 Resources/GuideClick.wav">Controls &gt;</button>
       <button id="keyboard" class="topic" animate="true" style="transition: all 120ms linear">
         <text id="keyboardLabel">Text entry</text>
         <panel id="keyboardTip" class="tip" tooltip-side="right" tooltip-gap="8" tooltip-delay="0.4" tooltip-viewport="true">
@@ -57,25 +57,25 @@
   <modal id="related" modal-presentation="popup" popup-side="right" popup-gap="6" modal-duration="0.18" enabled="false" dismissable="true" class="popup"
          style="width: 174; height: 174">
     <text id="relatedHeading" style="height: 22; font-weight: 700">Related topics</text>
-    <button id="device" class="popup-item" open-modal="devices" click-sound="GuideClick.wav">Input devices &gt;</button>
-    <button id="navigation" class="popup-item" open-modal="navigationMenu" click-sound="GuideClick.wav">Navigation &gt;</button>
-    <button id="dismiss" class="popup-item" close-modal="related" click-sound="GuideClick.wav">Back</button>
+    <button id="device" class="popup-item" open-modal="devices" click-sound="../03 Resources/GuideClick.wav">Input devices &gt;</button>
+    <button id="navigation" class="popup-item" open-modal="navigationMenu" click-sound="../03 Resources/GuideClick.wav">Navigation &gt;</button>
+    <button id="dismiss" class="popup-item" close-modal="related" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="devices" modal-presentation="popup" popup-side="right" popup-gap="6" enabled="false" class="popup" style="width: 174; height: 174">
     <text id="devicesHeading" style="height: 22; font-weight: 700">Input devices</text>
-    <button id="keyboardDetail" class="popup-item" open-modal="keyboardMenu" click-sound="GuideClick.wav">Keyboard &gt;</button>
-    <button id="controllerDetail" class="popup-item" close-modal="devices" click-sound="GuideClick.wav">Controller</button>
-    <button id="devicesBack" class="popup-item" close-modal="devices" click-sound="GuideClick.wav">Back</button>
+    <button id="keyboardDetail" class="popup-item" open-modal="keyboardMenu" click-sound="../03 Resources/GuideClick.wav">Keyboard &gt;</button>
+    <button id="controllerDetail" class="popup-item" close-modal="devices" click-sound="../03 Resources/GuideClick.wav">Controller</button>
+    <button id="devicesBack" class="popup-item" close-modal="devices" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="navigationMenu" modal-presentation="popup" popup-side="right" popup-gap="6" enabled="false" class="popup" style="width: 174; height: 130">
     <text id="navigationHeading" style="height: 22; font-weight: 700">Navigation</text>
-    <button id="pageDetail" class="popup-item" close-modal="navigationMenu" click-sound="GuideClick.wav">Page controls</button>
-    <button id="navigationBack" class="popup-item" close-modal="navigationMenu" click-sound="GuideClick.wav">Back</button>
+    <button id="pageDetail" class="popup-item" close-modal="navigationMenu" click-sound="../03 Resources/GuideClick.wav">Page controls</button>
+    <button id="navigationBack" class="popup-item" close-modal="navigationMenu" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="keyboardMenu" modal-presentation="popup" popup-side="right" popup-gap="6" enabled="false" class="popup" style="width: 174; height: 174">
     <text id="keyboardHeading" style="height: 22; font-weight: 700">Keyboard</text>
-    <button id="normalKeys" class="popup-item" close-modal="keyboardMenu" click-sound="GuideClick.wav">Basic operation</button>
-    <button id="textKeys" class="popup-item" close-modal="keyboardMenu" click-sound="GuideClick.wav">Text entry</button>
-    <button id="keyboardBack" class="popup-item" close-modal="keyboardMenu" click-sound="GuideClick.wav">Back</button>
+    <button id="normalKeys" class="popup-item" close-modal="keyboardMenu" click-sound="../03 Resources/GuideClick.wav">Basic operation</button>
+    <button id="textKeys" class="popup-item" close-modal="keyboardMenu" click-sound="../03 Resources/GuideClick.wav">Text entry</button>
+    <button id="keyboardBack" class="popup-item" close-modal="keyboardMenu" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
 </view>

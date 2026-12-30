@@ -92,7 +92,7 @@ namespace DeclarativeUGUI.Tests
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             Assert.NotNull(package);
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides");
             foreach(var file in Directory.GetFiles(source,"*.auis"))File.Copy(file,Path.Combine(folder,Path.GetFileName(file)));
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/InteractiveGuide.aui";
@@ -259,7 +259,7 @@ namespace DeclarativeUGUI.Tests
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             Assert.NotNull(package);
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides");
             path=folder+"/RichGuide.aui";
             Write(File.ReadAllText(Path.Combine(source,"RichGuide.aui")));
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -431,10 +431,12 @@ namespace DeclarativeUGUI.Tests
             // Import the actual shipped presentation fixture. New GUIDs avoid conflicts
             // with the same sample already installed through Package Manager.
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            File.Copy(Path.Combine(source,"Guide.auis"),folder+"/Guide.auis");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides");
+            Directory.CreateDirectory(folder+"/01 Feature Guides");
+            Directory.CreateDirectory(folder+"/03 Resources");
+            File.Copy(Path.Combine(source,"../03 Resources/Guide.auis"),folder+"/03 Resources/Guide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            path=folder+"/BasicGuide.aui";Write(File.ReadAllText(Path.Combine(source,"BasicGuide.aui")));
+            path=folder+"/01 Feature Guides/BasicGuide.aui";Write(File.ReadAllText(Path.Combine(source,"BasicGuide.aui")));
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
             instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
             var canvas=(RectTransform)instance.GetComponentInChildren<Canvas>().transform;
@@ -476,7 +478,7 @@ namespace DeclarativeUGUI.Tests
         [Test] public void NativeMotionImportsRealSubassetsAndSamplesMultipleTargets()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides");
             File.Copy(Path.Combine(source,"MotionGuide.auis"),folder+"/MotionGuide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/MotionGuide.aui";var markup=File.ReadAllText(Path.Combine(source,"MotionGuide.aui"));Write(markup);
@@ -513,7 +515,7 @@ namespace DeclarativeUGUI.Tests
         [Test] public void SpriteSequenceAndSpriteSwapRemainIndependentOfProceduralGuide()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/03 Resources/Sprite Fixtures");
             foreach(var name in new[]{"Category01_0.png","Category01_1.png"})
             {
                 var dest=Path.Combine(folder,name);File.Copy(Path.Combine(source,name),dest);
@@ -560,7 +562,7 @@ namespace DeclarativeUGUI.Tests
         [Test] public void ArrivalGuideImportsWithOneLifecycleAnimatorAndNativeSkins()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides");
             File.Copy(Path.Combine(source,"ArrivalGuide.auis"),folder+"/ArrivalGuide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             path=folder+"/ArrivalGuide.aui";Write(File.ReadAllText(Path.Combine(source,"ArrivalGuide.aui")));
@@ -583,10 +585,12 @@ namespace DeclarativeUGUI.Tests
         [Test] public void PresentationShowcaseImportsWithDefaultBackend()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            File.Copy(Path.Combine(source,"GuideClick.wav"),folder+"/GuideClick.wav");
-            AssetDatabase.ImportAsset(folder+"/GuideClick.wav",ImportAssetOptions.ForceSynchronousImport);
-            path=folder+"/PresentationShowcase.aui";
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/00 Start Here");
+            Directory.CreateDirectory(folder+"/00 Start Here");
+            Directory.CreateDirectory(folder+"/03 Resources");
+            File.Copy(Path.Combine(source,"../03 Resources/GuideClick.wav"),folder+"/03 Resources/GuideClick.wav");
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            path=folder+"/00 Start Here/PresentationShowcase.aui";
             Write(File.ReadAllText(Path.Combine(source,"PresentationShowcase.aui")));
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
             Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
@@ -602,11 +606,12 @@ namespace DeclarativeUGUI.Tests
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
             var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
             var failures=new System.Collections.Generic.List<string>();
-            foreach(var file in Directory.GetFiles(source).Where(f=>f.EndsWith(".aui",StringComparison.Ordinal)||f.EndsWith(".aui.txt",StringComparison.Ordinal)))
+            Assert.IsTrue(File.Exists(Path.Combine(source,"00 Start Here/PresentationShowcase.aui")));
+            foreach(var file in Directory.GetFiles(source,"*",SearchOption.AllDirectories).Where(f=>f.EndsWith(".aui",StringComparison.Ordinal)||f.EndsWith(".aui.txt",StringComparison.Ordinal)))
             {
                 string compilePath=file.EndsWith(".txt",StringComparison.Ordinal)?file.Substring(0,file.Length-4):file;
                 var result=AuiCompiler.Compile(File.ReadAllText(file),compilePath,new AuiCompileOptions{AuthoringOnly=true,ReadFile=f=>File.Exists(f)?File.ReadAllText(f):null});
-                if(result.HasErrors)failures.Add(Path.GetFileName(file)+": "+string.Join("\n",result.Diagnostics.Items));
+                if(result.HasErrors)failures.Add(file+": "+string.Join("\n",result.Diagnostics.Items));
             }
             Assert.IsEmpty(failures,string.Join("\n\n",failures));
         }
@@ -618,10 +623,12 @@ namespace DeclarativeUGUI.Tests
         public void GuideImportsWithoutRasterChrome(string name)
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation");
-            File.Copy(Path.Combine(source,"Guide.auis"),folder+"/Guide.auis");
+            var source=Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides");
+            Directory.CreateDirectory(folder+"/01 Feature Guides");
+            Directory.CreateDirectory(folder+"/03 Resources");
+            File.Copy(Path.Combine(source,"../03 Resources/Guide.auis"),folder+"/03 Resources/Guide.auis");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            path=folder+"/"+name+".aui";
+            path=folder+"/01 Feature Guides/"+name+".aui";
             Write(File.ReadAllText(Path.Combine(source,name+".aui")));
             var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
             Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);

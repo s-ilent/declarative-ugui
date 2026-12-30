@@ -32,6 +32,7 @@
     .action:pressed { background: #9AB5CC; }
     .action:selected { background: #B6F0E3; }
     .dialog { anchor: center; width: 430; height: 260; padding: 18; gap: 12; align: stretch; background: linear-gradient(180deg, #314C65, #23394D); border-radius: 12; border: #83AAC3; border-width: 1; enter: fade-scale-slide 220ms out-quad; exit: fade 120ms in-quad; stagger: .045; }
+    .popup { width: 186; height: 144; padding: 10; gap: 6; align: stretch; background: #263E54; border-radius: 8; border: #83AAC3; border-width: 1; enter: fade-scale 140ms out-quad; exit: fade 100ms in-quad; }
     .tip { width: 184; height: 58; padding: 8; align: stretch; background: #EFF7FC; border-radius: 6; border: #8BAFC9; border-width: 1; color: #1D3549; }
     .list { grow: 1; min-height: 0; gap: 6; align: stretch; padding: 4; background: #162737; border-radius: 6; }
     .entry { height: 34; }
@@ -47,13 +48,13 @@
         <text id="libraryTitle" class="title reveal">Output devices</text>
         <panel id="deviceA" class="card reveal">
           <panel id="copyA" class="copy"><text id="nameA" class="name">Near-field monitors</text><text id="descA" class="description" wrap="true">A pair of active speakers for desktop listening.</text></panel>
-          <button id="detailsA" class="action" style="width: 96" open-modal="details" click-sound="GuideClick.wav">Details</button>
+          <button id="detailsA" class="action" style="width: 96" open-modal="details" modal-text-from="nameA descA" click-sound="../03 Resources/GuideClick.wav">Details</button>
         </panel>
         <panel id="deviceB" class="card reveal">
           <panel id="copyB" class="copy"><text id="nameB" class="name">Headphone amplifier</text><text id="descB" class="description" wrap="true">Compact amplifier with independent volume control.</text></panel>
-          <button id="detailsB" class="action" style="width: 96" open-modal="details" click-sound="GuideClick.wav">Details</button>
+          <button id="detailsB" class="action" style="width: 96" open-modal="details" modal-text-from="nameB descB" click-sound="../03 Resources/GuideClick.wav">Details</button>
         </panel>
-        <text id="libraryHint" class="hint reveal" wrap="true">Both cards open the shared information dialog. Switch to Mixer to try the retained native controls.</text>
+        <text id="libraryHint" class="hint reveal" wrap="true">Both cards open the same responsive dialog with their current text. The dialog has its own contextual menu.</text>
       </page>
       <page id="mixer" class="page">
         <text id="mixerTitle" class="title reveal">Signal controls</text>
@@ -67,20 +68,26 @@
         <scroll id="notes" class="list">
           <text id="note1" class="hint" wrap="true">Every surface is styled procedurally. Resize the Canvas to inspect the live geometry.</text>
           <text id="note2" class="hint" wrap="true">Pages use independent entry and exit schedules. Descendants reveal in order.</text>
-          <text id="note3" class="hint" wrap="true">Open a device information dialog and dismiss it to return to the current page.</text>
-          <text id="note4" class="hint" wrap="true">Return to Mixer: native settings remain intact.</text>
+          <text id="note3" class="hint" wrap="true">Open a device, then its options menu. Dismiss one overlay at a time.</text>
+          <text id="note4" class="hint" wrap="true">Close the guide's overlays and return to Mixer: native settings remain intact.</text>
         </scroll>
       </page>
     </pages>
   </panel>
   <panel id="footerRow" class="row">
     <text id="footer" class="hint" style="grow: 1">Native layout · SDF chrome · Retained controls</text>
-    <button id="tipOwner" class="action entry" style="width: 238; transition: all 120ms linear" animate="true"><text id="tipCaption">Hover for presentation tip</text><panel id="tip" class="tip" tooltip-side="above" tooltip-gap="6"><text id="tipText" wrap="true" style="font-size: 13">Tooltips share the existing button state driver.</text></panel></button>
+    <button id="tipOwner" class="action entry" style="width: 238; transition: all 120ms linear" animate="true"><text id="tipCaption">Hover for presentation tip</text><panel id="tip" class="tip" tooltip-side="above" tooltip-gap="6" tooltip-delay=".35" tooltip-viewport="true"><text id="tipText" wrap="true" style="font-size: 13">Tooltips share the existing button state driver.</text></panel></button>
   </panel>
-  <modal id="details" class="dialog" enabled="false" modal-dim=".48">
-    <text id="detailName" class="title reveal">Output devices</text>
-    <text id="detailDescription" class="description reveal" wrap="true">The station supports a pair of active speakers and a headphone amplifier. Adjust the listening controls on the Mixer page.</text>
+  <modal id="details" class="dialog" enabled="false" modal-fit="viewport" modal-margin="12" modal-dim=".48" modal-text-to="detailName detailDescription">
+    <text id="detailName" class="title reveal">Device details</text>
+    <text id="detailDescription" class="description reveal" wrap="true">Device description</text>
     <spacer id="space"/>
-    <button id="done" class="action reveal" close-modal="details" click-sound="GuideClick.wav">Done</button>
+    <button id="options" class="action reveal" open-modal="optionsMenu" click-sound="../03 Resources/GuideClick.wav">Options ›</button>
+    <button id="done" class="action reveal" close-modal="details" click-sound="../03 Resources/GuideClick.wav">Done</button>
+  </modal>
+  <modal id="optionsMenu" class="popup" enabled="false" modal-presentation="popup" popup-side="right" popup-align="start" popup-gap="8" modal-fit="viewport" modal-margin="8">
+    <text id="optionsTitle" class="name">Options</text>
+    <button id="menuReturn" class="action" close-modal="optionsMenu" click-sound="../03 Resources/GuideClick.wav">Return to details</button>
+    <button id="menuDone" class="action" close-modal="optionsMenu">Dismiss menu</button>
   </modal>
 </view>

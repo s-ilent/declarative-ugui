@@ -43,7 +43,7 @@ namespace Armagan.AUI.Tests
                 File.WriteAllText(path,@"<view name=""Test"" id=""root""><text id=""placeholder"">Test</text></view>");
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var settings=(ViewImporter)AssetImporter.GetAtPath(path);settings.presentationBackend=PresentationBackend.VRCTween;settings.SaveAndReimport();
-                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/SharedDetails.aui.txt"),path,true);
+                File.Copy(Path.Combine(package.resolvedPath,"Samples~/Presentation/02 Advanced Templates/SharedDetails.aui.txt"),path,true);
                 AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
                 var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(root);
                 var driver=root.GetComponentsInChildren<AuiVrcModal>(true).Single();
@@ -222,7 +222,7 @@ namespace Armagan.AUI.Tests
             try
             {
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
-                var sample=Path.Combine(package.resolvedPath,"Samples~/Presentation");
+                var sample=Path.Combine(package.resolvedPath,"Samples~/Presentation/03 Resources/Sprite Fixtures");
                 foreach(var name in new[]{"Category01_0.png","Category01_1.png"})
                 {
                     var dst=folder+"/"+name;File.Copy(Path.Combine(sample,name),dst);

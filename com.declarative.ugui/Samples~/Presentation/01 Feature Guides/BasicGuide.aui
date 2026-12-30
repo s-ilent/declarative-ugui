@@ -1,5 +1,5 @@
 <view name="BasicGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
-  <link href="Guide.auis"/>
+  <link href="../03 Resources/Guide.auis"/>
   <component name="MenuItem">
     <prop name="label" type="string"/>
     <button id="item" class="menu-item">

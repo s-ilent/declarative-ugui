@@ -1,5 +1,5 @@
 <view name="ContextGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
-  <link href="Guide.auis"/>
+  <link href="../03 Resources/Guide.auis"/>
   <style>
     .topics { position: absolute; left: 22; top: 76; width: 202; bottom: 34; padding: 12; gap: 8; background: #172B42E8; }
     .topic { height: 36; padding: 4 10; color: #FFFFFF; background: #334F70; border-radius: 4; transition: background 120ms linear; }

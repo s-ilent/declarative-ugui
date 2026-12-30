@@ -1,5 +1,5 @@
 <view name="QuestionGuide" id="guide" width="640" height="480" style="background: linear-gradient(145deg, #182C42, #304F69 52%, #17293C); border-radius: 0">
-  <link href="Guide.auis"/>
+  <link href="../03 Resources/Guide.auis"/>
   <style>
     .qa-host { position: absolute; left: 63; top: 59; width: 524; height: 260; gap: 10; align: stretch; }
     .intro { height: 22; color: #21334A; font-size: 15; }
@@ -33,21 +33,21 @@
         <page id="menu" class="question-page"><panel id="empty" style="height: 150; padding: 12; background: #FFFFFFE8"><text id="emptyText" class="copy">Select a category to view its questions.</text></panel></page>
       <page id="group0" class="question-page">
         <scroll id="list0" class="question-list">
-          <button id="q0" class="question" open-modal="q0Answer" click-sound="GuideClick.wav"><text id="q0Mark" class="mark">Q</text><text id="q0Label" class="question-label" wrap="true">How do I move between controls?</text></button>
-          <button id="q1" class="question" open-modal="q1Answer" click-sound="GuideClick.wav"><text id="q1Mark" class="mark">Q</text><text id="q1Label" class="question-label" wrap="true">Why is the list not responding?</text></button>
-          <button id="q2" class="question" open-modal="q2Answer" click-sound="GuideClick.wav"><text id="q2Mark" class="mark">Q</text><text id="q2Label" class="question-label" wrap="true">How do I return to the question?</text></button>
-          <button id="q3" class="question" open-modal="q3Answer" click-sound="GuideClick.wav"><text id="q3Mark" class="mark">Q</text><text id="q3Label" class="question-label" wrap="true">Can I use a controller?</text></button>
+          <button id="q0" class="question" open-modal="q0Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q0Mark" class="mark">Q</text><text id="q0Label" class="question-label" wrap="true">How do I move between controls?</text></button>
+          <button id="q1" class="question" open-modal="q1Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q1Mark" class="mark">Q</text><text id="q1Label" class="question-label" wrap="true">Why is the list not responding?</text></button>
+          <button id="q2" class="question" open-modal="q2Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q2Mark" class="mark">Q</text><text id="q2Label" class="question-label" wrap="true">How do I return to the question?</text></button>
+          <button id="q3" class="question" open-modal="q3Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q3Mark" class="mark">Q</text><text id="q3Label" class="question-label" wrap="true">Can I use a controller?</text></button>
         </scroll>
       </page>
       <page id="group1" class="question-page">
         <scroll id="list1" class="question-list">
-          <button id="q4" class="question" open-modal="q4Answer" click-sound="GuideClick.wav"><text id="q4Mark" class="mark">Q</text><text id="q4Label" class="question-label" wrap="true">How do I read a long answer?</text></button>
-          <button id="q5" class="question" open-modal="q5Answer" click-sound="GuideClick.wav"><text id="q5Mark" class="mark">Q</text><text id="q5Label" class="question-label" wrap="true">Can I resize the interface?</text></button>
-          <button id="q6" class="question" open-modal="q6Answer" click-sound="GuideClick.wav"><text id="q6Mark" class="mark">Q</text><text id="q6Label" class="question-label" wrap="true">How do I interpret a Q marker?</text></button>
-          <button id="q7" class="question" open-modal="q7Answer" click-sound="GuideClick.wav"><text id="q7Mark" class="mark">Q</text><text id="q7Label" class="question-label" wrap="true">How are accents and symbols displayed?</text></button>
-          <button id="q8" class="question" open-modal="q8Answer" click-sound="GuideClick.wav"><text id="q8Mark" class="mark">Q</text><text id="q8Label" class="question-label" wrap="true">Can answers contain graphics?</text></button>
-          <button id="q9" class="question" open-modal="q9Answer" click-sound="GuideClick.wav"><text id="q9Mark" class="mark">Q</text><text id="q9Label" class="question-label" wrap="true">Can I change the group while reading?</text></button>
-          <button id="q10" class="question" open-modal="q10Answer" click-sound="GuideClick.wav"><text id="q10Mark" class="mark">Q</text><text id="q10Label" class="question-label" wrap="true">Why is there a short sound?</text></button>
+          <button id="q4" class="question" open-modal="q4Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q4Mark" class="mark">Q</text><text id="q4Label" class="question-label" wrap="true">How do I read a long answer?</text></button>
+          <button id="q5" class="question" open-modal="q5Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q5Mark" class="mark">Q</text><text id="q5Label" class="question-label" wrap="true">Can I resize the interface?</text></button>
+          <button id="q6" class="question" open-modal="q6Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q6Mark" class="mark">Q</text><text id="q6Label" class="question-label" wrap="true">How do I interpret a Q marker?</text></button>
+          <button id="q7" class="question" open-modal="q7Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q7Mark" class="mark">Q</text><text id="q7Label" class="question-label" wrap="true">How are accents and symbols displayed?</text></button>
+          <button id="q8" class="question" open-modal="q8Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q8Mark" class="mark">Q</text><text id="q8Label" class="question-label" wrap="true">Can answers contain graphics?</text></button>
+          <button id="q9" class="question" open-modal="q9Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q9Mark" class="mark">Q</text><text id="q9Label" class="question-label" wrap="true">Can I change the group while reading?</text></button>
+          <button id="q10" class="question" open-modal="q10Answer" click-sound="../03 Resources/GuideClick.wav"><text id="q10Mark" class="mark">Q</text><text id="q10Label" class="question-label" wrap="true">Why is there a short sound?</text></button>
         </scroll>
       </page>
       </pages>
@@ -58,56 +58,56 @@
   <modal id="q0Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q0Heading" class="answer-heading"><text id="q0Q" class="mark">Q</text><text id="q0Title" class="question-label" wrap="true">How do I move between controls?</text></panel>
     <panel id="q0Body" class="answer-body"><text id="q0A" class="mark">A</text><scroll id="q0Scroll" class="answer-scroll"><text id="q0Copy" class="copy" rich="true" wrap="true" valign="top">Select a control with the directional input or point at it with a pointer. A focused button can be activated without moving the pointer.</text></scroll></panel>
-    <button id="q0Back" class="back" close-modal="q0Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q0Back" class="back" close-modal="q0Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q1Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q1Heading" class="answer-heading"><text id="q1Q" class="mark">Q</text><text id="q1Title" class="question-label" wrap="true">Why is the list not responding?</text></panel>
     <panel id="q1Body" class="answer-body"><text id="q1A" class="mark">A</text><scroll id="q1Scroll" class="answer-scroll"><text id="q1Copy" class="copy" rich="true" wrap="true" valign="top">Open a group before selecting a question. While an answer is visible, the underlying list is intentionally locked.</text></scroll></panel>
-    <button id="q1Back" class="back" close-modal="q1Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q1Back" class="back" close-modal="q1Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q2Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q2Heading" class="answer-heading"><text id="q2Q" class="mark">Q</text><text id="q2Title" class="question-label" wrap="true">How do I return to the question?</text></panel>
     <panel id="q2Body" class="answer-body"><text id="q2A" class="mark">A</text><scroll id="q2Scroll" class="answer-scroll"><text id="q2Copy" class="copy" rich="true" wrap="true" valign="top">Use Back or click the backdrop. The selected group and list position stay unchanged.</text></scroll></panel>
-    <button id="q2Back" class="back" close-modal="q2Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q2Back" class="back" close-modal="q2Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q3Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q3Heading" class="answer-heading"><text id="q3Q" class="mark">Q</text><text id="q3Title" class="question-label" wrap="true">Can I use a controller?</text></panel>
     <panel id="q3Body" class="answer-body"><text id="q3A" class="mark">A</text><scroll id="q3Scroll" class="answer-scroll"><text id="q3Copy" class="copy" rich="true" wrap="true" valign="top">The ordinary Unity input system can navigate native controls. In VRChat, use the platform pointer; movement remains available.</text></scroll></panel>
-    <button id="q3Back" class="back" close-modal="q3Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q3Back" class="back" close-modal="q3Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q4Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q4Heading" class="answer-heading"><text id="q4Q" class="mark">Q</text><text id="q4Title" class="question-label" wrap="true">How do I read a long answer?</text></panel>
     <panel id="q4Body" class="answer-body"><text id="q4A" class="mark">A</text><scroll id="q4Scroll" class="answer-scroll"><text id="q4Copy" class="copy" rich="true" wrap="true" valign="top">Scroll the answer area to read the remaining text. The heading and Back button stay in place.</text></scroll></panel>
-    <button id="q4Back" class="back" close-modal="q4Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q4Back" class="back" close-modal="q4Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q5Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q5Heading" class="answer-heading"><text id="q5Q" class="mark">Q</text><text id="q5Title" class="question-label" wrap="true">Can I resize the interface?</text></panel>
     <panel id="q5Body" class="answer-body"><text id="q5A" class="mark">A</text><scroll id="q5Scroll" class="answer-scroll"><text id="q5Copy" class="copy" rich="true" wrap="true" valign="top">The guide uses a 640 by 480 logical canvas. Adjust the canvas scale for a world-space display.</text></scroll></panel>
-    <button id="q5Back" class="back" close-modal="q5Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q5Back" class="back" close-modal="q5Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q6Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q6Heading" class="answer-heading"><text id="q6Q" class="mark">Q</text><text id="q6Title" class="question-label" wrap="true">How do I interpret a Q marker?</text></panel>
     <panel id="q6Body" class="answer-body"><text id="q6A" class="mark">A</text><scroll id="q6Scroll" class="answer-scroll"><text id="q6Copy" class="copy" rich="true" wrap="true" valign="top">The Q mark indicates a question. The A mark identifies its answer.</text></scroll></panel>
-    <button id="q6Back" class="back" close-modal="q6Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q6Back" class="back" close-modal="q6Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q7Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q7Heading" class="answer-heading"><text id="q7Q" class="mark">Q</text><text id="q7Title" class="question-label" wrap="true">How are accents and symbols displayed?</text></panel>
     <panel id="q7Body" class="answer-body"><text id="q7A" class="mark">A</text><scroll id="q7Scroll" class="answer-scroll"><text id="q7Copy" class="copy" rich="true" wrap="true" valign="top">The configured TMP font and fallback fonts determine which characters are available.</text></scroll></panel>
-    <button id="q7Back" class="back" close-modal="q7Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q7Back" class="back" close-modal="q7Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q8Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q8Heading" class="answer-heading"><text id="q8Q" class="mark">Q</text><text id="q8Title" class="question-label" wrap="true">Can answers contain graphics?</text></panel>
     <panel id="q8Body" class="answer-body"><text id="q8A" class="mark">A</text><scroll id="q8Scroll" class="answer-scroll"><text id="q8Copy" class="copy" rich="true" wrap="true" valign="top">Decorative graphics and rich text can be arranged inside the answer viewport. The scroll position is independent of the question list.</text></scroll></panel>
-    <button id="q8Back" class="back" close-modal="q8Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q8Back" class="back" close-modal="q8Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q9Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q9Heading" class="answer-heading"><text id="q9Q" class="mark">Q</text><text id="q9Title" class="question-label" wrap="true">Can I change the group while reading?</text></panel>
     <panel id="q9Body" class="answer-body"><text id="q9A" class="mark">A</text><scroll id="q9Scroll" class="answer-scroll"><text id="q9Copy" class="copy" rich="true" wrap="true" valign="top">Close the answer first. The modal prevents interaction with the category selector while open.</text></scroll></panel>
-    <button id="q9Back" class="back" close-modal="q9Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q9Back" class="back" close-modal="q9Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
   <modal id="q10Answer" class="answer" enabled="false" dismissable="true" modal-duration="0.15">
     <panel id="q10Heading" class="answer-heading"><text id="q10Q" class="mark">Q</text><text id="q10Title" class="question-label" wrap="true">Why is there a short sound?</text></panel>
     <panel id="q10Body" class="answer-body"><text id="q10A" class="mark">A</text><scroll id="q10Scroll" class="answer-scroll"><text id="q10Copy" class="copy" rich="true" wrap="true" valign="top">An optional local sound clip is played by the native activation event. It does not control navigation.</text></scroll></panel>
-    <button id="q10Back" class="back" close-modal="q10Answer" click-sound="GuideClick.wav">Back</button>
+    <button id="q10Back" class="back" close-modal="q10Answer" click-sound="../03 Resources/GuideClick.wav">Back</button>
   </modal>
 </view>

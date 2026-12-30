@@ -48,7 +48,7 @@ Nine mutually exclusive shader variants multiply the existing stencil/clip combi
 
 ## Qualification
 
-Import Presentation/ProceduralGuide.aui or Demo/Views/Gallery/ProceduralRuntimeDemo.aui (the latter requires AUI preparation). Hover/press the two differently sized gold controls, resize their row, and scroll the clipped list. In the runtime example, both buttons update the bound heading through original generated handlers. Check both eyes in single-pass instanced stereo, different world scales, stencil and soft RectMask2D clipping, CanvasGroup alpha and Frame Debugger batching.
+Import Presentation/01 Feature Guides/ProceduralGuide.aui or Demo/Views/Gallery/ProceduralRuntimeDemo.aui (the latter requires AUI preparation). Hover/press the two differently sized gold controls, resize their row, and scroll the clipped list. In the runtime example, both buttons update the bound heading through original generated handlers. Check both eyes in single-pass instanced stereo, different world scales, stencil and soft RectMask2D clipping, CanvasGroup alpha and Frame Debugger batching.
 
 The Unity EditMode tests inspect the imported prefab's material sharing, state transitions, outer shadow and mask hierarchy; camera tests compare specialized and full shader pixels, check stencil and soft rectangular clipping, CanvasGroup alpha and keyword preservation, and probe three canvas scales and resizing. The runtime sample test checks the original Image references and guard on sprite/material setters. Unity Editor and Unity shader compilation were unavailable here; these Unity tests, stereo, Udon compilation and hardware GPU performance remain unexecuted.
 
