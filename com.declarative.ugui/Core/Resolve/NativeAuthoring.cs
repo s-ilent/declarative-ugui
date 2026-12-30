@@ -13,6 +13,11 @@ namespace Armagan.AUI.Core
         static readonly HashSet<string> NativeProps = new HashSet<string> { "width", "height", "min-width", "min-height", "max-width", "max-height", "padding", "margin", "gap", "flex-direction", "justify", "align", "grow", "shrink", "wrap", "display", "color", "background", "font", "font-size", "font-weight", "font-family", "font-style", "font-material", "letter-spacing", "line-spacing", "text-align", "position", "anchor", "top", "right", "bottom", "left", "opacity", "scale", "transition", "enter", "exit", "stagger", "enter-delay", "exit-delay", "radius", "border", "border-radius", "corner-curve", "border-width", "border2-color", "border2-width", "box-shadow", "bevel", "radial-overlay", "hsv-gradient", "shader-properties", "icon-color", "control-symbols" };
         static readonly HashSet<string> BakedProps = new HashSet<string>(NativeProps) { "position", "anchor", "top", "right", "bottom", "left", "margin" };
         public static bool Fixed(AuiLength l) => l.IsSet && !l.IsAuto && !l.IsPercent;
+        // Absent component dimensions retain the declaration's preview size.
+        // Explicit auto opts an ordinary native component into live measurement.
+        public static bool ExplicitAuto(AuiLength l) => l.IsSet && l.IsAuto;
+        public static bool MeasuresNestedContent(AuiResolvedStyle s)
+            => ExplicitAuto(s.Width)||ExplicitAuto(s.Height);
         public static bool Flag(AuiNode n, string attr) => n.HasAttribute(attr) && n.Get(attr) != "false";
         public static bool Keep(AuiNode n, string group) => Array.IndexOf((n.Get("keep") ?? "").Split(new[] {' ', ','}, StringSplitOptions.RemoveEmptyEntries), group) >= 0;
         // The simple fill fast path also serves page roots; other overlays use native anchors.

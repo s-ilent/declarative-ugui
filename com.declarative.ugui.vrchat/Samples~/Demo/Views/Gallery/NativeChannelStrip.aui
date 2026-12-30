@@ -12,7 +12,7 @@
     .channel-control { width: auto; height: 30; }
   </style>
   <panel class="channel-header">
-    <text class="section channel-caption" text="{caption}"/>
+    <text id="channelCaption" class="section channel-caption" text="{caption}" wrap="true"/>
     <toggle id="mute" bind="{muted}" onchange="MuteChanged" style="width: 80; height: 36; margin: 0 2">Mute</toggle>
   </panel>
   <text class="hint">Channel gain</text>
@@ -23,5 +23,5 @@
     <progress id="meter" bind="{level}" min="0" max="1" style="position: absolute; left: 0; right: 0; top: 5; bottom: 5; background: var(--chip)"/>
     <panel id="referenceMark" style="position: absolute; left: 75%; top: -2; width: 2; height: 24; background: var(--warn)"/>
   </panel>
-  <text if="{muted}" class="hint" style="margin: 2 0">Channel muted</text>
+  <text id="muteStatus" if="{muted}" class="hint" style="margin: 2 0" wrap="true">Channel muted</text>
 </view>

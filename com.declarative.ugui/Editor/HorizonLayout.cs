@@ -203,6 +203,29 @@ namespace DeclarativeUGUI.Editor
             flexible=0;
         }
 
+        // A nested runtime view's Content is normally a stretched RectTransform,
+        // which does not forward layout inputs through the outer view object.
+        // Only explicit auto component instances opt into this native bridge.
+        // The top-left pivot keeps the resting anchoredPosition at zero, as
+        // required by AuiView's existing ShowInstant/SnapShown contract.
+        public static void NestedContentMeasurement(VerticalLayoutGroup bridge,RectTransform content,LayoutElement item)
+        {
+            bridge.padding=new RectOffset();bridge.spacing=0;
+            bridge.childAlignment=TextAnchor.UpperLeft;
+            bridge.childControlWidth=bridge.childControlHeight=true;
+            bridge.childForceExpandWidth=bridge.childForceExpandHeight=true;
+            bridge.childScaleWidth=bridge.childScaleHeight=false;
+            // Let the native content group report its preferred dimensions.
+            // The host's authored constraints, rather than an inner minimum,
+            // govern how far the wrapper can be compressed.
+            SetLayoutSize(item,0,0,-1,-1,1,1);
+            var size=((RectTransform)bridge.transform).rect.size;
+            content.anchorMin=content.anchorMax=content.pivot=new Vector2(0,1);
+            content.sizeDelta=size;
+            content.anchoredPosition3D=Vector3.zero;
+            content.localScale=Vector3.one;content.localRotation=Quaternion.identity;
+        }
+
         // Preserve a safe single-line minimum but leave the actual preferred
         // height to TMP. A baked preferredHeight masks later multiline, rich,
         // translated or bound text measurements.

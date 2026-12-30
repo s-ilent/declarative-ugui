@@ -1,12 +1,12 @@
-<view name="NativeAudioRack" width="720" height="390" backend="native">
+<view name="NativeAudioRack" width="720" height="440" backend="native">
   <link href="Showcase.auis"/>
   <style>
     view { align: stretch; gap: 12; }
     .rack-header { flex-direction: row; align: center; gap: 12; justify: space-between; }
     .rack-bounded { max-width: 640; }
     .rack-title { shrink: 1; min-width: 100; }
-    .rack-pair { flex-direction: row; align: stretch; justify: space-between; gap: 0; grow: 1; min-height: 186; }
-    .rack-channel { width: 48%; }
+    .rack-pair { flex-direction: row; align: start; gap: 12; }
+    .rack-channel { width: 300; height: auto; grow: 1; shrink: 1; min-width: 172; }
     .rack-bottom { background: sprite(Rounded8) var(--panel); padding: 12; align: stretch; gap: 6; }
   </style>
   <panel id="rackHeader" class="rack-header rack-bounded">

@@ -139,6 +139,9 @@ namespace Armagan.AUI.Managed.Editor
                     Error(r,n,"DUI302","Nested runtime views participate in normal flow; put an overlay in a containing panel.");
                 if(responsive)
                 {
+                    if(NativeAuthoring.MeasuresNestedContent(s)&&
+                        (r.Info.RepeatContaining(n)!=null||NativeAuthoring.PercentFlowItem(r,n)||NativeAuthoring.WrapItem(r,n)))
+                        Error(r,n,"DUI302","Explicit auto component dimensions require ordinary native flow outside repeats, pools, percentage partitions and grids.");
                     if((NativeAuthoring.Fixed(s.Width)&&s.Width.Value<=0)||(NativeAuthoring.Fixed(s.Height)&&s.Height.Value<=0))
                         Error(r,n,"DUI302","Native component dimensions must be positive, or auto.");
                 }

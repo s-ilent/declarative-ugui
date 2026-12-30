@@ -47,6 +47,45 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void NativeComponentBridgeDelegatesMeasurementAndPreservesZeroRestPosition()
+        {
+            var wrapper=new UnityEngine.GameObject("View",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.VerticalLayoutGroup));
+            try
+            {
+                var wr=(UnityEngine.RectTransform)wrapper.transform;
+                wr.sizeDelta=new UnityEngine.Vector2(240,120);
+                var child=new UnityEngine.GameObject("Content",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.VerticalLayoutGroup),typeof(UnityEngine.UI.LayoutElement));
+                child.transform.SetParent(wr,false);
+                var cr=(UnityEngine.RectTransform)child.transform;
+                var group=child.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
+                group.padding=new UnityEngine.RectOffset(10,10,8,8);
+                group.spacing=4;group.childControlWidth=group.childControlHeight=true;
+                group.childForceExpandWidth=group.childForceExpandHeight=false;
+                var label=new UnityEngine.GameObject("Measured body",typeof(UnityEngine.RectTransform),typeof(UnityEngine.UI.LayoutElement));
+                label.transform.SetParent(cr,false);
+                var input=label.GetComponent<UnityEngine.UI.LayoutElement>();
+                input.preferredWidth=140;input.preferredHeight=32;
+                DeclarativeUGUI.Editor.HorizonLayout.NestedContentMeasurement(wrapper.GetComponent<UnityEngine.UI.VerticalLayoutGroup>(),cr,child.GetComponent<UnityEngine.UI.LayoutElement>());
+                void Rebuild()=>UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(wr);
+                Rebuild();
+                Assert.AreEqual(160,UnityEngine.UI.LayoutUtility.GetPreferredWidth(wr),.01f);
+                Assert.AreEqual(48,UnityEngine.UI.LayoutUtility.GetPreferredHeight(wr),.01f);
+                Assert.AreEqual(wr.rect.size,cr.rect.size);
+                Assert.AreEqual(UnityEngine.Vector2.zero,cr.anchoredPosition);
+                input.preferredHeight=90;Rebuild();
+                Assert.AreEqual(106,UnityEngine.UI.LayoutUtility.GetPreferredHeight(wr),.01f);
+                wr.sizeDelta=new UnityEngine.Vector2(180,106);Rebuild();
+                Assert.AreEqual(wr.rect.size,cr.rect.size);
+                Assert.AreEqual(UnityEngine.Vector2.zero,cr.anchoredPosition);
+                // A fixed host-axis override still wins over the native bridge.
+                var fixedHost=wrapper.AddComponent<UnityEngine.UI.LayoutElement>();
+                fixedHost.preferredWidth=220;
+                Assert.AreEqual(220,UnityEngine.UI.LayoutUtility.GetPreferredWidth(wr),.01f);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(wrapper);}
+        }
+
+        [Test]
         public void MeasuredPercentageWidthRequiresAnAllocatedColumn()
         {
             const string markup=@"<view name=""Test"" id=""root"" width=""400"" height=""300"" style=""align: center""><text id=""copy"" wrap=""true"" style=""width: 75%; margin: 2 0 6"">Responsive help text.</text></view>";

@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 52;
+        public const int BuilderVersion = 53;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -381,10 +381,10 @@ namespace Armagan.AUI.Managed.Editor
                 bool responsiveChild=n.IsComponentTag&&!parked&&c.NativeNested.Contains(go);
                 if(n.IsComponentTag)
                 {
-                    // The wrapper has no intrinsic layout provider. Use the existing AUI
-                    // measurement of the child's declaration for its preferred size.
-                    if(pw<0)pw=r.Layout[ni].IntrinsicW;
-                    if(ph<0)ph=r.Layout[ni].IntrinsicH;
+                    // Explicit auto uses the wrapper's native measurement bridge.
+                    // An omitted dimension retains the declared component size.
+                    if(pw<0&&!(responsiveChild&&NativeAuthoring.ExplicitAuto(w)))pw=r.Layout[ni].IntrinsicW;
+                    if(ph<0&&!(responsiveChild&&NativeAuthoring.ExplicitAuto(h)))ph=r.Layout[ni].IntrinsicH;
                 }
                 if(n.IsComponentTag&&!responsiveChild)
                 {
@@ -1925,6 +1925,8 @@ namespace Armagan.AUI.Managed.Editor
                 AuiRepeatInfo rep = c.R.Info.RepeatContaining(n);
                 if (rep == null || !rep.IsTemplate) c.NestedInstances[nv] = child;
             }
+            ConfigureNestedMeasurement(c,n,inst,child.contentRect,
+                nativeChild,child.showKind==AuiView.TRANS_NONE||child.showKind==AuiView.TRANS_FADE);
             RehomeCircleMasks(c, inst, n, row);
             // Element index reserved by the map for the component node
             int e = c.R.Map.Elem(n, row);
@@ -1944,19 +1946,37 @@ namespace Armagan.AUI.Managed.Editor
             rt.localScale = Vector3.one;
             int e = c.R.Map.Elem(n, row);
             if(c.Depth>=8)throw new System.InvalidOperationException("Nested preview exceeds eight levels: "+childPath);
+            bool nativeChild=false,alphaOnly=false;
             {
                 string path=Path.GetFullPath(childPath);
                 if(!c.Opt.NestedResults.TryGetValue(path,out AuiCompileResult cr))
                     cr=AuiEditorEnv.Compile(path,c.Settings,c.Ws,null);
                 if(cr.HasErrors||cr.Doc?.Root==null||cr.Map==null||cr.Layout==null)
                     throw new System.InvalidOperationException("Nested preview cannot build "+path);
-                if(cr.Doc.Root.Get("backend")=="native")c.NativeNested.Add(go);
+                nativeChild=cr.Doc.Root.Get("backend")=="native";
+                if(nativeChild)c.NativeNested.Add(go);
+                string show=cr.Doc.Root.Get("show")??cr.Styles[cr.Doc.Root.Index].Show;
+                alphaOnly=show=="none"||show=="fade";
                 BuildPreviewTree(cr, c.Settings, c.Ws, c.Opt, go, true, c.Depth + 1);
             }
             AuiLayoutNode ln = c.R.Layout[n.Index];
             AuiLayoutNode pl = c.R.Layout[n.Parent.Index];
             Place(rt, ln.Local, false, pl.Local.W, pl.Local.H);
+            ConfigureNestedMeasurement(c,n,go,go.transform.Find("Content") as RectTransform,nativeChild,alphaOnly);
             if (e >= 0) Register(c, e, go, rt, rt.anchoredPosition);
+        }
+
+        private static void ConfigureNestedMeasurement(Ctx c,AuiNode n,GameObject root,RectTransform content,bool nativeChild,bool alphaOnly)
+        {
+            if(c.R.Doc.Root.Get("backend")!="native"||!NativeAuthoring.MeasuresNestedContent(c.R.Styles[n.Index]))return;
+            if(!nativeChild||content==null||c.R.Info.RepeatContaining(n)!=null)
+                throw new System.InvalidOperationException("Intrinsic component "+n.Tag+" requires an ordinary native child, outside repeats and pools.");
+            if(!alphaOnly)
+                throw new System.InvalidOperationException("Intrinsic component "+n.Tag+" requires show: none or fade on its child view; root transform transitions compete with layout.");
+            if(root.transform.childCount!=1||content.parent!=root.transform)
+                throw new System.InvalidOperationException("Intrinsic component "+n.Tag+" needs a single native Content root.");
+            DeclarativeUGUI.Editor.HorizonLayout.NestedContentMeasurement(
+                Ensure<VerticalLayoutGroup>(root),content,Ensure<LayoutElement>(content.gameObject));
         }
 
         // ================================================================ signals

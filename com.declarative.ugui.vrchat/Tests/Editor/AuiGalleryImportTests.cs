@@ -69,6 +69,41 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void AudioRackNestedNativeComponentMeasuresLiveCaption()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance=(GameObject)PrefabUtility.InstantiatePrefab(Load(SamplePath("NativeAudioRack")),scene);
+                var view=instance.GetComponentInChildren<AuiView>(true);
+                var music=view.elemChildView.First(x=>x!=null);
+                var wrapper=(RectTransform)music.transform;
+                var caption=music.contentRect.GetComponentsInChildren<TextMeshProUGUI>(true)
+                    .Single(t=>t.name=="text#channelCaption");
+                Assert.IsNotNull(wrapper.GetComponent<VerticalLayoutGroup>());
+                Assert.AreEqual(-1,wrapper.GetComponent<LayoutElement>().preferredHeight);
+                void Rebuild()
+                {
+                    Canvas.ForceUpdateCanvases();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(view.contentRect);
+                    Canvas.ForceUpdateCanvases();
+                }
+                caption.text="Music";Rebuild();
+                float shortHeight=wrapper.rect.height;
+                Assert.Greater(shortHeight,0);
+                caption.text=string.Join(" ",Enumerable.Repeat("Long channel caption",8));
+                Rebuild();
+                Assert.Greater(wrapper.rect.height,shortHeight+10);
+                Assert.AreEqual(wrapper.rect.width,music.contentRect.rect.width,.1f);
+                Assert.AreEqual(wrapper.rect.height,music.contentRect.rect.height,.1f);
+                Assert.AreEqual(Vector2.zero,music.contentRect.anchoredPosition);
+                caption.text="Music";Rebuild();
+                Assert.AreEqual(shortHeight,wrapper.rect.height,.1f);
+            }
+            finally{EditorSceneManager.ClosePreviewScene(scene);}
+        }
+
+        [Test]
         public void NativeNavigationSharesOriginalRuntimeTablesAndOverlayGeometry()
         {
             var scene=EditorSceneManager.NewPreviewScene();
