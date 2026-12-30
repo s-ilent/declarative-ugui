@@ -401,6 +401,87 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator SignalDeskSharesTransportStateAndContextAcrossImportedPages()
+        {
+            Load("ManagedSignalDeskDemo");
+            yield return new EnterPlayMode();
+            var root = UnityEngine.Object.Instantiate(Load("ManagedSignalDeskDemo"));
+            try
+            {
+                var view = root.GetComponentInChildren<AuiView>(true);
+                yield return null;
+                view.EnsureStarted();
+                int E(string id) => Element(view, id);
+                void Click(string id) => view.elemButtons[E(id)].onClick.Invoke();
+                var footerGain = view.elemSliders[E("footerGain")];
+                var playerGain = view.elemSliders[E("gain")];
+                Assert.AreEqual(.65f, footerGain.value, .01f);
+                Click("playerNav");
+                yield return new WaitForSeconds(.35f);
+                Assert.AreEqual(2, view.GetPage(0));
+                footerGain.value = .32f;
+                Assert.AreEqual(.32f, playerGain.value, .01f);
+                playerGain.value = .78f;
+                Assert.AreEqual(.78f, footerGain.value, .01f);
+                view.elemSliders[E("seekTrack")].value = .5f;
+                Assert.AreEqual(.5f, view.elemSliders[E("transportProgress")].value, .01f);
+                Assert.AreEqual("First Light", view.GetText(E("playerCover_coverCaption")));
+                Click("footerTransport");
+                Assert.AreEqual("Pause", view.GetText(E("playerTransport_caption")));
+                Click("playerTransport");
+                Assert.AreEqual("Play", view.GetText(E("footerTransport_caption")));
+
+                Click("infoHeader");
+                yield return null;
+                Click("infoHeader");
+                yield return new WaitForSeconds(.28f);
+                Assert.IsFalse(view.elemObjects[E("infoBody")].activeSelf);
+                Click("infoHeader");
+                yield return null;
+                Click("motionPreference");
+                Assert.IsTrue(view.IsReducedMotion());
+                Assert.IsTrue(view.elemObjects[E("infoBody")].activeSelf);
+
+                Click("libraryNav");
+                Assert.AreEqual(1, view.GetPage(0));
+                int repeat = view.RepeatIndexForElement(E("tracks"));
+                int row0 = view.RowElem(repeat, 0, 0);
+                int moreOffset = E("trackMore") - row0;
+                int row1More = view.RowElem(repeat, 1, moreOffset);
+                var physicalFirst = view.elemObjects[row0];
+                view.elemButtons[row1More].onClick.Invoke();
+                Assert.AreEqual(0, view.TopModal());
+                Assert.AreEqual("Harbour Lines", view.GetText(E("contextTrackTitle")));
+                Click("moreOptions");
+                Assert.AreEqual(1, view.TopModal());
+                Assert.IsTrue(view.Back());
+                Assert.AreEqual(0, view.TopModal());
+                Click("moreOptions");
+                Click("trackTools_apply");
+                Assert.AreEqual(-1, view.TopModal());
+                Assert.IsTrue(view.elemObjects[E("notification")].activeSelf);
+                StringAssert.Contains("Saved Harbour Lines", view.GetText(E("noticeMessage")));
+                Click("favoriteTracks");
+                Assert.AreEqual(1, view.GetRepeatCount(repeat));
+                Assert.AreSame(physicalFirst, view.elemObjects[view.RowElem(repeat, 0, 0)]);
+                Click("trackMore");
+                Assert.AreEqual("Harbour Lines", view.GetText(E("contextTrackTitle")));
+                Assert.IsTrue(view.Back());
+                Click("allTracks");
+                Assert.AreEqual(3, view.GetRepeatCount(repeat));
+                Click("back");
+                Assert.AreEqual(2, view.GetPage(0));
+                Click("forward");
+                Assert.AreEqual(1, view.GetPage(0));
+                yield return new WaitForSeconds(3.3f);
+                Assert.IsFalse(view.elemObjects[E("notification")].activeSelf,
+                    "Reduced motion must not disable the timed notice's typed dismissal.");
+            }
+            finally { UnityEngine.Object.Destroy(root); }
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
         public IEnumerator CataloguePagesAndVirtualWindowReuseImportedRows()
         {
             Load("ManagedLibraryDemo");

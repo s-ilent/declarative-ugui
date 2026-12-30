@@ -2,7 +2,7 @@ package_path	upstream_path	status	license	sha256
 AGENT_QUICKSTART.md	-	new	MPL-2.0	dbfb99e020d8cb617de3bfc3c2f80402ffab0b9778bdf91196fa0d54c7203d9d
 Core/Armagan.AUI.Core.asmdef	AUI/Core/Armagan.AUI.Core.asmdef	verbatim	MPL-2.0	0a42f1904df732ee2dcefe8ef095cc8be22d42afa3f5352fc4b3b7cb25dc7f90
 Core/AuiCompiler.cs	AUI/Core/AuiCompiler.cs	modified	MPL-2.0	1795810b26eae1e991efe114b58f32931758234e89c7ead80d3321b87a13b53e
-Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	modified	MPL-2.0	ae36be853f62ae22f28a1f75c4029e89546672026fcb250afe89621c658042c4
+Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	modified	MPL-2.0	873a768b3167ed46e3271be79842a5711705ae966325fd47fff525633d7894d1
 Core/Diagnostics/AuiCodes.cs	AUI/Core/Diagnostics/AuiCodes.cs	verbatim	MPL-2.0	4667b2806a6620da4b26c04a72b5762243d9f799efe01639209db3fd80debf9e
 Core/Diagnostics/AuiDiagnostic.cs	AUI/Core/Diagnostics/AuiDiagnostic.cs	verbatim	MPL-2.0	67ca38fb52729f3756396eddc12cdff7286aa39f520fca19c07f58fdec4dae6d
 Core/Diagnostics/AuiWorkspace.cs	AUI/Core/Diagnostics/AuiWorkspace.cs	verbatim	MPL-2.0	9d140a8de9b24ca28f1cf248ac362ca8ec54cf287b8281266f2b349578b82e96
@@ -55,7 +55,7 @@ Documentation~/Upstream/USAGE.md	AUI/USAGE.md	verbatim	MPL-2.0	c25b065e0ff2b0a5e
 Documentation~/User/Authoring.md	-	new	MPL-2.0	33895c08c9d245a8ba48ab88f7cc865fb20c070dbeaeceb8d46630347ffe63be
 Documentation~/User/Getting-started.md	-	new	MPL-2.0	64b53f4af45aa428100b42656492712c1295649e15308bce04be5a8bb5313aeb
 Documentation~/User/Interaction.md	-	new	MPL-2.0	009ddb080cc47bf61b26e767ec7b90b218ea4e6ab4efe25ff4b9b9fdb9eac8be
-Documentation~/User/Presentation.md	-	new	MPL-2.0	596fa997ef3dc339e08ff427e2c4b649c0a3997539db4ea9fbb75749ad163d4b
+Documentation~/User/Presentation.md	-	new	MPL-2.0	e10ae87c63b1830e6e5ed0b7ee71d6a503fec2d83eb6c8434888e815f369e650
 Documentation~/User/README.md	-	new	MPL-2.0	a2557fa59ce1f6cfc465e688a29a81382cf6c9cbb984711a27c4f6d7967cbe76
 Documentation~/VALIDATION.md	-	new	MPL-2.0	732c52572977d763c1b6e0ec22070babb203666171e8042da8a6b817fb37d9a7
 Editor/AuiChrome.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	8e61380d52a7060df4ec3e4574aa09f82e994d22a81a094b82158b8ddbf12917
@@ -194,7 +194,7 @@ Tests/Editor/AuiUtilityTests.cs	AUI/Tests/Editor/AuiUtilityTests.cs	verbatim	MPL
 Tests/Editor/Declarative.UGUI.Tests.asmdef	-	new	MPL-2.0	9b790a7718fc5cf24441e172e38004643539d06f87829a76355f58c93191c0b0
 Tests/Editor/Fixtures~/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tests/Editor/Golden/Demo.g.cs.txt	AUI/Tests/Editor/Golden/Demo.g.cs.txt	verbatim	MPL-2.0	e570359725b99a1e3bb71b548a5f6eb451400d1a6e7c338bd4a8ead8427bf1b2
-Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	5b209f1e347b5e62372a2c515d1ee6ca2bf707f126bdb9ef3ea679ae49e68c28
+Tests/Editor/ManagedCodegenTests.cs	-	new	MPL-2.0	2bc7ce7cfb6c8a03838586919e3c62d33871aa8847134810706ef96bb107eb1f
 Tests/Editor/NativeCompilerTests.cs	-	new	MPL-2.0	d0e05e2b732016c5e39571b3eee93a62f97cef6eaf18a46e5f24ea75a2c20a32
 Tests/Editor/RegenerationTests.cs	-	new	MPL-2.0	cfb957469a4aed231ad7799f73f08822d8e55adfe55903f7a174bf0cb67885b6
 Tests/Editor/SampleTests.cs	-	new	MPL-2.0	047d1074b990d9c4c045f6709f988fdb60e73f267a7709c7647b95ed2592283b

@@ -89,6 +89,39 @@ namespace Armagan.AUI.Tests
 
         [TestCase(AuiRuntimeTarget.Udon)]
         [TestCase(AuiRuntimeTarget.Managed)]
+        public void ReusedControlsPublishSharedTypedStateWithoutRequiringHandlers(AuiRuntimeTarget target)
+        {
+            const string markup = "<view name=\"Demo\" backend=\"native\" width=\"500\" height=\"400\">" +
+                "<prop name=\"gain\" type=\"float\" default=\"0.65\"/>" +
+                "<component name=\"GainControl\"><slider bind=\"{gain}\" min=\"0\" max=\"1\"/></component>" +
+                "<GainControl id=\"compact\"/><GainControl id=\"expanded\"/>" +
+                "<slider id=\"main\" bind=\"{gain}\" min=\"0\" max=\"1\" onchange=\"GainChanged\"/>" +
+                "<slider id=\"solo\" bind=\"{solo}\" min=\"0\" max=\"1\"/>" +
+                "<progress id=\"meter\" bind=\"{gain}\" min=\"0\" max=\"1\"/>" +
+                "<select id=\"first\" bind=\"{quality}\"><option>Low</option><option>High</option></select>" +
+                "<select id=\"second\" bind=\"{quality}\" onchange=\"QualityChanged\"><option>Low</option><option>High</option></select></view>";
+            var r = Compile(markup, target);
+            Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
+            string src = r.GeneratedSource;
+            foreach (string id in new[] { "compact", "expanded", "solo" })
+            {
+                var n = r.Doc.FindById(id);
+                int elem = r.Map.Elem(n, 0), signal = r.Map.Signal(n, 0);
+                string property = id == "solo" ? "Solo" : "Gain";
+                StringAssert.Contains("if (id == " + signal + ") { " + property + " = elemSliders[" + elem + "].value; return; }", src);
+            }
+            int main = r.Map.Elem(r.Doc.FindById("main"), 0);
+            StringAssert.Contains("float changedValue = elemSliders[" + main + "].value; Gain = changedValue; GainChanged(changedValue);", src);
+            StringAssert.Contains("private float _gain = 0.65f;", src);
+            StringAssert.Contains("Gain = _gain;", src);
+            StringAssert.DoesNotContain("_gain = elemSliders[", src);
+            StringAssert.Contains("Quality = index;", src);
+            StringAssert.Contains("SetSelect(0, _quality);", src);
+            StringAssert.Contains("SetSelect(1, _quality);", src);
+        }
+
+        [TestCase(AuiRuntimeTarget.Udon)]
+        [TestCase(AuiRuntimeTarget.Managed)]
         public void ReusedDialogsKeepIndependentTypedBindingsAndLocalDismissActions(AuiRuntimeTarget target)
         {
             const string markup = "<view name=\"Demo\" backend=\"native\" width=\"400\" height=\"300\">" +

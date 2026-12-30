@@ -943,7 +943,7 @@ namespace Armagan.AUI.Core
                     Open("if (select == " + si + ")");
                     AuiPageGroup group = PageSelectorGroup(s.Node);
                     if (group != null) L("SelectPage(" + GroupIndex(group) + ", index, true);");
-                    else if (s.Binding != null) L(AuiNaming.Field(s.Binding.Name) + " = index;");
+                    else if (s.Binding != null) L((HasSharedConsumers(s.Binding) ? s.Binding.PropertyName : AuiNaming.Field(s.Binding.Name)) + " = index;");
                     string h = s.Node.Get("onchange");
                     if (h != null) L(h + "(index);");
                     L("return;");
@@ -1165,12 +1165,26 @@ namespace Armagan.AUI.Core
                     if (b.Type == AuiBindingType.Bool && VisibilityPresentationBinding(b) && presentationBindings.Add(b))
                         lines.Add(b.PropertyName + " = " + AuiNaming.Field(b.Name) + ";");
                 foreach (AuiNode n in _renderTexts) if (n.Get("text") != null && Stride(n) == 0) lines.Add(RenderName(n) + "();");
+                // A shared slider binding has one initial value, not one per component.
+                // Prefer an explicit typed default; otherwise use the first fixed slider.
+                var initializedSliders = new HashSet<AuiBinding>();
+                var sharedSliders = new List<AuiBinding>();
                 foreach (AuiNode n in _sliders)
                 {
                     AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
-                    if (b != null && Stride(n) == 0) lines.Add("if (elemSliders[" + E(n) + "] != null) " + AuiNaming.Field(b.Name) + " = elemSliders[" + E(n) + "].value;");
+                    if (b != null && !b.IsItem && Stride(n) == 0)
+                    {
+                        if (initializedSliders.Add(b))
+                        {
+                            if (b.Default == null)
+                                lines.Add("if (elemSliders[" + E(n) + "] != null) " + AuiNaming.Field(b.Name) + " = elemSliders[" + E(n) + "].value;");
+                            if (HasSharedConsumers(b) || b.Default != null) sharedSliders.Add(b);
+                        }
+                    }
                     lines.Add(RenderCall(n));
                 }
+                foreach (AuiBinding b in sharedSliders)
+                    lines.Add(b.PropertyName + " = " + AuiNaming.Field(b.Name) + ";");
                 // A read-only meter consumes the binding, never initializes the binding from its baked value.
                 foreach (AuiNode n in _info.Doc.Nodes)
                 {
@@ -1339,24 +1353,27 @@ namespace Armagan.AUI.Core
                 var toggleBindings = new List<AuiNode>();
                 foreach (AuiNode n in _info.Doc.Nodes) if (n.Tag == "toggle" && n.Get("bind") != null) toggleBindings.Add(n);
 
-                // A slider feeding a meter must publish changes even without an explicit handler.
-                var meterSources = new List<AuiNode>();
+                // Bound sliders are writable controls even without a user handler.
+                var boundSliders = new List<AuiNode>();
                 foreach (AuiNode n in _sliders)
-                    if (!n.HasAttribute("onchange") && HasProgressConsumer(BindingFor(n, n.Get("bind") ?? ""))) meterSources.Add(n);
+                {
+                    AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
+                    if (!n.HasAttribute("onchange") && b != null && !b.IsItem) boundSliders.Add(n);
+                }
                 var presentationActions = new List<AuiNode>();
                 foreach (AuiNode n in _info.Doc.Nodes)
                     if (PresentationAction(n) != null) presentationActions.Add(n);
-                if (click.Count + value.Count + pointer.Count + toggleBindings.Count + meterSources.Count + presentationActions.Count == 0) return;
+                if (click.Count + value.Count + pointer.Count + toggleBindings.Count + boundSliders.Count + presentationActions.Count == 0) return;
                 Open("protected override void _Dispatch(int id, int kind)");
                 Open("if (kind == SIG_CLICK)");
                 EmitClickDispatch(click, toggleBindings, presentationActions);
                 L("return;");
                 Close();
-                if (value.Count + meterSources.Count > 0)
+                if (value.Count + boundSliders.Count > 0)
                 {
                     Open("if (kind == SIG_VALUE)");
                     foreach (AuiHandler h in value) EmitValueCase(h);
-                    foreach (AuiNode n in meterSources)
+                    foreach (AuiNode n in boundSliders)
                     {
                         AuiBinding b = BindingFor(n, n.Get("bind"));
                         string ex = Ex(n, Stride(n) > 0 ? "row" : null);
@@ -1470,13 +1487,8 @@ namespace Armagan.AUI.Core
                     if (!done.Contains(n)) EmitSignalCase(n, null, PresentationAction(n), null);
             }
 
-            private static bool HasProgressConsumer(AuiBinding b)
-            {
-                if (b == null || b.IsItem) return false;
-                foreach (AuiBindingUse use in b.Uses)
-                    if (use.Node.Tag == "progress" && use.Attribute == "bind") return true;
-                return false;
-            }
+            private static bool HasSharedConsumers(AuiBinding b)
+                => b != null && !b.IsItem && b.Uses.Count > 1;
 
             private void EmitValueCase(AuiHandler h)
             {
@@ -1484,9 +1496,22 @@ namespace Armagan.AUI.Core
                 AuiBinding b = BindingFor(n, n.Get("bind") ?? "");
                 string ex = Ex(n, Stride(n) > 0 ? "row" : null);
                 var sb = new StringBuilder();
-                if (b != null && !b.IsItem) sb.Append(HasProgressConsumer(b) ? b.PropertyName : AuiNaming.Field(b.Name)).Append(" = elemSliders[").Append(ex).Append("].value; ");
-                sb.Append(RenderName(n)).Append("(").Append(Stride(n) > 0 ? "row" : "").Append("); ");
-                sb.Append(h.Name).Append("(").Append(h.HasRow ? "row, " : "").Append("elemSliders[").Append(ex).Append("].value)");
+                bool shared = HasSharedConsumers(b);
+                if (shared)
+                {
+                    // Snapshot the input before publishing to other controls. The setter is
+                    // silent, so handlers observe the new shared state without recursive events.
+                    sb.Append("float changedValue = elemSliders[").Append(ex).Append("].value; ");
+                    sb.Append(b.PropertyName).Append(" = changedValue; ");
+                }
+                else
+                {
+                    if (b != null && !b.IsItem) sb.Append(AuiNaming.Field(b.Name)).Append(" = elemSliders[").Append(ex).Append("].value; ");
+                    sb.Append(RenderName(n)).Append("(").Append(Stride(n) > 0 ? "row" : "").Append("); ");
+                }
+                sb.Append(h.Name).Append("(").Append(h.HasRow ? "row, " : "");
+                if (shared) sb.Append("changedValue)");
+                else sb.Append("elemSliders[").Append(ex).Append("].value)");
                 EmitSignalCase(n, null, sb.ToString(), null);
             }
 

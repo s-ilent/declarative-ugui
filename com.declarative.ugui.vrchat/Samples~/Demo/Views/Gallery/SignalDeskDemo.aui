@@ -13,7 +13,7 @@
   </component>
   <component name="SignalTransport">
     <prop name="caption"/>
-    <button class="signal-primary" onclick="TogglePlayback"><text>{caption}</text></button>
+    <button class="signal-primary" onclick="TogglePlayback"><text id="caption">{caption}</text></button>
   </component>
   <component name="SignalTrackTools">
     <prop name="visible" type="bool"/>
@@ -75,7 +75,7 @@
   </panel>
   <panel id="notices" style="align: stretch">
     <panel id="notification" notice="true" if="{noticeVisible}" notice-duration=".16" notice-timeout="3" class="signal-notice">
-      <text text="{noticeText}" style="grow: 1; font-size: 15; color: #D9F0DF"/>
+      <text id="noticeMessage" text="{noticeText}" style="grow: 1; font-size: 15; color: #D9F0DF"/>
       <button class="signal-button" hide-notice="notification">Dismiss</button>
     </panel>
   </panel>
@@ -117,8 +117,8 @@
       <page id="libraryPage" style="page-transition: fade">
         <panel class="signal-row">
           <text class="signal-title" style="grow: 1">Library</text>
-          <button class="signal-button" onclick="AllTracks">All</button>
-          <button class="signal-button" onclick="FavoriteTracks">Favorites</button>
+          <button id="allTracks" class="signal-button" onclick="AllTracks">All</button>
+          <button id="favoriteTracks" class="signal-button" onclick="FavoriteTracks">Favorites</button>
         </panel>
         <text text="{librarySummary}" class="signal-caption"/>
         <repeat id="tracks" max="3" onselect="PickTrack" style="gap: 6; align: stretch">
@@ -179,14 +179,18 @@
   <panel id="transport" class="signal-footer">
     <panel style="grow: 1; gap: 4; align: stretch">
       <text text="{nowTitle}" class="signal-label"/>
-      <progress bind="{seek}" min="0" max="1" class="signal-meter"/>
+      <progress id="transportProgress" bind="{seek}" min="0" max="1" class="signal-meter"/>
       <text text="{elapsedLabel}" class="signal-caption"/>
+    </panel>
+    <panel style="gap: 4; align: stretch; width: 84">
+      <text class="signal-caption">Volume</text>
+      <slider id="footerGain" bind="{gain}" min="0" max="1" onchange="GainChanged" style="height: 24"/>
     </panel>
     <SignalTransport id="footerTransport" caption="{transportLabel}"/>
     <button class="signal-button" page-link="player">Open player</button>
   </panel>
   <modal id="trackActions" class="signal-modal" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" style="anchor: center" enabled="{actionsVisible}" show="fade-scale">
-    <text text="{contextTitle}" class="signal-label"/>
+    <text id="contextTrackTitle" text="{contextTitle}" class="signal-label"/>
     <text text="{contextArtist}" class="signal-caption"/>
     <button class="signal-primary" onclick="PlayContext" page-link="player">Play track</button>
     <panel class="signal-row">
