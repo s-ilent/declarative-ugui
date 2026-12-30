@@ -338,6 +338,50 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator FixedModalReversesFromLivePoseAcrossDifferentEffects()
+        {
+            var root=new GameObject("Reversible modal",typeof(RectTransform));root.SetActive(false);
+            CanvasGroup Part(string name)
+            {
+                var g=new GameObject(name,typeof(RectTransform),typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+                g.transform.SetParent(root.transform,false);return g;
+            }
+            var body=Part("Body");
+            var d=root.AddComponent<AuiLitModal>();
+            d.dialog=Part("Dialog");d.backdrop=Part("Shield");
+            d.underlying=new[]{body};d.underlyingInteractable=new[]{true};d.underlyingRaycasts=new[]{true};
+            var rect=(RectTransform)d.dialog.transform;
+            rect.sizeDelta=new Vector2(240,120);
+            rect.anchoredPosition=new Vector2(32,48);
+            var position=rect.anchoredPosition;var scale=rect.localScale;
+            d.enterEffect=1;d.exitEffect=2;d.scaleOrigin=6;d.scaleFactor=.8f;
+            d.slideOffset=new Vector2(-25,10);d.enterDuration=.24f;d.exitDuration=.24f;
+            try
+            {
+                root.SetActive(true);d.Open();
+                yield return new WaitForSeconds(.06f);
+                float alpha=d.dialog.alpha;var livePosition=rect.anchoredPosition;var liveScale=rect.localScale;
+                d.Close();
+                Assert.AreEqual(alpha,d.dialog.alpha,.001f);
+                Assert.Less(Vector2.Distance(livePosition,rect.anchoredPosition),.001f);
+                Assert.Less(Vector3.Distance(liveScale,rect.localScale),.001f);
+                Assert.IsFalse(body.interactable);
+                yield return new WaitForSeconds(.06f);
+                alpha=d.dialog.alpha;livePosition=rect.anchoredPosition;liveScale=rect.localScale;
+                d.Open();
+                Assert.AreEqual(alpha,d.dialog.alpha,.001f);
+                Assert.Less(Vector2.Distance(livePosition,rect.anchoredPosition),.001f);
+                Assert.Less(Vector3.Distance(liveScale,rect.localScale),.001f);
+                yield return new WaitForSeconds(.32f);
+                Assert.IsTrue(d.dialog.interactable);
+                Assert.AreEqual(position,rect.anchoredPosition);Assert.AreEqual(scale,rect.localScale);
+                d.Close();yield return new WaitForSeconds(.32f);
+                Assert.IsFalse(d.dialog.gameObject.activeSelf);Assert.IsTrue(body.interactable);
+                Assert.AreEqual(position,rect.anchoredPosition);Assert.AreEqual(scale,rect.localScale);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator SharedOverlaySnapshotsLivePlainTextOnlyOnAcceptedOpen()
         {
             var root=new GameObject("Context overlay",typeof(RectTransform));root.SetActive(false);

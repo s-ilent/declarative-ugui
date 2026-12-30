@@ -71,7 +71,14 @@ namespace DeclarativeUGUI.LitMotionBackend
             ApplyStable();
             RefreshPlacement();
         }
-        private void Cancel(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();scaleTween.TryCancel();slideTween.TryCancel();RestorePose();}
+        private void CancelMotion(){timer.TryCancel();dialogFade.TryCancel();backdropFade.TryCancel();scaleTween.TryCancel();slideTween.TryCancel();}
+        private void Cancel(){CancelMotion();RestorePose();}
+
+        // Reversal is safe when no context/branch/descendant schedule has to be
+        // re-acquired. Retain the original settled pose until the final snap.
+        private bool CanReverse()=>!cascade&&!fitViewport&&popupAnchor==null&&
+            (popupAnchors==null||popupAnchors.Length==0)&&
+            (textTargets==null||textTargets.Length==0)&&contents==null;
         public void Open(){Request(true,null);}
         public void Close(){Request(false,null);}
         public void Dismiss(){if(dismissable&&StableForFocus())Close();}
@@ -101,11 +108,20 @@ namespace DeclarativeUGUI.LitMotionBackend
 
         private void Request(bool show,GameObject source)
         {
-            if(!isActiveAndEnabled||!Configured()||moving)return;
+            if(!isActiveAndEnabled||!Configured())return;
             if(!initialized)Initialize();
-            if(show==opened)return;
-            if(cascade&&(show?!CanOpen():!dialog.interactable))return;
-            if(show)
+            bool reversing=moving;
+            if(reversing)
+            {
+                if(show==destination||!CanReverse())return;
+                CancelMotion();
+            }
+            else
+            {
+                if(show==opened)return;
+                if(cascade&&(show?!CanOpen():!dialog.interactable))return;
+            }
+            if(show&&!reversing)
             {
                 var anchor=popupAnchor;
                 if(popupAnchors!=null&&popupAnchors.Length>0)
@@ -129,7 +145,7 @@ namespace DeclarativeUGUI.LitMotionBackend
                 activeAnchor=anchor;PositionPopup(anchor);CaptureFocus(source);
                 if(cascade){backdrop.transform.SetAsLastSibling();dialog.transform.SetAsLastSibling();}
             }
-            else ClearDialogFocus();
+            else if(!show)ClearDialogFocus();
             destination=show;moving=true;
             GateUnderlying(false);
             dialog.interactable=false;backdrop.interactable=false;
@@ -152,7 +168,7 @@ namespace DeclarativeUGUI.LitMotionBackend
             var ease=EaseFor(show?enterEase:exitEase);
             if(seconds>0)
             {
-                AnimatePose(show,effect,seconds,delay,ease);
+                AnimatePose(show,effect,seconds,delay,ease,reversing);
                 dialogFade=LMotion.Create(dialog.alpha,alpha,seconds).WithEase(ease).WithDelay(delay).Bind(dialog,(value,g)=>g.alpha=value);
                 backdropFade=LMotion.Create(backdrop.alpha,alpha,seconds).WithEase(ease).WithDelay(delay).Bind(backdrop,(value,g)=>g.alpha=value);
             }
@@ -171,30 +187,36 @@ namespace DeclarativeUGUI.LitMotionBackend
             var delta=rect.localRotation*Vector3.Scale(new Vector3(point.x,point.y,0),baseScale)*(1-factor);
             return new Vector2(delta.x,delta.y);
         }
-        private void AnimatePose(bool show,int effect,float seconds,float delay,Ease ease)
+        private void AnimatePose(bool show,int effect,float seconds,float delay,Ease ease,bool reversing)
         {
-            if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
+            if(!reversing)
+            {
+                settledScale=rect.localScale;
+                settledPosition=rect.anchoredPosition;
+                poseEffect=0;
+            }
             var hiddenOffset=(effect&2)!=0?slideOffset:Vector2.zero;
             if((effect&1)!=0&&scaleOrigin>=0)
             {
-                hiddenOffset+=OriginOffset(rect,scaleOrigin,scaleFactor,rect.localScale);
+                hiddenOffset+=OriginOffset(rect,scaleOrigin,scaleFactor,settledScale);
                 effect|=2;
             }
-            poseEffect=effect;
-            if((effect&1)!=0)
+            // The outgoing and incoming effects can own different channels.
+            // Return a channel omitted by the new effect smoothly to its base.
+            poseEffect|=effect;
+            if((poseEffect&1)!=0)
             {
-                settledScale=rect.localScale;
-                if(show)rect.localScale=settledScale*scaleFactor;
-                var to=show?settledScale:settledScale*scaleFactor;
+                var hiddenScale=(effect&1)!=0?settledScale*scaleFactor:settledScale;
+                if(show&&!reversing)rect.localScale=hiddenScale;
+                var to=show?settledScale:hiddenScale;
                 scaleTween=LMotion.Create(rect.localScale,to,seconds).WithEase(ease).WithDelay(delay).Bind(rect,(value,t)=>t.localScale=value);
             }
-            if((effect&2)!=0)
+            if((poseEffect&2)!=0)
             {
-                settledPosition=rect.anchoredPosition;
-                var offset=hiddenOffset;
-                if(show)rect.anchoredPosition=settledPosition+offset;
-                var to=show?settledPosition:settledPosition+offset;
+                var hiddenPosition=settledPosition+hiddenOffset;
+                if(show&&!reversing)rect.anchoredPosition=hiddenPosition;
+                var to=show?settledPosition:hiddenPosition;
                 slideTween=LMotion.Create(rect.anchoredPosition,to,seconds).WithEase(ease).WithDelay(delay).Bind(rect,(value,t)=>t.anchoredPosition=value);
             }
         }

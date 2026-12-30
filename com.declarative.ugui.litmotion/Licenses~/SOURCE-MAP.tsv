@@ -6,7 +6,7 @@ Editor/LitMotionStateMotionBackend.cs	-	new	MPL-2.0	31e00e1c23988bfb9701fe1ef843
 LICENSE	-	new	MPL-2.0	3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04
 README.md	-	new	MPL-2.0	e4b47a332f57ed54c07fa6f4d12da4b289fdbaad0b6aa52a688fd874caa16c25
 Runtime/AuiLitFocusRelay.cs	-	new	MPL-2.0	ec15e8e3727aac9be5b891b3f3b2784a233dfbdcc58ff46c09033d4edfb5a5ae
-Runtime/AuiLitModal.cs	-	new	MPL-2.0	bfb9e99a8d46e1cbcb051dfd1978c581bd22b74db1df48fc11ed023576e9cdca
+Runtime/AuiLitModal.cs	-	new	MPL-2.0	4643dd4d6d1e7eb502f1b9169650911011607c64459c7e65b370b11a2bc99a78
 Runtime/AuiLitPages.cs	-	new	MPL-2.0	a8634bb0a34ac70d69f307b91a2b6be15bcba42870c36fbc3351d778ea4934c0
 Runtime/AuiLitPresentation.cs	-	new	MPL-2.0	de50a5b5b3a6b63bd666a6df995d2cb7eaf1840e9ec128292a3c40191667ad5b
 Runtime/AuiLitStateMotion.cs	-	new	MPL-2.0	1d2ffb30a34ca369fa21930b1811ac52cff90c7d08d30291eeceb78f0ee59237
@@ -14,7 +14,7 @@ Runtime/Declarative.UGUI.LitMotion.asmdef	-	new	MPL-2.0	282363c416a6d934efe3e2ce
 Tests/Editor/Declarative.UGUI.LitMotion.Editor.Tests.asmdef	-	new	MPL-2.0	d25c7f769da52cbc94ac8fcb9e2e6be9147be3cdbb59a408704aaa2c6624a9a1
 Tests/Editor/ImportTests.cs	-	new	MPL-2.0	b4885c2c614ef6ac5530005dd07a60367f012ba27de9e7abeb6238048659081d
 Tests/Runtime/Declarative.UGUI.LitMotion.Tests.asmdef	-	new	MPL-2.0	92fa0680d22189334075dd5803e793411daaced3153a153a39f86e4d7d414cd6
-Tests/Runtime/PresentationTests.cs	-	new	MPL-2.0	0799daf6b2f0275c284287472af356bf9d38caf83d07a610b0f663428f5c5be6
+Tests/Runtime/PresentationTests.cs	-	new	MPL-2.0	9cbb726a742f80ddcb281241a8f5f7d7725d7f28164e6e587293de9db32c3f8d
 Tests/Runtime/StateMotionTests.cs	-	new	MPL-2.0	fc1ccd231de95bb050cb143d1d61efe2e56d7dcd36c8aa1a52f8d01f9c99be87
 package.json	-	new	MPL-2.0	a45f1255a8f1edfb26a99f445ac7e70b163a40e7212fdf0549644f81ae21d893
 Runtime/AuiLitDisclosure.cs	-	new	MPL-2.0	125536bacdcc5b04fcf619c0b9ef8c020812147ee7b8e844970149f4b1a7d202

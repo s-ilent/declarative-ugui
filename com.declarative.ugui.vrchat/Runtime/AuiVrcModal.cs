@@ -68,7 +68,14 @@ namespace Armagan.AUI
             RefreshPlacement();
         }
         private void Kill(VRCTweenHandle handle){if(handle.IsActive)handle.Kill();}
-        private void Cancel(){Kill(timer);Kill(dialogFade);Kill(backdropFade);Kill(scaleTween);Kill(slideTween);RestorePose();}
+        private void CancelMotion(){Kill(timer);Kill(dialogFade);Kill(backdropFade);Kill(scaleTween);Kill(slideTween);}
+        private void Cancel(){CancelMotion();RestorePose();}
+
+        // Reversal is safe when no context/branch/descendant schedule has to be
+        // re-acquired. Retain the original settled pose until the final snap.
+        private bool CanReverse()=>!cascade&&!fitViewport&&popupAnchor==null&&
+            (popupAnchors==null||popupAnchors.Length==0)&&
+            (textTargets==null||textTargets.Length==0)&&contents==null;
         public void Open(){Request(true,popupAnchor,contextOpeners!=null&&contextOpeners.Length==1?0:-1);}
         public void Close(){Request(false,null,-1);}
         // Optional explicit Cancel/Back event for a world's own input scheme. Never binds movement.
@@ -94,11 +101,20 @@ namespace Armagan.AUI
 
         private void Request(bool show,RectTransform anchor,int row)
         {
-            if(!gameObject.activeInHierarchy||!enabled||!Configured()||moving)return;
+            if(!gameObject.activeInHierarchy||!enabled||!Configured())return;
             if(!initialized)Initialize();
-            if(show==opened)return;
-            if(cascade&&(show?!CanOpen():!dialog.interactable))return;
-            if(show)
+            bool reversing=moving;
+            if(reversing)
+            {
+                if(show==destination||!CanReverse())return;
+                CancelMotion();
+            }
+            else
+            {
+                if(show==opened)return;
+                if(cascade&&(show?!CanOpen():!dialog.interactable))return;
+            }
+            if(show&&!reversing)
             {
                 if(popupAnchors!=null&&popupAnchors.Length>0)
                 {
@@ -132,7 +148,7 @@ namespace Armagan.AUI
             var ease=EaseFor(show?enterEase:exitEase);
             if(seconds>0)
             {
-                AnimatePose(show,effect,seconds,delay,ease);
+                AnimatePose(show,effect,seconds,delay,ease,reversing);
                 dialogFade=dialog.TweenFade(alpha,seconds,ease).SetDelay(delay);
                 backdropFade=backdrop.TweenFade(alpha,seconds,ease).SetDelay(delay);
             }
@@ -150,30 +166,36 @@ namespace Armagan.AUI
             var delta=rect.localRotation*Vector3.Scale(new Vector3(point.x,point.y,0),baseScale)*(1-factor);
             return new Vector2(delta.x,delta.y);
         }
-        private void AnimatePose(bool show,int effect,float seconds,float delay,VRCTweenEase ease)
+        private void AnimatePose(bool show,int effect,float seconds,float delay,VRCTweenEase ease,bool reversing)
         {
-            if(effect==0)return;
             var rect=(RectTransform)dialog.transform;
+            if(!reversing)
+            {
+                settledScale=rect.localScale;
+                settledPosition=rect.anchoredPosition;
+                poseEffect=0;
+            }
             var hiddenOffset=(effect&2)!=0?slideOffset:Vector2.zero;
             if((effect&1)!=0&&scaleOrigin>=0)
             {
-                hiddenOffset+=OriginOffset(rect,scaleOrigin,scaleFactor,rect.localScale);
+                hiddenOffset+=OriginOffset(rect,scaleOrigin,scaleFactor,settledScale);
                 effect|=2;
             }
-            poseEffect=effect;
-            if((effect&1)!=0)
+            // The outgoing and incoming effects can own different channels.
+            // Return a channel omitted by the new effect smoothly to its base.
+            poseEffect|=effect;
+            if((poseEffect&1)!=0)
             {
-                settledScale=rect.localScale;
-                if(show)rect.localScale=settledScale*scaleFactor;
-                var to=show?settledScale:settledScale*scaleFactor;
+                var hiddenScale=(effect&1)!=0?settledScale*scaleFactor:settledScale;
+                if(show&&!reversing)rect.localScale=hiddenScale;
+                var to=show?settledScale:hiddenScale;
                 scaleTween=rect.TweenScale(to,seconds,ease).SetDelay(delay);
             }
-            if((effect&2)!=0)
+            if((poseEffect&2)!=0)
             {
-                settledPosition=rect.anchoredPosition;
-                var offset=hiddenOffset;
-                if(show)rect.anchoredPosition=settledPosition+offset;
-                var to=show?settledPosition:settledPosition+offset;
+                var hiddenPosition=settledPosition+hiddenOffset;
+                if(show&&!reversing)rect.anchoredPosition=hiddenPosition;
+                var to=show?settledPosition:hiddenPosition;
                 slideTween=VRCTween.TweenAnchorPos(rect,to,seconds,ease).SetDelay(delay);
             }
         }

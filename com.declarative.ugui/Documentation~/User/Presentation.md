@@ -128,6 +128,8 @@ Apply slide properties to a page or modal root, not its flow children. Page and 
 
 For native-only imports, set `reduced-motion="true"` on the root view to bake an accessible, effectively instant presentation variant. View and descendant lifecycle tracks, page/modal motion, notice fades and disclosure-height motion lose their durations and delays; navigation, dismissal, accordion grouping and notice dwell time remain. Animator retains a minimum one-frame clip for state and input gating. Timed notices still require a timer-capable optional adapter. This is an import-time preference, not automatic OS detection or a live native-only toggle, and it does not rewrite independently authored button-state transitions.
 
+Fixed, non-cascading native dialogs without anchor/context dependencies or descendant lifecycle tracks can also reverse an active open/close via the LitMotion or VRCTween driver's `Open()` and `Close()` methods. The driver cancels the old tweens, retains the current alpha/scale/position and retargets from that pose; channels omitted by the new effect return to their settled values. Input remains gated until the final destination. Contextual/cascading dialogs, responsive fitting, descendant schedules and native page navigation retain their existing transition gates. The Animator backend still uses its authored state transitions rather than live-pose tween reversal.
+
 ### Typed runtime motion profile
 
 Set a view-wide motion profile on either typed AUI runtime; unmentioned options retain the existing defaults. It controls view, page and modal transitions without changing the page/modal state machines.
