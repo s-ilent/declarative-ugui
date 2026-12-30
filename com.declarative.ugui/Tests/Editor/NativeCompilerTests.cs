@@ -627,6 +627,31 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(.18f,NativeDisclosure.Duration(headers[1]),.0001f);
         }
 
+        [TestCase("valid",false)]
+        [TestCase("missing-target",true)]
+        [TestCase("bad-time",true)]
+        [TestCase("no-dismiss",true)]
+        [TestCase("competing",true)]
+        public void NoticeActionsValidateOwnershipAndTiming(string variant,bool invalid)
+        {
+            var markup=@"<view name=""Test"" id=""root""><panel id=""host"" style=""width: 400; height: 300; align: stretch"">
+                <button id=""show"" show-notice=""message"">Show</button>
+                <panel id=""message"" notice=""true"" notice-timeout=""0"">
+                    <text id=""copy"">Saved</text><button id=""hide"" hide-notice=""message"">Dismiss</button>
+                </panel>
+            </panel></view>";
+            if(variant=="missing-target")markup=markup.Replace(@"show-notice=""message""",@"show-notice=""missing""");
+            if(variant=="bad-time")markup=markup.Replace(@"notice-timeout=""0""",@"notice-timeout=""121""");
+            if(variant=="no-dismiss")markup=markup.Replace(@"hide-notice=""message""","");
+            if(variant=="competing")markup=markup.Replace(@"show-notice=""message""",@"show-notice=""message"" page-back=""unrelated""");
+            var r=Compile(markup);Assert.AreEqual(invalid,r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            if(invalid){Assert.IsTrue(r.Diagnostics.Items.Any(d=>d.Code=="DUI106"));return;}
+            var notice=NativeNotice.Notices(r).Single();
+            Assert.AreEqual("message",notice.Id);
+            Assert.AreEqual("show",NativeNotice.Buttons(r,notice,true).Single().Id);
+            Assert.AreEqual("hide",NativeNotice.Buttons(r,notice,false).Single().Id);
+        }
+
         [Test]
         public void PageGroupsRejectMissingTabsAndConflictingPageGeometry()
         {

@@ -860,6 +860,32 @@ namespace DeclarativeUGUI.LitMotionBackend.Tests
             finally{Object.Destroy(root);}
         }
 
+        [UnityTest] public IEnumerator NoticeRefreshesDwellAndCancelsOnDisable()
+        {
+            var root=new GameObject("Notices");root.SetActive(false);
+            var panel=new GameObject("Notice",typeof(RectTransform),typeof(CanvasGroup));
+            panel.transform.SetParent(root.transform,false);panel.SetActive(false);
+            var owner=new GameObject("Driver");owner.transform.SetParent(root.transform,false);
+            var driver=owner.AddComponent<AuiLitNotice>();driver.surface=panel.GetComponent<CanvasGroup>();driver.duration=.04f;driver.timeout=.20f;
+            var unrelated=new GameObject("Unrelated",typeof(RectTransform),typeof(Button));unrelated.transform.SetParent(root.transform,false);
+            try
+            {
+                root.SetActive(true);driver.Show();
+                Assert.IsTrue(panel.activeSelf);Assert.IsFalse(driver.surface.blocksRaycasts);
+                yield return new WaitForSeconds(.10f);
+                Assert.IsTrue(driver.surface.interactable);Assert.IsTrue(unrelated.GetComponent<Button>().IsInteractable());
+                driver.Show();yield return new WaitForSeconds(.14f);Assert.IsTrue(panel.activeSelf);
+                yield return new WaitForSeconds(.18f);Assert.IsFalse(panel.activeSelf);
+                driver.Show();driver.Hide();driver.Show();
+                yield return new WaitForSeconds(.10f);Assert.IsTrue(panel.activeSelf);Assert.AreEqual(1f,driver.surface.alpha,.001f);
+                root.SetActive(false);yield return new WaitForSeconds(.3f);root.SetActive(true);
+                Assert.IsFalse(panel.activeSelf);driver.Show();
+                yield return new WaitForSeconds(.10f);Assert.IsTrue(panel.activeSelf);
+                driver.Hide();yield return new WaitForSeconds(.10f);Assert.IsFalse(panel.activeSelf);
+            }
+            finally{Object.Destroy(root);}
+        }
+
         [UnityTest] public IEnumerator CrossfadePages(){yield return ExercisePages(false);}
         [UnityTest] public IEnumerator SequentialPages(){yield return ExercisePages(true);}
         private IEnumerator ExercisePages(bool sequential)

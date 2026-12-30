@@ -106,6 +106,22 @@ Keep the body immediately after its header in a vertical section. The body can s
 
 For animated expansion, set `disclosure-duration=".18"` and choose LitMotion or VRCTween. The panel measures its content at the current width and returns to normal layout when the animation finishes. The default Animator profile uses instant disclosure (omit the duration). Try **01 Feature Guides/DisclosureGuide.aui** or its animated counterpart in **02 Advanced Templates**.
 
+### Notifications and banners
+
+Place a notification panel in an ordinary vertical stack. It starts hidden. Use buttons to show it and dismiss it:
+
+```xml
+<panel id="messages" style="align: stretch; gap: 8">
+  <button id="save" show-notice="saved">Save</button>
+  <panel id="saved" notice="true" style="padding: 8; gap: 6; background: #28574F; border-radius: 6">
+    <text id="savedText">Preferences saved</text>
+    <button id="dismiss" hide-notice="saved">Dismiss</button>
+  </panel>
+</panel>
+```
+
+The panel is non-modal; other controls stay usable. Multiple notices can share a stack, and inactive panels take no layout space. Use a normal anchored container if you want a corner toast stack. For automatic dismissal, choose LitMotion or VRCTween and add `notice-timeout="3"` and optionally `notice-duration=".18"` for a fade. Showing the same notice again refreshes its timer instead of creating a duplicate. A zero timeout means manual dismissal. A manual notice needs a dismiss action. Native default views support instant manual notices without an additional component. Try **01 Feature Guides/NoticeGuide.aui** and its timed counterpart in **02 Advanced Templates**.
+
 ### Runtime tooltips
 
 In VRChat and managed AUI runtime views, buttons, sliders, selects, toggles, tabs and inputs can contain a decorative tooltip panel. For example, with AUI Runtime enabled:

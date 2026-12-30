@@ -21,6 +21,14 @@ namespace DeclarativeUGUI.LitMotionBackend.Editor
         }
         static Selectable[] FocusItems(Transform scope)=>scope.GetComponentsInChildren<Selectable>(true)
             .Where(item=>item.navigation.mode!=Navigation.Mode.None&&!AuiLitFocusRelay.IsDropdownTemplate(item)).ToArray();
+        public override void BakeNotice(AssetImportContext ctx,NoticePlan p)
+        {
+            var driver=p.Owner.AddComponent<AuiLitNotice>();
+            driver.surface=p.Surface;driver.timeout=p.Timeout;driver.duration=p.Duration;
+            driver.authoredAlpha=p.Surface.alpha;driver.authoredInteractable=p.Surface.interactable;driver.authoredRaycasts=p.Surface.blocksRaycasts;
+            foreach(var button in p.ShowButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Show);
+            foreach(var button in p.HideButtons)UnityEventTools.AddPersistentListener(button.onClick,driver.Hide);
+        }
         public override void BakeDisclosure(AssetImportContext ctx,DisclosurePlan p)
         {
             var driver=p.Header.gameObject.AddComponent<AuiLitDisclosure>();

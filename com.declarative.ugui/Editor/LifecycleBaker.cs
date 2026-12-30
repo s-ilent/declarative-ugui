@@ -34,6 +34,8 @@ namespace DeclarativeUGUI.Editor
         public abstract void Bake(AssetImportContext ctx,LifecyclePlan plan);
         public virtual void BakePages(AssetImportContext ctx,PageGroupPlan plan)
             =>throw new InvalidOperationException("The installed "+Kind+" adapter does not support page navigation. Update the adapter package.");
+        public virtual void BakeNotice(AssetImportContext ctx,NoticePlan plan)
+            =>throw new InvalidOperationException("The installed "+Kind+" adapter does not support timed notifications. Update the adapter package.");
         public virtual void BakeDisclosure(AssetImportContext ctx,DisclosurePlan plan)
             =>throw new InvalidOperationException("The installed "+Kind+" adapter does not support animated disclosure. Update the adapter package.");
         public virtual void BakeModal(AssetImportContext ctx,ModalPlan plan)

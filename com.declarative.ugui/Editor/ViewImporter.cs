@@ -14,7 +14,7 @@ namespace DeclarativeUGUI.Editor
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
     public enum AuiRuntimeIntegration { Auto = 0, VRChat = 1, Managed = 2 }
 
-    [ScriptedImporter(51,"aui", 100)]
+    [ScriptedImporter(52,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -84,6 +84,7 @@ namespace DeclarativeUGUI.Editor
                     PageGroupBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     ModalBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     DisclosureBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
+                    NoticeBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     TweenMotionBaker.BakeSounds(ctx.assetPath,r,writer.BuiltNodes);
                     if(output==ViewOutput.WorldCanvas)
                         root=WorldPrefabAuthoring.Wrap(root,r.Doc.Root.Get("backend")=="baked",new Vector2(r.Info.Width,r.Info.Height),worldScale);

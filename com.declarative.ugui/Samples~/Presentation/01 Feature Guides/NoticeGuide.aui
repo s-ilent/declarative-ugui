@@ -1,0 +1,52 @@
+<view name="NoticeGuide" id="root" width="760" height="510" style="padding: 20; gap: 12; align: stretch; background: linear-gradient(135deg, #182B3C, #324C62); border-radius: 0; color: #E6F2FA">
+  <style>
+    .title { font-size: 24; font-weight: 700; }
+    .hint { font-size: 14; color: #BCD3E4; }
+    .toolbar { height: 42; flex-direction: row; gap: 8; align: stretch; }
+    .action { grow: 1; background: #405F78; border-radius: 6; color: #E6F2FA; transition: background 100ms linear; }
+    .action:hover { background: #648AA4; }
+    .action:pressed { background: #2A465B; }
+    .work { grow: 1; align: stretch; gap: 10; padding: 12; background: #203447; border-radius: 8; }
+    .stack { gap: 8; align: stretch; justify: start; }
+    .notice { padding: 12; gap: 6; align: stretch; background: #344F66; border-radius: 8; border: #7597AD; border-width: 1; }
+    .success { background: #28574F; border: #83C6AD; }
+    .warning { background: #634C30; border: #CFA56B; }
+    .heading { font-size: 16; font-weight: 700; }
+    .dismiss { height: 30; background: #405C70; border-radius: 5; color: #E6F2FA; }
+    .level { height: 32; background: #162A39; border-radius: 4; fill-background: #81C7B6; fill-border-radius: 4; thumb-background: #E5F1F7; thumb-border-radius: 7; }
+  </style>
+  <text id="title" class="title">Listening station</text>
+  <text id="hint" class="hint" wrap="true">Show, refresh or dismiss individual notices. Other controls remain usable while messages are visible.</text>
+  <panel id="toolbar" class="toolbar">
+    <button id="save" class="action" show-notice="saved">Save preferences</button>
+    <button id="connection" class="action" show-notice="offline">Connection status</button>
+    <button id="review" class="action" show-notice="confirm">Review change</button>
+  </panel>
+  <panel id="work" class="work">
+    <text id="workTitle" class="heading">Output level</text>
+    <slider id="volume" class="level" min="0" max="100" value="62" step="1"/>
+    <scroll id="messagesScroll" style="grow: 1; min-height: 0; align: stretch">
+    <panel id="stack" class="stack">
+      <panel id="saved" class="notice success" notice="true">
+        <text id="savedTitle" class="heading">Preferences saved</text>
+        <text id="savedCopy" class="hint" wrap="true">Your local example settings are ready.</text>
+        <button id="dismissSaved" class="dismiss" hide-notice="saved">Dismiss</button>
+      </panel>
+      <panel id="offline" class="notice warning" notice="true">
+        <text id="offlineTitle" class="heading">Offline mode</text>
+        <text id="offlineCopy" class="hint" wrap="true">This banner stays until you dismiss it. You can still use local settings.</text>
+        <button id="dismissOffline" class="dismiss" hide-notice="offline">Dismiss</button>
+      </panel>
+      <panel id="confirm" class="notice" notice="true">
+        <text id="confirmTitle" class="heading">Review pending change</text>
+        <text id="confirmCopy" class="hint" wrap="true">A non-modal confirmation surface. Application actions can be wired to the native buttons separately.</text>
+        <panel id="confirmActions" class="toolbar">
+          <button id="accept" class="action" hide-notice="confirm">Accept</button>
+          <button id="cancel" class="action" hide-notice="confirm">Cancel</button>
+        </panel>
+      </panel>
+    </panel>
+    </scroll>
+  </panel>
+  <text id="footer" class="hint" wrap="true">Original sample / no network or persistence actions are performed.</text>
+</view>

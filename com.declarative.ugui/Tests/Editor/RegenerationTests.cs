@@ -710,6 +710,26 @@ namespace DeclarativeUGUI.Tests
             Assert.IsEmpty(instance.GetComponentsInChildren<Animator>(true));
         }
 
+        [Test] public void NoticeGuideImportsNativeManualNoticesWithoutAnAnimator()
+        {
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");
+            path=folder+"/NoticeGuide.aui";
+            Write(File.ReadAllText(Path.Combine(package.resolvedPath,"Samples~/Presentation/01 Feature Guides/NoticeGuide.aui")));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);Assert.NotNull(asset);
+            Assert.IsFalse(AssetDatabase.LoadAllAssetsAtPath(path).OfType<ViewSource>().Single().hasErrors);
+            instance=(GameObject)PrefabUtility.InstantiatePrefab(asset);
+            var saved=Find(instance,"saved");var offline=Find(instance,"offline");
+            Assert.IsFalse(saved.activeSelf);Assert.IsFalse(offline.activeSelf);
+            var show=Find(instance,"save").GetComponent<Button>();
+            var hide=Find(instance,"dismissSaved").GetComponent<Button>();
+            Assert.AreSame(saved,show.onClick.GetPersistentTarget(0));Assert.AreEqual("SetActive",show.onClick.GetPersistentMethodName(0));
+            show.onClick.Invoke();Find(instance,"connection").GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(saved.activeSelf);Assert.IsTrue(offline.activeSelf);
+            Assert.IsTrue(Find(instance,"volume").GetComponent<Slider>().IsInteractable());
+            hide.onClick.Invoke();Assert.IsFalse(saved.activeSelf);Assert.IsTrue(offline.activeSelf);
+            Assert.IsEmpty(instance.GetComponentsInChildren<Animator>(true));
+        }
+
         [Test] public void PresentationShowcaseImportsWithDefaultBackend()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");

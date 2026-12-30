@@ -784,6 +784,14 @@ namespace Armagan.AUI.Core
                 case "page-select":
                 case "page-nav":
                 case "page-link":
+                case "notice":
+                case "notice-timeout":
+                case "notice-duration":
+                case "show-notice":
+                case "hide-notice":
+                    if(!ctx.AuthoringOnly)
+                        d.Error(AuiCodes.BadAttributeValue, a.Name + " belongs to native imported presentation.", a.ValueLine, a.ValueColumn, a.Value.Length);
+                    break;
                 case "disclosure":
                 case "disclosure-group":
                 case "disclosure-duration":
