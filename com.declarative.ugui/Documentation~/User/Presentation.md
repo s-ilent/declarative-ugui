@@ -126,6 +126,8 @@ Native-only lifecycle scale effects accept `motion-scale-factor` (0.1–2, defau
 
 Apply slide properties to a page or modal root, not its flow children. Scale uses the authored transform pivot; these options do not change layout. A property requires a corresponding scale or slide effect. Animator curves and both optional presentation adapters consume the same authored hidden-end poses. Typed runtime views use their existing view-wide profile below.
 
+For native-only imports, set `reduced-motion="true"` on the root view to bake an accessible, effectively instant presentation variant. View and descendant lifecycle tracks, page/modal motion, notice fades and disclosure-height motion lose their durations and delays; navigation, dismissal, accordion grouping and notice dwell time remain. Animator retains a minimum one-frame clip for state and input gating. Timed notices still require a timer-capable optional adapter. This is an import-time preference, not automatic OS detection or a live native-only toggle, and it does not rewrite independently authored button-state transitions.
+
 ### Typed runtime motion profile
 
 Set a view-wide motion profile on either typed AUI runtime; unmentioned options retain the existing defaults. It controls view, page and modal transitions without changing the page/modal state machines.

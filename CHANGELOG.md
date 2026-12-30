@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add import-time reduced presentation motion for native-only views across Animator and tween adapters, preserving navigation, exit actions and notification dwell. Correct the native style allowlist for scale and slide tuning and add regression fixtures.
+
 - Add configurable native lifecycle scale factors and horizontal/vertical page and modal slide offsets across Animator, LitMotion and VRCTween, preserving defaults for existing assets. Validate effect channel ownership and add compiler fixtures.
 
 - Harden runtime transition completion: ignore settled surfaces, preserve pending exit on repeated Hide, keep popup placement from overriding active motion, and settle visibility on hide or inactive ancestry. Include Signal in both imported-sample audits and add completion regressions.

@@ -869,6 +869,36 @@ namespace DeclarativeUGUI.Tests
             Assert.AreEqual(.9375f,NativeLifecycle.Evaluate(8,.5f),.00001f);
         }
 
+        [TestCase("true",0f)]
+        [TestCase("false",.24f)]
+        public void NativeReducedMotionPreservesAuthoredTracksButCollapsesEffectiveTiming(string reduced,float expected)
+        {
+            var markup=@"<view name=""Test"" id=""root"" reduced-motion="""+reduced+@""">
+                <panel id=""title"" style=""enter: fade-scale 240ms out-cubic; exit: fade 120ms in-quad; enter-delay: .1""/>
+                <button id=""exit"" motion-action=""exit"">Exit</button>
+                <button id=""open"" open-modal=""details"">Open</button>
+                <modal id=""details"" style=""anchor: center; width: 240; height: 180; enter: fade-scale-slide 240ms out-cubic"">
+                    <button id=""close"" close-modal=""details"">Close</button>
+                </modal></view>";
+            var r=Compile(markup);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var track=NativeLifecycle.Build(r).Single();
+            Assert.AreEqual(.24f,track.Enter.Duration,.0001f);
+            Assert.AreEqual(expected,NativeLifecycle.EffectiveSeconds(track.Node,track.Enter.Duration),.0001f);
+            var modal=r.Info.Modals.Single();
+            NativeModal.Motion(modal,r.Styles[modal.Node.Index],true,out var seconds,out var effect,out var ease);
+            Assert.AreEqual(expected,seconds,.0001f);
+            Assert.AreEqual(reduced=="true"?0:3,effect);
+            Assert.AreEqual(reduced=="true"?0:5,ease);
+        }
+
+        [Test]
+        public void NativeReducedMotionRejectsNonBoolean()
+        {
+            var r=Compile(@"<view name=""Test"" reduced-motion=""sometimes""><text>Label</text></view>");
+            Assert.IsTrue(r.HasErrors);
+        }
+
         [Test]
         public void NativeLifecycleUsesAuthoredScaleAndSlideValues()
         {

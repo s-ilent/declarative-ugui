@@ -38,7 +38,7 @@ namespace DeclarativeUGUI.Editor
                     toggles.allowSwitchOff=true;
                     header.group=toggles;
                 }
-                float duration=NativeDisclosure.Duration(n);
+                float duration=NativeLifecycle.EffectiveSeconds(n,NativeDisclosure.Duration(n));
                 if(duration==0)
                 {
                     UnityEventTools.AddPersistentListener(header.onValueChanged,body.SetActive);

@@ -27,7 +27,7 @@ namespace DeclarativeUGUI.Editor
                 var show=NativeNotice.Buttons(r,n,true).Select(b=>objects[b.Index].GetComponent<Button>()).ToArray();
                 var hide=NativeNotice.Buttons(r,n,false).Select(b=>objects[b.Index].GetComponent<Button>()).ToArray();
                 var timeout=NativeNotice.Seconds(n,"notice-timeout");
-                var duration=NativeNotice.Seconds(n,"notice-duration");
+                var duration=NativeLifecycle.EffectiveSeconds(n,NativeNotice.Seconds(n,"notice-duration"));
                 if(timeout==0&&duration==0)
                 {
                     foreach(var button in show)UnityEventTools.AddBoolPersistentListener(button.onClick,body.SetActive,true);

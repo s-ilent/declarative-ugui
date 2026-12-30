@@ -17,6 +17,15 @@ namespace Armagan.AUI.Core
             public bool HasExit => Exit.Property != null;
         }
         public static bool Uses(AuiNode n,AuiResolvedStyle s) => n.HasAttribute("motion-action") || new[]{"enter","exit","stagger","enter-delay","exit-delay","motion-scale-factor","motion-slide-x","motion-slide-y"}.Any(s.Has);
+        // Import-time accessibility preference. Keep the authored tracks for
+        // validation and exit action wiring, but collapse their effective schedule.
+        public static bool Reduced(AuiNode n)
+        {
+            if(n==null)return false;
+            while(n.Parent!=null)n=n.Parent;
+            return n.Get("reduced-motion")=="true";
+        }
+        public static float EffectiveSeconds(AuiNode n,float seconds)=>Reduced(n)?0f:seconds;
         public static float ScaleFactor(AuiResolvedStyle style)=>style.Number("motion-scale-factor",.94f);
         public static float SlideX(AuiResolvedStyle style)=>style.Number("motion-slide-x",0f);
         public static float SlideY(AuiResolvedStyle style)=>style.Number("motion-slide-y",-16f);

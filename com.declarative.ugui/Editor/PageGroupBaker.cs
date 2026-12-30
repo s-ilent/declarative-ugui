@@ -162,7 +162,7 @@ namespace DeclarativeUGUI.Editor
                 float childExit=contents[from]?.ExitTime??0,childEnter=contents[to]?.EnterTime??0;
                 float outgoingTime=childExit+exitDuration[from];
                 float delay=sequential?outgoingTime:0;
-                float end=moving?Mathf.Max(outgoingTime,delay+Mathf.Max(enterDuration[to],childEnter)):1f/60;
+                float end=moving?Mathf.Max(1f/60,Mathf.Max(outgoingTime,delay+Mathf.Max(enterDuration[to],childEnter))):1f/60;
                 var clip=new AnimationClip{frameRate=60};
                 for(int i=0;i<pages.Length;i++)
                 {

@@ -71,22 +71,23 @@ namespace DeclarativeUGUI.Editor
                 return group!=null?group:go.AddComponent<CanvasGroup>();
             }
             var root=objects[scope.Index];var gate=Group(root);
+            bool reduced=NativeLifecycle.Reduced(scope);
             var plan=new LifecyclePlan{
                 Root=root,Gate=gate,GateAlpha=gate.alpha,Scoped=scoped,
                 Targets=tracks.Select(t=>Group(objects[t.Node.Index])).ToArray(),
                 Alpha=tracks.Select(t=>r.Styles[t.Node.Index].Opacity).ToArray(),
                 Scale=tracks.Select(t=>objects[t.Node.Index].transform.localScale).ToArray(),
                 ScaleFactor=tracks.Select(t=>NativeLifecycle.ScaleFactor(r.Styles[t.Node.Index])).ToArray(),
-                EnterDuration=tracks.Select(t=>t.HasEnter?t.Enter.Duration:0).ToArray(),
-                ExitDuration=tracks.Select(t=>t.HasExit?t.Exit.Duration:0).ToArray(),
-                EnterDelay=tracks.Select(t=>t.HasEnter?t.EnterDelay:0).ToArray(),
-                ExitDelay=tracks.Select(t=>t.HasExit?t.ExitDelay:0).ToArray(),
-                EnterScale=tracks.Select(t=>t.Enter.Property=="fade-scale").ToArray(),
-                ExitScale=tracks.Select(t=>t.Exit.Property=="fade-scale").ToArray(),
+                EnterDuration=tracks.Select(t=>!reduced&&t.HasEnter?t.Enter.Duration:0).ToArray(),
+                ExitDuration=tracks.Select(t=>!reduced&&t.HasExit?t.Exit.Duration:0).ToArray(),
+                EnterDelay=tracks.Select(t=>!reduced&&t.HasEnter?t.EnterDelay:0).ToArray(),
+                ExitDelay=tracks.Select(t=>!reduced&&t.HasExit?t.ExitDelay:0).ToArray(),
+                EnterScale=tracks.Select(t=>!reduced&&t.Enter.Property=="fade-scale").ToArray(),
+                ExitScale=tracks.Select(t=>!reduced&&t.Exit.Property=="fade-scale").ToArray(),
                 EnterEase=tracks.Select(t=>NativeLifecycle.EaseIndex(t.Enter.Ease)).ToArray(),
                 ExitEase=tracks.Select(t=>NativeLifecycle.EaseIndex(t.Exit.Ease)).ToArray(),
-                EnterTime=tracks.Max(t=>t.HasEnter?t.EnterDelay+t.Enter.Duration:0),
-                ExitTime=tracks.Max(t=>t.HasExit?t.ExitDelay+t.Exit.Duration:0),
+                EnterTime=tracks.Max(t=>!reduced&&t.HasEnter?t.EnterDelay+t.Enter.Duration:0),
+                ExitTime=tracks.Max(t=>!reduced&&t.HasExit?t.ExitDelay+t.Exit.Duration:0),
                 ExitButtons=scoped?Array.Empty<Button>():r.Doc.Nodes.Where(n=>n.Get("motion-action")=="exit").Select(n=>objects[n.Index].GetComponent<Button>()).ToArray()
             };
             return plan;

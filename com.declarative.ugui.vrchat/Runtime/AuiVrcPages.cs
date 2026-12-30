@@ -151,6 +151,9 @@ namespace Armagan.AUI
             float childExit=ContentTime(contentExitTime,current),childEnter=ContentTime(contentEnterTime,destination);
             float outgoingTime=childExit+exit;
             float delay=sequential?outgoingTime:0,total=Mathf.Max(outgoingTime,delay+Mathf.Max(enter,childEnter));
+            // Reduced-motion import has explicit zero durations for the entire view.
+            // Complete synchronously without creating zero-duration tweens or timers.
+            if(total<=0){Finish();return;}
             var fromContent=Content(current);var toContent=Content(destination);
             if(fromContent!=null)fromContent.BeginScopedExit();
             if(toContent!=null)toContent.BeginScopedEnter(delay);
@@ -164,7 +167,7 @@ namespace Armagan.AUI
         private AuiVrcPresentation Content(int index)=>contents!=null&&index>=0&&index<contents.Length?contents[index]:null;
         private float ContentTime(float[] values,int index)=>values!=null&&index>=0&&index<values.Length?Mathf.Max(0,values[index]):0;
         private float Seconds(float[] values,int index,float fallback)
-            =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
+            =>values!=null&&index>=0&&index<values.Length&&values[index]>=0?values[index]:fallback;
         private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
         private VRCTweenEase EaseFor(int value)=>value==1?VRCTweenEase.InQuad:value==2?VRCTweenEase.OutQuad:value==3?VRCTweenEase.InOutQuad:value==4?VRCTweenEase.InCubic:value==5?VRCTweenEase.OutCubic:value==6?VRCTweenEase.InOutCubic:value==7?VRCTweenEase.InQuart:value==8?VRCTweenEase.OutQuart:value==9?VRCTweenEase.InOutQuart:value==10?VRCTweenEase.InSine:value==11?VRCTweenEase.OutSine:value==12?VRCTweenEase.InOutSine:VRCTweenEase.Linear;
         private VRCTweenHandle Scale(RectTransform rect,Vector3 target,float time,float delay,VRCTweenEase ease)

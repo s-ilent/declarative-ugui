@@ -18,6 +18,7 @@ namespace Armagan.AUI.Core
         public static void Motion(AuiPageGroup group,AuiResolvedStyle style,bool enter,out float seconds,out int effect,out int ease)
         {
             seconds=Duration(group)*(group.Mode=="sequential"?.5f:1f);effect=0;ease=0;
+            if(NativeLifecycle.Reduced(group.Node)){seconds=0;return;}
             string key=enter?"enter":"exit";
             if(!style.Has(key)||!NativeLifecycle.Read(style.Get(key),out var transition,true)||transition.Property==null)return;
             seconds=transition.Duration;effect=NativeLifecycle.EffectIndex(transition.Property);ease=NativeLifecycle.EaseIndex(transition.Ease);

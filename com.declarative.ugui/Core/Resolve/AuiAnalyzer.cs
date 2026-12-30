@@ -1066,7 +1066,7 @@ namespace Armagan.AUI.Core
                 case "reduced-motion":
                 {
                     string error = null;
-                    if (ctx.AuthoringOnly)
+                    if (ctx.AuthoringOnly && a.Name != "reduced-motion")
                         error = "This view motion profile requires a typed runtime; use lifecycle tracks in SDK-free native import.";
                     else if (a.Name == "motion-origin" && AuiSchema.IndexOf(AuiSchema.MotionOrigins, a.Value) < 0)
                         error = "Unknown motion-origin.";

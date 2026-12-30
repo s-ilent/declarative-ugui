@@ -31,6 +31,7 @@ namespace Armagan.AUI.Core
         public static void Motion(AuiModalInfo modal,AuiResolvedStyle style,bool enter,out float seconds,out int effect,out int ease)
         {
             seconds=Duration(modal);effect=0;ease=0;
+            if(NativeLifecycle.Reduced(modal.Node)){seconds=0;return;}
             string key=enter?"enter":"exit";
             if(!style.Has(key))return;
             if(!NativeLifecycle.Read(style.Get(key),out var transition,true))return;

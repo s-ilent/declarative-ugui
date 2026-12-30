@@ -148,6 +148,9 @@ namespace DeclarativeUGUI.LitMotionBackend
             float childExit=ContentTime(contentExitTime,current),childEnter=ContentTime(contentEnterTime,destination);
             float outgoingTime=childExit+exit;
             float delay=sequential?outgoingTime:0,total=Mathf.Max(outgoingTime,delay+Mathf.Max(enter,childEnter));
+            // Reduced-motion import has explicit zero durations for the entire view.
+            // Complete synchronously without creating zero-duration tweens or timers.
+            if(total<=0){Finish();return;}
             var fromContent=Content(current);var toContent=Content(destination);
             if(fromContent!=null)fromContent.BeginScopedExit();
             if(toContent!=null)toContent.BeginScopedEnter(delay);
@@ -161,7 +164,7 @@ namespace DeclarativeUGUI.LitMotionBackend
         private AuiLitPresentation Content(int index)=>contents!=null&&index>=0&&index<contents.Length?contents[index]:null;
         private float ContentTime(float[] values,int index)=>values!=null&&index>=0&&index<values.Length?Mathf.Max(0,values[index]):0;
         private float Seconds(float[] values,int index,float fallback)
-            =>values!=null&&index<values.Length&&values[index]>0?values[index]:fallback;
+            =>values!=null&&index>=0&&index<values.Length&&values[index]>=0?values[index]:fallback;
         private int Setting(int[] values,int index)=>values!=null&&index<values.Length?values[index]:0;
         private Ease EaseFor(int value)=>value==1?Ease.InQuad:value==2?Ease.OutQuad:value==3?Ease.InOutQuad:value==4?Ease.InCubic:value==5?Ease.OutCubic:value==6?Ease.InOutCubic:value==7?Ease.InQuart:value==8?Ease.OutQuart:value==9?Ease.InOutQuart:value==10?Ease.InSine:value==11?Ease.OutSine:value==12?Ease.InOutSine:Ease.Linear;
         private MotionHandle Scale(RectTransform rect,Vector3 target,float time,float delay,Ease ease)
