@@ -168,6 +168,7 @@ namespace Armagan.AUI.Core
             new AuiPropDef { Name = "border", Kind = AuiPropKind.Color, Animatable = true, Doc = "Border color (none for no border)." },
             new AuiPropDef { Name = "radius", Kind = AuiPropKind.Length, BakeOnly = true, Doc = "Corner radius; picks the matching 9-slice sprite. Bake only." },
             new AuiPropDef { Name = "border-radius", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "One to four absolute corner radii TL TR BR BL. Native animated targets may interpolate collinear state radii." },
+            new AuiPropDef { Name = "background-feather", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "Solid-fill exterior feather: none or 1–4 absolute nonnegative edge distances (top right bottom left; two values vertical horizontal)." },
             new AuiPropDef { Name = "corner-curve", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "circular | parabolic | cubic" },
             new AuiPropDef { Name = "border-width", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "Absolute first inset border width. Native animated targets may interpolate state widths." },
             new AuiPropDef { Name = "border2-color", Kind = AuiPropKind.AssetName, BakeOnly = true, Doc = "Second inset border color." },

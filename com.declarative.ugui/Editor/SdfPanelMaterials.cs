@@ -21,6 +21,7 @@ namespace DeclarativeUGUI.Editor
         public const string SymbolUvKeyword="DUI_SYMBOL_UV";
         public const string SymbolShaderPath="Packages/com.declarative.ugui/Shaders/SdfSymbol.shader";
         public const string FlatKeyword="DUI_SDF_FLAT";
+        public const string FeatherKeyword="DUI_SDF_FEATHER";
         public const string RoundedKeyword="DUI_SDF_ROUNDED";
         public const string MorphKeyword="DUI_SDF_MORPH";
         public const string CircularKeyword="DUI_SDF_CIRCULAR";
@@ -162,9 +163,14 @@ namespace DeclarativeUGUI.Editor
             // are irrelevant to disabled effects must not promote a recipe.
             public void SelectPanelTier(Material m)
             {
-                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword,MorphKeyword,CircularKeyword,CircularMorphKeyword,ShadowKeyword,CircularShadowKeyword,CircularSurfaceKeyword})
+                foreach(var keyword in new[]{FlatKeyword,RoundedKeyword,MorphKeyword,CircularKeyword,CircularMorphKeyword,ShadowKeyword,CircularShadowKeyword,CircularSurfaceKeyword,FeatherKeyword})
                     m.DisableKeyword(keyword);
 
+                if(Vectors.ContainsKey("_FeatherEdges"))
+                {
+                    m.EnableKeyword(FeatherKeyword);
+                    return;
+                }
                 bool circular=m.GetFloat("_CornerType")<.5f;
                 if(Vectors.ContainsKey("_MorphRadii"))
                 {
@@ -290,8 +296,28 @@ namespace DeclarativeUGUI.Editor
             return new Color(weights[0],weights[1],weights[2],1);
         }
 
-        public void Paint(Image image,AuiResolvedStyle s)
+        public void Paint(Image image,AuiResolvedStyle s,Image featherImage=null)
         {
+            if(AuiSdfStyle.HasFeather(s,out var edges))
+            {
+                // Native regeneration supplies an Undo-managed part. Runtime
+                // builders use this same baker on a fresh hierarchy.
+                if(featherImage==null)
+                {
+                    var child=new GameObject("SDF feather",typeof(RectTransform),typeof(LayoutElement),typeof(Image));
+                    child.transform.SetParent(image.transform,false);
+                    featherImage=child.GetComponent<Image>();
+                }
+                PaintFeather(featherImage,s,edges);
+                featherImage.transform.SetAsFirstSibling();
+                // Retain the original rectangular hit surface and elemBg
+                // reference. Even runtime tint writes cannot expose a hard quad.
+                var hit=new Config();
+                hit.Colors["_Fill"]=Color.clear;
+                image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
+                image.color=C(s.Background.Color);image.material=Get(hit,PanelShader());
+                return;
+            }
             var c=Shape(s);var bg=s.Background;
             if(bg.Gradient!=null)
             {
@@ -329,6 +355,29 @@ namespace DeclarativeUGUI.Editor
             }
             image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
             image.color=StateTint(s,"normal",C(bg.Color));image.material=Get(c,shader);
+        }
+        // A real expanded Image keeps RectMask2D culling and stencil
+        // material handling in uGUI. No owner dimensions enter the recipe.
+        void PaintFeather(Image image,AuiResolvedStyle s,AuiBox edges)
+        {
+            var c=Shape(s);
+            c.Vectors["_FeatherEdges"]=new Vector4(edges.Left,edges.Right,edges.Bottom,edges.Top);
+            c.Colors["_Fill"]=C(s.Background.Color);
+            if(s.Color("border",out var border))c.Colors["_Border1Color"]=C(border);
+            if(s.Color("border2-color",out var second))c.Colors["_Border2Color"]=C(second);
+            c.Vectors["_BorderWidths"]=new Vector4(s.Length("border-width").Resolve(0,s.Has("border")?1:0),
+                s.Length("border2-width").Resolve(0,s.Has("border2-color")?1:0),0,0);
+            const float guard=2f;
+            var rect=image.rectTransform;
+            rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.pivot=new Vector2(.5f,.5f);
+            rect.offsetMin=new Vector2(-edges.Left-guard,-edges.Bottom-guard);
+            rect.offsetMax=new Vector2(edges.Right+guard,edges.Top+guard);
+            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+            var layout=image.GetComponent<LayoutElement>();
+            if(layout==null)layout=image.gameObject.AddComponent<LayoutElement>();
+            layout.ignoreLayout=true;
+            image.sprite=null;image.overrideSprite=null;image.type=Image.Type.Simple;image.preserveAspect=false;
+            image.color=Color.white;image.raycastTarget=false;image.material=Get(c,PanelShader());
         }
         // Immutable, tint-independent recipes; two independent capsule segments
         // also cover a one-stroke symbol by repeating its segment.

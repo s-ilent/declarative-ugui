@@ -149,3 +149,7 @@ The first instance's navigation refers to `albums_sections` and `albums_browse`;
 To forward an outer local ID to a nested inline component's string prop, pass `@localId` at that nested usage. For example `<Dismiss id="done" target="@dialog"/>` passes the enclosing component's scoped dialog ID, which the nested template can use as `close-modal="{target}"`. Use globally unique instance IDs when linking from outside. Anonymous instances retain their previous unscoped behavior.
 
 This is compile-time expansion shared by both runtime targets and the SDK-free importer; it does not change the feature support of a particular presentation backend. For example native notices and editor-only overlay actions still require their existing native presentation profile.
+
+### Feathered dialogue backgrounds
+
+Use `background: rgba(0,0,0,.85); border-radius: 18; background-feather: 24 80 36 44;` on a panel. Four distances specify top, right, bottom and left; two values specify vertical and horizontal distances. The feather expands only the rendered decoration, not content layout or hit area. Solid fill remains uniformly dark inside and fades outside to transparent. Inset borders retain independent alpha. See `FeatheredBackdrop.aui` and the [procedural styling guide](../PROCEDURAL-STYLE.md#feathered-solid-backdrops). Geometry and fill are bake-only; fade the containing group instead of binding background color.

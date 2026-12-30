@@ -497,6 +497,9 @@ namespace DeclarativeUGUI.Editor
                 }
             }
             Order(childParent,ordered);
+            // Retain backdrop ordering even on layout-only regeneration.
+            var feather=FindPart(go,PartName(n,"sdf-feather"));
+            if(feather!=null&&feather.activeSelf){Record(feather.transform);feather.transform.SetAsFirstSibling();Dirty(feather.transform);}
             if (visual && n.Tag!="text" && n.Tag!="spacer" && n.Tag!="prefab" && n.Tag!="image" && n.Tag!="rawimage" && n.Tag!="slider")
             {
                 Border(go,n,s);
@@ -891,8 +894,23 @@ namespace DeclarativeUGUI.Editor
             if(n.Tag!="image" && bg.Sprite==null && s.Radius>0)image.sprite=AuiChrome.Rounded(s.Radius,false);
             image.type=n.Get("mode")=="sliced"||image.sprite!=null && image.sprite.border.sqrMagnitude>0 && (bg.Sprite!=null || n.Tag!="image")?Image.Type.Sliced:Image.Type.Simple;
             image.preserveAspect=n.Get("mode")=="fit";
-            if(AuiSdfStyle.Uses(s))sdf.Paint(image,s);
-            else sdf.ApplyCustomOverrides(image,s);
+            var feather=FindPart(go,PartName(n,"sdf-feather"));
+            if(AuiSdfStyle.HasFeather(s,out _))
+            {
+                feather=feather??Part(go,n,"sdf-feather");
+                Record(feather);feather.SetActive(true);
+                var rect=(RectTransform)feather.transform;Record(rect);
+                var le=Ensure<LayoutElement>(feather);Record(le);
+                var decoration=Ensure<Image>(feather);Record(decoration);
+                sdf.Paint(image,s,decoration);
+                Dirty(feather);Dirty(rect);Dirty(le);Dirty(decoration);
+            }
+            else
+            {
+                if(feather!=null){Record(feather);feather.SetActive(false);Dirty(feather);}
+                if(AuiSdfStyle.Uses(s))sdf.Paint(image,s);
+                else sdf.ApplyCustomOverrides(image,s);
+            }
             Dirty(image); return image;
         }
         void ApplyButtonStates(Selectable button,Image image,AuiResolvedStyle s,AuiResolvedStyle owner=null,string property="background",bool pageTab=false)

@@ -31,7 +31,7 @@ namespace Armagan.AUI.Core
     {
         public static readonly string[] Properties={
             "border-radius","corner-curve","border-width","border2-color","border2-width",
-            "box-shadow","bevel","radial-overlay","hsv-gradient"
+            "box-shadow","bevel","radial-overlay","hsv-gradient","background-feather"
         };
         public static bool Uses(AuiResolvedStyle s)=>s!=null&&(s.Background.Gradient!=null||Properties.Any(s.Has)||AuiSdfMorph.Uses(s));
         public static bool Supports(AuiNode n)=>n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||
@@ -40,7 +40,7 @@ namespace Armagan.AUI.Core
             n.Tag=="select"||n.Tag=="input"||n.Tag=="progress";
 
         public static readonly string[] ControlRoles={"fill","thumb","box","mark","popup","option","selection","scrollbar-track","scrollbar-thumb"};
-        public static bool IsPartDecoration(string property)=>property=="background"||property=="border"||Properties.Contains(property);
+        public static bool IsPartDecoration(string property)=>property=="background"||property=="border"||property!="background-feather"&&Properties.Contains(property);
         public static bool PartProperty(string name,out string role,out string property)
         {
             foreach(var candidate in ControlRoles)
@@ -177,6 +177,18 @@ namespace Armagan.AUI.Core
             if(words.Length<1||words.Length>4||!words.All(w=>Length(w,out float l)&&l>=0))return false;
             return AuiBox.TryParse(string.Join(" ",words),out radii);
         }
+        // CSS edge order: top, right, bottom, left; two values are vertical/horizontal.
+        public static bool TryFeather(string s,out AuiBox edges)
+        {
+            edges=new AuiBox();
+            return s=="none"||TryRadii(s,out edges);
+        }
+        public static bool HasFeather(AuiResolvedStyle s,out AuiBox edges)
+        {
+            edges=new AuiBox();
+            return s.Has("background-feather")&&TryFeather(s.Get("background-feather"),out edges)&&
+                (edges.Top>0||edges.Right>0||edges.Bottom>0||edges.Left>0);
+        }
         public static bool TryShadow(string s,bool allowInset,out AuiSdfShadow shadow)
         {
             shadow=new AuiSdfShadow();s=s.Trim();
@@ -253,6 +265,7 @@ namespace Armagan.AUI.Core
             switch(property)
             {
                 case "border-radius":return TryRadii(value,out _);
+                case "background-feather":return TryFeather(value,out _);
                 case "corner-curve":return value=="circular"||value=="parabolic"||value=="cubic";
                 case "border-width":case "border2-width":return Length(value,out float w)&&w>=0;
                 case "border2-color":return Color(value,out _);
@@ -328,6 +341,22 @@ namespace Armagan.AUI.Core
                     if(!bg.IsSet||bg.IsNone)Error("Procedural chrome requires an explicit background; use transparent gradient stops for an unfilled shape.");
                     if(s.Bound.ContainsKey("border"))Error("Procedural border colour is baked; animate background tint or opacity instead.");
                 }
+                if(HasFeather(s,out _))
+                {
+                    if(n.Tag!="panel"&&n.Tag!="div"&&!(authoringOnly&&n.Tag=="modal"))
+                        Error("background-feather requires a panel, div or native modal; wrap controls in a feathered panel.");
+                    if(n.Get("clip")=="true")
+                        Error("The feather extends outside the owner; put clip on an enclosing or inner panel.");
+                    if(bg.Gradient!=null||s.Has("hsv-gradient")||s.Has("radial-overlay")||s.Has("bevel")||
+                        s.Has("corner-curve")&&s.Get("corner-curve")!="circular"||
+                        s.Has("shader-properties")||AuiSdfMorph.Uses(s)||
+                        s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var featherShadows)&&featherShadows.Any(sh=>sh.Inset&&sh.Color.A>0))
+                        Error("Feathered backgrounds support solid fills, circular corners, inset border bands and exterior shadows. Layer other decorations separately.");
+                    if(s.Bound.ContainsKey("background")||s.States.Values.Any(state=>state.ContainsKey("background")))
+                        Error("Feather fill color and opacity are baked; fade the containing CanvasGroup or use a separate backdrop panel.");
+                }
+                if(s.Bound.ContainsKey("background-feather")||s.States.Values.Any(state=>state.ContainsKey("background-feather")))
+                    Error("background-feather is a normal-state bake-only geometry property.");
                 if(AuiSdfMorph.Uses(s))
                 {
                     if(!authoringOnly||NativeMotion.Owner(n)==null||!(n.Tag=="button"||n.Tag=="panel"||n.Tag=="div"))

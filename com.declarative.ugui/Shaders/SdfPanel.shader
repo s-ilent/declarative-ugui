@@ -13,6 +13,7 @@ Shader "Declarative uGUI/SDF Panel"
         [HideInInspector] _MorphTint ("Morph recipe tint", Color) = (1,1,1,1)
         [HideInInspector] _MorphRawWeights ("Canvas preserves gamma-space payload", Float) = 0
         _Radii ("TL TR BR BL", Vector) = (0,0,0,0)
+        [HideInInspector] _FeatherEdges ("Left Right Bottom Top", Vector) = (0,0,0,0)
         [Enum(Circular,0,Parabolic,1,Cubic,2)] _CornerType ("Curve", Float) = 0
         _Softness ("Additional edge softness", Float) = 0
         _Fill ("Fill", Color) = (1,1,1,1)
@@ -68,7 +69,7 @@ Shader "Declarative uGUI/SDF Panel"
             // The importer selects one mutually exclusive cost tier. The default
             // remains the complete shader for hand-authored materials. Keep all
             // tiers available to build-time imported subassets and stencil copies.
-            #pragma multi_compile_local _ DUI_SDF_FLAT DUI_SDF_ROUNDED DUI_SDF_CIRCULAR DUI_SDF_MORPH DUI_SDF_MORPH_CIRCULAR DUI_SDF_SHADOW DUI_SDF_SHADOW_CIRCULAR DUI_SDF_SURFACE_CIRCULAR
+            #pragma multi_compile_local _ DUI_SDF_FLAT DUI_SDF_ROUNDED DUI_SDF_CIRCULAR DUI_SDF_MORPH DUI_SDF_MORPH_CIRCULAR DUI_SDF_SHADOW DUI_SDF_SHADOW_CIRCULAR DUI_SDF_SURFACE_CIRCULAR DUI_SDF_FEATHER
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
             #if defined(DUI_SDF_MORPH_CIRCULAR)
@@ -78,7 +79,7 @@ Shader "Declarative uGUI/SDF Panel"
             #if defined(DUI_SDF_SHADOW_CIRCULAR)
             #define DUI_SDF_SHADOW
             #endif
-            #if defined(DUI_SDF_SHADOW_CIRCULAR) || defined(DUI_SDF_SURFACE_CIRCULAR)
+            #if defined(DUI_SDF_SHADOW_CIRCULAR) || defined(DUI_SDF_SURFACE_CIRCULAR) || defined(DUI_SDF_FEATHER)
             #define DUI_SDF_CIRCULAR
             #endif
 
@@ -102,7 +103,7 @@ Shader "Declarative uGUI/SDF Panel"
             };
             float4 _Color,_ClipRect,_Radii,_Fill,_Stops,_Stop0,_Stop1,_Stop2,_Stop3;
             float4 _GradientDir,_HSVDir,_HSVShift,_BorderWidths;
-            float4 _MorphRadii,_MorphWidths,_MorphTint;
+            float4 _MorphRadii,_MorphWidths,_MorphTint,_FeatherEdges;
             float _MorphRawWeights;
             float4 _Border1Color,_Border2Color,_Shadow1Color,_Shadow2Color,_HighlightColor;
             float4 _Shadow1,_Shadow2,_Highlight,_Radial,_RadialColor,_Outer,_OuterColor;
@@ -237,6 +238,21 @@ Shader "Declarative uGUI/SDF Panel"
                 float blur=max(_Outer.z,aa*.5);
                 return Premul(float4(_OuterColor.rgb,_OuterColor.a*(1-smoothstep(-blur,blur,sd))*(1-shape)));
             }
+            // Closest-point displacement from the rounded rectangle,
+            // normalized by independent edge distances. Flat interior,
+            // smooth exterior, elliptic falloff at the rounded corners.
+            float FeatherCoverage(float2 p,float2 b,float4 radii,float d,float aa)
+            {
+                float r=p.y>=0?(p.x<0?radii.x:radii.y):(p.x>=0?radii.z:radii.w);
+                r=clamp(r,0,min(b.x,b.y));
+                float2 q=max(abs(p)-b+r,0);
+                float2 normal=q/max(length(q),1e-5);
+                float2 edges=float2(p.x<0?_FeatherEdges.x:_FeatherEdges.y,
+                                    p.y<0?_FeatherEdges.z:_FeatherEdges.w);
+                float2 safeEdges=lerp(max(aa*.5,1e-5),edges,step(1e-5,edges));
+                float t=max(d,0)*length(normal/max(safeEdges,1e-5));
+                return 1-smoothstep(0,1,t);
+            }
             float4 frag(Varyings i):SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -247,6 +263,12 @@ Shader "Declarative uGUI/SDF Panel"
                 #else
                 float2 size=QuadSize(i.local,i.uv),b=max(size*.5-_ShadowPadding,0);
                 float2 p=(i.uv-.5)*size;
+                #if defined(DUI_SDF_FEATHER)
+                // Undo asymmetric expansion; 2-unit guard matches the baker.
+                float2 lo=_FeatherEdges.xz+2,hi=_FeatherEdges.yw+2;
+                b=max((size-lo-hi)*.5,0);
+                p+=.5*(hi-lo);
+                #endif
                 float4 radii=_Radii;
                 float2 widths=_BorderWidths.xy;
                 #ifdef DUI_SDF_MORPH
@@ -260,7 +282,19 @@ Shader "Declarative uGUI/SDF Panel"
                 #endif
                 float d=Distance(p,b,radii);
                 float aa=max(fwidth(d),max(_Softness,1e-5)),shape=Coverage(d,aa);
-                #if defined(DUI_SDF_ROUNDED)
+                #if defined(DUI_SDF_FEATHER)
+                float fill=FeatherCoverage(p,b,radii,d,aa);
+                float4 c=Premul(_Fill)*float4(i.color.rgb,1)*fill;
+                // Independent, crisp inset border bands; do not clip the
+                // feather fill to the core shape.
+                UNITY_BRANCH if((widths.x>0&&_Border1Color.a>0)||(widths.y>0&&_Border2Color.a>0))
+                {
+                    float a=widths.x>0?saturate(.5+(d+widths.x)/aa):0;
+                    float z=widths.y>0?saturate(.5+(d+widths.x+widths.y)/aa):a;
+                    float4 bands=Premul(_Border1Color)*a+Premul(_Border2Color)*max(0,z-a);
+                    c=Over(c,bands*shape);
+                }
+                #elif defined(DUI_SDF_ROUNDED)
                 float4 c=Premul(_Fill)*float4(i.color.rgb,1)*shape;
                 #else
                 #if defined(DUI_SDF_SHADOW)

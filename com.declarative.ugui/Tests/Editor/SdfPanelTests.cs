@@ -70,6 +70,134 @@ namespace DeclarativeUGUI.Tests
         }
 
         [Test]
+        public void FeatherGrammarAndRecipeGeometry()
+        {
+            Assert.IsTrue(AuiSdfStyle.TryFeather("12 36",out var e));
+            Assert.AreEqual(12,e.Top);Assert.AreEqual(36,e.Right);
+            Assert.AreEqual(12,e.Bottom);Assert.AreEqual(36,e.Left);
+            Assert.IsTrue(AuiSdfStyle.TryFeather("12 36 18 0",out e));
+            Assert.AreEqual(0,e.Left);Assert.AreEqual(18,e.Bottom);
+            Assert.IsTrue(AuiSdfStyle.TryFeather("none",out _));
+            Assert.IsFalse(AuiSdfStyle.TryFeather("12 -1",out _));
+            Assert.IsFalse(AuiSdfStyle.TryFeather("12%",out _));
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var painter=new SdfPanelMaterials("Feather test",preview:true);
+                var s=new AuiResolvedStyle();
+                s.Values["background"]="rgba(0,0,0,.8)";
+                s.Values["border-radius"]="14";
+                s.Values["background-feather"]="12 36 18 6";
+                s.Values["border"]="#fff";
+                Image Create(float width)
+                {
+                    var go=new GameObject("Owner",typeof(RectTransform),typeof(Image));
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                    var image=go.GetComponent<Image>();image.rectTransform.sizeDelta=new Vector2(width,60);
+                    image.raycastTarget=true;painter.Paint(image,s);
+                    Assert.AreEqual(new Vector2(width,60),image.rectTransform.sizeDelta);
+                    Assert.IsTrue(image.raycastTarget);
+                    Assert.AreEqual(0,image.material.GetColor("_Fill").a);
+                    var part=go.transform.GetChild(0).GetComponent<Image>();
+                    Assert.IsFalse(part.raycastTarget);
+                    Assert.IsTrue(part.GetComponent<LayoutElement>().ignoreLayout);
+                    Assert.AreEqual(new Vector2(-8,-20),part.rectTransform.offsetMin);
+                    Assert.AreEqual(new Vector2(38,14),part.rectTransform.offsetMax);
+                    Assert.IsTrue(part.material.IsKeywordEnabled(SdfPanelMaterials.FeatherKeyword));
+                    Assert.AreEqual(.8f,part.material.GetColor("_Fill").a,.001f);
+                    Assert.AreEqual(1,part.material.GetColor("_Border1Color").a);
+                    return part;
+                }
+                var small=Create(100);var wide=Create(320);
+                Assert.AreSame(small.material,wide.material);
+                Assert.AreEqual(new Vector4(6,36,18,12),small.material.GetVector("_FeatherEdges"));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene);SdfPanelMaterials.PrunePreview(); }
+        }
+
+        [TestCase(true,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Managed)]
+        [TestCase(false,AuiRuntimeTarget.Udon)]
+        public void FeatheredPanelUsesSharedCompilerContract(bool authoring,AuiRuntimeTarget target)
+        {
+            const string fixture=@"<view name=""Test"" id=""root"" width=""300"" height=""160"" backend=""native"">
+<panel id=""dialogue"" style=""width: 160; height: 70; background: rgba(0,0,0,.8); border-radius: 12; background-feather: 12 36 18 6"">
+<text id=""message"">Dialogue</text></panel></view>";
+            var opts=new AuiCompileOptions{AuthoringOnly=authoring,RuntimeTarget=target,ReadFile=_=>null};
+            var r=AuiCompiler.Compile(fixture,"Test.aui",opts);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            Assert.IsTrue(AuiSdfStyle.HasFeather(r.Styles[r.Doc.FindById("dialogue").Index],out _));
+            var invalid=AuiCompiler.Compile(fixture.Replace("id=""dialogue""","id=""dialogue"" clip=""true"""),"Test.aui",opts);
+            Assert.IsTrue(invalid.Diagnostics.Items.Any(d=>d.Code=="DUI310"));
+        }
+
+        [Test]
+        public void FeatherPixelsExtendBeyondOwnerAndRespectMasks()
+        {
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null||
+                UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline!=null)
+                Assert.Ignore("Requires graphics-enabled built-in Unity.");
+            var scene=EditorSceneManager.NewPreviewScene();
+            var prior=RenderTexture.active;
+            var target=RenderTexture.GetTemporary(400,200,24,RenderTextureFormat.ARGB32);
+            var pixels=new Texture2D(400,200,TextureFormat.RGBA32,false);
+            try
+            {
+                var canvasObject=new GameObject("Canvas",typeof(RectTransform),typeof(Canvas));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(canvasObject,scene);
+                var canvas=canvasObject.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;
+                var canvasRect=(RectTransform)canvas.transform;
+                canvasRect.sizeDelta=new Vector2(200,100);canvasRect.localScale=Vector3.one*.001f;
+                var maskObject=new GameObject("Mask host",typeof(RectTransform),typeof(CanvasGroup));
+                maskObject.transform.SetParent(canvasRect,false);
+                var maskRect=(RectTransform)maskObject.transform;maskRect.sizeDelta=new Vector2(110,80);
+                var panel=new GameObject("Owner",typeof(RectTransform),typeof(Image));
+                panel.transform.SetParent(maskRect,false);
+                var image=panel.GetComponent<Image>();image.rectTransform.sizeDelta=new Vector2(80,28);
+                var s=new AuiResolvedStyle();s.Values["background"]="rgba(0,0,0,.8)";
+                s.Values["border-radius"]="10";s.Values["background-feather"]="12 40 22 10";
+                new SdfPanelMaterials("Pixel test",preview:true).Paint(image,s);
+                var cameraObject=new GameObject("Camera",typeof(Camera));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraObject,scene);
+                var camera=cameraObject.GetComponent<Camera>();
+                camera.enabled=false;camera.orthographic=true;camera.aspect=2;camera.orthographicSize=.05f;
+                camera.transform.position=new Vector3(0,0,-1);camera.nearClipPlane=.01f;camera.farClipPlane=3;
+                camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.clear;
+                camera.targetTexture=target;canvas.worldCamera=camera;
+                Color32[] Capture()
+                {
+                    Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
+                    pixels.ReadPixels(new Rect(0,0,400,200),0,0);pixels.Apply();return pixels.GetPixels32();
+                }
+                int At(int x,int y)=>y*400+x;
+                var a=Capture();
+                Assert.AreEqual(204,a[At(200,100)].a,4);
+                Assert.AreEqual(a[At(200,100)].a,a[At(230,100)].a,3,"Uniform interior.");
+                Assert.Greater(a[At(320,100)].a,90,"Right feather extends beyond owner.");
+                Assert.Less(a[At(320,100)].a,120);
+                Assert.Less(a[At(80,100)].a,4,"Short left feather has ended.");
+                Assert.Less(a[At(370,100)].a,4,"Entire right feather has ended.");
+                var group=maskObject.GetComponent<CanvasGroup>();group.alpha=.5f;
+                Assert.AreEqual(a[At(320,100)].a*.5f,Capture()[At(320,100)].a,4);
+                group.alpha=1;
+                var mask=maskObject.AddComponent<RectMask2D>();
+                Assert.Less(Capture()[At(320,100)].a,4,"Ancestor RectMask2D clips expanded pixels.");
+                UnityEngine.Object.DestroyImmediate(mask);
+                var graphic=maskObject.AddComponent<Image>();graphic.color=Color.white;
+                var stencil=maskObject.AddComponent<Mask>();stencil.showMaskGraphic=false;
+                var clipped=Capture();
+                Assert.Greater(clipped[At(200,100)].a,180);
+                Assert.Less(clipped[At(320,100)].a,4,"Ancestor stencil clips expanded pixels.");
+            }
+            finally
+            {
+                RenderTexture.active=prior;EditorSceneManager.ClosePreviewScene(scene);
+                UnityEngine.Object.DestroyImmediate(pixels);RenderTexture.ReleaseTemporary(target);
+                SdfPanelMaterials.PrunePreview();
+            }
+        }
+
+        [Test]
         public void ProceduralMaterialsShareEquivalentRecipesWithoutMergingVisibleDifferences()
         {
             var scene=EditorSceneManager.NewPreviewScene();

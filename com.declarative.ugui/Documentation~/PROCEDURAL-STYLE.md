@@ -29,6 +29,29 @@ Procedural decoration is opt-in via `border-radius`, a gradient background, or a
 - Stops and most decorations are bake-only. Native animated targets support the geometry-state subset described below. Existing native Selectable/Animator/tween and original AUI runtime animate background tint/opacity rather than individual material uniforms. On a procedural panel a plain state background color tints the existing gradient. Runtime classes do not replace its baked decoration; sprite and material setters deliberately leave its procedural material intact. Unsupported targets and state material changes are diagnosed.
 - Custom materials retain the old material() / material attribute route. Editor-only Images/panels can clone an explicit material using `shader-properties: float(_Name, 0.4), color(_Tint, #fff), vector(_Params, 1 2 3 4)`. Shader property type and name are checked; source assets are never mutated. On procedural surfaces, override only independent decoration parameters (_Softness, _ColorAffectInner, _Fill, _HSVShift, _HSVDir, _Radial, _RadialColor, _RadialSoftness). Stencil, clipping, texture and generated geometry properties are reserved. No custom material override on the Udon runtime path yet.
 
+## Feathered solid backdrops
+
+```css
+.dialogue {
+  background: rgba(0,0,0,.86);
+  border-radius: 22;
+  background-feather: 32 72 48 42;
+}
+.banner {
+  background: rgba(0,0,0,.79);
+  border-radius: 18;
+  background-feather: 26 105;
+}
+```
+
+`background-feather` accepts 1–4 nonnegative absolute layout-unit lengths, using CSS edge order top/right/bottom/left (two values: vertical/horizontal). `none` or all zero disables expansion. A zero individual edge is unfeathered apart from antialiasing. Solid background alpha is constant throughout the rounded interior and falls to zero outside, with independently scaled axes at corners. Inset border bands retain their own colors and alpha; a decorative line can be a thin child. CanvasGroup alpha fades all layers together.
+
+The existing SDF shader uses the dedicated `DUI_SDF_FEATHER` tier, with real expanded Image geometry and no texture. The non-raycasting child ignores layout and sits behind content; the owner's original Image is transparent but retains its raycast rectangle and runtime reference. Ancestor RectMask2D and stencil Mask clip the expanded graphic normally. Don't clip the feathered owner itself; use an enclosing or inner clipping panel.
+
+Supported on panel/div and SDK-free native modal. Both runtime importers share the baker without extra runtime scripts. Distances, fill color/alpha and border bands are baked; animate group opacity rather than background tint. This first implementation supports solid fill, circular corners, two inset borders and optional exterior shadow. Layer gradient fills, alternative curves, inset shadows, state morphs and custom shader overrides separately. Identical recipes share materials across owner dimensions. Non-feathered materials retain their previous tiers.
+
+Open **FeatheredBackdrop.aui** in the presentation feature guides: a multiline dialogue and a broad thin notification over an independently authored bright waterfront scene.
+
 ## Geometry and batching
 
 The shader reconstructs quad axes by inverting the screen-space UV Jacobian against interpolated UI mesh positions. The input is a simple, sprite-less Image whose UV0 covers its full quad. No per-size materials, generated backgrounds, auxiliary vertex stream or custom runtime behaviour. Radius/border/blur are mesh/canvas layout units: nested scaling baked into the UI mesh can change apparent thickness. Singular projected quads are discarded. Circular SDF uses distance-space derivatives; alternative curves approximate nearest distance on bounded diagonal curves, with adjacent straight edges included.
@@ -40,7 +63,7 @@ No draw-call reduction is promised. Batching depends on material, texture, masks
 - `DUI_SDF_ROUNDED`: undecorated circular rounded fills (or zero-radius shapes with softness). One distance evaluation and no gradient, shadow, border, HSV or radial layer code.
 - No tier keyword: full shader, including alternative corners and all decorations. Circular decorated configurations use `DUI_SDF_CIRCULAR`; geometry morph uses `DUI_SDF_MORPH` or `DUI_SDF_MORPH_CIRCULAR`. This remains the default for manually authored materials. Do not add tier keywords to hand-authored materials unless the entire configuration satisfies their restrictions.
 
-Nine mutually exclusive shader variants multiply the existing stencil/clip combinations, for 36 combinations before platform/stereo expansion. Three additional tiers specialize common control recipes:
+Ten mutually exclusive shader variants multiply the existing stencil/clip combinations, for 40 combinations before platform/stereo expansion. Three additional tiers specialize common control recipes:
 - `DUI_SDF_SHADOW` and `DUI_SDF_SHADOW_CIRCULAR`: expanded exterior-shadow children use only the contour and translated shadow distance. The circular tier also omits the diagonal curve solver.
 - `DUI_SDF_SURFACE_CIRCULAR`: circular or square gradient/border surfaces with no active HSV, radial, bevel or inset shadow effects. This retains the full gradient-stop and two-band border arithmetic without the rest of the layer stack. Classification happens after typed overrides; any active excluded effect uses the general decorated tier instead.
 

@@ -1,0 +1,215 @@
+<view name="FeatheredBackdrop" id="root" width="900" height="540" backend="native" style="background: linear-gradient(180deg, #87c9ed, #f4e9c0 56%, #6ab6bf); border-radius: 0; align: stretch">
+  <style>
+    .building { position: absolute; border-radius: 2; border: #ffffff66; border-width: 1; }
+    .window { position: absolute; background: #d9f6ff; border: #537d94; border-width: 1; border-radius: 1; }
+    .rail { position: absolute; background: #d6eff2; border-radius: 0; }
+    .caption { color: #ffffff; font-size: 20; }
+    .label { color: #bfeaf2; font-size: 13; letter-spacing: 2; }
+    .dialogue { position: absolute; left: 54; bottom: 56; width: 350; height: 122; padding: 10 14; gap: 5; align: stretch;
+      background: rgba(0,0,0,.86); border-radius: 22; background-feather: 32 72 48 42; }
+    .banner { position: absolute; left: 115; right: 115; top: 52; height: 38; padding: 4 12; justify: center;
+      background: rgba(0,0,0,.79); border-radius: 18; background-feather: 26 105 36 105; }
+  </style>
+  <!-- Original procedural waterfront cityscape. -->
+  <panel id="sun" style="position: absolute; top: 35; right: 100; width: 88; height: 88; background: #fff3bd; border-radius: 44"/>
+  <panel id="water" style="position: absolute; left: 0; right: 0; bottom: 0; height: 174; background: linear-gradient(180deg, #81c9ca, #328eae); border-radius: 0"/>
+  <panel id="building0" class="building" style="left: 0; top: 136; width: 125; height: 230; background: linear-gradient(135deg, #b3c7c8, #6d939d)">
+    <panel id="w0_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w0_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w0_0_2" class="window" style="left: 62; top: 12; width: 18; height: 26;"/>
+    <panel id="w0_0_3" class="window" style="left: 88; top: 12; width: 18; height: 26;"/>
+    <panel id="w0_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w0_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26;"/>
+    <panel id="w0_1_2" class="window" style="left: 62; top: 47; width: 18; height: 26;"/>
+    <panel id="w0_1_3" class="window" style="left: 88; top: 47; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w0_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26;"/>
+    <panel id="w0_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w0_2_2" class="window" style="left: 62; top: 82; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w0_2_3" class="window" style="left: 88; top: 82; width: 18; height: 26;"/>
+    <panel id="w0_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w0_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w0_3_2" class="window" style="left: 62; top: 117; width: 18; height: 26;"/>
+    <panel id="w0_3_3" class="window" style="left: 88; top: 117; width: 18; height: 26;"/>
+    <panel id="w0_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w0_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26;"/>
+    <panel id="w0_4_2" class="window" style="left: 62; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w0_4_3" class="window" style="left: 88; top: 152; width: 18; height: 26;"/>
+    <panel id="w0_5_0" class="window" style="left: 10; top: 187; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w0_5_1" class="window" style="left: 36; top: 187; width: 18; height: 26;"/>
+    <panel id="w0_5_2" class="window" style="left: 62; top: 187; width: 18; height: 26;"/>
+    <panel id="w0_5_3" class="window" style="left: 88; top: 187; width: 18; height: 26; background: #88adbf;"/>
+  </panel>
+  <panel id="building1" class="building" style="left: 125; top: 96; width: 122; height: 270; background: linear-gradient(135deg, #e3d4ad, #a7aa9c)">
+    <panel id="w1_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w1_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w1_0_2" class="window" style="left: 62; top: 12; width: 18; height: 26;"/>
+    <panel id="w1_0_3" class="window" style="left: 88; top: 12; width: 18; height: 26;"/>
+    <panel id="w1_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w1_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26;"/>
+    <panel id="w1_1_2" class="window" style="left: 62; top: 47; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w1_1_3" class="window" style="left: 88; top: 47; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w1_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w1_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26;"/>
+    <panel id="w1_2_2" class="window" style="left: 62; top: 82; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w1_2_3" class="window" style="left: 88; top: 82; width: 18; height: 26;"/>
+    <panel id="w1_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w1_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w1_3_2" class="window" style="left: 62; top: 117; width: 18; height: 26;"/>
+    <panel id="w1_3_3" class="window" style="left: 88; top: 117; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w1_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w1_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w1_4_2" class="window" style="left: 62; top: 152; width: 18; height: 26;"/>
+    <panel id="w1_4_3" class="window" style="left: 88; top: 152; width: 18; height: 26;"/>
+    <panel id="w1_5_0" class="window" style="left: 10; top: 187; width: 18; height: 26;"/>
+    <panel id="w1_5_1" class="window" style="left: 36; top: 187; width: 18; height: 26;"/>
+    <panel id="w1_5_2" class="window" style="left: 62; top: 187; width: 18; height: 26;"/>
+    <panel id="w1_5_3" class="window" style="left: 88; top: 187; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w1_6_0" class="window" style="left: 10; top: 222; width: 18; height: 26;"/>
+    <panel id="w1_6_1" class="window" style="left: 36; top: 222; width: 18; height: 26;"/>
+    <panel id="w1_6_2" class="window" style="left: 62; top: 222; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w1_6_3" class="window" style="left: 88; top: 222; width: 18; height: 26;"/>
+  </panel>
+  <panel id="building2" class="building" style="left: 247; top: 162; width: 88; height: 204; background: linear-gradient(135deg, #d8e3cc, #96b8ba)">
+    <panel id="w2_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w2_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w2_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w2_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w2_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26;"/>
+    <panel id="w2_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26;"/>
+    <panel id="w2_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w2_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w2_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w2_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26;"/>
+  </panel>
+  <panel id="building3" class="building" style="left: 335; top: 125; width: 155; height: 241; background: linear-gradient(135deg, #b4d7dc, #739ba9)">
+    <panel id="w3_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w3_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w3_0_2" class="window" style="left: 62; top: 12; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w3_0_3" class="window" style="left: 88; top: 12; width: 18; height: 26;"/>
+    <panel id="w3_0_4" class="window" style="left: 114; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w3_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w3_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26;"/>
+    <panel id="w3_1_2" class="window" style="left: 62; top: 47; width: 18; height: 26;"/>
+    <panel id="w3_1_3" class="window" style="left: 88; top: 47; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w3_1_4" class="window" style="left: 114; top: 47; width: 18; height: 26;"/>
+    <panel id="w3_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26;"/>
+    <panel id="w3_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26;"/>
+    <panel id="w3_2_2" class="window" style="left: 62; top: 82; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w3_2_3" class="window" style="left: 88; top: 82; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w3_2_4" class="window" style="left: 114; top: 82; width: 18; height: 26;"/>
+    <panel id="w3_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w3_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w3_3_2" class="window" style="left: 62; top: 117; width: 18; height: 26;"/>
+    <panel id="w3_3_3" class="window" style="left: 88; top: 117; width: 18; height: 26;"/>
+    <panel id="w3_3_4" class="window" style="left: 114; top: 117; width: 18; height: 26;"/>
+    <panel id="w3_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w3_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26;"/>
+    <panel id="w3_4_2" class="window" style="left: 62; top: 152; width: 18; height: 26;"/>
+    <panel id="w3_4_3" class="window" style="left: 88; top: 152; width: 18; height: 26;"/>
+    <panel id="w3_4_4" class="window" style="left: 114; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w3_5_0" class="window" style="left: 10; top: 187; width: 18; height: 26;"/>
+    <panel id="w3_5_1" class="window" style="left: 36; top: 187; width: 18; height: 26;"/>
+    <panel id="w3_5_2" class="window" style="left: 62; top: 187; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w3_5_3" class="window" style="left: 88; top: 187; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w3_5_4" class="window" style="left: 114; top: 187; width: 18; height: 26;"/>
+  </panel>
+  <panel id="building4" class="building" style="left: 490; top: 181; width: 91; height: 185; background: linear-gradient(135deg, #f1d3aa, #c5ab93)">
+    <panel id="w4_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w4_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w4_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w4_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26;"/>
+    <panel id="w4_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26;"/>
+    <panel id="w4_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26;"/>
+    <panel id="w4_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w4_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+  </panel>
+  <panel id="building5" class="building" style="left: 581; top: 82; width: 140; height: 284; background: linear-gradient(135deg, #b7d5e3, #6c9bb4)">
+    <panel id="w5_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w5_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w5_0_2" class="window" style="left: 62; top: 12; width: 18; height: 26;"/>
+    <panel id="w5_0_3" class="window" style="left: 88; top: 12; width: 18; height: 26;"/>
+    <panel id="w5_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w5_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26;"/>
+    <panel id="w5_1_2" class="window" style="left: 62; top: 47; width: 18; height: 26;"/>
+    <panel id="w5_1_3" class="window" style="left: 88; top: 47; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w5_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26;"/>
+    <panel id="w5_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w5_2_2" class="window" style="left: 62; top: 82; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w5_2_3" class="window" style="left: 88; top: 82; width: 18; height: 26;"/>
+    <panel id="w5_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w5_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w5_3_2" class="window" style="left: 62; top: 117; width: 18; height: 26;"/>
+    <panel id="w5_3_3" class="window" style="left: 88; top: 117; width: 18; height: 26;"/>
+    <panel id="w5_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w5_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26;"/>
+    <panel id="w5_4_2" class="window" style="left: 62; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w5_4_3" class="window" style="left: 88; top: 152; width: 18; height: 26;"/>
+    <panel id="w5_5_0" class="window" style="left: 10; top: 187; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w5_5_1" class="window" style="left: 36; top: 187; width: 18; height: 26;"/>
+    <panel id="w5_5_2" class="window" style="left: 62; top: 187; width: 18; height: 26;"/>
+    <panel id="w5_5_3" class="window" style="left: 88; top: 187; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w5_6_0" class="window" style="left: 10; top: 222; width: 18; height: 26;"/>
+    <panel id="w5_6_1" class="window" style="left: 36; top: 222; width: 18; height: 26;"/>
+    <panel id="w5_6_2" class="window" style="left: 62; top: 222; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w5_6_3" class="window" style="left: 88; top: 222; width: 18; height: 26; background: #fff1c1;"/>
+  </panel>
+  <panel id="building6" class="building" style="left: 721; top: 146; width: 82; height: 220; background: linear-gradient(135deg, #f3dfb8, #bdac98)">
+    <panel id="w6_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w6_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w6_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w6_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26;"/>
+    <panel id="w6_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w6_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26;"/>
+    <panel id="w6_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w6_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w6_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w6_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+  </panel>
+  <panel id="building7" class="building" style="left: 803; top: 110; width: 97; height: 256; background: linear-gradient(135deg, #c2d8e4, #8aafbc)">
+    <panel id="w7_0_0" class="window" style="left: 10; top: 12; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w7_0_1" class="window" style="left: 36; top: 12; width: 18; height: 26;"/>
+    <panel id="w7_0_2" class="window" style="left: 62; top: 12; width: 18; height: 26;"/>
+    <panel id="w7_1_0" class="window" style="left: 10; top: 47; width: 18; height: 26;"/>
+    <panel id="w7_1_1" class="window" style="left: 36; top: 47; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w7_1_2" class="window" style="left: 62; top: 47; width: 18; height: 26;"/>
+    <panel id="w7_2_0" class="window" style="left: 10; top: 82; width: 18; height: 26;"/>
+    <panel id="w7_2_1" class="window" style="left: 36; top: 82; width: 18; height: 26;"/>
+    <panel id="w7_2_2" class="window" style="left: 62; top: 82; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w7_3_0" class="window" style="left: 10; top: 117; width: 18; height: 26;"/>
+    <panel id="w7_3_1" class="window" style="left: 36; top: 117; width: 18; height: 26; background: #88adbf;"/>
+    <panel id="w7_3_2" class="window" style="left: 62; top: 117; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w7_4_0" class="window" style="left: 10; top: 152; width: 18; height: 26; background: #fff1c1;"/>
+    <panel id="w7_4_1" class="window" style="left: 36; top: 152; width: 18; height: 26;"/>
+    <panel id="w7_4_2" class="window" style="left: 62; top: 152; width: 18; height: 26;"/>
+    <panel id="w7_5_0" class="window" style="left: 10; top: 187; width: 18; height: 26;"/>
+    <panel id="w7_5_1" class="window" style="left: 36; top: 187; width: 18; height: 26;"/>
+    <panel id="w7_5_2" class="window" style="left: 62; top: 187; width: 18; height: 26;"/>
+  </panel>
+  <panel id="quay" style="position: absolute; left: 0; right: 0; top: 356; height: 22; background: #d0cbbb; border-radius: 0"/>
+  <panel id="deck" style="position: absolute; left: 0; right: 0; bottom: 0; height: 54; background: #b8d0ce; border-radius: 0"/>
+  <panel id="rail0" class="rail" style="left: 0; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail1" class="rail" style="left: 74; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail2" class="rail" style="left: 148; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail3" class="rail" style="left: 222; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail4" class="rail" style="left: 296; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail5" class="rail" style="left: 370; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail6" class="rail" style="left: 444; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail7" class="rail" style="left: 518; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail8" class="rail" style="left: 592; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail9" class="rail" style="left: 666; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail10" class="rail" style="left: 740; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail11" class="rail" style="left: 814; bottom: 42; width: 5; height: 82"/>
+  <panel id="rail12" class="rail" style="left: 888; bottom: 42; width: 5; height: 82"/>
+  <panel id="crossrail0" class="rail" style="left: 0; right: 0; bottom: 48; height: 5"/>
+  <panel id="crossrail1" class="rail" style="left: 0; right: 0; bottom: 80; height: 5"/>
+  <panel id="crossrail2" class="rail" style="left: 0; right: 0; bottom: 112; height: 5"/>
+  <panel id="banner" class="banner">
+    <text id="bannerText" class="caption" style="text-align: center; font-size: 18">Harbour shuttle  ·  Boarding begins in 3 minutes</text>
+  </panel>
+  <panel id="dialogue" class="dialogue">
+    <text id="speaker" class="label">HARBOUR CONTROL</text>
+    <panel id="rule" style="height: 1; background: #a8dfeb"/>
+    <text id="dialogueText" class="caption" wrap="true">Welcome to the waterfront. The next shuttle leaves from the east pier.</text>
+    <text id="continueText" class="label">CONTINUE  ›</text>
+  </panel>
+</view>

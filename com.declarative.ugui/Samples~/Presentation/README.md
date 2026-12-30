@@ -9,3 +9,5 @@ Start with **00 Start Here/PresentationShowcase.aui**. Drag the imported GameObj
 If updating an older sample copy, back up personal edits, remove the old copied sample folder and import the sample again through Package Manager. Do not merge old flat copies with the new layout; that can duplicate Unity asset GUIDs. Existing source and asset metadata were preserved when moving files.
 
 See the package Documentation~/PRESENTATION-BACKENDS.md for individual feature descriptions and qualification steps.
+
+- **FeatheredBackdrop.aui** — original bright waterfront scene with compact dialogue and broad notification using asymmetric procedural SDF feathering. No gradient textures or runtime scripts.

@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add procedural `background-feather` solid rounded backdrops with asymmetric exterior feather distances, expanded non-raycasting Image geometry, independent inset border alpha, shared recipes and a bright waterfront sample. Compiler, geometry and graphics regression fixtures added; Unity execution pending.
+
 - Add bounded page visit history, back/forward controls and generated controller APIs, page-select navigation and selected-state page-nav panels to both typed native runtimes. Preserve existing transition engine and silent property changes; add regression fixtures and authoring instructions (Unity execution pending).
 
 - Integrate bound instant disclosure, exclusive accordion groups and manual notices into typed native runtime controllers. Reuse existing boolean bindings, native visibility and signal dispatch; reject unsupported timed or animated runtime variants. Add shared-target regression fixtures and documentation (execution pending).

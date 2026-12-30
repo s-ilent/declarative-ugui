@@ -21,6 +21,7 @@ namespace DeclarativeUGUI.Editor
 
         static readonly (string keyword,string label)[] Tiers={
             (SdfPanelMaterials.FlatKeyword,"Flat"),
+            (SdfPanelMaterials.FeatherKeyword,"Feathered fill"),
             (SdfPanelMaterials.RoundedKeyword,"Rounded"),
             (SdfPanelMaterials.CircularSurfaceKeyword,"Circular surface"),
             (SdfPanelMaterials.CircularKeyword,"Circular decorated"),
