@@ -347,9 +347,10 @@ namespace Armagan.AUI.Core
                 var s = new AuiSelectInfo { Node = n };
                 foreach (AuiNode c in n.Children)
                 {
+                    if (NativeTooltip.IsTooltip(c)) continue; // validated by the tooltip resolver
                     if (c.Tag != "option")
                     {
-                        d.Error(AuiCodes.ElementNotAllowedHere, "<select> may only contain <option> elements.", c.Line, c.Column, c.Tag.Length + 1);
+                        d.Error(AuiCodes.ElementNotAllowedHere, "<select> may only contain <option> elements followed by an optional runtime tooltip.", c.Line, c.Column, c.Tag.Length + 1);
                         continue;
                     }
                     s.Options.Add(c);
@@ -506,6 +507,9 @@ namespace Armagan.AUI.Core
             }
             if (!def.AllowsChildren && n.Children.Count > 0)
                 d.Error(AuiCodes.ElementNotAllowedHere, "<" + n.Tag + "> takes no children.", n.Children[0].Line, n.Children[0].Column, n.Children[0].Tag.Length + 1);
+            if ((n.Tag == "slider" || n.Tag == "input") && n.Children.Count > 0 &&
+                (ctx.AuthoringOnly || n.Children.Count != 1 || !NativeTooltip.IsTooltip(n.Children[0])))
+                d.Error(AuiCodes.ElementNotAllowedHere, "<" + n.Tag + "> accepts only one runtime tooltip child.", n.Children[0].Line, n.Children[0].Column, n.Children[0].Tag.Length + 1);
             if (!def.AllowsText && n.Text != null)
                 d.Warning(AuiCodes.ElementNotAllowedHere, "<" + n.Tag + "> ignores literal text; put it in a <text>.", n.Line, n.Column, n.Tag.Length + 1);
 

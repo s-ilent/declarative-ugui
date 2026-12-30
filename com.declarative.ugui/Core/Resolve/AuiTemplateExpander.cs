@@ -236,7 +236,8 @@ namespace Armagan.AUI.Core
                             ValueLine = a.ValueLine, ValueColumn = a.ValueColumn,
                         });
                     }
-                    n.Children.Add(row);
+                    // Keep option indices contiguous and the authored tooltip last.
+                    n.Children.Insert(n.Children.IndexOf(last) + 1 + i - options.Count, row);
                     any = true;
                 }
             }

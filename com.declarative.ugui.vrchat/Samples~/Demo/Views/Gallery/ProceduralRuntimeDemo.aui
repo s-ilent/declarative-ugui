@@ -26,6 +26,7 @@
     .level:hover { thumb-background: #b8f5f1; fill-background: #dbffff; }
     .level:pressed { thumb-background: #75b8cd; }
     .level:disabled { thumb-background: #6c7784; fill-background: #7a8490; }
+    .control-tip { width: 260; height: 64; padding: 8; align: stretch; background: #182530; border: #739aab; border-width: 1; border-radius: 8; }
     .meter { height: 12; grow: 1; background: #111b28; border-radius: 6;
       fill-background: linear-gradient(90deg, #407e9b, #91d5d2); fill-border-radius: 6; }
     .check { height: 38; grow: 1; padding: 8; background: #1d2835; border-radius: 5;
@@ -76,7 +77,9 @@
     <text id="glassLabel">Translucent / parabolic</text>
   </panel>
   <text id="levelLabel">Signal level</text>
-  <slider id="level" class="level" bind="{level}" min="0" max="1"/>
+  <slider id="level" class="level" bind="{level}" min="0" max="1">
+    <panel id="levelTip" class="control-tip" tooltip-side="above" tooltip-delay=".35" tooltip-viewport="true"><text wrap="true" style="font-size: 14">Adjust the signal level. Dragging dismisses this hint.</text></panel>
+  </slider>
   <panel id="meters" class="row">
     <progress id="meter" class="meter" bind="{level}"/>
     <progress id="reference" class="meter" value=".65"/>
@@ -89,9 +92,12 @@
     <option id="stereo" value="stereo">Stereo</option>
     <option id="mono" value="mono">Mono</option>
     <option id="direct" value="direct">Direct</option>
+    <panel id="modeTip" class="control-tip" tooltip-side="above" tooltip-delay=".35" tooltip-viewport="true"><text wrap="true" style="font-size: 14">Choose an output mode. Opening the options dismisses this hint.</text></panel>
   </select>
   <panel class="row">
-    <input id="search" class="field" bind="{query}" placeholder="Search" maxlength="32"/>
+    <input id="search" class="field" bind="{query}" placeholder="Search" maxlength="32">
+      <panel id="searchTip" class="control-tip" tooltip-side="below" tooltip-delay=".35" tooltip-viewport="true"><text wrap="true" style="font-size: 14">Enter a search term, up to 32 characters.</text></panel>
+    </input>
     <input id="lockedField" class="field" bind="{lockedText}" placeholder="Unavailable" disabled="true"/>
   </panel>
   <scroll id="scroll" class="scroll">

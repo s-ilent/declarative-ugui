@@ -18,24 +18,24 @@ Core/Model/AuiViewInfo.cs	AUI/Core/Model/AuiViewInfo.cs	modified	MPL-2.0	7c6f1a2
 Core/Parsing/AuiMarkupDocument.cs	AUI/Core/Parsing/AuiMarkupDocument.cs	verbatim	MPL-2.0	b2e5cd30cb874f2b37c6c33b9fefa124dc7ca6f0ab82447dfa8368a7defd8e7c
 Core/Parsing/AuiParser.cs	AUI/Core/Parsing/AuiParser.cs	verbatim	MPL-2.0	c76e851c5a0ebd7ca082a1de46a0d8cbaa1334b57ea05e52e93e51a25f988d80
 Core/Parsing/AuiStyleParser.cs	AUI/Core/Parsing/AuiStyleParser.cs	modified	MPL-2.0	188bf0974f91ddb57149c4d80f4f02e5694f465b3fac49b22adf18d90d71eb17
-Core/Resolve/AuiAnalyzer.cs	AUI/Core/Resolve/AuiAnalyzer.cs	modified	MPL-2.0	5f577522a08d5181dd842b02186d6d65e0fc71cc6d8da9a8308518cda25673a4
+Core/Resolve/AuiAnalyzer.cs	AUI/Core/Resolve/AuiAnalyzer.cs	modified	MPL-2.0	2311bcb3de43f9c8bc640be1d52fe4844e7c518e50de50f317786a86ebc886f7
 Core/Resolve/AuiIndexMap.cs	AUI/Core/Resolve/AuiIndexMap.cs	verbatim	MPL-2.0	aa7bdadb5a30608d127000e8d591cace5f4c02214f6ac06711ae4aea06fa706a
 Core/Resolve/AuiLayout.cs	AUI/Core/Resolve/AuiLayout.cs	modified	MPL-2.0	ab927f6255294c18a26ba506a2e71d17c05ba228978cca459b9ee6817f7fa7c7
-Core/Resolve/AuiLayoutSolver.cs	AUI/Core/Resolve/AuiLayoutSolver.cs	modified	MPL-2.0	c89df4d353e387b0b730c4d5dfe234d1c4720c27dd6ea320acb2ce31fc879972
+Core/Resolve/AuiLayoutSolver.cs	AUI/Core/Resolve/AuiLayoutSolver.cs	modified	MPL-2.0	0fa6c4a13ce489101444d9337b4d04cd63da1a8432b273f5c21585adf554c42b
 Core/Resolve/AuiLayoutTables.cs	AUI/Core/Resolve/AuiLayoutTables.cs	verbatim	MPL-2.0	200e35460e83d438a8899fa9dbd972d41df9f183dd3bb858f53ccb4c9bf6f916
 Core/Resolve/AuiPoolSynthesizer.cs	AUI/Core/Resolve/AuiPoolSynthesizer.cs	verbatim	MPL-2.0	36078c9ee76f841e87e91c99ad2af634d8d948ca0f5e659739f9dc290ecfcbf0
 Core/Resolve/AuiRuleTable.cs	AUI/Core/Resolve/AuiRuleTable.cs	verbatim	MPL-2.0	c54cee1a1f480aa9484d2d9f80235f8282addbc28ca65fb677460fdebde446f8
 Core/Resolve/AuiSdfMorph.cs	-	new	MPL-2.0	a13958465aa0e7ecbade893e68922a3190c4deccad3d4528a4940299f0847d91
-Core/Resolve/AuiSdfStyle.cs	-	new	MPL-2.0	039dbdd5273fc6199e618aa9e4dd21b9fa2d88059be372e1b0c6da37518eba43
+Core/Resolve/AuiSdfStyle.cs	-	modified	MPL-2.0	dee5511a7cfa51e9d644f6a4095f8e8315c257cbdf0c141226b8e5b070d6afd7
 Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	36494aaddffe402ab1b37c8b54073730c8e4c19c4c17e82ced4a0472760b9334
-Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	2c5d8a5b6a9f3718056f73c033a5a36d79dbc7ad837599674d591727b4d95738
+Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	3bece27ea31a34fd910d3012317cc703baaf72fa19bd79a5505602296f392d2b
 Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	26b26380e007d28cab7fe41a8c8b300ae468c82ee592ad345c8044559aab0340
 Core/Resolve/NativeLifecycle.cs	-	new	MPL-2.0	382e1e369b86dcebef5ad58c469db69866550e83490441f1146a452f5ec8eed4
 Core/Resolve/NativeModal.cs	-	new	MPL-2.0	dc555654ea357e57751510b84d60b7bf5b96764eef9f57cba880acc6f2f46091
 Core/Resolve/NativeMotion.cs	-	new	MPL-2.0	3d7b5434b580f95df8fac10fe03392ca2e61e3d727e66c616fa0ec4bf781c854
 Core/Resolve/NativePageGroups.cs	-	new	MPL-2.0	96db9e6c2e713b4855b554398798ba1c0a8f5dce6529ae58fd59b9aa7090b64a
-Core/Resolve/NativeTooltip.cs	-	new	MPL-2.0	6254f6c5f429166288c0ab28b95dfbb85d99e521d7e8771afe2dd3a0b6104343
-Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	d2fd6bfe1f957fccfe89ef439659e5b47c5d04ae8746b7bacf5b7585e51e9b73
+Core/Resolve/NativeTooltip.cs	-	modified	MPL-2.0	0c7dfd5fc0367ef78586c9e72aa6d1f9d6558637b44e00b80240f165db1412d0
+Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	fceb137f3111e877f1dc2b551596f3c3ca02aa012f338c24453d6183707ea3dd
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
 Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	67ae1f69a0d5dff61af2aef9cc3caed9b34a0323762bc1f11bfba5142cec78f3
 Documentation~/Horizon-README.md	Horizon-GUI/README.md	verbatim	Apache-2.0	41982ff0180b8250ba1b8952478acbdfd841b96a423124c307a1fa2920e431aa
@@ -79,7 +79,7 @@ Licenses~/LICENSE-NotoSansArabic.txt	AUI/Fonts/src/LICENSE-NotoSansArabic.txt	ve
 Licenses~/LICENSE-NotoSansCJK.txt	AUI/Fonts/src/LICENSE-NotoSansCJK.txt	verbatim	notice/license (see text)	6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2
 Licenses~/upstream-manifest.json	upstream-manifest.json	verbatim	notice/license (see text)	123e79a1c0afea70a4d6af13881706a88f7253ab925a27e708f5564f93fd469f
 NOTICE.md	-	new	MPL-2.0	42c3d01ba358a3a2cb90d96cd7bb45485f8cc966bebf6e2dc68d783e5b18d617
-README.md	AUI/README.md	modified	MPL-2.0	5c6f5a5fbb1d91b8eb256c5b43309198a12f30d7a3d155ec29e23c601248d7be
+README.md	AUI/README.md	modified	MPL-2.0	f468c47a47fe5ba95c92bfaa6bab16103136a2a6a6d0a7e4880f6c623a89e6d0
 Samples~/Native/AudioBrowser.aui	-	new	MPL-2.0	00dc69e3ce052c30bea33c8ae10fecceaf2204c1692edefd9ec45541d18c3dc7
 Samples~/Native/BakedCard.aui	-	new	MPL-2.0	c4cdabfd10d7cbcd4c8a67235e93fab33b721e39dfeb2520d2df2079934585d1
 Samples~/Native/Common.auis	-	new	MPL-2.0	0580b8972c507d5a054fd3659233e6c8d0095a2321ac003f629c410a34ef1ae1

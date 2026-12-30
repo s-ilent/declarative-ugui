@@ -409,7 +409,7 @@ namespace Armagan.AUI.Core
             float main = 0, cross = 0;
             int flowCount = 0;
             // Own-label bookkeeping for the runtime solver (mirrors the branches below).
-            if (n.Text != null && n.Children.Count == 0 && n.Get("key") == null) { ln.ContentText = true; MeasureLabel(n, s, ln, null, n.Text); }
+            if (n.Text != null && !NativeTooltip.HasContentChildren(n) && n.Get("key") == null) { ln.ContentText = true; MeasureLabel(n, s, ln, null, n.Text); }
             else if (n.Get("key") != null && (n.Tag == "button" || n.Tag == "toggle" || n.Tag == "tab" || n.Tag == "option")) { ln.ContentText = true; ln.ContentIcon = n.Get("icon") != null; MeasureLabel(n, s, ln, n.Get("key"), null); }
             else if (n.Get("icon") != null && (n.Tag == "button" || n.Tag == "tab")) ln.ContentIconOnly = true;
             if(AuiSdfStyle.HasToggleParts(n,s))
@@ -456,7 +456,7 @@ namespace Armagan.AUI.Core
             }
             if (flowCount > 1) main += gap * (flowCount - 1);
             // Literal text on a button/tab/option counts as content.
-            if (n.Text != null && n.Children.Count == 0 && n.Get("key") == null)
+            if (n.Text != null && !NativeTooltip.HasContentChildren(n) && n.Get("key") == null)
             {
                 float tw, th;
                 MeasureStyled(n, s, n.Text, s.FontSize, s.FontWeight, 0, false, out tw, out th);
@@ -491,6 +491,7 @@ namespace Armagan.AUI.Core
                 float tw = 0, th = 0;
                 foreach (AuiNode o in n.Children)
                 {
+                    if (o.Tag != "option") continue;
                     var cands = new List<string>();
                     IEnumerable<string> all = o.Get("key") != null && _ctx.Translations != null ? _ctx.Translations(o.Get("key")) : null;
                     if (all != null) cands.AddRange(all);
@@ -521,6 +522,7 @@ namespace Armagan.AUI.Core
                 float tw = 0, th = 0;
                 foreach (AuiNode o in n.Children)
                 {
+                    if (o.Tag != "option") continue;
                     string key = o.Get("key");
                     var cands = new List<string>();
                     string at = key != null && _ctx.TranslationAt != null ? _ctx.TranslationAt(key, l) : null;
@@ -617,6 +619,8 @@ namespace Armagan.AUI.Core
                 float y = local.H;
                 foreach (AuiNode o in n.Children)
                 {
+                    if (NativeTooltip.IsTooltip(o)) { LayoutAbsolute(o, content, absolute); continue; }
+                    if (o.Tag != "option") continue;
                     AuiLayoutNode ol = _out[o.Index];
                     float oh = System.Math.Max(ol.IntrinsicH, S(o).MinHeight.Resolve(0, 0));
                     var r = new AuiRect(0, y, local.W, oh);

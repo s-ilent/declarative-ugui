@@ -584,7 +584,13 @@ namespace Armagan.AUI.Managed
                     continue;
                 }
                 if (kind == LK_REPEAT) { PlaceRepeat(e, cx, cy, cw, ch); continue; }
-                if (kind == LK_SELECT) continue;   // options live in the popup; PlacePopups handles it
+                if (kind == LK_SELECT)
+                {
+                    // Options live in the popup; a tooltip is an absolute header child.
+                    for (int c = layFirstChild[e]; c >= 0; c = layNextSibling[c])
+                        if (layKind[c] != LK_IGNORE && !Hidden(c)) PlaceAbsolute(c, e, cx, cy, cw, ch);
+                    continue;
+                }
 
                 _flowCount = 0;
                 for (int c = layFirstChild[e]; c >= 0; c = layNextSibling[c])

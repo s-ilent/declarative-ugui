@@ -239,6 +239,43 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [Test]
+        public void NativeControlTooltipsDoNotAffectLayoutOrOptionCapacity()
+        {
+            const string styles = "|view { padding: 0 } slider { width: 120; height: 30 } select { width: 120; height: 30 } option { min-height: 20 } .tip { width: 180; height: 60; padding: 4 }";
+            const string plain = "<view name=\"V\" width=\"320\" height=\"240\"><slider id=\"level\" bind=\"{level}\"/><select id=\"profile\" bind=\"{profile}\" max=\"4\"><option>Low</option><option>High</option></select></view>";
+            const string withTips = "<view name=\"V\" width=\"320\" height=\"240\"><slider id=\"level\" bind=\"{level}\"><panel id=\"levelTip\" class=\"tip\" tooltip-side=\"above\" tooltip-delay=\".35\" tooltip-viewport=\"true\"><text>Adjust level</text></panel></slider><select id=\"profile\" bind=\"{profile}\" max=\"4\"><option>Low</option><option>High</option><panel id=\"profileTip\" class=\"tip\" tooltip-side=\"above\"><text>Choose profile</text></panel></select></view>";
+            var before = Compile(plain + styles, null);
+            var after = Compile(withTips + styles, null);
+            Assert.IsFalse(before.HasErrors, string.Join("\n", before.Diagnostics.Items));
+            Assert.IsFalse(after.HasErrors, string.Join("\n", after.Diagnostics.Items));
+            foreach (string id in new[] { "level", "profile" })
+            {
+                var a = before.Doc.FindById(id);
+                var b = after.Doc.FindById(id);
+                Assert.AreEqual(before.Layout[a.Index].Local.W, after.Layout[b.Index].Local.W, .01f);
+                Assert.AreEqual(before.Layout[a.Index].Local.H, after.Layout[b.Index].Local.H, .01f);
+                Assert.AreEqual(before.Layout[a.Index].Local.Y, after.Layout[b.Index].Local.Y, .01f);
+                Assert.GreaterOrEqual(after.Map.Signal(b, 0), 0);
+            }
+            var select = after.Info.Selects[0];
+            Assert.AreEqual(2, select.Authored);
+            Assert.AreEqual(4, select.Options.Count);
+            int first = after.Map.Elem(select.Options[0], 0);
+            for (int i = 0; i < 4; i++) Assert.AreEqual(first + i, after.Map.Elem(select.Options[i], 0));
+            Assert.Greater(after.Map.Elem(after.Doc.FindById("profileTip"), 0), first + 3);
+            AssertParity(withTips + styles, null);
+        }
+
+        [TestCase("<slider bind=\"{level}\"><text>Not a tooltip</text></slider>")]
+        [TestCase("<select bind=\"{profile}\"><panel class=\"tip\" tooltip-side=\"above\"/><option>Late option</option></select>")]
+        [TestCase("<slider bind=\"{level}\"><panel class=\"tip\" tooltip-side=\"above\"/><panel class=\"tip\" tooltip-side=\"below\"/></slider>")]
+        public void RejectInvalidNativeControlTooltipChildren(string body)
+        {
+            var result = Compile("<view name=\"V\" width=\"320\" height=\"240\">" + body + "</view>|.tip { width: 100; height: 40 }", null);
+            Assert.IsTrue(result.HasErrors);
+        }
+
+        [Test]
         public void TablesHaveConsistentTree()
         {
             foreach (string f in Fixtures)

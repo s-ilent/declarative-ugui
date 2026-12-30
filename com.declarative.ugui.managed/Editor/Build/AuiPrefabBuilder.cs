@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 51;
+        public const int BuilderVersion = 52;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -266,7 +266,7 @@ namespace Armagan.AUI.Managed.Editor
                 if(ni<0 || ni>=nodes.Count || c.Objects[e]==null) continue;
                 var n=nodes[ni]; var s=r.Styles[ni]; var go=c.Objects[e];
                 // Option rows live under the popup, not the header's native flow.
-                if(n.Tag=="option") continue;
+                if(n.Tag=="option"||NativeTooltip.IsTooltip(n)) continue; // tooltip anchor is already baked
                 if(n.Tag=="template")
                 {
                     Ensure<LayoutElement>(go).ignoreLayout=true;
@@ -419,7 +419,7 @@ namespace Armagan.AUI.Managed.Editor
                 int ni=r.Rules.ElemNode[e];
                 if(ni<0||ni>=nodes.Count||c.Objects[e]==null)continue;
                 var style=r.Styles[ni];
-                if(!NativeAuthoring.NeedsFlowSlot(style))continue;
+                if(NativeTooltip.IsTooltip(nodes[ni])||!NativeAuthoring.NeedsFlowSlot(style))continue;
                 var n=nodes[ni];var go=c.Objects[e];
                 if(NativeAuthoring.PercentFlowItem(r,n)||NativeAuthoring.FixedWrapItem(r,n))continue;
                 var rect=(RectTransform)go.transform;
@@ -1386,7 +1386,7 @@ namespace Armagan.AUI.Managed.Editor
             AuiBox p = s.Padding;
             string icon = n.Get("icon");
             string key = n.Get("key");
-            bool hasLabel = key != null || (n.Text != null && n.Children.Count == 0);
+            bool hasLabel = key != null || (n.Text != null && !NativeTooltip.HasContentChildren(n));
             float x = p.Left;
             bool checkbox=AuiSdfStyle.HasToggleParts(n,s);
             if(checkbox)
@@ -1419,7 +1419,7 @@ namespace Armagan.AUI.Managed.Editor
             if (icon != null)
             {
                 Image img = MakeIcon(c, go.transform, "Icon", icon, s, IconSize);
-                float ix = hasLabel || n.Children.Count > 0 ? x : (local.W - IconSize) * 0.5f;
+                float ix = hasLabel || NativeTooltip.HasContentChildren(n) ? x : (local.W - IconSize) * 0.5f;
                 ((RectTransform)img.transform).anchoredPosition = new Vector2(ix, 0f);
                 c.Icon[e] = img;
                 x += IconSize + s.Gap;
@@ -1681,7 +1681,8 @@ namespace Armagan.AUI.Managed.Editor
             ((RectTransform)chevron.transform).pivot = new Vector2(1f, 0.5f);
             ((RectTransform)chevron.transform).anchoredPosition = new Vector2(-p.Right, 0f);
             c.Icon[e] = chevron;
-            string firstLabel = n.Children.Count > 0 ? Preview(c, n.Children[0].Get("key"), n.Children[0].Text ?? "") : "";
+            var options = n.Children.FindAll(child => child.Tag == "option");
+            string firstLabel = options.Count > 0 ? Preview(c, options[0].Get("key"), options[0].Text ?? "") : "";
             TextMeshProUGUI t = MakeLabel(c, go.transform, "Label", s, firstLabel, TextAlignmentOptions.Left, false, true);
             Stretch((RectTransform)t.transform, p.Left, 0f, p.Right + IconSize + s.Gap, 0f);
             c.Text[e] = t;
@@ -1696,7 +1697,7 @@ namespace Armagan.AUI.Managed.Editor
             // The RESTING height is the author's own options. Rows reserved by `max` are baked
             // inactive and the popup grows to them when SetSelectOptionCount says so; sizing it
             // for max here would leave a four-option filter standing in a twenty-row well.
-            int authored = n.ReservedFrom >= 0 ? n.ReservedFrom : n.Children.Count;
+            int authored = n.ReservedFrom >= 0 ? n.ReservedFrom : options.Count;
             // ONE ROW HEIGHT FOR EVERY ROW, the tallest the solver measured. The rows do NOT all
             // measure the same: a reserved row carries no key, so it measures at the option's
             // min-height, shorter than an authored row whose label sets the height. The runtime
@@ -1705,7 +1706,7 @@ namespace Armagan.AUI.Managed.Editor
             // background under its options), and a runtime label written into a min-height row
             // would sit in a shorter chip than the row above it.
             float rowH = 0f;
-            foreach (AuiNode o in n.Children)
+            foreach (AuiNode o in options)
             {
                 float h = c.R.Layout[o.Index].Local.H;
                 if (h > rowH) rowH = h;
@@ -1792,7 +1793,7 @@ namespace Armagan.AUI.Managed.Editor
                 selectionStyle!=null&&(selectionStyle.HasState("hover")||selectionStyle.HasState("pressed"));
             float y = 4f;
             int built = 0;
-            foreach (AuiNode o in n.Children)
+            foreach (AuiNode o in options)
             {
                 int oe = c.R.Map.Elem(o, row);
                 AuiResolvedStyle os = c.R.Styles[o.Index];
@@ -1843,6 +1844,9 @@ namespace Armagan.AUI.Managed.Editor
                 y += rowH;
             }
             if (!(c.Preview && c.Opt.OpenSelects.Contains(AuiPreviewOptions.NodeKey(c.R.ViewName,n)))) popup.SetActive(false);
+            // The tooltip is attached to the header, never an option or popup child.
+            foreach (AuiNode child in n.Children)
+                if (NativeTooltip.IsTooltip(child)) BuildNode(c, child, go.transform, row, n);
         }
 
         private static void BuildRepeat(Ctx c, AuiNode n, Transform parent)

@@ -190,8 +190,10 @@ namespace Armagan.AUI.Managed.Editor
             if(n.Tag=="select")
             {
                 float rowHeight=0;
-                foreach(var option in n.Children) rowHeight=Mathf.Max(rowHeight,r.Layout[option.Index].Local.H);
-                if(rowHeight*n.Children.Count+8f>r.Info.Height-8f)
+                int capacity=0;
+                foreach(var option in n.Children)
+                    if(option.Tag=="option") { capacity++; rowHeight=Mathf.Max(rowHeight,r.Layout[option.Index].Local.H); }
+                if(rowHeight*capacity+8f>r.Info.Height-8f)
                     Error(r,n,"DUI302","Native select capacity is too tall for the authored view; reduce max or option height, or use a taller view.");
             }
             if(n.Tag=="scroll"&&n.Get("scrollbar","auto")!="auto"&&n.Get("scrollbar","auto")!="hidden")Error(r,n,"DUI302","scrollbar must be auto or hidden.");

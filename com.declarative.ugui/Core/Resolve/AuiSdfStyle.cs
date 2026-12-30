@@ -284,7 +284,7 @@ namespace Armagan.AUI.Core
                     if(s.HasStateRules||n.Parent!=null&&n.Parent.Tag=="repeat"&&n.Parent.HasAttribute("onselect"))
                         Error("Progress is read-only; put interactive state rules or row selection on an enclosing panel.");
                 }
-                if(!authoringOnly&&HasToggleParts(n,s)&&(n.Children.Count>0||n.HasAttribute("icon")))
+                if(!authoringOnly&&HasToggleParts(n,s)&&(NativeTooltip.HasContentChildren(n)||n.HasAttribute("icon")))
                     Error("A procedural runtime toggle uses its own checkmark; use a literal or keyed label, not an icon or child hierarchy.");
                 foreach(var binding in s.Bound.Keys)
                     if(PartProperty(binding,out var boundRole,out _)&&(authoringOnly||(n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle"&&n.Tag!="select")||!AllowsPart(n,boundRole)||!s.Has(binding)))

@@ -2,6 +2,11 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
+## 0.3.0
+
+- Extend existing runtime contextual tooltips to sliders, selects, toggles, tabs and inputs, using the same pointer signals, delay, viewport fitting and dismissal. Select tooltip children are distinct from authored and reserved options.
+- Add compiler/layout regressions and procedural gallery examples. Unity and ClientSim validation remains pending.
+
 ## 0.2.1
 
 - Fix UdonSharp compilation of native select scrim lookup by using explicit guarded component retrieval rather than a conditional cast expression. Preserve the same resize behavior in the generated managed runtime.
