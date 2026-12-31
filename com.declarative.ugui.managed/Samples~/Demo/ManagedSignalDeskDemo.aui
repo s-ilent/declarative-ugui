@@ -80,7 +80,7 @@
       <button class="signal-button" hide-notice="notification">Dismiss</button>
     </panel>
   </panel>
-  <panel id="shell" class="signal-row" style="grow: 1; align: stretch">
+  <panel id="shell" class="signal-row" clip="true" style="grow: 1; min-height: 0; align: stretch">
     <panel id="navigation" class="signal-nav">
       <text class="signal-kicker">WORKSPACE</text>
       <button id="discoverNav" class="signal-nav-button" page-link="discover">Discover</button>
@@ -91,8 +91,7 @@
       <text text="{sectionName}" class="signal-label"/>
       <toggle id="motionPreference" bind="{reduceMotion}" onchange="MotionChanged" style="height: 34; font-size: 12">Reduce motion</toggle>
     </panel>
-    <panel id="workspaceClip" class="signal-main" clip="true">
-      <pages id="workspace" page-nav="navigation" page-history="16" default="discover" mode="crossfade" onchange="PageChanged">
+    <pages id="workspace" class="signal-main" page-nav="navigation" page-history="16" default="discover" mode="crossfade" onchange="PageChanged">
       <page id="discover">
         <scroll id="discoverScroll" class="signal-page-scroll" scrollbar="auto">
           <text class="signal-kicker">DISCOVER / CURATED COLLECTION</text>
@@ -178,8 +177,7 @@
           </panel>
         </scroll>
       </page>
-      </pages>
-    </panel>
+    </pages>
   </panel>
   <panel id="transport" class="signal-footer" stack-below="520">
     <panel id="transportReadout" style="grow: 1; min-width: 0; gap: 4; align: stretch">
