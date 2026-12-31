@@ -92,11 +92,11 @@ Samples~/Demo/ManagedLibraryDemo.aui	-	modified	MPL-2.0	26cab08eaed96c00c51fbc0e
 Samples~/Demo/ManagedLibraryDemo.cs.txt	-	modified	MPL-2.0	7250186e06adc42f488fa4b7f34cb40b7684d8f16197e91df6be68bfd787dc4e
 Samples~/Demo/ManagedMixerDemo.aui	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.aui	modified	MPL-2.0	9b56abd78936839f89bd1c1ccaefc5cedae6cf9b0e9b7236b1a84daa09b427f0
 Samples~/Demo/ManagedMixerDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/ControlsDemo.cs	modified	MPL-2.0	26399cd7c8899372b6e1f1ecea586010e5f07aad4399ab1e5c86c67af9327919
-Samples~/Demo/ManagedSignalDeskDemo.aui	-	modified	MPL-2.0	df91044430bc23346ed002d6ad830c3782024990cad79e53b38bc931637b02d1
+Samples~/Demo/ManagedSignalDeskDemo.aui	-	modified	MPL-2.0	e604722c730700d6782f5db9f29fc19a06dd1462deac5cfde9dbfb6b44a7aa4a
 Samples~/Demo/ManagedSignalDeskDemo.cs.txt	-	modified	MPL-2.0	868b57d087506e1e155f94966461df06b88f2d61e268c8f94779a3c4eb9f9506
 Samples~/Demo/ManagedVirtualListDemo.aui	-	modified	MPL-2.0	7fbd34eefcdb889d38a2cb1980053be2bf1328b7a7fe2fbdafa3389dfd9f075c
 Samples~/Demo/ManagedVirtualListDemo.cs.txt	-	modified	MPL-2.0	e4bb0d90773590857e67ff3f1071078a50e255334a1ffb8e4daeec31ce8a30bd
-Samples~/Demo/README.md	-	new	MPL-2.0	afefeb39258cf310e9186e8e8ecdf849adb26d337c9ddcf380839e38d3aa40ba
+Samples~/Demo/README.md	-	new	MPL-2.0	81a6ab8579bcef220e52490c7c4990013ffacc5bb51cd5fb5f3f916285dde975
 Samples~/Demo/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showcase.auis	verbatim	MPL-2.0	496aeb883b2546d59db58cbedec961968b75e478632b25d72a8b43711ecac2d6
 Samples~/Demo/SignalDeskAudio/Afterimage.wav	-	new	CC0-1.0	493744e5cfc78138074fb9b42273f1f7099538fc204d6fffa6af67e6a7a22273
 Samples~/Demo/SignalDeskAudio/FirstLight.wav	-	new	CC0-1.0	707ef75f11fef0c1abdc6f8582054bf471cd9145c89e307d131be456ed811266
@@ -104,7 +104,7 @@ Samples~/Demo/SignalDeskAudio/HarbourLines.wav	-	new	CC0-1.0	fd7d5430f1c2e7a8925
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	ac5a199f746a4f1bab0e5cedac4e07305e6968e91740ff0cfdea3bfafc55ed60
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	81da87249af922ac3fd70fa4ed721bce002d4d1cbf0efed2a9e701c19618a098
-Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	3099ef58bd8a719ccfb1e42e799ce010783cb73f3d87162f830324c5bb56c2d6
+Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	795f2bfec716d25c7cc1911aeb0193d6f23de9378f9e57d5e863285e8318c4ad
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
 Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	1b8d140c7cf274ebf8ec442cba16a98475a44833b3887d8c3aa5d464e4dd1d95
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf

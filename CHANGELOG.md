@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Refine both Signal listening desk demos for narrower viewports: use supported responsive stack alignment, independent scrollable pages and an adaptive shared transport without duplicating controls. Move workspace clipping to a supported panel. Validate the importer stack/grid contracts in portable sample tests and add a managed Play Mode resize/identity regression.
+
 - Avoid duplicate text metric calls in the shared layout solver, preserving exact per-node/style/text/width inputs and per-language results. Defer native baked authoring geometry until the final TMP measurer is available, avoiding an approximate solve and a second parse/cascade/analyze pass. Add portable call-count and deferred/eager layout parity tests.
 
 - Native editor performance: collect dependency classifications from one expanded document, deduplicate repeated background lookups and cache typography path/asset resolution within the import. Retain missing-source tracking and public dependency enumeration; add a Unity regression fixture.

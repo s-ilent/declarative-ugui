@@ -401,6 +401,68 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator SignalDeskCompactWorkspaceScrollsAndKeepsTransportControls()
+        {
+            Load("ManagedSignalDeskDemo");
+            yield return new EnterPlayMode();
+            var root=UnityEngine.Object.Instantiate(Load("ManagedSignalDeskDemo"));
+            try
+            {
+                var view=root.GetComponentInChildren<AuiView>(true);
+                yield return null;
+                view.EnsureStarted();
+                int E(string id)=>Element(view,id);
+                var rect=(RectTransform)view.transform;
+                var gain=view.elemSliders[E("footerGain")];
+                var play=view.elemButtons[E("footerTransport")];
+                var items=view.nativeStackItems.ToArray();
+                int Stack(string id)=>Array.IndexOf(view.nativeStackHosts,view.elemRects[E(id)]);
+                void Mode(string id,bool narrow)
+                {
+                    int index=Stack(id);
+                    Assert.GreaterOrEqual(index,0,id);
+                    Assert.AreEqual(narrow,view.nativeStackColumns[index].gameObject.activeSelf,id);
+                    Assert.AreEqual(!narrow,view.nativeStackRows[index].gameObject.activeSelf,id);
+                }
+                void Size(float width,float height)
+                {
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
+                }
+                Size(780,580);
+                yield return null;yield return null;yield return null;
+                Mode("heroRow",false);Mode("transport",false);
+                gain.value=.42f;
+                Size(520,500);
+                yield return null;yield return null;yield return null;
+                Mode("heroRow",true);Mode("transport",true);
+                var discover=view.elemObjects[E("discoverScroll")].GetComponent<ScrollRect>();
+                Assert.NotNull(discover);
+                Assert.Greater(discover.content.rect.height,discover.viewport.rect.height);
+                view.elemButtons[E("playerNav")].onClick.Invoke();
+                yield return new WaitForSeconds(.4f);
+                yield return null;yield return null;
+                Mode("playerHero",true);
+                var player=view.elemObjects[E("playerScroll")].GetComponent<ScrollRect>();
+                Assert.NotNull(player);
+                Assert.Greater(player.content.rect.height,player.viewport.rect.height);
+                Assert.AreEqual(.42f,view.elemSliders[E("gain")].value,.01f);
+                play.onClick.Invoke();
+                Assert.AreEqual("Pause",view.GetText(E("playerTransport_caption")));
+                Size(780,580);
+                yield return null;yield return null;yield return null;
+                Mode("playerHero",false);Mode("transport",false);
+                Assert.AreSame(gain,view.elemSliders[E("footerGain")]);
+                Assert.AreSame(play,view.elemButtons[E("footerTransport")]);
+                CollectionAssert.AreEqual(items,view.nativeStackItems);
+                Assert.AreEqual(2,view.GetPage(0));
+                Assert.AreEqual(.42f,gain.value,.01f);
+            }
+            finally{UnityEngine.Object.Destroy(root);}
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
         public IEnumerator SignalDeskSharesTransportStateAndContextAcrossImportedPages()
         {
             Load("ManagedSignalDeskDemo");

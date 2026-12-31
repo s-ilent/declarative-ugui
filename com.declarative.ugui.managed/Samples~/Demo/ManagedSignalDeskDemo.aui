@@ -35,13 +35,14 @@
     .signal-caption { font-size: 13; color: #A7BAC3; }
     .signal-title { font-size: 24; color: #F1F6F6; }
     .signal-label { font-size: 17; color: #E2ECEC; }
-    .signal-nav { width: 146; min-width: 120; align: stretch; gap: 7; padding: 10; background: #172933; border-radius: 10; }
-    .signal-nav-button { height: 40; align: center; justify: start; padding: 8; color: #BCD1D5; background: #233843; border-radius: 6; transition: background 0.12s out-cubic, color 0.12s out-quad; }
+    .signal-nav { width: 140; min-width: 140; align: stretch; gap: 7; padding: 10; background: #172933; border-radius: 10; }
+    .signal-nav-button { height: 40; align: center; justify: start; padding: 6; font-size: 14; color: #BCD1D5; background: #233843; border-radius: 6; transition: background 0.12s out-cubic, color 0.12s out-quad; }
     .signal-nav-button:selected { background: #93CDC1; color: #112A31; }
     .signal-nav-button:hover { background: #355766; }
     .signal-nav-button:pressed { background: #476E79; }
-    .signal-main { grow: 1; align: stretch; gap: 10; }
-    pages { grow: 1; align: stretch; }
+    .signal-main { grow: 1; min-width: 0; align: stretch; gap: 0; }
+    .signal-page-scroll { grow: 1; min-height: 0; align: stretch; justify: start; gap: 8; padding: 0 8 0 0; }
+    pages { grow: 1; min-height: 0; align: stretch; }
     page { align: stretch; gap: 8; page-transition: slide-left; }
     .signal-card { background: #192E3A; border-radius: 10; padding: 12; gap: 8; align: stretch; }
     .signal-hero { background: linear-gradient(125deg, #244C57, #233A51 55%, #182A3A); border: #527A80; border-width: 1; border-radius: 12; padding: 14; gap: 12; align: stretch; }
@@ -57,10 +58,10 @@
     .signal-primary:hover { background: #C3E7DA; }
     .signal-track { flex-direction: row; align: center; height: 58; padding: 6 10; gap: 10; background: #1D3340; border-radius: 7; }
     .signal-track:hover { background: #2A4652; }
-    .signal-track-number { width: 34; color: #8CC6BB; font-size: 16; }
-    .signal-track-badge { width: 76; font-size: 13; color: #A7DACC; text-align: right; }
+    .signal-track-number { width: 28; color: #8CC6BB; font-size: 16; }
+    .signal-track-badge { width: 60; font-size: 13; color: #A7DACC; text-align: right; }
     .signal-meter { height: 8; background: #263D49; border-radius: 4; fill-background: #91CDBE; fill-border-radius: 4; }
-    .signal-footer { flex-direction: row; align: center; height: 68; padding: 10; gap: 12; background: #1A303C; border: #40606B; border-width: 1; border-radius: 10; }
+    .signal-footer { flex-direction: row; align: start; justify: start; padding: 10; gap: 10; background: #1A303C; border: #40606B; border-width: 1; border-radius: 10; }
     .signal-modal { width: 270; height: 174; align: stretch; padding: 12; gap: 6; background: #213946; border-radius: 9; border: #6EAAA6; border-width: 1; }
     .signal-submenu { width: 206; height: 120; align: stretch; padding: 10; gap: 6; background: #253E49; border-radius: 8; border: #76B0A8; border-width: 1; }
     .signal-notice { flex-direction: row; align: center; height: 38; padding: 6 10; gap: 8; background: #285248; border-radius: 8; }
@@ -88,106 +89,112 @@
       <spacer/>
       <text class="signal-caption">LOCAL SESSION</text>
       <text text="{sectionName}" class="signal-label"/>
-      <toggle id="motionPreference" bind="{reduceMotion}" onchange="MotionChanged" style="height: 34">Reduce motion</toggle>
+      <toggle id="motionPreference" bind="{reduceMotion}" onchange="MotionChanged" style="height: 34; font-size: 12">Reduce motion</toggle>
     </panel>
-    <pages id="workspace" page-nav="navigation" page-history="16" default="discover" mode="crossfade" onchange="PageChanged" clip="true">
+    <panel id="workspaceClip" class="signal-main" clip="true">
+      <pages id="workspace" page-nav="navigation" page-history="16" default="discover" mode="crossfade" onchange="PageChanged">
       <page id="discover">
-        <text class="signal-kicker">DISCOVER / CURATED COLLECTION</text>
-        <panel id="hero" class="signal-hero">
-          <panel id="heroRow" class="signal-row" stack-below="380" style="align: center">
-            <SignalCover id="heroCover" caption="SIGNAL / 01"/>
-            <panel style="grow: 1; align: stretch; gap: 5">
-              <text class="signal-title">Small hours</text>
-              <text class="signal-label">Three original sound sketches</text>
-              <text class="signal-caption" wrap="true">Warm bell tones, quiet pulses and changing light. A small collection for a local listening session.</text>
-              <panel class="signal-row">
-                <button id="playCollection" class="signal-primary" onclick="PlayCollection" page-link="player">Listen</button>
-                <button id="browseCollection" class="signal-button" page-link="libraryPage">Browse</button>
+        <scroll id="discoverScroll" class="signal-page-scroll" scrollbar="auto">
+          <text class="signal-kicker">DISCOVER / CURATED COLLECTION</text>
+          <panel id="hero" class="signal-hero">
+            <panel id="heroRow" class="signal-row" stack-below="380" style="align: start; justify: start">
+              <SignalCover id="heroCover" caption="SIGNAL / 01"/>
+              <panel style="grow: 1; min-width: 0; align: stretch; gap: 5">
+                <text class="signal-title">Small hours</text>
+                <text class="signal-label">Three original sound sketches</text>
+                <text class="signal-caption" wrap="true">Warm bell tones, quiet pulses and changing light. A small collection for a local listening session.</text>
+                <panel class="signal-row">
+                  <button id="playCollection" class="signal-primary" onclick="PlayCollection" page-link="player">Listen</button>
+                  <button id="browseCollection" class="signal-button" page-link="libraryPage">Browse</button>
+                </panel>
               </panel>
             </panel>
           </panel>
-        </panel>
-        <panel class="signal-card">
-          <text class="signal-label">Your collection</text>
-          <text text="{librarySummary}" class="signal-caption"/>
-          <text text="{outputMode}" class="signal-caption" wrap="true"/>
-        </panel>
-        <spacer/>
+          <panel class="signal-card">
+            <text class="signal-label">Your collection</text>
+            <text text="{librarySummary}" class="signal-caption"/>
+            <text text="{outputMode}" class="signal-caption" wrap="true"/>
+          </panel>
+        </scroll>
       </page>
       <page id="libraryPage" style="page-transition: fade">
-        <panel class="signal-row">
-          <text class="signal-title" style="grow: 1">Library</text>
-          <button id="allTracks" class="signal-button" onclick="AllTracks">All</button>
-          <button id="favoriteTracks" class="signal-button" onclick="FavoriteTracks">Favorites</button>
-        </panel>
-        <text text="{librarySummary}" class="signal-caption"/>
-        <repeat id="tracks" max="3" onselect="PickTrack" style="gap: 6; align: stretch">
-          <panel class="signal-track">
-            <text text="{item.number}" class="signal-track-number"/>
-            <panel style="grow: 1; gap: 2; align: stretch">
-              <text text="{item.title}" class="signal-label"/>
-              <text text="{item.artist}" class="signal-caption"/>
-            </panel>
-            <text text="{item.badge}" class="signal-track-badge"/>
-            <button id="trackMore" class="signal-button" onclick="PrepareTrack" open-modal="trackActions">More</button>
+        <scroll id="libraryScroll" class="signal-page-scroll" scrollbar="auto">
+          <panel class="signal-row">
+            <text class="signal-title" style="grow: 1">Library</text>
+            <button id="allTracks" class="signal-button" onclick="AllTracks">All</button>
+            <button id="favoriteTracks" class="signal-button" onclick="FavoriteTracks">Favorites</button>
           </panel>
-          <empty><panel class="signal-card"><text class="signal-label">No favorites yet</text><text class="signal-caption">Open a track's More menu to save it.</text></panel></empty>
-        </repeat>
-        <spacer/>
-        <text class="signal-caption">Selection stays with the track, not the reusable row.</text>
+          <text text="{librarySummary}" class="signal-caption"/>
+          <repeat id="tracks" max="3" onselect="PickTrack" style="gap: 6; align: stretch">
+            <panel class="signal-track">
+              <text text="{item.number}" class="signal-track-number"/>
+              <panel style="grow: 1; min-width: 0; shrink: 1; gap: 2; align: stretch">
+                <text text="{item.title}" class="signal-label"/>
+                <text text="{item.artist}" class="signal-caption"/>
+              </panel>
+              <text text="{item.badge}" class="signal-track-badge"/>
+              <button id="trackMore" class="signal-button" onclick="PrepareTrack" open-modal="trackActions">More</button>
+            </panel>
+            <empty><panel class="signal-card"><text class="signal-label">No favorites yet</text><text class="signal-caption">Open a track's More menu to save it.</text></panel></empty>
+          </repeat>
+          <text class="signal-caption">Selection stays with the track, not the reusable row.</text>
+        </scroll>
       </page>
       <page id="player" style="page-transition: scale">
-        <panel class="signal-card">
-          <panel id="playerHero" class="signal-row" stack-below="380" style="align: center">
-            <SignalCover id="playerCover" caption="{nowTitle}"/>
-            <panel style="grow: 1; gap: 5; align: stretch">
-              <text class="signal-kicker">NOW PLAYING</text>
-              <text text="{nowTitle}" class="signal-title" wrap="true"/>
-              <text text="{nowArtist}" class="signal-label"/>
-              <text text="{outputMode}" class="signal-caption" wrap="true"/>
+        <scroll id="playerScroll" class="signal-page-scroll" scrollbar="auto">
+          <panel class="signal-card">
+            <panel id="playerHero" class="signal-row" stack-below="380" style="align: start; justify: start">
+              <SignalCover id="playerCover" caption="{nowTitle}"/>
+              <panel style="grow: 1; min-width: 0; gap: 5; align: stretch">
+                <text class="signal-kicker">NOW PLAYING</text>
+                <text text="{nowTitle}" class="signal-title" wrap="true"/>
+                <text text="{nowArtist}" class="signal-label"/>
+                <text text="{outputMode}" class="signal-caption" wrap="true"/>
+              </panel>
+            </panel>
+            <slider id="seekTrack" bind="{seek}" min="0" max="1" onchange="SeekChanged" style="height: 30; background: #314B55; border-radius: 5; fill-background: #92CDBE; thumb-background: #D9EADB; thumb-border-radius: 8"/>
+            <panel class="signal-row">
+              <text text="{elapsedLabel}" class="signal-caption"/>
+              <spacer/>
+              <text text="{lengthLabel}" class="signal-caption"/>
+            </panel>
+            <panel class="signal-row">
+              <button class="signal-button" onclick="PreviousTrack">Previous</button>
+              <SignalTransport id="playerTransport" caption="{transportLabel}"/>
+              <button class="signal-button" onclick="NextTrack">Next</button>
+            </panel>
+            <panel class="signal-row">
+              <text class="signal-caption">Volume</text>
+              <slider id="gain" bind="{gain}" min="0" max="1" onchange="GainChanged" style="grow: 1; min-width: 0; height: 28"/>
+              <toggle id="mute" bind="{muted}" onchange="MuteChanged">Mute</toggle>
             </panel>
           </panel>
-          <slider id="seekTrack" bind="{seek}" min="0" max="1" onchange="SeekChanged" style="height: 30; background: #314B55; border-radius: 5; fill-background: #92CDBE; thumb-background: #D9EADB; thumb-border-radius: 8"/>
-          <panel class="signal-row">
-            <text text="{elapsedLabel}" class="signal-caption"/>
-            <spacer/>
-            <text text="{lengthLabel}" class="signal-caption"/>
+          <panel id="information" style="align: stretch; justify: start; gap: 4">
+            <toggle id="infoHeader" bind="{infoExpanded}" disclosure="infoBody" disclosure-duration=".20" style="height: 34">Track information</toggle>
+            <panel id="infoBody" clip="true" class="signal-info">
+              <text text="{nowArtist}" class="signal-label"/>
+              <text text="{trackNote}" class="signal-caption" wrap="true"/>
+            </panel>
           </panel>
-          <panel class="signal-row">
-            <button class="signal-button" onclick="PreviousTrack">Previous</button>
-            <SignalTransport id="playerTransport" caption="{transportLabel}"/>
-            <button class="signal-button" onclick="NextTrack">Next</button>
-            <spacer/>
-            <toggle id="mute" bind="{muted}" onchange="MuteChanged">Mute</toggle>
-          </panel>
-          <panel class="signal-row">
-            <text class="signal-caption">Volume</text>
-            <slider id="gain" bind="{gain}" min="0" max="1" onchange="GainChanged" style="grow: 1; height: 28"/>
-          </panel>
-        </panel>
-        <panel id="information" style="align: stretch; justify: start; gap: 4">
-          <toggle id="infoHeader" bind="{infoExpanded}" disclosure="infoBody" disclosure-duration=".20" style="height: 34">Track information</toggle>
-          <panel id="infoBody" clip="true" class="signal-info">
-            <text text="{nowArtist}" class="signal-label"/>
-            <text text="{trackNote}" class="signal-caption" wrap="true"/>
-          </panel>
-        </panel>
-        <spacer/>
+        </scroll>
       </page>
-    </pages>
+      </pages>
+    </panel>
   </panel>
-  <panel id="transport" class="signal-footer">
-    <panel style="grow: 1; gap: 4; align: stretch">
+  <panel id="transport" class="signal-footer" stack-below="520">
+    <panel id="transportReadout" style="grow: 1; min-width: 0; gap: 4; align: stretch">
       <text text="{nowTitle}" class="signal-label"/>
       <progress id="transportProgress" bind="{seek}" min="0" max="1" class="signal-meter"/>
       <text text="{elapsedLabel}" class="signal-caption"/>
     </panel>
-    <panel style="gap: 4; align: stretch; width: 84">
-      <text class="signal-caption">Volume</text>
-      <slider id="footerGain" bind="{gain}" min="0" max="1" onchange="GainChanged" style="height: 24"/>
+    <panel id="transportControls" class="signal-row">
+      <panel style="gap: 4; align: stretch; width: 84">
+        <text class="signal-caption">Volume</text>
+        <slider id="footerGain" bind="{gain}" min="0" max="1" onchange="GainChanged" style="height: 24"/>
+      </panel>
+      <SignalTransport id="footerTransport" caption="{transportLabel}"/>
+      <button id="openPlayer" class="signal-button" page-link="player">Open player</button>
     </panel>
-    <SignalTransport id="footerTransport" caption="{transportLabel}"/>
-    <button class="signal-button" page-link="player">Open player</button>
   </panel>
   <modal id="trackActions" class="signal-modal" modal-presentation="popup" popup-side="right" popup-align="start" modal-margin="8" style="anchor: center" enabled="{actionsVisible}" show="fade-scale">
     <text id="contextTrackTitle" text="{contextTitle}" class="signal-label"/>

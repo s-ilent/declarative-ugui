@@ -54,6 +54,25 @@ namespace DeclarativeUGUI.Tests
             StringAssert.Contains("public float Gain", first.GeneratedSource);
             StringAssert.Contains("public float Seek", first.GeneratedSource);
             StringAssert.Contains("public bool ReduceMotion", first.GeneratedSource);
+            // Run the same pure layout validators used by the runtime importer;
+            // a compiler-only success did not previously guarantee stack lowering.
+            foreach(var n in first.Doc.Nodes)
+            {
+                NativeAuthoring.ValidateStack(first,n,true);
+                NativeAuthoring.ValidateFitGrid(first,n,true);
+                if(n.HasAttribute("clip"))
+                    Assert.That(n.Tag,Is.EqualTo("panel").Or.EqualTo("div"),"Runtime clipping is supported on panel/div, not page groups.");
+            }
+            Assert.IsFalse(first.HasErrors,string.Join("\n",first.Diagnostics.Items.Where(d=>d.Severity==AuiSeverity.Error)));
+            foreach(string id in new[]{"heroRow","playerHero","transport"})
+                Assert.IsTrue(NativeAuthoring.Stack(first.Doc.FindById(id)),id);
+            foreach(string id in new[]{"discoverScroll","libraryScroll","playerScroll"})
+            {
+                var scroll=first.Doc.FindById(id);
+                Assert.AreEqual("scroll",scroll.Tag);
+                Assert.AreEqual("page",scroll.Parent.Tag);
+                Assert.Greater(first.Styles[scroll.Index].Grow,0);
+            }
             Assert.AreEqual(first.GeneratedSource, Compile().GeneratedSource);
         }
 

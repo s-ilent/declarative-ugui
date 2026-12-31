@@ -213,7 +213,7 @@ Tools~/compiler-cli/DuiCompiler.csproj	-	new	MPL-2.0	8d749c544009f4033801b36542d
 Tools~/compiler-cli/Program.cs	-	new	MPL-2.0	fe7a69fe8554d6df61162b3fbb9a6cc7a8eb2cc116ce55aa6f6bd0dceec8b09b
 Tools~/compiler-cli/RuntimeWorkspaceCompiler.cs	-	new	MPL-2.0	0574bad9e04f8103aa6c3eb5b10fbf14f281c4cd59599e9a16e32756518934c5
 Tools~/compiler-tests/DuiCompiler.Tests.csproj	-	new	MPL-2.0	adf36d2e146652a422e03c38019898fbdc61a87265bf7874ed86f031e62a041b
-Tools~/compiler-tests/PortableSampleTests.cs	-	new	MPL-2.0	8a4ca3b31b7baf6216594a4a790e420b826a8771ba936da250d03fc5b32fc282
+Tools~/compiler-tests/PortableSampleTests.cs	-	new	MPL-2.0	9eece7d44cbe4a930b05100e56618ee6bbed065248958e40e5b1772c4b8d313f
 Tools~/presentation-art/make_demo_art.py	-	new	MPL-2.0	5ae3d57d7a5427f8dcfa94542658156da1cd2b0ff9f5a245f9ef73b832b154b4
 Tools~/presentation-art/make_motion_art.py	-	new	MPL-2.0	82204c93dc38d41df0727a19490c5d35f18ea3fd6c6912e094d690f096aeb865
 Tools~/sdf-reference/isa.py	-	new	MPL-2.0	1b597c7fea0e77468ccf2b746dcb6b1d5038d3ad0350271d4830afd56755a14b

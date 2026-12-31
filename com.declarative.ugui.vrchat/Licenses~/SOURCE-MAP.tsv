@@ -122,7 +122,7 @@ Runtime/Views/AuiLanguagePicker.asset	AUI/Runtime/Views/AuiLanguagePicker.asset	
 Runtime/Views/AuiLanguagePicker.aui	AUI/Runtime/Views/AuiLanguagePicker.aui	verbatim	MPL-2.0	d8aff6e4d4b6fb74efa9a0c6ee5ed4c0b09849e5eb7796c4917b00197aee2866
 Runtime/Views/AuiLanguagePicker.cs	AUI/Runtime/Views/AuiLanguagePicker.cs	verbatim	MPL-2.0	c28376d7d3d2599cfd676cf9151a9c2c66139baf5887a53e22a57412fd84ec94
 Runtime/Views/AuiLanguagePicker.g.cs	AUI/Runtime/Views/AuiLanguagePicker.g.cs	modified	MPL-2.0	3d452324e911fe2f26feb8b759c6bb836b438a1527c5000b457eeb7d6c20e637
-Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	06aea8b362d36f4a9476e9b9548d26c6306f0b9c5fc15c606256805d82a96c4c
+Samples~/Demo/README.md	AUI/Samples~/Demo/README.md	modified	MPL-2.0	49c04c86b6a3a872d7279e6d5c829c5b615740d2f203327f87909c4ff570d626
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.aui	-	new	MPL-2.0	bbe357ad7460339c8a594b6d29df06af5a477cb92f9a2261530af29bfebb783c
 Samples~/Demo/Views/Gallery/AtmosphereControlsDemo.cs.txt	-	new	MPL-2.0	1e95e6e94cc340a012135a50c022cb4d19cf010c2ad04e082a6cf7ac069d29b5
 Samples~/Demo/Views/Gallery/AttachDemo.aui	AUI/Samples~/Demo/Views/Gallery/AttachDemo.aui	verbatim	MPL-2.0	f65612f4d4ca2639a874ea1ea0704b2172faee2c46e41f5a773645bdc42b8181
@@ -167,7 +167,7 @@ Samples~/Demo/Views/Gallery/Showcase.auis	AUI/Samples~/Demo/Views/Gallery/Showca
 Samples~/Demo/Views/Gallery/SignalDeskAudio/Afterimage.wav	-	new	CC0-1.0	493744e5cfc78138074fb9b42273f1f7099538fc204d6fffa6af67e6a7a22273
 Samples~/Demo/Views/Gallery/SignalDeskAudio/FirstLight.wav	-	new	CC0-1.0	707ef75f11fef0c1abdc6f8582054bf471cd9145c89e307d131be456ed811266
 Samples~/Demo/Views/Gallery/SignalDeskAudio/HarbourLines.wav	-	new	CC0-1.0	fd7d5430f1c2e7a892567596f3d7b706063d104965b22ceaf91acbbf257923f5
-Samples~/Demo/Views/Gallery/SignalDeskDemo.aui	-	new	MPL-2.0	6faa5fa2691f30773e31915932bceb406af714933fd98382c60dee7f16e9ab86
+Samples~/Demo/Views/Gallery/SignalDeskDemo.aui	-	new	MPL-2.0	d806e6e10674b464a634b66e50b62381086cb024aed695668e12abd4c0d44be8
 Samples~/Demo/Views/Gallery/SignalDeskDemo.cs.txt	-	new	MPL-2.0	153b8698da784ef1b74dc6b19ac127c764eff613b21a027441111b413f38def9
 Samples~/Demo/Views/Gallery/StatesDemo.aui	AUI/Samples~/Demo/Views/Gallery/StatesDemo.aui	verbatim	MPL-2.0	aaca35bcaf4005578e8caba95d8ad9e1c104a881c61375c2e10a88811b428826
 Samples~/Demo/Views/Gallery/StatesDemo.cs.txt	AUI/Samples~/Demo/Views/Gallery/StatesDemo.cs	verbatim	MPL-2.0	d1ab05e02776a20fe4cc3faefa77735c92f38d97d1d1764534dde7336cc32b18
