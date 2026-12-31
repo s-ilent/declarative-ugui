@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Extend the standalone compiler with an explicit typed runtime workspace mode. Validate every shipped managed and VRChat gallery view using package themes, languages, icon names and nested-view declarations; retain deterministic generated-source checks.
+
 - First CI follow-up: admit procedural modal chrome in the typed native runtime (the existing builder already emits the SDF surface); correct advanced template view names and the component focus fixture. Refresh the reviewed golden controller against the actual CI artifact, with only the previously implemented default-page, bounded selection and input retranslation differences.
 
 - Developer validation: run the shared compiler's portable NUnit fixtures and shipped native presentation sources on Linux and Windows, compile both typed Signal demos, check synchronized release metadata and canonical managed projection on pushes and pull requests, and provide a local licensed Unity batch runner. Preserve test receipts and fail on golden differences. No runtime/package version change.

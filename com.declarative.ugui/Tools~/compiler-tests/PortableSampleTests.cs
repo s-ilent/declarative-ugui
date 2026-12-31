@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using Armagan.AUI.Core;
+using DeclarativeUGUI.Tools;
 using NUnit.Framework;
 
 namespace DeclarativeUGUI.Tests
@@ -44,14 +45,9 @@ namespace DeclarativeUGUI.Tests
         [TestCase("Udon", "SignalDeskDemo.aui", AuiRuntimeTarget.Udon)]
         public void IntegratedTypedSampleCompilesDeterministically(string folder, string name, AuiRuntimeTarget target)
         {
-            string path = Path.Combine(Root, "RuntimeSamples", folder, name);
-            string source = File.ReadAllText(path);
-            AuiCompileResult Compile() => AuiCompiler.Compile(source, path, new AuiCompileOptions
-            {
-                RuntimeTarget = target,
-                Theme = AuiStyleParser.Parse(File.ReadAllText(Path.Combine(Root, "Tests", "Editor", "Fixtures~", "Default.auis")),
-                    "Default.auis", AuiStyleTier.Theme)
-            });
+            var host = Host(folder, target);
+            string path = host.Workspace.Views[Path.GetFileNameWithoutExtension(name)];
+            AuiCompileResult Compile() => host.Compile(path);
             var first = Compile();
             Assert.IsFalse(first.HasErrors, string.Join("\n", first.Diagnostics.Items));
             Assert.IsNotEmpty(first.GeneratedSource);
@@ -59,6 +55,41 @@ namespace DeclarativeUGUI.Tests
             StringAssert.Contains("public float Seek", first.GeneratedSource);
             StringAssert.Contains("public bool ReduceMotion", first.GeneratedSource);
             Assert.AreEqual(first.GeneratedSource, Compile().GeneratedSource);
+        }
+
+        private static RuntimeWorkspaceCompiler Host(string folder, AuiRuntimeTarget target)
+            => new RuntimeWorkspaceCompiler(Path.Combine(Root, "RuntimeSamples", folder),
+                Path.Combine(Root, "RuntimeHost", folder), target);
+
+        public static IEnumerable<TestCaseData> RuntimeSources()
+        {
+            foreach (var folder in new[] { "Managed", "Udon" })
+            {
+                var target = folder == "Managed" ? AuiRuntimeTarget.Managed : AuiRuntimeTarget.Udon;
+                string root = Path.Combine(Root, "RuntimeSamples", folder);
+                var paths = Directory.GetFiles(root, "*.aui", SearchOption.AllDirectories)
+                    .OrderBy(p => p, StringComparer.Ordinal).ToArray();
+                if (paths.Length == 0) throw new InvalidOperationException("Missing runtime sample sources: " + root);
+                foreach (string file in paths)
+                    yield return new TestCaseData(folder, target, file)
+                        .SetName("RuntimeSample_" + folder + "_" + Path.GetFileNameWithoutExtension(file));
+            }
+        }
+
+        [TestCaseSource(nameof(RuntimeSources))]
+        public void RuntimeSampleCompilesWithWorkspace(string folder, AuiRuntimeTarget target, string file)
+        {
+            var host = Host(folder, target);
+            Assert.IsFalse(host.Diagnostics.HasErrors, string.Join("\n", host.Diagnostics.Items));
+            var result = host.Compile(file);
+            Assert.IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics.Items.Where(d => d.Severity == AuiSeverity.Error)));
+            Assert.IsNotEmpty(result.GeneratedSource);
+            foreach (var nested in result.Info.NestedViews)
+            {
+                Assert.IsNotNull(nested.ChildInfo, "Unresolved typed child " + nested.ViewName);
+                StringAssert.Contains(nested.FieldName, result.GeneratedSource);
+            }
+            Assert.AreEqual(result.GeneratedSource, host.Compile(file).GeneratedSource);
         }
 
         [TestCase(true, AuiRuntimeTarget.Managed)]

@@ -26,9 +26,18 @@ cd com.declarative.ugui
 dotnet run --project Tools~/compiler-cli/DuiCompiler.csproj -- Samples~/Native/AudioBrowser.aui Samples~/Native/SettingsPanel.aui
 ```
 
+For a typed runtime view, use the same compiler with the real workspace, runtime package theme, languages, icon names and nested component declarations (no Unity required):
+
+```sh
+# From the repository root
+dotnet run --project "com.declarative.ugui/Tools~/compiler-cli/DuiCompiler.csproj" -- --runtime managed "com.declarative.ugui.managed/Samples~/Demo" com.declarative.ugui.managed "com.declarative.ugui.managed/Samples~/Demo/ManagedAudioRack.aui"
+```
+
+Use `udon` and the VRChat package for UdonSharp source generation. This uses approximate text measurements, not Unity/TMP or imported texture dimensions. It reports unresolved nested views, icons, translation keys and duplicate view names instead of compiling in an empty workspace.
+
 ### Automated source gates
 
-The [Source validation workflow](../../../.github/workflows/source-validation.yml) runs on pushes and pull requests. It builds the actual compiler CLI and executes the existing portable NUnit fixtures, every native example/advanced template, and the Signal listening desk through both code-generation targets, on Linux and Windows using .NET 8. It also checks synchronized package versions, documentation and the canonical managed projection. No Unity license is needed.
+The [Source validation workflow](../../../.github/workflows/source-validation.yml) runs on pushes and pull requests. It builds the actual compiler CLI and executes the existing portable NUnit fixtures, every native example/advanced template, and every shipped managed and VRChat gallery view through its actual workspace, including nested components and the Signal listening desk, on Linux and Windows using .NET 8. It also checks synchronized package versions, documentation and the canonical managed projection. No Unity license is needed.
 
 Run the same checks locally from the repository root:
 

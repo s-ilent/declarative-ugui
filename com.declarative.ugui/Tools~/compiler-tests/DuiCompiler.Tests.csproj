@@ -32,7 +32,18 @@
     <None Update="../../Tests/Editor/Golden/Demo.g.cs.txt" Link="Tests/Editor/Golden/Demo.g.cs.txt" />
     <None Include="../../Samples~/Native/**/*.aui;../../Samples~/Native/**/*.auis" Link="Samples~/Native/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Samples~/Presentation/**/*.aui;../../Samples~/Presentation/**/*.aui.txt;../../Samples~/Presentation/**/*.auis" Link="Samples~/Presentation/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../com.declarative.ugui.managed/Samples~/Demo/ManagedSignalDeskDemo.aui;../../../com.declarative.ugui.managed/Samples~/Demo/Showcase.auis" Link="RuntimeSamples/Managed/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/SignalDeskDemo.aui;../../../com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/Showcase.auis" Link="RuntimeSamples/Udon/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/Samples~/Demo/lang/*.json" Link="RuntimeSamples/Udon/lang/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Preserve real workspace paths and language assets for nested-view compilation. -->
+    <None Include="../../../com.declarative.ugui.managed/Samples~/Demo/**/*.aui;../../../com.declarative.ugui.managed/Samples~/Demo/**/*.auis" Link="RuntimeSamples/Managed/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/Samples~/Demo/**/*.aui;../../../com.declarative.ugui.vrchat/Samples~/Demo/**/*.auis" Link="RuntimeSamples/Udon/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.managed/Theme/*.auis" Link="RuntimeHost/Managed/Theme/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.managed/Icons/*.svg" Link="RuntimeHost/Managed/Icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.managed/lang/*.json" Link="RuntimeHost/Managed/lang/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.managed/Runtime/Views/**/*.aui" Link="RuntimeHost/Managed/Runtime/Views/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/Theme/*.auis" Link="RuntimeHost/Udon/Theme/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/Icons/*.svg" Link="RuntimeHost/Udon/Icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/lang/*.json" Link="RuntimeHost/Udon/lang/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/Runtime/Views/**/*.aui" Link="RuntimeHost/Udon/Runtime/Views/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../compiler-cli/RuntimeWorkspaceCompiler.cs" Link="RuntimeWorkspaceCompiler.cs" />
   </ItemGroup>
 </Project>
