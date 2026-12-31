@@ -24,6 +24,11 @@ namespace Armagan.AUI.Core
         private readonly AuiLayoutContext _ctx;
         private readonly AuiDiagnosticBag _d;
         private AuiLayoutNode[] _out;
+        // The widest translation, per-language sizes and container label passes
+        // often request identical metrics. Keep the exact inputs, including node
+        // and resolved style identity, so rich text/font faces cannot alias.
+        private readonly Dictionary<(AuiNode node,AuiResolvedStyle style,string text,float size,int weight,float maxWidth,bool wrap),(float width,float height)> _metrics =
+            new Dictionary<(AuiNode,AuiResolvedStyle,string,float,int,float,bool),(float,float)>();
 
         public AuiLayoutSolver(AuiMarkupDocument doc, AuiResolvedStyle[] styles, AuiViewInfo info, AuiLayoutContext ctx, AuiDiagnosticBag diagnostics)
         {
@@ -40,12 +45,17 @@ namespace Armagan.AUI.Core
             for (int i = 0; i < _doc.Nodes.Count; i++) _out[i] = new AuiLayoutNode { Node = _doc.Nodes[i] };
             if (_doc.Root == null) return _out;
 
-            Measure(_doc.Root, _info != null && _info.Width > 0 ? _info.Width : 0);
-            AuiLayoutNode root = _out[_doc.Root.Index];
-            float w = _info != null && _info.Width > 0 ? _info.Width : root.IntrinsicW;
-            float h = _info != null && _info.Height > 0 ? _info.Height : root.IntrinsicH;
-            Layout(_doc.Root, new AuiRect(0, 0, w, h), new AuiRect(0, 0, w, h));
-            return _out;
+            _metrics.Clear();
+            try
+            {
+                Measure(_doc.Root, _info != null && _info.Width > 0 ? _info.Width : 0);
+                AuiLayoutNode root = _out[_doc.Root.Index];
+                float w = _info != null && _info.Width > 0 ? _info.Width : root.IntrinsicW;
+                float h = _info != null && _info.Height > 0 ? _info.Height : root.IntrinsicH;
+                Layout(_doc.Root, new AuiRect(0, 0, w, h), new AuiRect(0, 0, w, h));
+                return _out;
+            }
+            finally { _metrics.Clear(); }
         }
 
         // ---------------------------------------------------------------- helpers
@@ -255,8 +265,14 @@ namespace Armagan.AUI.Core
 
         private void MeasureStyled(AuiNode n, AuiResolvedStyle s, string text, float size, int weight, float maxWidth, bool wrap, out float width, out float height)
         {
+            var key = (n,s,text,size,weight,maxWidth,wrap);
+            if (_metrics.TryGetValue(key,out var cached))
+            {
+                width=cached.width; height=cached.height; return;
+            }
             if (_ctx.Measurer is IAuiStyledTextMeasurer styled) styled.Measure(n, s, text, size, weight, maxWidth, wrap, out width, out height);
             else _ctx.Measurer.Measure(text, size, weight, maxWidth, wrap, out width, out height);
+            _metrics.Add(key,(width,height));
         }
 
         private void MeasureText(AuiNode n, AuiResolvedStyle s, AuiLayoutNode ln, float availW, out float w, out float h, ref bool contentSized)

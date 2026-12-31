@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Avoid duplicate text metric calls in the shared layout solver, preserving exact per-node/style/text/width inputs and per-language results. Defer native baked authoring geometry until the final TMP measurer is available, avoiding an approximate solve and a second parse/cascade/analyze pass. Add portable call-count and deferred/eager layout parity tests.
+
 - Native editor performance: collect dependency classifications from one expanded document, deduplicate repeated background lookups and cache typography path/asset resolution within the import. Retain missing-source tracking and public dependency enumeration; add a Unity regression fixture.
 
 - Extend the standalone compiler with an explicit typed runtime workspace mode. Validate every shipped managed and VRChat gallery view using package themes, languages, icon names and nested-view declarations; retain deterministic generated-source checks.

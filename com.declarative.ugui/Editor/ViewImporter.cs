@@ -14,7 +14,7 @@ namespace DeclarativeUGUI.Editor
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
     public enum AuiRuntimeIntegration { Auto = 0, VRChat = 1, Managed = 2 }
 
-    [ScriptedImporter(56,"aui", 100)]
+    [ScriptedImporter(57,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -65,7 +65,7 @@ namespace DeclarativeUGUI.Editor
                 }
                 else
                 {
-                var r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source);
+                var r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source,deferLayout:true);
                 // Register dependencies even on failure so missing/repaired inputs trigger another import.
                 var dependencies=AuthoringCompiler.CollectDependencies(ctx.assetPath,r,defaultFont);
                 metadata.dependencies=dependencies.Sources.Where(dep=>dep!=ctx.assetPath)

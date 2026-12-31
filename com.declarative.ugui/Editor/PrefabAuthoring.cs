@@ -27,7 +27,7 @@ namespace DeclarativeUGUI.Editor
         static AuiCompileResult Compile(string path,TMP_FontAsset font)
         {
             var text=AuthoringCompiler.ReadSource(path);
-            var r=FinishCompile(path,text,AuthoringCompiler.Compile(path,text),font);
+            var r=FinishCompile(path,text,AuthoringCompiler.Compile(path,text,deferLayout:true),font);
             if(r.HasErrors)throw new InvalidOperationException(string.Join("\n",r.Diagnostics.Items.Select(d=>d.ToString())));
             return r;
         }
@@ -36,8 +36,18 @@ namespace DeclarativeUGUI.Editor
             AuthoringCompiler.ValidateAssets(path,r,font);
             if(!r.HasErrors && r.Doc.Root.Get("backend")=="baked")
             {
-                using(var metrics=new TmpMetrics(path,r,font,true))r=AuthoringCompiler.Compile(path,text,metrics);
-                AuthoringCompiler.ValidateAssets(path,r,font);
+                using(var metrics=new TmpMetrics(path,r,font,true))
+                {
+                    // The importer deferred the approximate solve; complete the same
+                    // resolved tree with real TMP metrics. Keep the fallback for callers
+                    // that explicitly supplied an already-solved result.
+                    if(r.Layout==null)AuiCompiler.CompleteAuthoringLayout(r,metrics);
+                    else
+                    {
+                        r=AuthoringCompiler.Compile(path,text,metrics);
+                        AuthoringCompiler.ValidateAssets(path,r,font);
+                    }
+                }
             }
             return r;
         }

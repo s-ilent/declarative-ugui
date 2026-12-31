@@ -47,10 +47,10 @@ namespace DeclarativeUGUI.Editor
             return null;
         }
         public static string ReadSource(string path) => Read(Path.Combine(ProjectRoot,path)) ?? throw new FileNotFoundException("Cannot read view source",path);
-        public static AuiCompileResult Compile(string path, string text, IAuiTextMeasurer measurer = null)
+        public static AuiCompileResult Compile(string path, string text, IAuiTextMeasurer measurer = null,bool deferLayout=false)
         {
             string absolute = Path.Combine(ProjectRoot, path);
-            return AuiCompiler.Compile(text, absolute, new AuiCompileOptions { AuthoringOnly = true, ReadFile = Read, Measurer = measurer });
+            return AuiCompiler.Compile(text, absolute, new AuiCompileOptions { AuthoringOnly = true, ReadFile = Read, Measurer = measurer, DeferAuthoringLayout=deferLayout });
         }
         // Source-only discovery: Unity's scheduling callback cannot load imported objects.
         public static IEnumerable<string> EarlyArtifactDependencies(string path,string text)

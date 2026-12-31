@@ -52,7 +52,7 @@ The test project links the existing tests rather than maintaining a second compi
 
 ### Import performance
 
-Native imports collect source paths, explicit artifacts and early scheduling prerequisites in one snapshot of the expanded document. Repeated sprite references and typography asset lookups are cached only within that import or writer instance; missing dependencies remain registered. Compare a clean import and a forced reimport of the same sample in the same Unity project using the inspector's last import time.
+Native imports collect source paths, explicit artifacts and early scheduling prerequisites in one snapshot of the expanded document. Repeated sprite references and typography asset lookups are cached only within that import or writer instance; missing dependencies remain registered. Baked editor-only imports now defer geometry until real TMP metrics are available, so the same expanded and resolved tree is solved once rather than compiling it again. The shared layout solver also memoizes exact text requests within a solve, including per-language label measurements; the cache is discarded between solves. Compare a clean import and a forced reimport of the same sample in the same Unity project using the inspector's last import time.
 
 ### Licensed Unity qualification
 

@@ -23,6 +23,70 @@ namespace Armagan.AUI.Tests
             }
         }
 
+        private sealed class CountingStyledMeasurer : IAuiStyledTextMeasurer
+        {
+            public int Calls;
+            public float Scale=1;
+            public void Measure(string text,float size,int weight,float maxWidth,bool wrap,out float width,out float height)
+                => new StubMeasurer().Measure(text,size,weight,maxWidth,wrap,out width,out height);
+            public void Measure(AuiNode node,AuiResolvedStyle style,string text,float size,int weight,float maxWidth,bool wrap,out float width,out float height)
+            {
+                Calls++;
+                Measure(text,size,weight,maxWidth,wrap,out width,out height);
+                // Identical strings on different nodes need not have identical metrics.
+                width*=Scale*(node.Id=="other"?2:1);
+            }
+        }
+
+        [Test]
+        public void SolveReusesExactMetricsButNeverAcrossNodesOrSolves()
+        {
+            const string markup="<view name=\"V\" width=\"300\" height=\"300\"><text id=\"a\" key=\"k\"/><text id=\"other\" key=\"k\"/><button id=\"b\" key=\"k\"/></view>";
+            var doc=AuiParser.Parse(markup,"V.aui");
+            var bag=new AuiDiagnosticBag("V.aui");
+            var styles=new AuiStyleResolver(new List<AuiStyleSheet>()).Resolve(doc,bag);
+            var info=AuiAnalyzer.Analyze(doc,new AuiAnalysisContext(),bag);
+            var metrics=new CountingStyledMeasurer();
+            var ctx=new AuiLayoutContext { Measurer=metrics,LanguageCount=3,
+                Translations=_=>new[]{"Hi","Longer","Hi"},
+                TranslationAt=(_,i)=>i==1?"Longer":"Hi" };
+            var solver=new AuiLayoutSolver(doc,styles,info,ctx,bag);
+            var layout=solver.Solve();
+            Assert.IsFalse(bag.HasErrors,string.Join("\n",bag.Items));
+            Assert.AreEqual(6,metrics.Calls,"Two unique strings for each of three independent nodes.");
+            CollectionAssert.AreEqual(new[]{14f,38f,14f},ById(layout,doc,"a").LangW);
+            CollectionAssert.AreEqual(new[]{26f,74f,26f},ById(layout,doc,"other").LangW);
+            CollectionAssert.AreEqual(new[]{14f,38f,14f},ById(layout,doc,"b").ContentW);
+            metrics.Scale=2;
+            var again=solver.Solve();
+            Assert.AreEqual(12,metrics.Calls,"A new solve must observe changed host metrics.");
+            CollectionAssert.AreEqual(new[]{26f,74f,26f},ById(again,doc,"a").LangW);
+        }
+
+        [Test]
+        public void DeferredAuthoringLayoutUsesFinalMetricsAndMatchesEagerCompile()
+        {
+            const string markup="<view name=\"V\" id=\"root\" backend=\"baked\" width=\"200\" height=\"160\"><text id=\"a\" wrap=\"true\" style=\"width: 60\">abcdefghijklmnopqrst</text><button id=\"b\">Go</button></view>";
+            var deferred=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions { AuthoringOnly=true,DeferAuthoringLayout=true,ReadFile=_=>null });
+            Assert.IsFalse(deferred.HasErrors,string.Join("\n",deferred.Diagnostics.Items));
+            Assert.IsNull(deferred.Layout);
+            var originalDoc=deferred.Doc;
+            var originalStyles=deferred.Styles;
+            var metrics=new CountingStyledMeasurer();
+            AuiCompiler.CompleteAuthoringLayout(deferred,metrics);
+            Assert.AreSame(originalDoc,deferred.Doc);
+            Assert.AreSame(originalStyles,deferred.Styles);
+            Assert.Greater(metrics.Calls,0);
+            var eager=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions { AuthoringOnly=true,Measurer=new CountingStyledMeasurer(),ReadFile=_=>null });
+            Assert.IsFalse(eager.HasErrors,string.Join("\n",eager.Diagnostics.Items));
+            CollectionAssert.AreEqual(eager.Layout.Select(l=>l.Local.ToString()),deferred.Layout.Select(l=>l.Local.ToString()));
+            CollectionAssert.AreEqual(eager.Layout.Select(l=>l.IntrinsicH),deferred.Layout.Select(l=>l.IntrinsicH));
+            CollectionAssert.AreEqual(eager.Diagnostics.Items.Select(d=>d.ToString()),deferred.Diagnostics.Items.Select(d=>d.ToString()));
+            int calls=metrics.Calls;
+            AuiCompiler.CompleteAuthoringLayout(deferred,metrics);
+            Assert.AreEqual(calls,metrics.Calls,"Do not solve a completed result twice.");
+        }
+
         private static AuiLayoutNode[] Solve(string markup, string sheet, out AuiMarkupDocument doc, out AuiDiagnosticBag bag, Dictionary<string, string[]> translations = null)
         {
             doc = AuiParser.Parse(markup, "V.aui");

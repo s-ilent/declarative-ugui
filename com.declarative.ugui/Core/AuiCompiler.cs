@@ -9,6 +9,8 @@ namespace Armagan.AUI.Core
     {
         // Modified for Declarative uGUI: do not generate Udon code for editor-only hosts.
         public bool AuthoringOnly;
+        /// <summary>Editor-only: defer baked geometry until the host has validated assets and supplied final text metrics.</summary>
+        public bool DeferAuthoringLayout;
         public AuiRuntimeTarget RuntimeTarget;
         public AuiStyleSheet Theme;
         /// <summary>Reads a file by absolute path; null = File.ReadAllText. Hosts use it to record dependencies.</summary>
@@ -127,9 +129,8 @@ namespace Armagan.AUI.Core
             if (opt.AuthoringOnly)
             {
                 NativeAuthoring.Validate(r);
-                if (!r.HasErrors && r.Doc.Root.Get("backend") == "baked")
-                    r.Layout = new AuiLayoutSolver(r.Doc, r.Styles, r.Info, new AuiLayoutContext
-                    { Measurer = opt.Measurer ?? new AuiApproxTextMeasurer(), ImageSize = opt.ImageSize }, r.Diagnostics).Solve();
+                if (!opt.DeferAuthoringLayout)
+                    CompleteAuthoringLayout(r,opt.Measurer,opt.ImageSize);
                 r.GeneratedSource = "// Editor-only authoring: no generated runtime code.\n";
                 return r;
             }
@@ -161,6 +162,16 @@ namespace Armagan.AUI.Core
             r.Hash = ComputeHash(r, unhashed);
             r.GeneratedSource = AuiCodegen.WithHeaderHash(unhashed, Sha1(unhashed));
             return r;
+        }
+
+        /// <summary>Finish a deferred editor-only baked compile without parsing, resolving
+        /// or analyzing a second time. Diagnostics from the final solve are appended once.
+        /// A native-flow view deliberately has no baked geometry.</summary>
+        public static void CompleteAuthoringLayout(AuiCompileResult r,IAuiTextMeasurer measurer=null,AuiImageSizeLookup imageSize=null)
+        {
+            if (r==null||r.HasErrors||r.Doc?.Root==null||r.Doc.Root.Get("backend")!="baked"||r.Layout!=null)return;
+            r.Layout=new AuiLayoutSolver(r.Doc,r.Styles,r.Info,new AuiLayoutContext
+                { Measurer=measurer??new AuiApproxTextMeasurer(),ImageSize=imageSize },r.Diagnostics).Solve();
         }
 
         /// <summary>
