@@ -1,4 +1,4 @@
-<view name="AnimatedDisclosureGuide" id="root" width="740" height="540" style="padding: 20; gap: 12; align: stretch; color: #E5F1FA; background: linear-gradient(135deg, #182A3B, #324D63); border-radius: 0">
+<view name="DisclosureGuide" id="root" width="740" height="540" style="padding: 20; gap: 12; align: stretch; color: #E5F1FA; background: linear-gradient(135deg, #182A3B, #324D63); border-radius: 0">
   <style>
     .title { font-size: 24; font-weight: 700; }
     .hint { font-size: 13; color: #BBD3E5; }

@@ -334,7 +334,10 @@ namespace Armagan.AUI.Core
                 }
                 if(sdf)
                 {
-                    if((!Supports(n)&&!(authoringOnly&&n.Tag=="modal"))||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle"&&n.Tag!="select"&&n.Tag!="input")Error("Procedural chrome requires a supported panel or native authoring control.");
+                    // The typed native runtime's modal builder uses the same SDF
+                    // background path as panels, including its separate raycast scrim.
+                    bool nativeModal=n.Tag=="modal"&&(authoringOnly||r.Doc.Root.Get("backend")=="native");
+                    if((!Supports(n)&&!nativeModal)||IsNativeControl(n)&&!authoringOnly&&n.Tag!="slider"&&n.Tag!="progress"&&n.Tag!="toggle"&&n.Tag!="select"&&n.Tag!="input")Error("Procedural chrome requires a supported panel or native authoring control.");
                     if(n.Tag=="slider"&&s.Has("box-shadow")&&TryShadows(s.Get("box-shadow"),out var trackShadows)&&trackShadows.Any(sh=>!sh.Inset&&sh.Color.A>0))
                         Error("A slider track supports inset shadows only; wrap in a panel for exterior shadows.");
                     if(bg.Sprite!=null||bg.HasMaterial||n.HasAttribute("material"))Error("Procedural and sprite/custom-material backgrounds are separate paths; wrap the material/image in a styled panel.");

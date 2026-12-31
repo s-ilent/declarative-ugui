@@ -39,7 +39,7 @@ node "com.declarative.ugui.managed/Tools~/sync-runtime.mjs" --check
 dotnet test "com.declarative.ugui/Tools~/compiler-tests/DuiCompiler.Tests.csproj" -c Release
 ```
 
-The test project links the existing tests rather than maintaining a second compiler implementation. The checked-in upstream golden code is intentionally not regenerated automatically; a mismatch fails the test and saves actual generated output for review. GitHub Actions retains TRX reports and any generated-code differences, including on failed runs. A green source gate does not qualify Unity object import, graphics or runtime behavior.
+The test project links the existing tests rather than maintaining a second compiler implementation. The reviewed golden code (derived from the upstream fixture) is intentionally not regenerated automatically; a mismatch fails the test and saves actual generated output for review. GitHub Actions retains TRX reports and any generated-code differences, including on failed runs. A green source gate does not qualify Unity object import, graphics or runtime behavior.
 
 ### Licensed Unity qualification
 

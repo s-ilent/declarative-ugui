@@ -67,7 +67,7 @@ namespace Armagan.AUI.Generated
                 SetEnabledElem(4, !_busy);
             }
         }
-        private int _page = 0;
+        private int _page = 1;
         public int Page
         {
             get { return _page; }
@@ -154,7 +154,7 @@ namespace Armagan.AUI.Generated
         public const int MAIN_FIRST = 0;
         public const int MAIN_SECOND = 1;
         public int GetMainPage() { return GetPage(0); }
-        public void SelectMainPage(int page) { SelectPage(0, page, false); }
+        public void SelectMainPage(int page) { if (page >= 0 && page < 2) Page = page; }
 
         protected override void _OnPageChanged(int group, int page)
         {
@@ -202,12 +202,12 @@ namespace Armagan.AUI.Generated
             base._Retranslate();
             Render_2();
             Render_25();
-            RenderInput(28, _nick);
         }
 
         protected override void _AfterStart()
         {
             if (childLanguagePickerLp != null) childLanguagePickerLp.EnsureStarted();
+            Page = _page;
             Render_3();
             if (elemSliders[25] != null) _volume = elemSliders[25].value;
             Render_25();

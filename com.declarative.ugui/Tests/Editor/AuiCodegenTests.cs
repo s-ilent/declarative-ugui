@@ -255,7 +255,7 @@ namespace Armagan.AUI.Tests
             string dir = Path.Combine(TestPaths.PackageRoot, "Tests/Editor/Golden");
             string path = Path.Combine(dir, "Demo.g.cs.txt");
             // Declarative uGUI: leave installed fixtures immutable; write review output to the project Temp folder.
-            Assert.IsTrue(File.Exists(path), "Missing upstream golden fixture: " + path);
+            Assert.IsTrue(File.Exists(path), "Missing reviewed golden fixture: " + path);
             string expected = File.ReadAllText(path).Replace("\r\n", "\n");
             string actual = src.Replace("\r\n", "\n");
             if (expected != actual)
@@ -269,7 +269,7 @@ namespace Armagan.AUI.Tests
                 Directory.CreateDirectory(outputDir);
                 string actualPath = Path.Combine(outputDir, "Demo.g.cs.actual.txt");
                 File.WriteAllText(actualPath, src);
-                Assert.Fail("Generated code differs from the upstream golden fixture. Review " + actualPath);
+                Assert.Fail("Generated code differs from the reviewed golden fixture. Review " + actualPath);
             }
         }
 

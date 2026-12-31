@@ -63,7 +63,8 @@ namespace Armagan.AUI.Tests
                 "<panel style=\"height: 160; align: stretch\"><tabs id=\"nav\" for=\"pages\" style=\"height: 32\">" +
                 "<tab id=\"firstTab\" page=\"first\">{caption}</tab><tab id=\"secondTab\" page=\"second\">Details</tab></tabs>" +
                 "<pages id=\"pages\" default=\"second\" style=\"grow: 1\"><page id=\"first\"><text id=\"browseCopy\">Browse</text></page>" +
-                "<page id=\"second\" initial-focus=\"play\"><button id=\"play\">Play</button></page></pages></panel></component>" +
+                "<page id=\"second\"" + (authoringOnly ? " initial-focus=\"play\"" : "") +
+                "><button id=\"play\">Play</button></page></pages></panel></component>" +
                 "<Library id=\"left\" caption=\"Albums\"/><Library id=\"right\" caption=\"Radio\"/></view>",
                 authoringOnly: authoringOnly);
             Assert.IsFalse(r.HasErrors, string.Join("\n", r.Diagnostics.Items));
@@ -72,7 +73,8 @@ namespace Armagan.AUI.Tests
                 Assert.AreEqual(id + "_pages", r.Doc.FindById(id + "_nav").Get("for"));
                 Assert.AreEqual(id + "_first", r.Doc.FindById(id + "_firstTab").Get("page"));
                 Assert.AreEqual(id + "_second", r.Doc.FindById(id + "_pages").Get("default"));
-                Assert.AreEqual(id + "_play", r.Doc.FindById(id + "_second").Get("initial-focus"));
+                // Focus is a native-only presentation action, not a typed-runtime feature.
+                Assert.AreEqual(authoringOnly ? id + "_play" : null, r.Doc.FindById(id + "_second").Get("initial-focus"));
                 Assert.AreEqual(1, r.Info.PageGroups.Single(g => g.Id == id + "_pages").DefaultIndex);
             }
         }

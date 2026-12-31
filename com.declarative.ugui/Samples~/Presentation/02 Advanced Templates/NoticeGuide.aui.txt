@@ -1,4 +1,4 @@
-<view name="TimedNoticeGuide" id="root" width="760" height="510" style="padding: 20; gap: 12; align: stretch; background: linear-gradient(135deg, #182B3C, #324C62); border-radius: 0; color: #E6F2FA">
+<view name="NoticeGuide" id="root" width="760" height="510" style="padding: 20; gap: 12; align: stretch; background: linear-gradient(135deg, #182B3C, #324C62); border-radius: 0; color: #E6F2FA">
   <style>
     .title { font-size: 24; font-weight: 700; }
     .hint { font-size: 14; color: #BCD3E4; }
