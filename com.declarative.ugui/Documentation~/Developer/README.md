@@ -26,6 +26,30 @@ cd com.declarative.ugui
 dotnet run --project Tools~/compiler-cli/DuiCompiler.csproj -- Samples~/Native/AudioBrowser.aui Samples~/Native/SettingsPanel.aui
 ```
 
-This is not a Unity import or runtime test. In a licensed Unity 2022.3 project, import the samples, add the relevant packages to the project's `testables` and run Unity Test Framework Edit Mode/Play Mode suites. Check actual rendering, resizing, interactions, imported object identity and references. Test UdonSharp serialization and real VRChat separately. Do not claim qualification from test source alone.
+### Automated source gates
+
+The [Source validation workflow](../../../.github/workflows/source-validation.yml) runs on pushes and pull requests. It builds the actual compiler CLI and executes the existing portable NUnit fixtures, every native example/advanced template, and the Signal listening desk through both code-generation targets, on Linux and Windows using .NET 8. It also checks synchronized package versions, documentation and the canonical managed projection. No Unity license is needed.
+
+Run the same checks locally from the repository root:
+
+```sh
+node --test "com.declarative.ugui/Tools~/validation/check-release.test.mjs"
+node "com.declarative.ugui/Tools~/validation/check-release.mjs"
+node "com.declarative.ugui.managed/Tools~/sync-runtime.mjs" --check
+dotnet test "com.declarative.ugui/Tools~/compiler-tests/DuiCompiler.Tests.csproj" -c Release
+```
+
+The test project links the existing tests rather than maintaining a second compiler implementation. The checked-in upstream golden code is intentionally not regenerated automatically; a mismatch fails the test and saves actual generated output for review. GitHub Actions retains TRX reports and any generated-code differences, including on failed runs. A green source gate does not qualify Unity object import, graphics or runtime behavior.
+
+### Licensed Unity qualification
+
+Use separate Unity 2022.3 test projects for base-only, managed/LitMotion and VRChat configurations, with the packages under test installed from the same commit. Import TMP Essential Resources and add the relevant package names to `Packages/manifest.json` under `testables`. Close the Editor before invoking batch tests. For example, from the repository root:
+
+```sh
+node "com.declarative.ugui/Tools~/validation/run-unity-tests.mjs" "<Unity executable>" "<test project>" EditMode
+node "com.declarative.ugui/Tools~/validation/run-unity-tests.mjs" "<Unity executable>" "<managed test project>" both
+```
+
+The runner preserves Unity XML and logs under the test project's Logs/DuiTests directory (or a new explicit results folder), rejects failed/empty results and never modifies the package manifest or license. Run EditMode for a base-only or VRChat import project; run PlayMode too where runtime test assemblies are installed. Do not use a production world as the disposable test project. Actual TMP rendering, resizing, first-time sample import, interactions, imported object identity and UdonSharp preparation still require the checks in [Validation](../VALIDATION.md); real VRChat client interaction remains separate. No cloud Unity runner or license is configured by this repository.
 
 Use a single coordinated version for all four packages; preserve dependency pins, provenance, and user-owned sample copies. Keep historical validation receipts and implementation discussions here, not in the user README. User-facing docs should explain how to accomplish a task with the current release.

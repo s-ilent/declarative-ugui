@@ -339,12 +339,17 @@ namespace Armagan.AUI.Tests
         {
             get
             {
+#if DUI_STANDALONE_TESTS
+                // Fixtures are copied by the standalone test project.
+                return System.AppContext.BaseDirectory;
+#else
                 // Declarative uGUI: resolve the installed package in both embedded and cached UPM layouts.
                 var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
                     "Packages/com.declarative.ugui/package.json");
                 if (package == null)
                     throw new System.InvalidOperationException("Cannot locate com.declarative.ugui.");
                 return package.resolvedPath;
+#endif
             }
         }
     }

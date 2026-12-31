@@ -1,0 +1,54 @@
+name: Source validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    name: Package versions and managed projection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test the release validator
+        run: node --test "com.declarative.ugui/Tools~/validation/check-release.test.mjs"
+      - name: Check coordinated package release
+        run: node "com.declarative.ugui/Tools~/validation/check-release.mjs"
+      - name: Check canonical runtime projection (no writes)
+        run: node "com.declarative.ugui.managed/Tools~/sync-runtime.mjs" --check
+
+  compiler:
+    name: Shared compiler (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      DUI_TEST_ARTIFACTS: ${{ github.workspace }}/.ci-results/compiler
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build the standalone CLI
+        run: dotnet build "com.declarative.ugui/Tools~/compiler-cli/DuiCompiler.csproj" --configuration Release
+      - name: Execute compiler, codegen and sample regressions
+        run: dotnet test "com.declarative.ugui/Tools~/compiler-tests/DuiCompiler.Tests.csproj" --configuration Release --logger "trx;LogFileName=compiler.trx" --results-directory ".ci-results/compiler"
+      - name: Retain test receipts and generated-code differences
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-results-${{ matrix.os }}
+          path: .ci-results/compiler/
+          if-no-files-found: warn

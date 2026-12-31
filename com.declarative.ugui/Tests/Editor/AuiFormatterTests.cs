@@ -189,7 +189,7 @@ namespace Armagan.AUI.Tests
             string once = AuiFormatter.FormatMarkup(AuiCodegenTests.Demo);
             Assert.IsNotNull(once);
             Assert.AreEqual(once, AuiFormatter.FormatMarkup(once));
-            string sheet = AuiFormatter.FormatSheet(System.IO.File.ReadAllText(System.IO.Path.Combine(TestPaths.PackageRoot, "Theme/Default.auis")));
+            string sheet = AuiFormatter.FormatSheet(System.IO.File.ReadAllText(System.IO.Path.Combine(TestPaths.PackageRoot, "Tests/Editor/Fixtures~/Default.auis")));
             Assert.IsNotNull(sheet);
             Assert.AreEqual(sheet, AuiFormatter.FormatSheet(sheet));
         }

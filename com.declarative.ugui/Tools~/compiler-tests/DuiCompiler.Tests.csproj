@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+    <DefineConstants>$(DefineConstants);DUI_STANDALONE_TESTS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <Compile Include="../../Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Compile the actual Unity-independent test fixtures, not copies. -->
+    <Compile Include="../../Tests/Editor/AuiAnalyzerTests.cs" Link="Tests/AuiAnalyzerTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiCodegenTests.cs" Link="Tests/AuiCodegenTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiComponentTests.cs" Link="Tests/AuiComponentTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiCreateTests.cs" Link="Tests/AuiCreateTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiFormatterTests.cs" Link="Tests/AuiFormatterTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiI18nTests.cs" Link="Tests/AuiI18nTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiLayoutTests.cs" Link="Tests/AuiLayoutTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiParserTests.cs" Link="Tests/AuiParserTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiRegressionTests.cs" Link="Tests/AuiRegressionTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiRtlTests.cs" Link="Tests/AuiRtlTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiRuleTableTests.cs" Link="Tests/AuiRuleTableTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiStyleTests.cs" Link="Tests/AuiStyleTests.cs" />
+    <Compile Include="../../Tests/Editor/AuiUtilityTests.cs" Link="Tests/AuiUtilityTests.cs" />
+    <Compile Include="../../Tests/Editor/ManagedCodegenTests.cs" Link="Tests/ManagedCodegenTests.cs" />
+    <None Include="../../Tests/Editor/Fixtures~/**/*;../../Tests/Editor/Golden/*.txt" Exclude="**/*.meta" Link="Tests/Editor/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Explicit links preserve the directories the existing tests resolve. -->
+    <None Update="../../Tests/Editor/Fixtures~/Default.auis" Link="Tests/Editor/Fixtures~/Default.auis" />
+    <None Update="../../Tests/Editor/Golden/Demo.g.cs.txt" Link="Tests/Editor/Golden/Demo.g.cs.txt" />
+    <None Include="../../Samples~/Native/**/*.aui;../../Samples~/Native/**/*.auis" Link="Samples~/Native/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Samples~/Presentation/**/*.aui;../../Samples~/Presentation/**/*.aui.txt;../../Samples~/Presentation/**/*.auis" Link="Samples~/Presentation/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.managed/Samples~/Demo/ManagedSignalDeskDemo.aui;../../../com.declarative.ugui.managed/Samples~/Demo/Showcase.auis" Link="RuntimeSamples/Managed/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/SignalDeskDemo.aui;../../../com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/Showcase.auis" Link="RuntimeSamples/Udon/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

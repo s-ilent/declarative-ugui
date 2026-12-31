@@ -1,5 +1,10 @@
 # Validation status
 
+## Automated source validation
+
+The repository now has separate GitHub Actions jobs for the portable compiler/sample suite (Linux and Windows) and the Node-based release/projection checks. See [developer instructions](Developer/README.md) for the local commands and licensed Unity batch runner. The source workflow is a regression gate, not a claim of successful Unity import or runtime execution. Inspect the actual run result and retained TRX output for the specific commit.
+
+
 ## 0.4.0 qualification checklist
 
 The 0.4.1 importer patch additionally requires a clean first refresh of both sample folders, with anonymous select options, feathered backdrops, nested StatusChip prefab, GuideClick audio and completed Animator modal controllers. Verify that unused fallback chrome/TMP artifact diagnostics no longer flood the Console. Do not force a second import before checking the first result.

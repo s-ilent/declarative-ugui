@@ -15,8 +15,8 @@ namespace Armagan.AUI.Tests
     {
         private static string Theme()
         {
-            string path = Path.Combine(TestPaths.PackageRoot, "Theme/Default.auis");
-            return File.Exists(path) ? File.ReadAllText(path) : "";
+            string path = Path.Combine(TestPaths.PackageRoot, "Tests/Editor/Fixtures~/Default.auis");
+            return File.ReadAllText(path);
         }
 
         private static AuiCompileResult Compile(string markup, string sheet)

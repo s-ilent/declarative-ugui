@@ -260,7 +260,12 @@ namespace Armagan.AUI.Tests
             string actual = src.Replace("\r\n", "\n");
             if (expected != actual)
             {
+#if DUI_STANDALONE_TESTS
+                string outputDir = System.Environment.GetEnvironmentVariable("DUI_TEST_ARTIFACTS")
+                    ?? TestContext.CurrentContext.WorkDirectory;
+#else
                 string outputDir = Path.Combine(UnityEngine.Application.dataPath, "../Temp/DeclarativeUGUI");
+#endif
                 Directory.CreateDirectory(outputDir);
                 string actualPath = Path.Combine(outputDir, "Demo.g.cs.actual.txt");
                 File.WriteAllText(actualPath, src);

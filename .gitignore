@@ -141,5 +141,6 @@ crashlytics-build.properties
 !com.declarative.ugui/Tools~/**/*.csproj
 **/bin/
 **/obj/
+/.ci-results/
 __pycache__/
 *.zip

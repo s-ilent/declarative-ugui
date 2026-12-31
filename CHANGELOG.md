@@ -2,6 +2,10 @@
 
 All four Declarative uGUI packages use one synchronized SemVer release version. Patch releases contain fixes; minor releases contain substantive features. Historical preview identifiers in provenance and feature history are retained.
 
+## Unreleased
+
+- Developer validation: run the shared compiler's portable NUnit fixtures and shipped native presentation sources on Linux and Windows, compile both typed Signal demos, check synchronized release metadata and canonical managed projection on pushes and pull requests, and provide a local licensed Unity batch runner. Preserve test receipts and fail on golden differences. No runtime/package version change.
+
 ## 0.4.1
 
 - Fix native authoring validation for `background-feather` and stop anonymous dropdown options from entering the generated hierarchy ID dictionary.
