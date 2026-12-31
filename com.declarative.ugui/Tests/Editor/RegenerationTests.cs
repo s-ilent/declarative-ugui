@@ -780,6 +780,29 @@ namespace DeclarativeUGUI.Tests
                 AuthoringCompiler.EarlyArtifactDependencies(folder+"/Views/Regen.aui",markup).ToArray());
         }
 
+        [Test] public void DependencySnapshotDeduplicatesExpandedReferencesAndRetainsMissingSources()
+        {
+            const string markup=@"<view name=""Regen"" id=""root"">
+<component name=""Cue""><prop name=""sound""/><button id=""cue"" click-sound=""{sound}"">Click</button></component>
+<Cue id=""a"" sound=""GuideClick.wav""/><Cue id=""b"" sound=""GuideClick.wav""/>
+<prefab id=""chip"" src=""Missing.prefab"" style=""width: 40; height: 20""/><text id=""label"">Label</text>
+<panel id=""art"" style=""background: sprite(Missing.png) #FFFFFF""/></view>";
+            var result=AuthoringCompiler.Compile(path,markup);
+            Assert.IsFalse(result.HasErrors,string.Join("\n",result.Diagnostics.Items));
+            var plan=AuthoringCompiler.CollectDependencies(path,result,TMP_Settings.defaultFontAsset);
+            var explicitOnly=AuthoringCompiler.CollectDependencies(path,result,TMP_Settings.defaultFontAsset,false);
+            CollectionAssert.AreEquivalent(new[]{folder+"/GuideClick.wav",folder+"/Missing.prefab"},plan.Early);
+            foreach(var name in new[]{"GuideClick.wav","Missing.prefab","Missing.png","Regen.auis"})
+            {
+                Assert.That(plan.Sources,Does.Contain(folder+"/"+name));
+                Assert.That(plan.Explicit,Does.Contain(folder+"/"+name));
+            }
+            Assert.That(plan.Sources,Does.Contain(AssetDatabase.GetAssetPath(TMP_Settings.defaultFontAsset)));
+            Assert.IsFalse(plan.Explicit.Contains(AssetDatabase.GetAssetPath(TMP_Settings.defaultFontAsset)));
+            CollectionAssert.AreEquivalent(explicitOnly.Sources,plan.Explicit);
+            CollectionAssert.AreEquivalent(plan.Sources,AuthoringCompiler.Dependencies(path,result,TMP_Settings.defaultFontAsset));
+        }
+
         [Test] public void AllPresentationSourcesCompileWithNativeAuthoring()
         {
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.declarative.ugui/package.json");

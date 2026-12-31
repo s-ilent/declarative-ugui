@@ -13,6 +13,18 @@ namespace DeclarativeUGUI.Editor
         readonly string source;
         readonly AuiCompileResult result;
         readonly TMP_FontAsset defaultFont;
+        // A Typography instance belongs to one resolved view/import, not a global cache.
+        readonly Dictionary<(AuiNode,AuiResolvedStyle),(string path,bool exact,bool italic)> fontPaths =
+            new Dictionary<(AuiNode,AuiResolvedStyle),(string,bool,bool)>();
+        readonly Dictionary<(Type,string),UnityEngine.Object> loaded = new Dictionary<(Type,string),UnityEngine.Object>();
+        T Load<T>(string reference) where T:UnityEngine.Object
+        {
+            if(string.IsNullOrEmpty(reference))return null;
+            var key=(typeof(T),reference);
+            if(!loaded.TryGetValue(key,out var asset))
+                loaded[key]=asset=AuthoringCompiler.Load<T>(source,reference);
+            return asset as T;
+        }
         public Typography(string source,AuiCompileResult result,TMP_FontAsset defaultFont)
         { this.source=source; this.result=result; this.defaultFont=defaultFont; }
         public static string Unquote(string value)
@@ -31,6 +43,16 @@ namespace DeclarativeUGUI.Editor
             return source;
         }
         public string FontPath(AuiNode n,AuiResolvedStyle s,out bool exactFace,out bool italicFace)
+        {
+            var key=(n,s);
+            if(!fontPaths.TryGetValue(key,out var resolved))
+            {
+                var path=ResolveFontPath(n,s,out var exact,out var italic);
+                fontPaths[key]=resolved=(path,exact,italic);
+            }
+            exactFace=resolved.exact;italicFace=resolved.italic;return resolved.path;
+        }
+        string ResolveFontPath(AuiNode n,AuiResolvedStyle s,out bool exactFace,out bool italicFace)
         {
             exactFace=false; italicFace=false;
             if(n.HasAttribute("font-asset"))return AuthoringCompiler.AssetPath(source,n.Get("font-asset"));
@@ -58,13 +80,13 @@ namespace DeclarativeUGUI.Editor
         public TMP_FontAsset Font(AuiNode n,AuiResolvedStyle s,out bool exact,out bool italic)
         {
             var p=FontPath(n,s,out exact,out italic);
-            return p!=null?AuthoringCompiler.Load<TMP_FontAsset>(source,p):defaultFont!=null?defaultFont:TMP_Settings.instance!=null?TMP_Settings.defaultFontAsset:null;
+            return p!=null?Load<TMP_FontAsset>(p):defaultFont!=null?defaultFont:TMP_Settings.instance!=null?TMP_Settings.defaultFontAsset:null;
         }
         public void Apply(TextMeshProUGUI tmp,AuiNode n,AuiResolvedStyle s)
         {
             tmp.font=Font(n,s,out bool exact,out bool italicFace);
             string mat=MaterialPath(n,s);
-            tmp.fontSharedMaterial=mat!=null?AuthoringCompiler.Load<Material>(source,mat):tmp.font!=null?tmp.font.material:null;
+            tmp.fontSharedMaterial=mat!=null?Load<Material>(mat):tmp.font!=null?tmp.font.material:null;
             tmp.fontSize=s.FontSize;tmp.enableAutoSizing=false;
             // A selected physical face already has its own weight. Do not embolden it a second time.
             tmp.fontWeight=exact?(FontWeight)400:(FontWeight)Mathf.Clamp(s.FontWeight,100,900);
@@ -79,7 +101,7 @@ namespace DeclarativeUGUI.Editor
             string reference=n.Get("sprite-asset");
             return string.IsNullOrEmpty(reference)||reference=="default"
                 ? (TMP_Settings.instance!=null?TMP_Settings.defaultSpriteAsset:null)
-                : AuthoringCompiler.Load<TMP_SpriteAsset>(source,reference);
+                : Load<TMP_SpriteAsset>(reference);
         }
         public void ApplyRichText(TextMeshProUGUI tmp,AuiNode n,AuiResolvedStyle s,bool button)
         {
@@ -96,25 +118,32 @@ namespace DeclarativeUGUI.Editor
         }
         public IEnumerable<string> Dependencies(bool includeImplicit=true)
         {
+            foreach(var entry in DependencyEntries(includeImplicit))yield return entry.path;
+        }
+        internal IEnumerable<(string path,bool explicitReference)> DependencyEntries(bool includeImplicit=true)
+        {
             foreach(var face in result.Sheets.SelectMany(sheet=>sheet.FontFaces))
-                yield return AuthoringCompiler.AssetPath(face.Sheet.File,Unquote(face.Find("src")?.Value));
-            if(result.Styles==null)yield break;
+                yield return (AuthoringCompiler.AssetPath(face.Sheet.File,Unquote(face.Find("src")?.Value)),true);
+            if(result.Styles==null||result.Doc==null)yield break;
             foreach(var n in result.Doc.Nodes)
             {
                 if(!NativeAuthoring.HasLabel(n))continue;
                 var s=result.Styles[n.Index];if(s==null)continue;
-                yield return FontPath(n,s,out _,out _);yield return MaterialPath(n,s);
-                if(includeImplicit)
+                var fontPath=FontPath(n,s,out _,out _);
+                yield return (fontPath,true);
+                yield return (MaterialPath(n,s),true);
+                // Explicit paths already record missing and present inputs.
+                if(includeImplicit&&fontPath==null)
                 {
                     var font=Font(n,s,out _,out _);
-                    if(font!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(font);
+                    if(font!=null)yield return (UnityEditor.AssetDatabase.GetAssetPath(font),false);
                 }
-                if(n.HasAttribute("sprite-asset") && n.Get("sprite-asset")!="default")
-                    yield return AuthoringCompiler.AssetPath(source,n.Get("sprite-asset"));
-                if(includeImplicit)
+                bool explicitSprite=n.HasAttribute("sprite-asset")&&n.Get("sprite-asset")!="default";
+                if(explicitSprite)yield return (AuthoringCompiler.AssetPath(source,n.Get("sprite-asset")),true);
+                else if(includeImplicit)
                 {
                     var sprites=SpriteAsset(n);
-                    if(sprites!=null)yield return UnityEditor.AssetDatabase.GetAssetPath(sprites);
+                    if(sprites!=null)yield return (UnityEditor.AssetDatabase.GetAssetPath(sprites),false);
                 }
             }
         }
@@ -145,7 +174,7 @@ namespace DeclarativeUGUI.Editor
                 string material=n.Tag=="text"&&n.HasAttribute("material")?n.Get("material"):Unquote(s.Get("font-material"));
                 if(material!=null&&material!="none")
                 {
-                    var mat=AuthoringCompiler.Load<Material>(source,MaterialPath(n,s));
+                    var mat=Load<Material>(MaterialPath(n,s));
                     if(mat==null)result.Diagnostics.Error("DUI100","TMP material not found: "+material,n.Line,n.Column,n.Tag.Length+1);
                     else if(font!=null&&mat.HasProperty("_MainTex")&&mat.GetTexture("_MainTex")!=font.atlasTexture)
                         result.Diagnostics.Error("DUI100","TMP material must use the selected font atlas: "+material,n.Line,n.Column,n.Tag.Length+1);

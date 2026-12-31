@@ -14,7 +14,7 @@ namespace DeclarativeUGUI.Editor
     public enum ViewOutput { WorldCanvas = 0, Component = 1 }
     public enum AuiRuntimeIntegration { Auto = 0, VRChat = 1, Managed = 2 }
 
-    [ScriptedImporter(55,"aui", 100)]
+    [ScriptedImporter(56,"aui", 100)]
     public sealed class ViewImporter : ScriptedImporter
     {
         [Tooltip("World Canvas can be placed directly into a scene. Component belongs under an existing Canvas.")]
@@ -67,19 +67,13 @@ namespace DeclarativeUGUI.Editor
                 {
                 var r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source);
                 // Register dependencies even on failure so missing/repaired inputs trigger another import.
-                metadata.dependencies=AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont)
-                    .Where(dep=>dep!=ctx.assetPath).OrderBy(dep=>dep,StringComparer.Ordinal).ToArray();
-                // Keep source tracking even on failure. Only explicit imported objects
-                // need artifact declarations here; the scheduler knows prefab/audio inputs,
-                // and normal asset reads track actual chrome.
-                var explicitAssets=new System.Collections.Generic.HashSet<string>(
-                    AuthoringCompiler.Dependencies(ctx.assetPath,r,defaultFont,false),StringComparer.Ordinal);
-                var earlyAssets=new System.Collections.Generic.HashSet<string>(
-                    AuthoringCompiler.EarlyArtifactDependencies(ctx.assetPath,metadata.source),StringComparer.Ordinal);
+                var dependencies=AuthoringCompiler.CollectDependencies(ctx.assetPath,r,defaultFont);
+                metadata.dependencies=dependencies.Sources.Where(dep=>dep!=ctx.assetPath)
+                    .OrderBy(dep=>dep,StringComparer.Ordinal).ToArray();
                 foreach(var dep in metadata.dependencies)
                 {
                     ctx.DependsOnSourceAsset(dep);
-                    if(!r.HasErrors&&explicitAssets.Contains(dep)&&!earlyAssets.Contains(dep)&&
+                    if(!r.HasErrors&&dependencies.Explicit.Contains(dep)&&!dependencies.Early.Contains(dep)&&
                         !dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase)&&
                         !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(dep,AssetPathToGUIDOptions.OnlyExistingAssets)))
                         ctx.DependsOnArtifact(dep);

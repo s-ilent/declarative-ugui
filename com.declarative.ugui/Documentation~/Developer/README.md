@@ -50,6 +50,10 @@ dotnet test "com.declarative.ugui/Tools~/compiler-tests/DuiCompiler.Tests.csproj
 
 The test project links the existing tests rather than maintaining a second compiler implementation. The reviewed golden code (derived from the upstream fixture) is intentionally not regenerated automatically; a mismatch fails the test and saves actual generated output for review. GitHub Actions retains TRX reports and any generated-code differences, including on failed runs. A green source gate does not qualify Unity object import, graphics or runtime behavior.
 
+### Import performance
+
+Native imports collect source paths, explicit artifacts and early scheduling prerequisites in one snapshot of the expanded document. Repeated sprite references and typography asset lookups are cached only within that import or writer instance; missing dependencies remain registered. Compare a clean import and a forced reimport of the same sample in the same Unity project using the inspector's last import time.
+
 ### Licensed Unity qualification
 
 Use separate Unity 2022.3 test projects for base-only, managed/LitMotion and VRChat configurations, with the packages under test installed from the same commit. Import TMP Essential Resources and add the relevant package names to `Packages/manifest.json` under `testables`. Close the Editor before invoking batch tests. For example, from the repository root:

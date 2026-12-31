@@ -57,6 +57,10 @@ namespace DeclarativeUGUI.Editor
         {
             var doc=AuiParser.Parse(text,path);
             AuiTemplateExpander.Expand(doc,new AuiDiagnosticBag(path));
+            return EarlyArtifactDependencies(path,doc);
+        }
+        static IEnumerable<string> EarlyArtifactDependencies(string path,AuiMarkupDocument doc)
+        {
             var seen=new HashSet<string>(StringComparer.Ordinal);
             foreach(var n in doc.Nodes)
             {
@@ -71,34 +75,69 @@ namespace DeclarativeUGUI.Editor
             }
         }
 
-        public static IEnumerable<string> Dependencies(string path, AuiCompileResult r,TMP_FontAsset defaultFont=null,bool includeImplicitTypography=true)
+        // Import-local snapshot. Explicit references win over fallback references.
+        public sealed class DependencyPlan
         {
-            var seen = new HashSet<string>();
-            foreach (var d in r.Dependencies) { var asset = AssetPath(path,d); if (asset != null && seen.Add(asset)) yield return asset; }
-            // Include unresolved links and asset references.
-            if(r.Doc==null)yield break;
-            foreach (var n in r.Doc.Nodes)
+            public readonly HashSet<string> Sources = new HashSet<string>(StringComparer.Ordinal);
+            public readonly HashSet<string> Explicit = new HashSet<string>(StringComparer.Ordinal);
+            public readonly HashSet<string> Early = new HashSet<string>(StringComparer.Ordinal);
+            internal void Add(string asset,bool explicitReference)
             {
-                var s = r.Styles != null && n.Index < r.Styles.Length ? r.Styles[n.Index] : null;
-                foreach (var reference in new[] { n.Get("src"), n.Get("font-asset"), n.Get("material"), n.Get("click-sound"), s?.Background.Material })
+                if(string.IsNullOrEmpty(asset))return;
+                Sources.Add(asset);
+                if(explicitReference)Explicit.Add(asset);
+            }
+        }
+
+        public static DependencyPlan CollectDependencies(string path,AuiCompileResult r,TMP_FontAsset defaultFont=null,bool includeImplicitTypography=true)
+        {
+            var plan=new DependencyPlan();
+            // Cache both successful and failed lookups for this compile only.
+            var references=new Dictionary<string,string>(StringComparer.Ordinal);
+            string Resolve(string reference)
+            {
+                if(string.IsNullOrEmpty(reference))return null;
+                if(!references.TryGetValue(reference,out var asset))
+                    references[reference]=asset=AssetPath(path,reference);
+                return asset;
+            }
+            var backgrounds=new Dictionary<string,string>(StringComparer.Ordinal);
+            void Background(string reference)
+            {
+                if(string.IsNullOrEmpty(reference))return;
+                if(!backgrounds.TryGetValue(reference,out var asset))
                 {
-                    var asset = AssetPath(path,reference); if (asset != null && seen.Add(asset)) yield return asset;
+                    var sprite=LoadBackgroundSprite(path,reference);
+                    backgrounds[reference]=asset=sprite!=null?AssetDatabase.GetAssetPath(sprite):Resolve(reference);
                 }
-                if(NativeMotion.HasFrames(n))foreach(var frame in NativeMotion.Frames(n))
-                {var asset=AssetPath(path,frame);if(asset!=null&&seen.Add(asset))yield return asset;}
-                if(s!=null)foreach(var state in s.States.Values)
-                    if(state.TryGetValue("background",out var value)&&AuiBackground.TryParse(value,out var bg))
-                    { var sprite=LoadBackgroundSprite(path,bg.Sprite); var asset=sprite!=null?AssetDatabase.GetAssetPath(sprite):AssetPath(path,bg.Sprite); if(asset!=null&&seen.Add(asset))yield return asset; }
-                if (s?.Background.Sprite != null)
+                plan.Add(asset,true);
+            }
+            foreach(var d in r.Dependencies)plan.Add(Resolve(d),true);
+            if(r.Doc==null)return plan;
+            // Reuse the already-expanded document instead of reparsing markup.
+            foreach(var dep in EarlyArtifactDependencies(path,r.Doc))plan.Early.Add(dep);
+            foreach(var n in r.Doc.Nodes)
+            {
+                var style=r.Styles!=null&&n.Index>=0&&n.Index<r.Styles.Length?r.Styles[n.Index]:null;
+                foreach(var reference in new[]{n.Get("src"),n.Get("font-asset"),n.Get("material"),n.Get("click-sound"),style?.Background.Material})
+                    plan.Add(Resolve(reference),true);
+                if(NativeMotion.HasFrames(n))foreach(var frame in NativeMotion.Frames(n))plan.Add(Resolve(frame),true);
+                if(style!=null)
                 {
-                    var sprite=LoadBackgroundSprite(path,s.Background.Sprite);
-                    var asset=sprite!=null?AssetDatabase.GetAssetPath(sprite):AssetPath(path,s.Background.Sprite);
-                    if(asset!=null&&seen.Add(asset))yield return asset;
+                    Background(style.Background.Sprite);
+                    foreach(var state in style.States.Values)
+                        if(state.TryGetValue("background",out var value)&&AuiBackground.TryParse(value,out var bg))Background(bg.Sprite);
                 }
             }
-            foreach(var asset in new Typography(path,r,defaultFont).Dependencies(includeImplicitTypography))
-                if(!string.IsNullOrEmpty(asset)&&seen.Add(asset))yield return asset;
+            foreach(var entry in new Typography(path,r,defaultFont).DependencyEntries(includeImplicitTypography))
+                plan.Add(entry.path,entry.explicitReference);
+            return plan;
         }
+
+        // Preserve the public enumeration used by both optional integrations.
+        public static IEnumerable<string> Dependencies(string path,AuiCompileResult r,TMP_FontAsset defaultFont=null,bool includeImplicitTypography=true)
+            =>CollectDependencies(path,r,defaultFont,includeImplicitTypography).Sources;
+
         public static T Load<T>(string source,string reference) where T : UnityEngine.Object
         {
             var path = AssetPath(source,reference);
