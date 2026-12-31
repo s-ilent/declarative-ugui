@@ -87,7 +87,17 @@ namespace DeclarativeUGUI.Tests
             foreach (var nested in result.Info.NestedViews)
             {
                 Assert.IsNotNull(nested.ChildInfo, "Unresolved typed child " + nested.ViewName);
-                StringAssert.Contains(nested.FieldName, result.GeneratedSource);
+                var repeat = result.Info.RepeatContaining(nested.Node);
+                if (repeat != null && repeat.IsTemplate)
+                {
+                    // Parked slot copies are created through their template API,
+                    // rather than sharing one serialized child field.
+                    string method = "public " + (repeat.SlotView != null ? "AuiView" : "int") +
+                        " Create" + repeat.PascalId + "(int parent)";
+                    StringAssert.Contains(method, result.GeneratedSource);
+                }
+                else
+                    StringAssert.Contains("public " + nested.ViewName + " " + nested.FieldName + ";", result.GeneratedSource);
             }
             Assert.AreEqual(result.GeneratedSource, host.Compile(file).GeneratedSource);
         }
