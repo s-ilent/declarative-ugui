@@ -42,12 +42,13 @@ namespace DeclarativeUGUI.Tools
             return child;
         }
 
-        public AuiCompileResult Compile(string path)
+        public AuiCompileResult Compile(string path,Action<string> phaseCompleted=null)
         {
             path = Path.GetFullPath(path);
             return AuiCompiler.Compile(File.ReadAllText(path), path, new AuiCompileOptions
             {
                 RuntimeTarget = target,
+                PhaseCompleted = phaseCompleted,
                 Theme = theme,
                 Lang = language,
                 Measurer = new AuiApproxTextMeasurer(),

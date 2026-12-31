@@ -11,6 +11,8 @@ namespace Armagan.AUI.Core
         public bool AuthoringOnly;
         /// <summary>Editor-only: defer baked geometry until the host has validated assets and supplied final text metrics.</summary>
         public bool DeferAuthoringLayout;
+        /// <summary>Optional observer of completed sequential compile phases; never part of output hashes.</summary>
+        public System.Action<string> PhaseCompleted;
         public AuiRuntimeTarget RuntimeTarget;
         public AuiStyleSheet Theme;
         /// <summary>Reads a file by absolute path; null = File.ReadAllText. Hosts use it to record dependencies.</summary>
@@ -71,6 +73,7 @@ namespace Armagan.AUI.Core
             r.Doc = AuiParser.Parse(text, filePath);
             r.Diagnostics = new AuiDiagnosticBag(filePath);
             r.Diagnostics.AddRange(r.Doc.Diagnostics);
+            opt.PhaseCompleted?.Invoke("parse");
 
             // ---- sheets in tier order
             if (opt.Theme != null) r.Sheets.Add(opt.Theme);
@@ -114,14 +117,18 @@ namespace Armagan.AUI.Core
                 r.Sheets.Add(s);
             }
 
+            opt.PhaseCompleted?.Invoke("stylesheets");
+
             // ---- cascade, semantics, keys
             // Inline components become ordinary elements before anything looks at the tree;
             // pools and slots become templates.
             AuiTemplateExpander.Expand(r.Doc, r.Diagnostics);
             if (!opt.AuthoringOnly) AuiPoolSynthesizer.Synthesize(r.Doc, r.Diagnostics);
+            opt.PhaseCompleted?.Invoke("expand");
             var resolver = new AuiStyleResolver(r.Sheets);
             r.Styles = resolver.Resolve(r.Doc, r.Diagnostics, opt.AuthoringOnly);
             ApplyIconSizes(r);
+            opt.PhaseCompleted?.Invoke("cascade");
             r.Info = AuiAnalyzer.Analyze(r.Doc, new AuiAnalysisContext { AuthoringOnly = opt.AuthoringOnly, FileStem = stem, ViewExists = opt.ViewExists, IconExists = opt.IconExists, ChildInfo = opt.ChildInfo }, r.Diagnostics);
             if (opt.Lang != null) opt.Lang.Check(r.Info, r.Diagnostics);
             if (r.Doc.Root == null) return r;
@@ -129,8 +136,10 @@ namespace Armagan.AUI.Core
             if (opt.AuthoringOnly)
             {
                 NativeAuthoring.Validate(r);
+                opt.PhaseCompleted?.Invoke("analyze_validate");
                 if (!opt.DeferAuthoringLayout)
                     CompleteAuthoringLayout(r,opt.Measurer,opt.ImageSize);
+                opt.PhaseCompleted?.Invoke("layout");
                 r.GeneratedSource = "// Editor-only authoring: no generated runtime code.\n";
                 return r;
             }
@@ -138,9 +147,11 @@ namespace Armagan.AUI.Core
             NativeTooltip.Resolve(r,r.Doc.Root.Get("backend")!="native",true);
             ValidateRuntimePopups(r);
             ValidateRuntimeVisibilityMotion(r);
+            opt.PhaseCompleted?.Invoke("analyze_validate");
             // ---- indices, layout, code
             r.Map = AuiIndexMap.Build(r.Doc, r.Info, r.Styles);
             r.Rules = AuiRuleTable.Build(resolver, r.Doc, r.Map, r.Diagnostics, r.Styles);
+            opt.PhaseCompleted?.Invoke("indices_rules");
             var lctx = new AuiLayoutContext
             {
                 Measurer = opt.Measurer ?? new AuiApproxTextMeasurer(),
@@ -152,6 +163,7 @@ namespace Armagan.AUI.Core
                 TranslationAt = opt.Lang != null ? (System.Func<string, int, string>)((k, l) => opt.Lang.IndexOfKey(k) < 0 ? null : opt.Lang.GetWithFallback(l, k)) : null,
             };
             r.Layout = new AuiLayoutSolver(r.Doc, r.Styles, r.Info, lctx, r.Diagnostics).Solve();
+            opt.PhaseCompleted?.Invoke("layout");
 
             // ONE CODEGEN PASS. The header carries a hash of the SOURCE ONLY: the prefab stamp
             // (r.Hash) also covers layout and styles, and putting that in the header would rewrite
@@ -161,6 +173,7 @@ namespace Armagan.AUI.Core
             string unhashed = AuiCodegen.Emit(r.Info, r.Map, cg, r.Diagnostics);
             r.Hash = ComputeHash(r, unhashed);
             r.GeneratedSource = AuiCodegen.WithHeaderHash(unhashed, Sha1(unhashed));
+            opt.PhaseCompleted?.Invoke("codegen_hash");
             return r;
         }
 

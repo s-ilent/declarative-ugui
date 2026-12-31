@@ -54,6 +54,18 @@ The test project links the existing tests rather than maintaining a second compi
 
 Native imports collect source paths, explicit artifacts and early scheduling prerequisites in one snapshot of the expanded document. Repeated sprite references and typography asset lookups are cached only within that import or writer instance; missing dependencies remain registered. Baked editor-only imports now defer geometry until real TMP metrics are available, so the same expanded and resolved tree is solved once rather than compiling it again. The shared layout solver also memoizes exact text requests within a solve, including per-language label measurements; the cache is discarded between solves. Compare a clean import and a forced reimport of the same sample in the same Unity project using the inspector's last import time.
 
+### Performance traces
+
+Portable compiler traces use sequential named phase spans, Stopwatch wall time and current-thread managed allocations. Run three warmups and 15 measured compilations per view (no file output inside the timed loop). The total includes callback overhead; allocation totals exclude collector allocations between spans. Open the Chrome trace-event JSON in Perfetto or a compatible trace viewer. Medians are printed in the console. No timing thresholds are enforced on shared CI machines.
+
+```sh
+dotnet run -c Release --project "com.declarative.ugui/Tools~/compiler-cli/DuiCompiler.csproj" -- --trace ".ci-results/signal-trace.json" 15 --runtime managed "com.declarative.ugui.managed/Samples~/Demo" com.declarative.ugui.managed "com.declarative.ugui.managed/Samples~/Demo/ManagedSignalDeskDemo.aui"
+```
+
+This trace measures parsing, stylesheet loading, component expansion, cascade, analysis, index/rule lowering, approximate layout and code generation/hash. It does **not** measure real TMP, Unity hierarchy creation, runtime bindings, Canvas or GPU. Source validation retains JSON for managed Signal, virtual list, Udon Signal, gallery and virtual list.
+
+For the actual Unity trace, use a licensed managed test project with the prepared Signal sample. Open Window > Analysis > Profiler, disable Deep Profile, enable CPU Timeline and UI modules and select Play Mode. Increase the frame history to cover the workload (e.g. 2000 frames). Explicitly run `ManagedImportedViewTests.SignalDeskPerformanceTrace` in Test Runner while recording; it labels idle frames, 120 binding edits, width changes, disclosure, repeat filtering and reduced-motion navigation with `DuGUI.Trace.*` markers. Inspect the frames after each marker as well as the marker itself: Canvas/TMP rebuilds can be deferred to later in the frame. Save the recording to a .data file from the Profiler window. Capture native .aui reimports in the Editor/asset import worker profiler using the `DuGUI.Import.*` scopes for source read, compilation, dependencies, TMP validation/measurement, hierarchy and presentation baking. The runtime backend scope is inclusive of its own importer work. Compare identical view counts, viewport, graphics settings and interaction schedule; use a player/VRChat client trace for platform-specific claims. An editor-only trace is not a VRChat runtime benchmark.
+
 ### Licensed Unity qualification
 
 Use separate Unity 2022.3 test projects for base-only, managed/LitMotion and VRChat configurations, with the packages under test installed from the same commit. Import TMP Essential Resources and add the relevant package names to `Packages/manifest.json` under `testables`. Close the Editor before invoking batch tests. For example, from the repository root:

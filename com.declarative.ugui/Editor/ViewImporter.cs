@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
 using UnityEngine.UI;
+using Unity.Profiling;
 using TMPro;
 using Armagan.AUI.Core;
 
@@ -43,6 +44,14 @@ namespace DeclarativeUGUI.Editor
             catch(ArgumentException){return Array.Empty<string>();}
         }
 
+        static readonly ProfilerMarker ReadMarker=new ProfilerMarker("DuGUI.Import.Read");
+        static readonly ProfilerMarker RuntimeMarker=new ProfilerMarker("DuGUI.Import.RuntimeBackend");
+        static readonly ProfilerMarker CompileMarker=new ProfilerMarker("DuGUI.Import.Compile");
+        static readonly ProfilerMarker DependenciesMarker=new ProfilerMarker("DuGUI.Import.Dependencies");
+        static readonly ProfilerMarker MetricsMarker=new ProfilerMarker("DuGUI.Import.ValidateAndMeasure");
+        static readonly ProfilerMarker HierarchyMarker=new ProfilerMarker("DuGUI.Import.Hierarchy");
+        static readonly ProfilerMarker PresentationMarker=new ProfilerMarker("DuGUI.Import.Presentation");
+
         public override void OnImportAsset(AssetImportContext ctx)
         {
             var clock=System.Diagnostics.Stopwatch.StartNew();
@@ -52,12 +61,12 @@ namespace DeclarativeUGUI.Editor
             bool hasPrefab=false;
             try
             {
-                metadata.source=AuthoringCompiler.ReadSource(ctx.assetPath);
+                using(ReadMarker.Auto())metadata.source=AuthoringCompiler.ReadSource(ctx.assetPath);
                 var runtime=auiRuntime ? ViewRuntimeBackend.Find(runtimeIntegration) : null;
                 if(auiRuntime && runtime==null) throw new InvalidOperationException("AUI runtime requested but no runtime integration is installed.");
                 if(runtime!=null)
                 {
-                    root=runtime.Import(ctx,this,metadata);
+                    using(RuntimeMarker.Auto())root=runtime.Import(ctx,this,metadata);
                     if(root!=null && !metadata.hasErrors)
                     {
                         ctx.AddObjectToAsset("view-prefab",root); ctx.SetMainObject(root); hasPrefab=true; root=null;
@@ -65,7 +74,10 @@ namespace DeclarativeUGUI.Editor
                 }
                 else
                 {
-                var r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source,deferLayout:true);
+                AuiCompileResult r;
+                using(CompileMarker.Auto())r=AuthoringCompiler.Compile(ctx.assetPath,metadata.source,deferLayout:true);
+                using(DependenciesMarker.Auto())
+                {
                 // Register dependencies even on failure so missing/repaired inputs trigger another import.
                 var dependencies=AuthoringCompiler.CollectDependencies(ctx.assetPath,r,defaultFont);
                 metadata.dependencies=dependencies.Sources.Where(dep=>dep!=ctx.assetPath)
@@ -82,14 +94,17 @@ namespace DeclarativeUGUI.Editor
                 // an artifact that this particular importer may never load.
                 var settings=Resources.Load<TMP_Settings>("TMP Settings");
                 if(settings!=null&&!string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)))ctx.DependsOnSourceAsset(AssetDatabase.GetAssetPath(settings));
-                r=PrefabAuthoring.FinishCompile(ctx.assetPath,metadata.source,r,defaultFont);
+                }
+                using(MetricsMarker.Auto())r=PrefabAuthoring.FinishCompile(ctx.assetPath,metadata.source,r,defaultFont);
                 metadata.diagnostics=r.Diagnostics.Items.Select(d=>ViewDiagnostic.From(d,ctx.assetPath)).ToArray();
                 metadata.hasErrors=r.HasErrors;
                 if(!r.HasErrors)
                 {
                     var writer=new HierarchyWriter(ctx.assetPath,r,false,defaultFont,importContext:ctx);
                     root=new GameObject(writer.RootObjectName,typeof(RectTransform));
-                    writer.Apply(root,null,true);
+                    using(HierarchyMarker.Auto())writer.Apply(root,null,true);
+                    using(PresentationMarker.Auto())
+                    {
                     TweenMotionBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     LifecycleBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     PageGroupBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
@@ -97,6 +112,7 @@ namespace DeclarativeUGUI.Editor
                     DisclosureBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     NoticeBaker.Bake(ctx,r,writer.BuiltNodes,presentationBackend);
                     TweenMotionBaker.BakeSounds(ctx.assetPath,r,writer.BuiltNodes);
+                    }
                     if(output==ViewOutput.WorldCanvas)
                         root=WorldPrefabAuthoring.Wrap(root,r.Doc.Root.Get("backend")=="baked",new Vector2(r.Info.Width,r.Info.Height),worldScale);
                     ctx.AddObjectToAsset("view-prefab",root);

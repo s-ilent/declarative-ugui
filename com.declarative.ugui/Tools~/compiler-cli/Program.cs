@@ -9,10 +9,17 @@ using DeclarativeUGUI.Tools;
 // not the Unity asset resolver or the hierarchy writer.
 void Usage()
 {
-    Console.Error.WriteLine("Usage: dui-compiler <view.aui> [more views]");
-    Console.Error.WriteLine("       dui-compiler --runtime managed|udon <workspace> <runtime-package> <view.aui> [more views]");
+    Console.Error.WriteLine("Usage: dui-compiler [--trace <trace.json> <iterations>] <view.aui> [more views]");
+    Console.Error.WriteLine("       dui-compiler [--trace <trace.json> <iterations>] --runtime managed|udon <workspace> <runtime-package> <view.aui> [more views]");
 }
 RuntimeWorkspaceCompiler host=null;
+string tracePath=null;
+int iterations=0;
+if(args.Length>0&&args[0]=="--trace")
+{
+    if(args.Length<4||!int.TryParse(args[2],out iterations)||iterations<3||iterations>1000){Usage();return 2;}
+    tracePath=args[1]; args=args.Skip(3).ToArray();
+}
 if(args.Length==0){Usage();return 2;}
 if(args[0]=="--runtime")
 {
@@ -25,6 +32,13 @@ if(args[0]=="--runtime")
     }
     catch(Exception e){Console.Error.WriteLine(e.Message);return 1;}
     args=args.Skip(4).ToArray();
+}
+if(tracePath!=null)
+{
+    try { return CompilerTrace.Run(tracePath,iterations,args,(path,phase)=>host!=null
+        ? host.Compile(path,phase)
+        : AuiCompiler.Compile(File.ReadAllText(path),path,new AuiCompileOptions{AuthoringOnly=true,PhaseCompleted=phase})); }
+    catch(Exception e){Console.Error.WriteLine(e.Message);return 1;}
 }
 int failures=0;
 foreach(string arg in args)

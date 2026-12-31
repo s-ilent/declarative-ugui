@@ -45,6 +45,11 @@ jobs:
         run: dotnet build "com.declarative.ugui/Tools~/compiler-cli/DuiCompiler.csproj" --configuration Release
       - name: Execute compiler, codegen and sample regressions
         run: dotnet test "com.declarative.ugui/Tools~/compiler-tests/DuiCompiler.Tests.csproj" --configuration Release --logger "trx;LogFileName=compiler.trx" --results-directory ".ci-results/compiler"
+      - name: Capture portable compiler performance traces
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet run --no-build -c Release --project "com.declarative.ugui/Tools~/compiler-cli/DuiCompiler.csproj" -- --trace ".ci-results/compiler/managed-trace.json" 15 --runtime managed "com.declarative.ugui.managed/Samples~/Demo" com.declarative.ugui.managed "com.declarative.ugui.managed/Samples~/Demo/ManagedSignalDeskDemo.aui" "com.declarative.ugui.managed/Samples~/Demo/ManagedVirtualListDemo.aui"
+          dotnet run --no-build -c Release --project "com.declarative.ugui/Tools~/compiler-cli/DuiCompiler.csproj" -- --trace ".ci-results/compiler/udon-trace.json" 15 --runtime udon "com.declarative.ugui.vrchat/Samples~/Demo" com.declarative.ugui.vrchat "com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/SignalDeskDemo.aui" "com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/AuiGallery.aui" "com.declarative.ugui.vrchat/Samples~/Demo/Views/Gallery/NativeVirtualListDemo.aui"
       - name: Retain test receipts and generated-code differences
         if: always()
         uses: actions/upload-artifact@v4

@@ -64,6 +64,19 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void CompilerPhaseObserverPreservesGeneratedSourceAndHash()
+        {
+            const string markup="<view name=\"V\" width=\"200\" height=\"100\"><text id=\"caption\">Hello</text></view>";
+            var baseline=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions{ReadFile=_=>null});
+            var phases=new List<string>();
+            var observed=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions{ReadFile=_=>null,PhaseCompleted=phases.Add});
+            Assert.IsFalse(observed.HasErrors,string.Join("\n",observed.Diagnostics.Items));
+            CollectionAssert.AreEqual(new[]{"parse","stylesheets","expand","cascade","analyze_validate","indices_rules","layout","codegen_hash"},phases);
+            Assert.AreEqual(baseline.GeneratedSource,observed.GeneratedSource);
+            Assert.AreEqual(baseline.Hash,observed.Hash);
+        }
+
+        [Test]
         public void DeferredAuthoringLayoutUsesFinalMetricsAndMatchesEagerCompile()
         {
             const string markup="<view name=\"V\" id=\"root\" backend=\"baked\" width=\"200\" height=\"160\"><text id=\"a\" wrap=\"true\" style=\"width: 60\">abcdefghijklmnopqrst</text><button id=\"b\">Go</button></view>";

@@ -5,6 +5,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
+using Unity.Profiling;
 using Armagan.AUI.Managed.Editor;
 using DeclarativeUGUI.Editor;
 using NUnit.Framework;
@@ -397,6 +398,78 @@ namespace Armagan.AUI.Managed.Tests
                 UnityEngine.Object.Destroy(root);
                 if (eventRoot != null) UnityEngine.Object.Destroy(eventRoot);
             }
+            yield return new ExitPlayMode();
+        }
+
+        // Explicit workload: run with the Unity Profiler recording, Deep Profile off.
+        // Each synchronous operation has its own marker; no marker crosses a yield.
+        [UnityTest, Explicit("Capture manually in a licensed Unity project with Profiler recording.")]
+        public IEnumerator SignalDeskPerformanceTrace()
+        {
+            Load("ManagedSignalDeskDemo");
+            yield return new EnterPlayMode();
+            var root=UnityEngine.Object.Instantiate(Load("ManagedSignalDeskDemo"));
+            try
+            {
+                var view=root.GetComponentInChildren<AuiView>(true);
+                yield return null;view.EnsureStarted();
+                int E(string id)=>Element(view,id);
+                var gain=view.elemSliders[E("footerGain")];
+                var seek=view.elemSliders[E("seekTrack")];
+                var rect=(RectTransform)view.transform;
+                var navigate=view.elemButtons[E("playerNav")];
+                var library=view.elemButtons[E("libraryNav")];
+                var discover=view.elemButtons[E("discoverNav")];
+                var disclosure=view.elemButtons[E("infoHeader")];
+                var reduce=view.elemButtons[E("motionPreference")];
+                var favorite=view.elemButtons[E("favoriteTracks")];
+                var all=view.elemButtons[E("allTracks")];
+                var idleMarker=new ProfilerMarker("DuGUI.Trace.IdleFrame");
+                var bindingMarker=new ProfilerMarker("DuGUI.Trace.BindingBurst");
+                var pageMarker=new ProfilerMarker("DuGUI.Trace.Navigation");
+                var resizeMarker=new ProfilerMarker("DuGUI.Trace.Resize");
+                var disclosureMarker=new ProfilerMarker("DuGUI.Trace.Disclosure");
+                var filterMarker=new ProfilerMarker("DuGUI.Trace.RepeatFilter");
+                var reducedMarker=new ProfilerMarker("DuGUI.Trace.ReduceMotion");
+                for(int i=0;i<60;i++){using(idleMarker.Auto()){}yield return null;}
+                using(pageMarker.Auto())navigate.onClick.Invoke();
+                yield return new WaitForSeconds(.4f);
+                for(int i=0;i<120;i++)
+                {
+                    using(bindingMarker.Auto())
+                    {
+                        gain.value=(i%100)/100f;
+                        seek.value=((i*3)%100)/100f;
+                    }
+                    yield return null;
+                }
+                for(int i=0;i<4;i++)
+                {
+                    using(resizeMarker.Auto())rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,i%2==0?520:780);
+                    yield return null;yield return null;yield return null;
+                    using(disclosureMarker.Auto())disclosure.onClick.Invoke();
+                    yield return new WaitForSeconds(.28f);
+                }
+                using(pageMarker.Auto())library.onClick.Invoke();
+                yield return new WaitForSeconds(.4f);
+                for(int i=0;i<10;i++)
+                {
+                    using(filterMarker.Auto()){favorite.onClick.Invoke();all.onClick.Invoke();}
+                    yield return null;
+                }
+                using(reducedMarker.Auto())reduce.onClick.Invoke();
+                Assert.IsTrue(view.IsReducedMotion());
+                for(int i=0;i<4;i++)
+                {
+                    using(pageMarker.Auto())discover.onClick.Invoke();
+                    yield return null;
+                    using(pageMarker.Auto())navigate.onClick.Invoke();
+                    yield return null;
+                }
+                Assert.AreEqual(2,view.GetPage(0));
+                for(int i=0;i<60;i++){using(idleMarker.Auto()){}yield return null;}
+            }
+            finally{UnityEngine.Object.Destroy(root);}
             yield return new ExitPlayMode();
         }
 
