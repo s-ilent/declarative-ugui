@@ -56,6 +56,23 @@ Preparation generates the controller bindings and handler scaffold. Implement th
 
 For runnable examples, import **Demo** from the VRChat package or **Managed runtime demo** from the managed package. The VRChat `NativeRuntimeDemo.aui` illustrates bound sliders, toggles, conditionals and repeated rows; the managed examples show mixer and library interactions. Bundled controller examples may need preparation before they run.
 
+### Refreshing lists and choices
+
+Keep your data and stable record IDs in the controller, not in the physical row GameObjects. `SetRepeatCount`, `SetRepeatPage` and `SetVirtualRepeatCount` reuse authored slots; generated item setters populate them. Unchanged count/page refreshes preserve the existing row and do not force a baked layout solve just because the count setter was called.
+
+If sorting, filtering or replacing data changes the identity of a slot without changing the page index, call `InvalidateRepeatRows(repeat, firstSlot, count)` **before** rebinding that range. It retires hover/press state, contextual popup anchors and pending text edits, but does not clear selection or bindings. You still own selection and must set each slot's values for its new record. Page/virtual-window remapping and shrinking the visible count already retire affected slots automatically.
+
+For example:
+
+```csharp
+// Slot 2 now represents a different record.
+InvalidateRepeatRows(repeat, 2, 1);
+SetTracksTitle(2, newTitle);
+SetTracksState(2, newState);
+```
+
+For dynamically populated dropdowns, set the reserved option labels with `SetSelectOptionLabel`, then use `SetSelectOptionCount` to expose the required rows and `SetSelect` to choose an index. Label edits update the selected header when appropriate; they do not fire onchange or change selection. A count change may clamp the selection silently. Empty lists and empty selects keep their existing behavior.
+
 For localization, create AUI settings, install your runtime's language service, then define translation keys and JSON values. The original AUI runtime supports translation keys, placeholders, language switching and its own font baking workflow. Follow the sample package's setup. Use the [original AUI usage recipes](../Upstream/USAGE.md) for language, binding and repeat syntax, but prepare the views using the current workflow above.
 
 ## Troubleshooting preparation

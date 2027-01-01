@@ -123,6 +123,15 @@ namespace Armagan.AUI
             if (t != null) t._OnInputCancelled();
         }
 
+        /// <summary>Cancel only an edit owned by a retiring range of physical
+        /// repeat slots. The pending target, not the visible panel, is authoritative:
+        /// the VRChat keyboard may remain open after the arm timeout.</summary>
+        public void InvalidateRange(AuiView view, int first, int count)
+        {
+            if (_target == view && _target != null && _targetId >= first && _targetId - first < count)
+                Cancel();
+        }
+
         public bool IsOpen()
         {
             return _open;

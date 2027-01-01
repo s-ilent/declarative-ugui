@@ -42,8 +42,7 @@ function projectSource(path,source){
    s=s.replace(/SendCustomEventDelayedSeconds\(nameof\((\w+)\), /g,"AuiManagedScheduler.Seconds(this, $1, ").replace(/SendCustomEventDelayedFrames\(nameof\((\w+)\), /g,"AuiManagedScheduler.Frames(this, $1, ");
   }
   if(path==="Runtime/AuiView.cs"){
-   // Invalidate edit transactions before a physical slot changes identity.
-   s=replace(s,"                if (remapped || (!on && go.activeSelf)) ResetPointerStatesUnder(elem);","                if (remapped || (!on && go.activeSelf))\n                {\n                    if (inputPanel != null) inputPanel.InvalidateRange(this, elem, repeatStride[repeat]);\n                    ResetPointerStatesUnder(elem);\n                }");
+   // Repeat identity invalidation is now shared by both platform adapters.
    s=replace(s,"            _inputValue[e] = value;\n","            if (_inputValue[e] != value && inputPanel != null) inputPanel.InvalidateRange(this, e, 1);\n            _inputValue[e] = value;\n");
    s=replace(s,"            SetFlowActive(elem,on);\n","            if (!on && inputPanel != null) inputPanel.InvalidateSubtree(this, elemObjects[elem]);\n            SetFlowActive(elem,on);\n");
    s=replace(s,"            _disabled[id] = !on;\n","            if (!on && inputPanel != null) inputPanel.InvalidateRange(this, sigElem[id], 1);\n            _disabled[id] = !on;\n");

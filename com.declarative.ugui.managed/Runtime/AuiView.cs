@@ -1187,28 +1187,68 @@ namespace Armagan.AUI.Managed
             return _repeatPageStart[repeat] + row;
         }
 
+        /// <summary>Retire transient interactions before replacing records in existing
+        /// physical slots (for example filtering or sorting without changing the count).
+        /// Does not modify bindings, selection, visibility or data indices. The controller
+        /// still owns data and must call this before rebinding affected slots.</summary>
+        public void InvalidateRepeatRows(int repeat, int firstSlot, int count)
+        {
+            if (!_started) return; // no interactions can have started
+            if (!CanPageRepeat(repeat) || firstSlot < 0 || firstSlot >= repeatMax[repeat] || count <= 0) return;
+            int length = Mathf.Min(count, repeatMax[repeat] - firstSlot);
+            int stride = repeatStride[repeat];
+            for (int i = 0; i < length; i++)
+                InvalidateRepeatRow(repeatFirst[repeat] + (firstSlot + i) * stride, stride);
+        }
+
+        private void InvalidateRepeatRow(int elem, int stride)
+        {
+            int end = elem + stride;
+            if (inputPanel != null) inputPanel.InvalidateRange(this, elem, stride);
+            if (_openSelect >= 0)
+            {
+                int header = selectElem[_openSelect];
+                if (header >= elem && header < end) CloseSelect();
+            }
+            InvalidateModalPopupOwners(elem, end);
+            ResetPointerStatesUnder(elem);
+        }
+
         private void ApplyRepeatCount(int repeat, int count, bool remapped)
         {
-            int max = repeatMax[repeat];
+            int max = repeatMax[repeat], previous = _repeatCount[repeat];
+            int first = repeatFirst[repeat], stride = repeatStride[repeat];
+            bool changed = previous != count || remapped;
             _repeatCount[repeat] = count;
+            // Still check the reserved roots: author code may have changed
+            // activeSelf directly. Preserve that repair behavior without
+            // invalidating layout on an otherwise unchanged count refresh.
             for (int i = 0; i < max; i++)
             {
-                int elem = repeatFirst[repeat] + i * repeatStride[repeat];
+                int elem = first + i * stride;
                 GameObject go = elemObjects[elem];
                 if (go == null) continue;
-                // Never carry the last data item's hover/press onto a different item.
                 bool on = i < count;
-                if (remapped || (!on && go.activeSelf)) InvalidateModalPopupOwners(elem, elem + repeatStride[repeat]);
-                if (remapped || (!on && go.activeSelf))
+                bool active = go.activeSelf;
+                // Retire a slot even if its root was independently hidden.
+                // Never carry the old record's pointer/edit session onto a new one.
+                if (remapped || (!on && (active || i < previous)))
                 {
-                    if (inputPanel != null) inputPanel.InvalidateRange(this, elem, repeatStride[repeat]);
-                    ResetPointerStatesUnder(elem);
+                    InvalidateRepeatRow(elem, stride);
+                    active = go.activeSelf;
                 }
-                if (go.activeSelf != on) go.SetActive(on);
+                if (active != on)
+                {
+                    go.SetActive(on);
+                    changed = true;
+                }
             }
             if (repeatEmpty != null && repeatEmpty[repeat] != null && repeatEmpty[repeat].activeSelf != (count == 0))
+            {
                 repeatEmpty[repeat].SetActive(count == 0);
-            MarkLayoutDirty();
+                changed = true;
+            }
+            if (changed) MarkLayoutDirty();
         }
 
         // ================================================================ native repeat virtualization
@@ -1248,7 +1288,8 @@ namespace Armagan.AUI.Managed
             _repeatDataCount[repeat] = total;
             var scroll = repeatVirtualScroll[repeat];
             scroll.velocity = Vector2.zero;
-            scroll.content.anchoredPosition = Vector2.zero;
+            Vector2 at = scroll.content.anchoredPosition;
+            if (at.x != 0f || at.y != 0f) scroll.content.anchoredPosition = Vector2.zero;
             UpdateVirtualRepeat(repeat, true, notify);
             return true;
         }
@@ -1262,7 +1303,9 @@ namespace Armagan.AUI.Managed
             var scroll = repeatVirtualScroll[repeat];
             float offset = Mathf.Clamp(dataIndex, 0, Mathf.Max(0,total-1)) * repeatVirtualPitch[repeat];
             scroll.velocity = Vector2.zero;
-            scroll.content.anchoredPosition = new Vector2(0f, Mathf.Min(offset, VirtualMaxOffset(repeat)));
+            float y = Mathf.Min(offset, VirtualMaxOffset(repeat));
+            Vector2 at = scroll.content.anchoredPosition;
+            if (at.x != 0f || at.y != y) scroll.content.anchoredPosition = new Vector2(0f, y);
             UpdateVirtualRepeat(repeat, false, true);
             return true;
         }
@@ -1379,7 +1422,6 @@ namespace Armagan.AUI.Managed
 
         private void RenderSelect(int select)
         {
-            int header = selectElem[select];
             int first = selectOptionFirst[select];
             for (int i = 0; i < selectOptionCount[select]; i++)
             {
@@ -1394,13 +1436,26 @@ namespace Armagan.AUI.Managed
                         elemSelectionMark[oe].enabled!=selected)elemSelectionMark[oe].enabled=selected;
                 }
             }
-            if(_selectShown[select]<=0)
+            RefreshSelectLabel(select);
+        }
+
+        // A label-only edit does not change selection. In particular, filling
+        // N reserved options must not scan all N selection marks N times.
+        private void RefreshSelectLabel(int select)
+        {
+            int header = selectElem[select];
+            if (elemText[header] == null) return;
+            if (_selectShown[select] <= 0)
             {
-                if(elemText[header]!=null)elemText[header].text="";
+                if (elemText[header].text != "") elemText[header].text = "";
                 return;
             }
-            int chosen = first + _selectValue[select];
-            if (elemText[header] != null && elemText[chosen] != null) elemText[header].text = elemText[chosen].text;
+            int chosen = selectOptionFirst[select] + _selectValue[select];
+            if (elemText[chosen] != null)
+            {
+                string label = elemText[chosen].text;
+                if (elemText[header].text != label) elemText[header].text = label;
+            }
         }
 
         public void SetSelectOptionLabel(int select, int index, string label)
@@ -1409,8 +1464,12 @@ namespace Armagan.AUI.Managed
             if (selectElem == null || select < 0 || select >= selectElem.Length) return;
             if (index < 0 || index >= selectOptionCount[select]) return;
             int oe = selectOptionFirst[select] + index;
-            if (elemText[oe] != null) elemText[oe].text = Escape(label);
-            RenderSelect(select);
+            if (elemText[oe] != null)
+            {
+                string escaped = Escape(label);
+                if (elemText[oe].text != escaped) elemText[oe].text = escaped;
+            }
+            if (index < _selectShown[select] && index == _selectValue[select]) RefreshSelectLabel(select);
         }
 
         public void SetSelectOptionCount(int select, int count)
@@ -1422,7 +1481,10 @@ namespace Armagan.AUI.Managed
             if (count > cap) count = cap;
             int first = selectOptionFirst[select];
             for (int i = 0; i < cap; i++)
-                if (elemObjects[first + i] != null) elemObjects[first + i].SetActive(i < count);
+            {
+                GameObject row = elemObjects[first + i];
+                if (row != null && row.activeSelf != (i < count)) row.SetActive(i < count);
+            }
             _selectShown[select] = count;
             if (_selectValue[select] >= count) SetSelect(select, count - 1);
             else RenderSelect(select); // Restore the first mark/label when an empty select grows.
@@ -1445,7 +1507,8 @@ namespace Armagan.AUI.Managed
             if (prt == null) return;
 
             float h = count * rowH + 8f;
-            prt.sizeDelta = new Vector2(prt.sizeDelta.x, h);
+            Vector2 size = prt.sizeDelta;
+            if (size.y != h) prt.sizeDelta = new Vector2(size.x, h);
             if (!layoutEnabled)
             {
                 if (!_AuiPlaceNativeSelect(select) && _openSelect == select) CloseSelect();
@@ -1615,7 +1678,8 @@ namespace Armagan.AUI.Managed
             if (_inputValue[e] != value && inputPanel != null) inputPanel.InvalidateRange(this, e, 1);
             _inputValue[e] = value;
             if (elemText[e] == null) return;
-            elemText[e].text = value.Length == 0 ? GetInputPlaceholder(e) : value;
+            string display = value.Length == 0 ? GetInputPlaceholder(e) : value;
+            if (elemText[e].text != display) elemText[e].text = display;
         }
 
         /// <summary>Translated input hint, falling back to the imported default-language text.</summary>

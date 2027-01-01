@@ -4,6 +4,9 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Preserve stable repeat refreshes without unconditional baked-layout invalidation. Share row identity retirement across the managed and VRChat adapters, including pending text input, anchored popups, and pointer state; expose `InvalidateRepeatRows` for controller-owned filter/sort replacements and adopt it in Signal. Avoid unchanged scroll-position writes.
+- Make dynamic dropdown label population linear in option count rather than rescanning selection marks for every label; guard unchanged option activation, input display and popup height writes.
+
 - Coalesce baked runtime layout wakes across explicit solves and nested-view wakeups; respect disabled automatic relayout even when a delayed event was already queued. Skip unchanged size/edge inputs and redundant RectTransform anchor/pivot/popup writes. Add managed Play Mode solve-count and geometry coverage.
 
 - Avoid subtree cascade work for unchanged bound style overrides, preserve exact small component changes and re-establish bindings after direct property writes. Stop single-result tag/class lookup at the first match instead of allocating multi-result arrays. Apply to managed and VRChat runtime sources and add managed runtime regression coverage.

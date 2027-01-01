@@ -23,7 +23,7 @@ namespace Armagan.AUI.Managed.Generated
         private float[] _previewLengths = { 8f, 7.2f, 8.8f };
         private bool[] _favorites = new bool[3];
         private int[] _visibleTracks = new int[3];
-        private int _trackRepeat = -1, _currentTrack, _contextTrack;
+        private int _trackRepeat = -1, _currentTrack, _contextTrack, _visibleCount;
         private bool _favoritesOnly, _playing;
         private float _position, _length, _lastTick, _nextTick;
 
@@ -68,9 +68,17 @@ namespace Armagan.AUI.Managed.Generated
             for (int i = 0; i < _trackNames.Length; i++)
             {
                 if (_favorites[i]) favorites++;
-                if (!_favoritesOnly || _favorites[i]) _visibleTracks[count++] = i;
+                if (!_favoritesOnly || _favorites[i])
+                {
+                    // Same physical slot, different record: retire its hover,
+                    // contextual surface and edit session before changing identity.
+                    if (count < _visibleCount && _visibleTracks[count] != i)
+                        InvalidateRepeatRows(_trackRepeat, count, 1);
+                    _visibleTracks[count++] = i;
+                }
             }
             SetRepeatCount(_trackRepeat, count);
+            _visibleCount = count;
             RefreshRows();
             LibrarySummary = (_favoritesOnly ? "Favorites / " : "All tracks / ") + count + " of " +
                 _trackNames.Length + " tracks • " + favorites + " saved";
