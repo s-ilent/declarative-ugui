@@ -6,7 +6,7 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 - Store bound style overrides in a lazily allocated sparse pool, pack state-rule lists to their tag-bucket upper bounds, and defer unused utility masks and animation handles. Preserve serialized tables, dynamic classes, binding shorthand expansion and direct-write reconciliation; add runtime storage and growth regressions.
 
-- Standardize the Package Manager author for all four coordinated packages to Silent, retaining original upstream attribution and license notices. Validate consistent author metadata in the release gate.
+- Standardize the Package Manager author for all four coordinated packages to Silent, retaining original upstream attribution and license notices.
 
 - Compare old and new final state targets on class and logical input changes instead of repainting every touched channel. Restore the normal value when the last state rule is removed, preserve direct-write reconciliation and avoid restarting unrelated transitions. Retarget only the offset channel on baked layout moves.
 

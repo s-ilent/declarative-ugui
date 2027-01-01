@@ -37,7 +37,7 @@ Use `udon` and the VRChat package for UdonSharp source generation. This uses app
 
 ### Automated source gates
 
-The [Source validation workflow](../../../.github/workflows/source-validation.yml) runs on pushes and pull requests. It builds the actual compiler CLI and executes the existing portable NUnit fixtures, every native example/advanced template, and every shipped managed and VRChat gallery view through its actual workspace, including nested components and the Signal listening desk, on Linux and Windows using .NET 8. It also checks synchronized package versions, documentation and the canonical managed projection. No Unity license is needed.
+The [Source validation workflow](../../../.github/workflows/source-validation.yml) runs on pushes and pull requests. It builds the actual compiler CLI and executes the existing portable NUnit fixtures, every native example/advanced template, and every shipped managed and VRChat gallery view through its actual workspace, including nested components and the Signal listening desk, on Linux and Windows using .NET 8. It also checks synchronized package versions, internal dependency compatibility and the canonical managed projection. Author metadata and documentation wording are not gates. No Unity license is needed.
 
 Run the same checks locally from the repository root:
 
