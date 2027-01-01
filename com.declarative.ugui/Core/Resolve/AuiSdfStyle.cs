@@ -33,7 +33,9 @@ namespace Armagan.AUI.Core
             "border-radius","corner-curve","border-width","border2-color","border2-width",
             "box-shadow","bevel","radial-overlay","hsv-gradient","background-feather"
         };
-        public static bool Uses(AuiResolvedStyle s)=>s!=null&&(s.Background.Gradient!=null||Properties.Any(s.Has)||AuiSdfMorph.Uses(s));
+        public static bool Uses(AuiResolvedStyle s)=>s!=null&&Uses(s,s.Background);
+        private static bool Uses(AuiResolvedStyle s,AuiBackground background)
+            =>background.Gradient!=null||Properties.Any(s.Has)||AuiSdfMorph.Uses(s);
         public static bool Supports(AuiNode n)=>n.Tag=="view"||n.Tag=="panel"||n.Tag=="div"||
             n.Tag=="button"||n.Tag=="tab"||n.Tag=="tabs"||n.Tag=="pages"||n.Tag=="page"||n.Tag=="scroll"||IsNativeControl(n);
         public static bool IsNativeControl(AuiNode n)=>n.Tag=="slider"||n.Tag=="toggle"||
@@ -45,9 +47,10 @@ namespace Armagan.AUI.Core
         {
             foreach(var candidate in ControlRoles)
             {
-                string prefix=candidate+"-";
-                if(name.StartsWith(prefix,StringComparison.Ordinal)&&IsPartDecoration(name.Substring(prefix.Length)))
-                {role=candidate;property=name.Substring(prefix.Length);return true;}
+                int length=candidate.Length;
+                if(name.Length<=length||name[length]!='-'||!name.StartsWith(candidate,StringComparison.Ordinal))continue;
+                string suffix=name.Substring(length+1);
+                if(IsPartDecoration(suffix)){role=candidate;property=suffix;return true;}
             }
             role=property=null;return false;
         }
@@ -67,15 +70,29 @@ namespace Armagan.AUI.Core
         // Project already-cascaded declarations to the existing panel recipe.
         public static AuiResolvedStyle Part(AuiResolvedStyle owner,string role)
         {
-            var part=new AuiResolvedStyle();
+            AuiResolvedStyle part=null;
             string prefix=role+"-";
             foreach(var kv in owner.Values)
-                if(kv.Key.StartsWith(prefix,StringComparison.Ordinal)&&IsPartDecoration(kv.Key.Substring(prefix.Length)))
-                    part.Values[kv.Key.Substring(prefix.Length)]=kv.Value;
-            foreach(var state in owner.States)
-                if(state.Value.TryGetValue(prefix+"background",out var bg))
-                    part.States[state.Key]=new Dictionary<string,string>{{"background",bg}};
-            if(part.Values.Count==0&&!part.HasStateRules)return null;
+            {
+                if(!kv.Key.StartsWith(prefix,StringComparison.Ordinal))continue;
+                string suffix=kv.Key.Substring(prefix.Length);
+                if(!IsPartDecoration(suffix))continue;
+                if(part==null)part=new AuiResolvedStyle();
+                part.Values[suffix]=kv.Value;
+            }
+            if(owner.HasStateRules)
+            {
+                string stateKey=prefix+"background";
+                foreach(var state in owner.States)
+                    if(state.Value.TryGetValue(stateKey,out var bg))
+                    {
+                        if(part==null)part=new AuiResolvedStyle();
+                        part.States[state.Key]=new Dictionary<string,string>{{"background",bg}};
+                    }
+            }
+            // Most elements have no control-part recipes at all. Do not
+            // allocate four dictionaries just to discover an empty part.
+            if(part==null)return null;
             if(!part.Has("border-radius"))part.Values["border-radius"]="0";
             return part;
         }
@@ -281,7 +298,7 @@ namespace Armagan.AUI.Core
         {
             foreach(var n in r.Doc.Nodes)
             {
-                var s=r.Styles[n.Index];var bg=s.Background;bool sdf=Uses(s);
+                var s=r.Styles[n.Index];var bg=s.Background;bool sdf=Uses(s,bg);
                 void Error(string message)=>r.Diagnostics.Error("DUI310",message,n.Line,n.Column,n.Tag.Length+1);
                 if(s.Has("control-symbols")&&n.Tag!="select"&&n.Tag!="toggle")
                     Error("control-symbols is supported on select and toggle.");

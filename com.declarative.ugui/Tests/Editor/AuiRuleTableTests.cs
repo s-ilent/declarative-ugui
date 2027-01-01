@@ -87,6 +87,54 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void InlineDeclarationsKeepSourceLocationsAndBindingOrder()
+        {
+            const string markup="<view name=\"V\"><panel id=\"p\" style=\"padding: 4; opacity: {alpha}; offset: {x} {y}; background: #abc\"/><panel id=\"q\" style=\"padding: 4; opacity: {alpha}; offset: {x} {y}; background: #abc\"/></view>";
+            var r=Compile(markup,null);
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var p=r.Doc.FindById("p");var q=r.Doc.FindById("q");
+            var a=r.Styles[p.Index];var b=r.Styles[q.Index];
+            Assert.AreEqual("4",a.Get("padding"));Assert.AreEqual("#abc",b.Get("background"));
+            Assert.AreNotSame(a.Sources["padding"],b.Sources["padding"]);
+            Assert.AreEqual(p.FindAttribute("style").ValueColumn,a.Sources["padding"].Column);
+            Assert.AreEqual(q.FindAttribute("style").ValueColumn,b.Sources["padding"].Column);
+            foreach(var name in new[]{"alpha","x","y"})
+            {
+                var binding=r.Info.FindBinding(name,null);
+                Assert.AreEqual(AuiBindingType.Float,binding.Type);
+                Assert.AreEqual(2,binding.Uses.Count);
+                Assert.AreEqual(name=="alpha"?"opacity":"offset",binding.Uses[0].StyleProp);
+                Assert.AreEqual(name=="y"?1:0,binding.Uses[0].StyleIndex);
+            }
+            var direct=AuiAnalyzer.Analyze(r.Doc,new AuiAnalysisContext(),new AuiDiagnosticBag("V.aui"));
+            CollectionAssert.AreEqual(r.Info.Bindings.Select(x=>x.Name),direct.Bindings.Select(x=>x.Name));
+            var malformed=Compile("<view name=\"V\"><panel style=\"paddng: 4\"/></view>",null);
+            Assert.AreEqual(1,malformed.Diagnostics.Items.Count(d=>d.Code==AuiCodes.UnknownStyleProperty));
+        }
+
+        [Test]
+        public void ControlPartProjectionKeepsStateOnlyRecipesAndRejectsWrongOwners()
+        {
+            var owner=new AuiResolvedStyle();
+            owner.Values["scrollbar-track-background"]="#123";
+            owner.Values["thumb-background"]="#abc";
+            owner.States["hover"]=new Dictionary<string,string>{{"fill-background","#def"}};
+            Assert.IsNull(AuiSdfStyle.Part(owner,"popup"));
+            Assert.AreEqual("#123",AuiSdfStyle.Part(owner,"scrollbar-track").Get("background"));
+            Assert.AreEqual("#abc",AuiSdfStyle.Part(owner,"thumb").Get("background"));
+            var fill=AuiSdfStyle.Part(owner,"fill");
+            Assert.AreEqual("0",fill.Get("border-radius"));
+            Assert.AreEqual("#def",fill.GetState("hover","background"));
+            fill.States["hover"]["background"]="#000";
+            Assert.AreEqual("#def",AuiSdfStyle.Part(owner,"fill").GetState("hover","background"));
+            Assert.IsTrue(AuiSdfStyle.PartProperty("scrollbar-thumb-border-width",out var role,out var property));
+            Assert.AreEqual("scrollbar-thumb",role);Assert.AreEqual("border-width",property);
+            Assert.IsFalse(AuiSdfStyle.PartProperty("thumb-background-feather",out _,out _));
+            var invalid=Compile("<view name=\"V\"><panel style=\"thumb-background: #abc\"/></view>",null);
+            Assert.IsTrue(invalid.Diagnostics.Items.Any(d=>d.Code=="DUI310"&&d.Message.Contains("matching supported control")));
+        }
+
+        [Test]
         public void NoBakeOnlyDeclarationReachesTheTable()
         {
             AuiCompileResult r = Compile(Fixtures[0].Split('|')[0], Fixtures[0].Split('|')[1]);

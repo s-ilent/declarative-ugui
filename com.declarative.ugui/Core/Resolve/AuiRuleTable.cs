@@ -283,7 +283,7 @@ namespace Armagan.AUI.Core
                 string inline = n.Get("style");
                 if (string.IsNullOrEmpty(inline)) continue;
                 AuiAttribute a = n.FindAttribute("style");
-                AuiStyleRule rule = AuiStyleParser.ParseDeclarations(inline, doc.File, a.ValueLine, a.ValueColumn, null);
+                AuiStyleRule rule = resolver.InlineRule(a,doc.File);
                 rule.Order = order++;
                 cands.Add(new Cand { Rule = rule, Sel = null, Tier = (int)AuiStyleTier.Attribute, Node = n.Index });
             }

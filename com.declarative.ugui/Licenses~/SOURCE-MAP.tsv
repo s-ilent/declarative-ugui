@@ -1,7 +1,7 @@
 package_path	upstream_path	status	license	sha256
 AGENT_QUICKSTART.md	-	new	MPL-2.0	dbfb99e020d8cb617de3bfc3c2f80402ffab0b9778bdf91196fa0d54c7203d9d
 Core/Armagan.AUI.Core.asmdef	AUI/Core/Armagan.AUI.Core.asmdef	verbatim	MPL-2.0	0a42f1904df732ee2dcefe8ef095cc8be22d42afa3f5352fc4b3b7cb25dc7f90
-Core/AuiCompiler.cs	AUI/Core/AuiCompiler.cs	modified	MPL-2.0	6139c0338c78ab71c77856906cfe11c737936d91f5342ebed1429dd1d62d9cff
+Core/AuiCompiler.cs	AUI/Core/AuiCompiler.cs	modified	MPL-2.0	d44f942175ccfe66093baa6067e09a66446db84508f8910c5229a98fbc108be0
 Core/Codegen/AuiCodegen.cs	AUI/Core/Codegen/AuiCodegen.cs	modified	MPL-2.0	0cc07da3af135a0d1ef658a8c672cabb15c18834277043a23c1b5706572b1ca9
 Core/Diagnostics/AuiCodes.cs	AUI/Core/Diagnostics/AuiCodes.cs	verbatim	MPL-2.0	4667b2806a6620da4b26c04a72b5762243d9f799efe01639209db3fd80debf9e
 Core/Diagnostics/AuiDiagnostic.cs	AUI/Core/Diagnostics/AuiDiagnostic.cs	verbatim	MPL-2.0	67ca38fb52729f3756396eddc12cdff7286aa39f520fca19c07f58fdec4dae6d
@@ -18,16 +18,16 @@ Core/Model/AuiViewInfo.cs	AUI/Core/Model/AuiViewInfo.cs	modified	MPL-2.0	7c6f1a2
 Core/Parsing/AuiMarkupDocument.cs	AUI/Core/Parsing/AuiMarkupDocument.cs	verbatim	MPL-2.0	b2e5cd30cb874f2b37c6c33b9fefa124dc7ca6f0ab82447dfa8368a7defd8e7c
 Core/Parsing/AuiParser.cs	AUI/Core/Parsing/AuiParser.cs	verbatim	MPL-2.0	c76e851c5a0ebd7ca082a1de46a0d8cbaa1334b57ea05e52e93e51a25f988d80
 Core/Parsing/AuiStyleParser.cs	AUI/Core/Parsing/AuiStyleParser.cs	modified	MPL-2.0	188bf0974f91ddb57149c4d80f4f02e5694f465b3fac49b22adf18d90d71eb17
-Core/Resolve/AuiAnalyzer.cs	AUI/Core/Resolve/AuiAnalyzer.cs	modified	MPL-2.0	22c32838cd628a731896c8333996a16616ca6493090a42b76724a2723bfd3621
+Core/Resolve/AuiAnalyzer.cs	AUI/Core/Resolve/AuiAnalyzer.cs	modified	MPL-2.0	a32099ed1bdc6e4f7f7475ca9fcf855a7f34f4e821a17b83da8ea40cd9990ff1
 Core/Resolve/AuiIndexMap.cs	AUI/Core/Resolve/AuiIndexMap.cs	verbatim	MPL-2.0	aa7bdadb5a30608d127000e8d591cace5f4c02214f6ac06711ae4aea06fa706a
 Core/Resolve/AuiLayout.cs	AUI/Core/Resolve/AuiLayout.cs	modified	MPL-2.0	ab927f6255294c18a26ba506a2e71d17c05ba228978cca459b9ee6817f7fa7c7
 Core/Resolve/AuiLayoutSolver.cs	AUI/Core/Resolve/AuiLayoutSolver.cs	modified	MPL-2.0	dc6a7429cb0a733c802dad0a381cfe03d885f4ccf545c87f52c617d903ac5cc2
 Core/Resolve/AuiLayoutTables.cs	AUI/Core/Resolve/AuiLayoutTables.cs	verbatim	MPL-2.0	200e35460e83d438a8899fa9dbd972d41df9f183dd3bb858f53ccb4c9bf6f916
 Core/Resolve/AuiPoolSynthesizer.cs	AUI/Core/Resolve/AuiPoolSynthesizer.cs	verbatim	MPL-2.0	36078c9ee76f841e87e91c99ad2af634d8d948ca0f5e659739f9dc290ecfcbf0
-Core/Resolve/AuiRuleTable.cs	AUI/Core/Resolve/AuiRuleTable.cs	verbatim	MPL-2.0	c54cee1a1f480aa9484d2d9f80235f8282addbc28ca65fb677460fdebde446f8
+Core/Resolve/AuiRuleTable.cs	AUI/Core/Resolve/AuiRuleTable.cs	verbatim	MPL-2.0	46a46c17d8831ad18815051876ff6d452a2b90a5ef3f0c599ce8dfcd13c1b928
 Core/Resolve/AuiSdfMorph.cs	-	new	MPL-2.0	a13958465aa0e7ecbade893e68922a3190c4deccad3d4528a4940299f0847d91
-Core/Resolve/AuiSdfStyle.cs	-	modified	MPL-2.0	87d3c9701339676fbcd7a272847d31475d16046decddbc3fac80ff8c7f3d8131
-Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	009022742ebf2c8a149cf0389b31f60fdcf7c43d9857a203ba1233d4286b01bf
+Core/Resolve/AuiSdfStyle.cs	-	modified	MPL-2.0	d396cabd3419d4aed48fd66d341c000ea56265b2e1a26c60b1a9db41e29860b2
+Core/Resolve/AuiStyleResolver.cs	AUI/Core/Resolve/AuiStyleResolver.cs	modified	MPL-2.0	ff8755d6eba1d235bc6197741d0bc1fb36a73c3d6ac1ca3ff997a407000b5b62
 Core/Resolve/AuiTemplateExpander.cs	AUI/Core/Resolve/AuiTemplateExpander.cs	modified	MPL-2.0	b22ac41182a6a4c69df0b0fd25497611b2e814a8a9bf170fecc8bc7468bef3d8
 Core/Resolve/NativeAuthoring.cs	-	new	MPL-2.0	0e60aaac182c5a0a92901164c5d9ca170ad34af5fd2b525c3f1175c29a704e99
 Core/Resolve/NativeDisclosure.cs	-	new	MPL-2.0	3d0cc306005d9af48ff74ae8333acdbb435ec1ce0e469235f197baca09460971
@@ -40,7 +40,7 @@ Core/Resolve/NativeTooltip.cs	-	modified	MPL-2.0	0c7dfd5fc0367ef78586c9e72aa6d1f
 Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	920bbdef66a257b89ac93e4de84868e0c303615637fa30418eec474a5e3470c6
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
 Documentation~/Developer/Native-implementation-history.md	AUI/README.md	modified	MPL-2.0	5c39eec32406b258eca43c02aa66ea36c8963fa4811e10d947e20d4e694ab049
-Documentation~/Developer/README.md	-	new	MPL-2.0	93e065d24fe080f0456651e81ca5263f93b412b2b6f887c89ca91274c62c4ca9
+Documentation~/Developer/README.md	-	new	MPL-2.0	1f1b6a3c46dd9c21721c89965a4e8d3d16d3d5cb2f6642df782d6fd037c1daa9
 Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	84fbc90fc2ec9e7ee2104fa000482819df81bae8ee7b63e84020a80bb9b65c61
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	da1f18822020356b7f12852ec475f2bf2c2a705874989f20c8a3066244705d51
 Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	00e5baa849c288aeffc0db8081e2b6eabed73f6f87c5a16d7bac3439af9fe2a3
@@ -188,7 +188,7 @@ Tests/Editor/AuiLayoutTests.cs	AUI/Tests/Editor/AuiLayoutTests.cs	verbatim	MPL-2
 Tests/Editor/AuiParserTests.cs	AUI/Tests/Editor/AuiParserTests.cs	verbatim	MPL-2.0	7d71ef0d7528541a6faab936af74aa37375e17bc910e5dad9565f7fb097bd0f6
 Tests/Editor/AuiRegressionTests.cs	AUI/Tests/Editor/AuiRegressionTests.cs	verbatim	MPL-2.0	0031457781ca8075745cb5c0dd9a586d7bb2513eaa48fb874dc1ff720b0337a8
 Tests/Editor/AuiRtlTests.cs	AUI/Tests/Editor/AuiRtlTests.cs	verbatim	MPL-2.0	17828bc5f2e46383c6c8a7a400ebfaa73a1a0412e57ceaf943b1fc258fb53e6b
-Tests/Editor/AuiRuleTableTests.cs	AUI/Tests/Editor/AuiRuleTableTests.cs	verbatim	MPL-2.0	02566e8b5155b3176f2c172e054f7f2be2b9f29fa3177c559c8eb99e00b16944
+Tests/Editor/AuiRuleTableTests.cs	AUI/Tests/Editor/AuiRuleTableTests.cs	verbatim	MPL-2.0	221b1ca00bce77371f6aa6e3497bd1c12589afcab9864234d80ba52dc7d98025
 Tests/Editor/AuiStyleTests.cs	AUI/Tests/Editor/AuiStyleTests.cs	modified	MPL-2.0	35712a195d4448b7ee387f90c6c41f0dd65ccb32433e642c7739eb693759d11d
 Tests/Editor/AuiUtilityTests.cs	AUI/Tests/Editor/AuiUtilityTests.cs	verbatim	MPL-2.0	0f38b6ed410f18531fa9db53628288d605f04ceecf0fcda49c11a07e380c4623
 Tests/Editor/Declarative.UGUI.Tests.asmdef	-	new	MPL-2.0	9b790a7718fc5cf24441e172e38004643539d06f87829a76355f58c93191c0b0

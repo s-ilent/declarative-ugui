@@ -15,6 +15,9 @@ namespace Armagan.AUI.Core
         public System.Func<string, bool> IconExists;
         /// <summary>Analyzed model of a nested view by name (declared props and events); null = unknown.</summary>
         public System.Func<string, AuiViewInfo> ChildInfo;
+        // Optional per-compile parsed attribute cache. Standalone analysis
+        // (e.g. child declarations or tooling) retains its independent path.
+        internal System.Func<AuiAttribute,AuiStyleRule> InlineStyle;
     }
 
     /// <summary>
@@ -445,7 +448,7 @@ namespace Armagan.AUI.Core
                     d.Warning(AuiCodes.AttachOnNestedView, "<" + n.Tag + "> declares attach=\"" + AuiSchema.AttachModes[child.Attach] + "\", which is ignored when the view is nested; only an outermost view follows the player.", n.Line, n.Column, n.Tag.Length + 1);
                 foreach (AuiAttribute a in n.Attributes)
                 {
-                    if (AuiSchema.IsCommonAttribute(a.Name)) { CommonAttribute(n, a, repeat, info, d); continue; }
+                    if (AuiSchema.IsCommonAttribute(a.Name)) { CommonAttribute(n, a, repeat, info, ctx, d); continue; }
                     if (a.Name.StartsWith("on-"))
                     {
                         AuiHandler h = AddHandler(n, a, null, repeat, info, d);
@@ -521,7 +524,7 @@ namespace Armagan.AUI.Core
             // ---- attributes
             foreach (AuiAttribute a in n.Attributes)
             {
-                if (AuiSchema.IsCommonAttribute(a.Name)) { CommonAttribute(n, a, repeat, info, d); continue; }
+                if (AuiSchema.IsCommonAttribute(a.Name)) { CommonAttribute(n, a, repeat, info, ctx, d); continue; }
                 if (def.HasEvent(a.Name)) { AddHandler(n, a, def, repeat, info, d); continue; }
                 if (!def.HasAttribute(a.Name))
                 {
@@ -600,7 +603,7 @@ namespace Armagan.AUI.Core
             }
         }
 
-        private static void CommonAttribute(AuiNode n, AuiAttribute a, AuiRepeatInfo repeat, AuiViewInfo info, AuiDiagnosticBag d)
+        private static void CommonAttribute(AuiNode n, AuiAttribute a, AuiRepeatInfo repeat, AuiViewInfo info, AuiAnalysisContext ctx, AuiDiagnosticBag d)
         {
             switch (a.Name)
             {
@@ -633,7 +636,11 @@ namespace Armagan.AUI.Core
                 case "style":
                 {
                     // style="width: {w}; color: {c}": each bound declaration is a typed binding of this view.
-                    AuiStyleRule rule = AuiStyleParser.ParseDeclarations(a.Value, "", a.ValueLine, a.ValueColumn, null);
+                    // No binding can be inferred from a literal-only style.
+                    // Syntax/typed-value errors still belong to the resolver.
+                    if(!AuiStyleResolver.IsBoundValue(a.Value))break;
+                    AuiStyleRule rule = ctx.InlineStyle!=null?ctx.InlineStyle(a):
+                        AuiStyleParser.ParseDeclarations(a.Value, "", a.ValueLine, a.ValueColumn, null);
                     foreach (AuiDeclaration decl in rule.Declarations)
                     {
                         if (!AuiStyleResolver.IsBoundValue(decl.Value)) continue;

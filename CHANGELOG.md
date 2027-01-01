@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Reuse parsed inline declarations across cascade, semantic analysis and runtime rule lowering; skip literal-only analyzer parsing and avoid allocating empty procedural control-part styles. Preserve source diagnostics, binding order, and state-only recipes.
+
 - Reduce code generation and fingerprint allocations by streaming the unchanged UTF-8 prefab hash input, reusing style-key sorting lists, and constructing the signed controller without intermediate full-source copies. Test exact legacy hash and generated-source parity for both runtime targets and Unicode chunk boundaries.
 
 - Optimize the traced style cascade: index selectors by class/tag, reuse ordered matches per element signature, iterate only inherited properties, evaluate procedural state chrome once per normal style, and reuse successfully validated declaration values during cascade and rule lowering. Preserve independent element styles, state/backdrop precedence, provenance and diagnostic positions.

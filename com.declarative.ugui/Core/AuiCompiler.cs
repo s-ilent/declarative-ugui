@@ -129,7 +129,7 @@ namespace Armagan.AUI.Core
             r.Styles = resolver.Resolve(r.Doc, r.Diagnostics, opt.AuthoringOnly);
             ApplyIconSizes(r);
             opt.PhaseCompleted?.Invoke("cascade");
-            r.Info = AuiAnalyzer.Analyze(r.Doc, new AuiAnalysisContext { AuthoringOnly = opt.AuthoringOnly, FileStem = stem, ViewExists = opt.ViewExists, IconExists = opt.IconExists, ChildInfo = opt.ChildInfo }, r.Diagnostics);
+            r.Info = AuiAnalyzer.Analyze(r.Doc, new AuiAnalysisContext { AuthoringOnly = opt.AuthoringOnly, FileStem = stem, ViewExists = opt.ViewExists, IconExists = opt.IconExists, ChildInfo = opt.ChildInfo, InlineStyle = a => resolver.InlineRule(a,r.Doc.File) }, r.Diagnostics);
             if (opt.Lang != null) opt.Lang.Check(r.Info, r.Diagnostics);
             if (r.Doc.Root == null) return r;
             AuiSdfStyle.Validate(r,opt.AuthoringOnly);

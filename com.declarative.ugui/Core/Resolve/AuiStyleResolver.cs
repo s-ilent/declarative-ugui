@@ -33,6 +33,21 @@ namespace Armagan.AUI.Core
         private readonly Dictionary<(string tag,string classes),MatchSet> _matches =
             new Dictionary<(string,string),MatchSet>();
         private readonly List<string> _inherited = new List<string>();
+        private readonly Dictionary<(AuiAttribute attribute,string file,string value,int line,int column),AuiStyleRule> _inlineRules =
+            new Dictionary<(AuiAttribute,string,string,int,int),AuiStyleRule>();
+
+        // A parsed attribute carries its original positions and diagnostics.
+        // Reuse it in analysis and table lowering, without re-reporting errors.
+        internal AuiStyleRule InlineRule(AuiAttribute attribute,string file)
+        {
+            var key=(attribute,file,attribute.Value,attribute.ValueLine,attribute.ValueColumn);
+            if(!_inlineRules.TryGetValue(key,out var rule))
+            {
+                rule=AuiStyleParser.ParseDeclarations(attribute.Value,file,attribute.ValueLine,attribute.ValueColumn,null);
+                _inlineRules.Add(key,rule);
+            }
+            return rule;
+        }
 
         public AuiStyleResolver(IEnumerable<AuiStyleSheet> sheetsInTierOrder)
         {
@@ -96,6 +111,7 @@ namespace Armagan.AUI.Core
             _usedClasses.Clear();
             _validValues.Clear();
             _matches.Clear();
+            _inlineRules.Clear();
             BuildIndex();
             _inherited.Clear();
             foreach(var p in AuiSchema.Props) if(p.Inherited) _inherited.Add(p.Name);
@@ -226,7 +242,8 @@ namespace Armagan.AUI.Core
             if (!string.IsNullOrEmpty(inline))
             {
                 AuiAttribute a = node.FindAttribute("style");
-                AuiStyleRule rule = AuiStyleParser.ParseDeclarations(inline, doc.File, a.ValueLine, a.ValueColumn, d);
+                AuiStyleRule rule = InlineRule(a,doc.File);
+                d.AddRange(rule.Sheet.Diagnostics);
                 ApplyRule(rule, rs.Values, rs.Sources, d, false, rs.Bound);
             }
 
