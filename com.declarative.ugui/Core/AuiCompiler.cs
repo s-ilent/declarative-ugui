@@ -19,6 +19,9 @@ namespace Armagan.AUI.Core
         public System.Func<string, string> ReadFile;
         public AuiLanguageTable Lang;
         public IAuiTextMeasurer Measurer;
+        /// <summary>Optional runtime host metrics selected after style resolution, before the
+        /// single layout solve. Return null to use Measurer. The host owns its lifetime.</summary>
+        public System.Func<AuiCompileResult,IAuiTextMeasurer> RuntimeMeasurer;
         public System.Func<string, bool> ViewExists;
         public System.Func<string, bool> IconExists;
         public AuiImageSizeLookup ImageSize;
@@ -154,7 +157,7 @@ namespace Armagan.AUI.Core
             opt.PhaseCompleted?.Invoke("indices_rules");
             var lctx = new AuiLayoutContext
             {
-                Measurer = opt.Measurer ?? new AuiApproxTextMeasurer(),
+                Measurer = opt.RuntimeMeasurer?.Invoke(r) ?? opt.Measurer ?? new AuiApproxTextMeasurer(),
                 Translations = opt.Lang != null ? (System.Func<string, IEnumerable<string>>)(k => opt.Lang.AllTranslations(k)) : null,
                 ImageSize = opt.ImageSize,
                 BoundTextSample = opt.BoundTextSample,

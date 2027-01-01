@@ -30,7 +30,8 @@ namespace Armagan.AUI.Managed.Editor
         private readonly AuiApproxTextMeasurer _approx = new AuiApproxTextMeasurer();
         private static TextMeshProUGUI _probe;
         private static bool _warned;
-        private static readonly Dictionary<string, Vector2> Cache = new Dictionary<string, Vector2>();
+        private static readonly Dictionary<(int font,int material,float size,FontWeight weight,FontStyles style,float spacing,float line,bool rich,bool wrap,float width,string text),Vector2>
+            Cache = new Dictionary<(int,int,float,FontWeight,FontStyles,float,float,bool,bool,float,string),Vector2>();
         private static int _hits, _misses;
 
         public AuiTextMeasurer(AuiSettings settings, string path=null, AuiCompileResult first=null, TMP_FontAsset defaultFont=null)
@@ -109,15 +110,16 @@ namespace Armagan.AUI.Managed.Editor
                 if(font==null)throw new System.InvalidOperationException("No TMP font; import TMP Essential Resources.");
                 float mw=wrap&&maxWidth>0?maxWidth:0f;
                 // Do not quantize wrap widths or conflate different typography settings.
-                string key=font.GetInstanceID()+"|"+(_probe.fontSharedMaterial!=null?_probe.fontSharedMaterial.GetInstanceID():0)+"|"+
-                    fontSize.ToString("R")+"|"+_probe.fontWeight+"|"+_probe.fontStyle+"|"+_probe.characterSpacing.ToString("R")+"|"+
-                    _probe.lineSpacing.ToString("R")+"|"+_probe.richText+"|"+wrap+"|"+mw.ToString("R")+"|"+(text??"");
+                var key=(font.GetInstanceID(),_probe.fontSharedMaterial!=null?_probe.fontSharedMaterial.GetInstanceID():0,
+                    fontSize,_probe.fontWeight,_probe.fontStyle,_probe.characterSpacing,_probe.lineSpacing,_probe.richText,wrap,mw,text??"");
                 if(Cache.TryGetValue(key,out Vector2 cached)){_hits++;width=cached.x;height=cached.y;return;}
                 _misses++;
                 var value=_probe.GetPreferredValues(text??"",mw>0?mw:Mathf.Infinity,Mathf.Infinity);
                 // TMP ellipsis uses exact fractional glyph extents. Round up in layout
                 // units, independent of world scale; even an empty bound label reserves a line.
-                value.y=!wrap?Mathf.Max(SafeLineHeight(_probe,text??""),Mathf.Ceil(value.y+1f)):Mathf.Ceil(value.y+1f);
+                // For an unwrapped label the actual string has already
+                // been measured at infinite width. Reuse that result.
+                value.y=!wrap?Mathf.Ceil(Mathf.Max(_probe.GetPreferredValues("Mg",Mathf.Infinity,Mathf.Infinity).y,value.y)+1f):Mathf.Ceil(value.y+1f);
                 Cache[key]=value;width=value.x;height=value.y;
             }
             catch(System.Exception e)
@@ -128,18 +130,24 @@ namespace Armagan.AUI.Managed.Editor
             }
         }
 
-        private static void DisposeProbe()
+        private static void ReleaseProbe()
         {
             if (_probe != null) Object.DestroyImmediate(_probe.gameObject);
             _probe = null;
-            // Probes leaked by earlier versions survive reloads; sweep them too.
+        }
+
+        private static void DisposeProbe()
+        {
+            ReleaseProbe();
+            // Only sweep historical leaked probes at editor shutdown/reload,
+            // not during every custom typography import.
             foreach (GameObject go in Resources.FindObjectsOfTypeAll<GameObject>())
                 if (go != null && go.name == "AUI text probe" && (go.hideFlags & HideFlags.DontSave) != 0) Object.DestroyImmediate(go);
         }
 
         public void Dispose()
         {
-            DisposeProbe();
+            ReleaseProbe();
         }
     }
 }

@@ -91,6 +91,38 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void RuntimeHostSelectsTypographyBeforeSingleLayoutAndKeepsControllerSignature()
+        {
+            const string markup="<view name=\"V\" width=\"300\" height=\"240\"><text id=\"a\" key=\"caption\" style=\"font-size: 18; font-weight: 700\"/><text id=\"other\">Literal</text></view>";
+            var phases=new List<string>();
+            var metrics=new CountingStyledMeasurer{Scale=2};
+            var expected=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions{ReadFile=_=>null,Measurer=metrics});
+            int calls=0;
+            AuiMarkupDocument resolved=null;
+            var selected=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions
+            {
+                ReadFile=_=>null,PhaseCompleted=phases.Add,
+                RuntimeMeasurer=r=>
+                {
+                    calls++;
+                    resolved=r.Doc;
+                    Assert.IsNotNull(r.Rules);
+                    Assert.IsNull(r.Layout);
+                    Assert.AreEqual(18f,r.Styles[r.Doc.FindById("a").Index].FontSize);
+                    return new CountingStyledMeasurer{Scale=2};
+                }
+            });
+            Assert.IsFalse(selected.HasErrors,string.Join("\n",selected.Diagnostics.Items));
+            Assert.AreEqual(1,calls);
+            Assert.AreSame(resolved,selected.Doc);
+            Assert.AreEqual(1,phases.Count(x=>x=="layout"));
+            Assert.AreEqual(expected.Hash,selected.Hash);
+            Assert.AreEqual(expected.GeneratedSource,selected.GeneratedSource);
+            var fallback=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions{ReadFile=_=>null,Measurer=metrics,RuntimeMeasurer=_=>null});
+            Assert.AreEqual(expected.Hash,fallback.Hash);
+        }
+
+        [Test]
         public void CompilerPhaseObserverPreservesGeneratedSourceAndHash()
         {
             const string markup="<view name=\"V\" width=\"200\" height=\"100\"><text id=\"caption\">Hello</text></view>";

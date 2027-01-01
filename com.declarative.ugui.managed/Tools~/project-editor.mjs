@@ -78,7 +78,7 @@ export function projectEditor(path,source){
  if(path==="Editor/Build/ImportedRuntimeBackend.cs"){
   R("    public sealed class ImportedRuntimeBackend : ViewRuntimeBackend\n    {","    public sealed class ImportedRuntimeBackend : ViewRuntimeBackend\n    {\n        public override AuiRuntimeIntegration Integration => AuiRuntimeIntegration.Managed;");
   R('string cs=ScriptPath(ctx.assetPath,r), gen=Path.ChangeExtension(cs,".g.cs"), program=Path.ChangeExtension(cs,".asset");','string cs=ScriptPath(ctx.assetPath,r), gen=Path.ChangeExtension(cs,".g.cs");');
-  R("deps.Add(cs);deps.Add(gen);deps.Add(program);","deps.Add(cs);deps.Add(gen);\n            deps.Add(AuiEditorEnv.PackageAssetRoot + \"/Runtime/Shaders/AuiCircleMask.shader\");");
+  R("deps.Add(cs);deps.Add(gen);deps.Add(program);\n            artifacts.Add(program);","deps.Add(cs);deps.Add(gen);\n            deps.Add(AuiEditorEnv.PackageAssetRoot + \"/Runtime/Shaders/AuiCircleMask.shader\");");
   C("            var asset=AuiProgramAssets.Find(cs);","            bool current=SourceMatches");
   R("            bool compiled=AuiProgramAssets.MatchesController(asset,metadata.controllerSignature);\n","");
   R("if(!current||!loaded||!compiled)","if(!current||!loaded)");

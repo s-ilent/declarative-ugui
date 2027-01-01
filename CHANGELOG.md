@@ -4,6 +4,9 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Select runtime typography on the resolved document before a single layout solve instead of recompiling custom-font views. Use typed TMP cache keys, reuse unwrapped measurements and avoid editor-wide probe scans during normal import.
+- Distinguish source and imported-artifact dependencies in both typed integrations; retain missing input and nested preparation invalidation without blanket artifact registration for implicit font, icon and chrome dependencies.
+
 - Reduce native hierarchy overhead: omit fresh hidden scrollbar chrome and transparent structural panel graphics, and remove the unnecessary progress fill wrapper in typed views. Retain scene-owned references on regeneration, preserve hit surfaces, and streamline generated part lookup and distribution-gap ordering.
 
 - Omit baked-solver geometry from native runtime prefabs, retain the topology and creation recipes needed by native flow, and omit unused input metadata and zero static utility masks. Pack template occupancy to actual reserved slots, and retire pending interaction identity when parking a created element. Existing baked layout and prefab formats remain readable.

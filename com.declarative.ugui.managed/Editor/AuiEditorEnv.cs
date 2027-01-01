@@ -262,7 +262,8 @@ namespace Armagan.AUI.Managed.Editor
         }
 
         /// <summary>Compile one view the Unity way. <paramref name="onRead"/> lets the importer record dependencies.</summary>
-        public static AuiCompileResult Compile(string absolutePath, AuiSettings settings, AuiWorkspace ws, System.Action<string> onRead, IAuiTextMeasurer overrideMeasurer = null)
+        public static AuiCompileResult Compile(string absolutePath, AuiSettings settings, AuiWorkspace ws, System.Action<string> onRead, IAuiTextMeasurer overrideMeasurer = null,
+            System.Func<AuiCompileResult,IAuiTextMeasurer> runtimeMeasurer = null)
         {
             string key = Norm(absolutePath);
             string stamp = Stamp(settings);
@@ -271,7 +272,7 @@ namespace Armagan.AUI.Managed.Editor
 
             CachedCompile hit;
             string miss;
-            if (overrideMeasurer != null) miss = "custom text metrics";
+            if (overrideMeasurer != null || runtimeMeasurer != null) miss = "host-selected text metrics";
             else if (!CompileCache.TryGetValue(key, out hit)) miss = "no entry";
             else if (hit.Ws != ws) miss = "workspace rescanned";
             else if (hit.Lang != langNow) miss = "language table rebuilt";
@@ -319,6 +320,7 @@ namespace Armagan.AUI.Managed.Editor
                 ReadFile = read,
                 Lang = lang,
                 Measurer = overrideMeasurer ?? new AuiTextMeasurer(settings),
+                RuntimeMeasurer = runtimeMeasurer,
                 ViewExists = ws.ViewExists,
                 IconExists = ws.IconExists,
                 ImageSize = (string src, out float w, out float h) =>
@@ -337,7 +339,7 @@ namespace Armagan.AUI.Managed.Editor
             foreach (AuiDiagnostic d in langDiag.Items) if (d.Severity == AuiSeverity.Error) r.Diagnostics.Items.Add(d);
 
             r.Diagnostics.Items.RemoveAll(d=>d.Code==AuiCodes.LiteralTextInTranslatedView||d.Code==AuiCodes.UnusedClass);
-            if(overrideMeasurer==null) CompileCache[key] = new CachedCompile { Result = r, Ws = ws, Lang = lang, Theme = opt.Theme, Stamp = stamp, Files = seen };
+            if(overrideMeasurer==null&&runtimeMeasurer==null) CompileCache[key] = new CachedCompile { Result = r, Ws = ws, Lang = lang, Theme = opt.Theme, Stamp = stamp, Files = seen };
             return r;
         }
 

@@ -38,21 +38,25 @@ namespace Armagan.AUI.Managed.Editor
             }
             string abs=Physical(path);
             ws=AuiEditorEnv.ScanFor(abs,settings);
-            var result=AuiEditorEnv.Compile(abs,settings,ws,onRead);
-            // The upstream compiler is the baseline. Keep the optional local typography additions.
-            if(!result.HasErrors && importer!=null)
+            // Select typography after resolving this very document, before
+            // measuring it. Previously a custom font caused a full second
+            // parse, cascade, analysis, layout and codegen pass.
+            AuiCompileResult result;
+            AuiTextMeasurer customMetrics=null;
+            var compileSettings=settings; // out parameter cannot be captured
+            try
             {
-                var first=result;
-                var font=importer.defaultFont;
-                bool custom=font!=null || first.Doc.Nodes.Any(n=>n.HasAttribute("font-asset")||first.Styles[n.Index].Has("font-family")||first.Styles[n.Index].Has("font-material")||first.Styles[n.Index].Has("letter-spacing")||first.Styles[n.Index].Has("line-spacing")||first.Styles[n.Index].Has("font-style"));
-                if(custom)
-                {
-                    // Use the same compile options, nested-view lookup, and language table as the original Unity host.
-                    using(var metrics=new AuiTextMeasurer(settings,path,first,font))
-                        result=AuiEditorEnv.Compile(abs,settings,ws,onRead,metrics);
-                }
-                if(custom) new Typography(path,result,font).Validate();
+                result=AuiEditorEnv.Compile(abs,settings,ws,onRead,runtimeMeasurer:importer==null?null:
+                    (Func<AuiCompileResult,IAuiTextMeasurer>)(resolved=>
+                    {
+                        if(resolved.HasErrors)return null;
+                        var font=importer.defaultFont;
+                        if(!resolved.Doc.Nodes.Any(n=>AuiTextMeasurer.UsesTypography(n,resolved.Styles[n.Index],font)))return null;
+                        return customMetrics=new AuiTextMeasurer(compileSettings,path,resolved,font);
+                    }));
+                if(customMetrics!=null)new Typography(path,result,importer.defaultFont).Validate();
             }
+            finally{customMetrics?.Dispose();}
             if(!result.HasErrors && result.Doc?.Root!=null)
             {
                 string layout=result.Doc.Root.Get("backend")??"baked";
@@ -268,7 +272,14 @@ namespace Armagan.AUI.Managed.Editor
             metadata.preparationPhase=r.HasErrors?"Markup or dependency errors":"Checking controller";
             metadata.bindings=r.Info?.Bindings.Select(x=>x.Type+" "+x.Name+" ("+x.Uses.Count+" use(s))").ToArray();
             metadata.handlers=r.Info?.Handlers.Select(x=>x.Signature).Distinct().ToArray();
-            foreach(var p in AuthoringCompiler.Dependencies(ctx.assetPath,r,options.defaultFont))deps.Add(p);
+            var dependencyPlan=AuthoringCompiler.CollectDependencies(ctx.assetPath,r,options.defaultFont);
+            deps.UnionWith(dependencyPlan.Sources);
+            // A source read is not necessarily an imported-object read.
+            // Keep source invalidation (including absent assets and fallback
+            // font/theme inputs), but declare artifact ordering only for
+            // explicit asset references and the prepared program.
+            var artifacts=new HashSet<string>(dependencyPlan.Explicit,StringComparer.Ordinal);
+            artifacts.ExceptWith(dependencyPlan.Early);
             if(settings!=null)
             {
                 deps.Add(AssetDatabase.GetAssetPath(settings));
@@ -299,9 +310,11 @@ namespace Armagan.AUI.Managed.Editor
             foreach(string dep in metadata.dependencies)
             {
                 ctx.DependsOnSourceAsset(dep);
-                // A missing artifact is ordinary before preparation. Track its source so
-                // creating the dependency later also reimports this view.
-                if(!dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase)&&
+                // Broad source tracking intentionally remains conservative for
+                // fonts, icons, chrome and global TMP settings. Do not add a
+                // blanket imported-artifact dependency on every one of them.
+                if(!metadata.hasErrors&&artifacts.Contains(dep)&&
+                    !dep.EndsWith(".auis",StringComparison.OrdinalIgnoreCase)&&
                     !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(dep,AssetPathToGUIDOptions.OnlyExistingAssets)))
                     ctx.DependsOnArtifact(dep);
             }
@@ -325,6 +338,10 @@ namespace Armagan.AUI.Managed.Editor
                 var childImporter=AssetImporter.GetAtPath(childPath) as ViewImporter;
                 if(childImporter==null || !childImporter.auiRuntime || childImporter.output!=ViewOutput.Component || !ViewRuntimeBackend.Uses(childImporter,AuiRuntimeIntegration.Managed))
                     throw new InvalidOperationException("Nested view must use the same managed runtime and Component output: "+childPath);
+                // A child can become Ready without its source changing
+                // (controller/program preparation). Track the child artifact
+                // at the point the parent actually attempts to consume it.
+                ctx.DependsOnArtifact(childPath);
                 if(AssetDatabase.LoadAssetAtPath<GameObject>(childPath)==null)
                 {
                     metadata.preparationPhase="Waiting for nested view: "+childPath;
