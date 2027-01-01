@@ -303,8 +303,13 @@ namespace Armagan.AUI.Managed.Tests
                 Assert.AreEqual(-1, v.TopModal());
                 v.SetModal(0, true, false);
                 v.SetModal(1, true, false);
-                typeof(AuiView).GetMethod("InvalidateModalPopupOwners", Private).Invoke(v, new object[] { 1, 2 });
+                v.repeatFirst=new[]{1};v.repeatStride=new[]{1};v.repeatMax=new[]{2};
+                Set(v,"_repeatCount",new[]{2});
+                v.InvalidateRepeatRows(0,1,1);
+                Assert.IsTrue(v.IsModalOpen(1),"Unrelated slot retirement must not close this branch.");
+                v.InvalidateRepeatRows(0,0,1);
                 Assert.IsFalse(v.IsModalOpen(1));
+                Assert.AreEqual(2,v.GetRepeatCount(0),"Identity invalidation does not resize the repeat.");
                 v.SetModal(1, true, false);
                 Assert.IsFalse(v.IsModalOpen(1), "a recycled anchor needs a fresh trigger");
             }

@@ -82,6 +82,8 @@ Repeat refresh preserves repair of externally changed row roots but only dirties
 
 Dynamic select label writes now have constant row-selection cost rather than calling the whole-capacity mark pass on each label. Selection/count/retranslation still reconcile marks. Populate a capacity of N options with N label calls plus one count/selection pass, not N scans of N marks. Input display and popup-size writes skip unchanged values.
 
+For list and dropdown performance, explicitly run `ManagedImportedViewTests.DataRefreshPerformanceTrace` with the prepared Library, Virtual List and Mixer demos. It records 120 frames each of stable page updates, page navigation/rebinding, stable virtual windows, virtual jumps, option-label population and option capacity changes. The fixtures have six catalogue slots, ten virtual slots and four reserved options respectively. All three views remain loaded; compare matching workload phases. Separate tests check solve counts, row identity, pointer reset, same-index input invalidation, dropdown marks/labels and capacity; the VRChat proxy rejects late keyboard submissions. A real VRChat keyboard/ClientSim check remains required.
+
 ### Licensed Unity qualification
 
 Use separate Unity 2022.3 test projects for base-only, managed/LitMotion and VRChat configurations, with the packages under test installed from the same commit. Import TMP Essential Resources and add the relevant package names to `Packages/manifest.json` under `testables`. Close the Editor before invoking batch tests. For example, from the repository root:

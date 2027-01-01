@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Add repeat refresh solve-count, popup-anchor, row-input identity, selection/label and capacity regressions and a multi-sample Unity data-refresh profiling workload. Suppress stale cancellation notifications from recycled VRChat input slots, matching the managed adapter.
+
 - Preserve stable repeat refreshes without unconditional baked-layout invalidation. Share row identity retirement across the managed and VRChat adapters, including pending text input, anchored popups, and pointer state; expose `InvalidateRepeatRows` for controller-owned filter/sort replacements and adopt it in Signal. Avoid unchanged scroll-position writes.
 - Make dynamic dropdown label population linear in option count rather than rescanning selection marks for every label; guard unchanged option activation, input display and popup height writes.
 

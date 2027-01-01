@@ -629,6 +629,128 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator DynamicSelectLabelPopulationKeepsSelectionAndCapacity()
+        {
+            Load("ManagedMixerDemo");
+            yield return new EnterPlayMode();
+            var root=UnityEngine.Object.Instantiate(Load("ManagedMixerDemo"));
+            try
+            {
+                var view=root.GetComponentInChildren<AuiView>(true);
+                yield return null;view.EnsureStarted();view.SetReducedMotion(true);
+                int header=Element(view,"routing"),select=Array.IndexOf(view.selectElem,header);
+                Assert.GreaterOrEqual(select,0);
+                int first=view.selectOptionFirst[select],capacity=view.selectOptionCount[select];
+                Assert.AreEqual(4,capacity);
+                var rows=Enumerable.Range(first,capacity).Select(i=>view.elemObjects[i]).ToArray();
+                void Check(int count,int chosen,string label)
+                {
+                    Assert.AreEqual(chosen,view.GetSelect(select));
+                    Assert.AreEqual(label,view.GetText(header));
+                    for(int i=0;i<capacity;i++)
+                    {
+                        Assert.AreSame(rows[i],view.elemObjects[first+i]);
+                        Assert.AreEqual(i<count,rows[i].activeSelf);
+                        int id=view.elemSignal[first+i];
+                        Assert.GreaterOrEqual(id,0);
+                        Assert.AreEqual(i<count&&i==chosen,view.IsSelected(id));
+                        if(view.elemSelectionMark!=null&&view.elemSelectionMark[first+i]!=null)
+                            Assert.AreEqual(i<count&&i==chosen,view.elemSelectionMark[first+i].enabled);
+                    }
+                }
+                view.SetSelect(select,0);
+                for(int i=0;i<capacity;i++)view.SetSelectOptionLabel(select,i,"Route "+i);
+                Check(2,0,"Route 0");
+                view.SetSelectOptionLabel(select,1,"Secondary");
+                Check(2,0,"Route 0");
+                view.SetSelectOptionCount(select,capacity);
+                view.SetSelect(select,3);Check(4,3,"Route 3");
+                view.SetSelectOptionLabel(select,3,"Updated");Check(4,3,"Updated");
+                view.SetSelectOptionCount(select,2);Check(2,1,"Secondary");
+                view.SetSelectOptionCount(select,0);Check(0,0,"");
+                view.SetSelectOptionLabel(select,0,"Reopened");Check(0,0,"");
+                view.SetSelectOptionCount(select,4);Check(4,0,"Reopened");
+                for(int i=0;i<20;i++)view.SetSelectOptionLabel(select,0,"Reopened");
+                Check(4,0,"Reopened");
+            }
+            finally{UnityEngine.Object.Destroy(root);}
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest, Explicit("Record CPU Timeline, UI and GC.Alloc in a licensed Unity project.")]
+        public IEnumerator DataRefreshPerformanceTrace()
+        {
+            Load("ManagedLibraryDemo");Load("ManagedVirtualListDemo");Load("ManagedMixerDemo");
+            yield return new EnterPlayMode();
+            var library=UnityEngine.Object.Instantiate(Load("ManagedLibraryDemo"));
+            var tracks=UnityEngine.Object.Instantiate(Load("ManagedVirtualListDemo"));
+            var mixer=UnityEngine.Object.Instantiate(Load("ManagedMixerDemo"));
+            try
+            {
+                yield return null;
+                var v=library.GetComponentInChildren<AuiView>(true);
+                var vv=tracks.GetComponentInChildren<AuiView>(true);
+                var m=mixer.GetComponentInChildren<AuiView>(true);
+                v.EnsureStarted();vv.EnsureStarted();m.EnsureStarted();
+                int r=v.RepeatIndexForElement(Element(v,"albums"));
+                int vr=vv.RepeatIndexForElement(Element(vv,"tracks"));
+                int select=Array.IndexOf(m.selectElem,Element(m,"routing"));
+                Assert.GreaterOrEqual(select,0);
+                var next=v.elemButtons[Element(v,"next")];var previous=v.elemButtons[Element(v,"previous")];
+                var row=v.elemObjects[v.RowElem(r,0,0)];var virtualRow=vv.elemObjects[vv.RowElem(vr,0,0)];
+                var labels=new[]{"Left","Right","Center","Surround"};
+                var stable=new ProfilerMarker("DuGUI.Trace.Data.StablePage");
+                var paged=new ProfilerMarker("DuGUI.Trace.Data.RemappedPage");
+                var sameWindow=new ProfilerMarker("DuGUI.Trace.Data.StableVirtualWindow");
+                var virtualJump=new ProfilerMarker("DuGUI.Trace.Data.VirtualJump");
+                var optionLabels=new ProfilerMarker("DuGUI.Trace.Data.OptionLabels");
+                var optionResize=new ProfilerMarker("DuGUI.Trace.Data.OptionResize");
+                for(int i=0;i<30;i++)yield return null;
+                for(int i=0;i<120;i++)
+                {
+                    using(stable.Auto())v.SetRepeatPage(r,1003,0);
+                    yield return null;
+                }
+                Assert.AreEqual(0,v.RepeatDataIndex(r,0));
+                for(int i=0;i<120;i++)
+                {
+                    using(paged.Auto()){if(i%2==0)next.onClick.Invoke();else previous.onClick.Invoke();}
+                    yield return null;
+                }
+                Assert.AreEqual(0,v.RepeatDataIndex(r,0));Assert.AreSame(row,v.elemObjects[v.RowElem(r,0,0)]);
+                for(int i=0;i<120;i++)
+                {
+                    using(sameWindow.Auto())vv.ScrollVirtualRepeatTo(vr,0);
+                    yield return null;
+                }
+                for(int i=0;i<120;i++)
+                {
+                    using(virtualJump.Auto())vv.ScrollVirtualRepeatTo(vr,i%2==0?5000:0);
+                    yield return null;
+                }
+                Assert.AreEqual(0,vv.RepeatDataIndex(vr,0));Assert.AreSame(virtualRow,vv.elemObjects[vv.RowElem(vr,0,0)]);
+                m.SetSelectOptionCount(select,4);
+                for(int i=0;i<120;i++)
+                {
+                    using(optionLabels.Auto())
+                        for(int j=0;j<labels.Length;j++)m.SetSelectOptionLabel(select,j,labels[(j+i)%labels.Length]);
+                    yield return null;
+                }
+                for(int i=0;i<120;i++)
+                {
+                    using(optionResize.Auto())m.SetSelectOptionCount(select,i%2==0?0:4);
+                    yield return null;
+                }
+                Assert.AreEqual(0,m.GetSelect(select));
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(library);UnityEngine.Object.Destroy(tracks);UnityEngine.Object.Destroy(mixer);
+            }
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
         public IEnumerator CataloguePagesAndVirtualWindowReuseImportedRows()
         {
             Load("ManagedLibraryDemo");
@@ -686,6 +808,28 @@ namespace Armagan.AUI.Managed.Tests
                 Assert.AreEqual("Album 10006",v.GetText(title));
                 v.elemButtons[Element(v,"next")].onClick.Invoke();
                 Assert.AreEqual("New album title",v.GetText(title));
+
+                // Same page and unrelated retirement preserve the pending edit.
+                // Replacing the very same slot must reject a late submit.
+                yield return null;
+                v.elemButtons[title].onClick.Invoke();
+                field=root.GetComponentInChildren<TMP_InputField>(true);
+                Assert.IsNotNull(field);
+                v.SetRepeatPage(r,1003,v.GetRepeatPage(r));
+                v.InvalidateRepeatRows(r,1,1);
+                field.SetTextWithoutNotify("Accepted stable edit");
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("Accepted stable edit",v.GetText(title));
+                yield return null;
+                v.elemButtons[title].onClick.Invoke();
+                field=root.GetComponentInChildren<TMP_InputField>(true);
+                Assert.IsNotNull(field);
+                field.SetTextWithoutNotify("Stale same-index edit");
+                v.InvalidateRepeatRows(r,0,1);
+                field.onSubmit.Invoke(field.text);
+                Assert.AreEqual("Accepted stable edit",v.GetText(title));
+                Assert.AreEqual(12,v.RepeatDataIndex(r,0));
+                yield return null;
 
                 int vr = vv.RepeatIndexForElement(Element(vv,"tracks"));
                 Canvas.ForceUpdateCanvases();

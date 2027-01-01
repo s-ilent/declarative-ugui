@@ -128,8 +128,12 @@ namespace Armagan.AUI
         /// the VRChat keyboard may remain open after the arm timeout.</summary>
         public void InvalidateRange(AuiView view, int first, int count)
         {
-            if (_target == view && _target != null && _targetId >= first && _targetId - first < count)
-                Cancel();
+            if (_target != view || _target == null || _targetId < first || _targetId - first >= count)
+                return;
+            // The old record may no longer exist. Clear before closing,
+            // and do not dispatch a stale cancellation to its controller.
+            ClearTarget();
+            CloseInternal(true);
         }
 
         public bool IsOpen()

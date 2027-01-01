@@ -103,10 +103,10 @@ Samples~/Demo/SignalDeskAudio/FirstLight.wav	-	new	CC0-1.0	707ef75f11fef0c1abdc6
 Samples~/Demo/SignalDeskAudio/HarbourLines.wav	-	new	CC0-1.0	fd7d5430f1c2e7a892567596f3d7b706063d104965b22ceaf91acbbf257923f5
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	ac5a199f746a4f1bab0e5cedac4e07305e6968e91740ff0cfdea3bfafc55ed60
-Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	81da87249af922ac3fd70fa4ed721bce002d4d1cbf0efed2a9e701c19618a098
-Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	9f1a5c4beab1c21ed168a4ab67f48b0b12ac267906749551a70ea7f2ed09769d
+Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	fff975d9343564c95d082d57991da125326bc1b6f432a5b2896d31c35e755083
+Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	138e3a741e904fb00b515125757d9e19871e529422abfeb64b6cd62de94611ee
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
-Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	1228e4bdeca775c331e37c9fd9db9b39f93dc83744513fb7eee3ded728580e72
+Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	6634ae537a63203e4949fbaf175ceaa3fee969982b23f8959071a037ead122a0
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tools~/project-editor.mjs	-	new	MPL-2.0	c7bb931e2dc0a31bdb892945fe4f710cecb14c3488f0f1abe737cfc8a42b4472
 Tools~/sync-runtime.mjs	-	new	MPL-2.0	5a6367b039a69a025f5fe3ab58c8d4418b6eac466bf4d386ba711905888e5845

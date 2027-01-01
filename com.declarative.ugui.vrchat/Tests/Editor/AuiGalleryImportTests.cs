@@ -18,6 +18,43 @@ namespace Armagan.AUI.Tests
     /// actual pointer interactions are separate runtime checks; no mocked Udon heap here.</summary>
     public sealed class AuiGalleryImportTests
     {
+        [Test]
+        public void RecycledInputRangeRejectsLateKeyboardSubmitEvenAfterArmTimeout()
+        {
+            // C# proxy test, not a real Udon keyboard session.
+            var owner=new GameObject("input owner");
+            var other=new GameObject("other view");
+            var panelObject=new GameObject("input panel");
+            try
+            {
+                var view=owner.AddComponent<AuiView>();
+                var different=other.AddComponent<AuiView>();
+                var panel=panelObject.AddComponent<AuiInputPanel>();
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                var target=typeof(AuiInputPanel).GetField("_target",flags);
+                var id=typeof(AuiInputPanel).GetField("_targetId",flags);
+                Assert.IsNotNull(target);Assert.IsNotNull(id);
+                target.SetValue(panel,view);id.SetValue(panel,7);
+                view.inputResult="original";view.inputResultId=99;
+                Assert.IsFalse(panel.IsOpen());
+                panel.InvalidateRange(different,6,3);
+                panel.InvalidateRange(view,0,7);
+                panel.InvalidateRange(view,7,0);
+                Assert.AreSame(view,target.GetValue(panel));
+                panel.InvalidateRange(view,7,1);
+                Assert.IsNull(target.GetValue(panel));Assert.AreEqual(-1,id.GetValue(panel));
+                panel.OnEndEdit();panel.OnUrlEndEdit();
+                Assert.AreEqual("original",view.inputResult);
+                Assert.AreEqual(99,view.inputResultId);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(panelObject);
+                UnityEngine.Object.DestroyImmediate(other);
+                UnityEngine.Object.DestroyImmediate(owner);
+            }
+        }
+
         private static string SamplePath(string name)
         {
             var paths = AssetDatabase.FindAssets(name, new[]{"Assets"})

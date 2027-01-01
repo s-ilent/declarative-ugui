@@ -136,10 +136,9 @@ namespace Armagan.AUI.Managed.Tests
             return (int)typeof(AuiView).GetField("_solveCount",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);
         }
 
-        [UnityTest]
-        public IEnumerator LayoutWakeCoalescesAndRespectsManualBatching()
+        private static AuiView CreateBakedLayoutView(bool repeat)
         {
-            var view=CreateView(v=>
+            return CreateView(v=>
             {
                 v.layoutEnabled=true;
                 v.layRootW=200;v.layRootH=100;
@@ -153,7 +152,67 @@ namespace Armagan.AUI.Managed.Tests
                 v.layIntrinsicW=new[]{200f,20f};v.layIntrinsicH=new[]{100f,10f};
                 v.layLangW=new[]{200f,20f};v.layLangH=new[]{100f,10f};
                 v.layContentW=new float[2];v.layContentH=new float[2];
+                v.elemSubtreeEnd=new[]{2,2};
+                if(repeat){v.repeatFirst=new[]{1};v.repeatStride=new[]{1};v.repeatMax=new[]{1};}
             });
+        }
+
+        [UnityTest]
+        public IEnumerator RepeatRefreshKeepsGeometryCleanAndRetiresOnlyTransientState()
+        {
+            var view=CreateBakedLayoutView(true);
+            try
+            {
+                yield return null;yield return null;
+                int initial=LayoutPassCount(view);
+                int signal=view.elemSignal[1];
+                var row=view.elemObjects[1];
+                view.SetToggle(1,true);
+                view.signals[signal]._Enter();view.signals[signal]._Down();
+                var hover=(bool[])typeof(AuiView).GetField("_hover",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);
+                var press=(bool[])typeof(AuiView).GetField("_press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);
+                for(int i=0;i<120;i++)view.SetRepeatCount(0,1);
+                yield return null;yield return null;
+                Assert.AreEqual(initial,LayoutPassCount(view));
+                Assert.IsTrue(hover[signal]);Assert.IsTrue(press[signal]);
+                view.InvalidateRepeatRows(0,1,1);
+                Assert.IsTrue(press[signal]);
+                view.InvalidateRepeatRows(0,0,1);
+                Assert.IsFalse(hover[signal]);Assert.IsFalse(press[signal]);
+                Assert.IsTrue(view.GetToggle(1));Assert.IsTrue(view.IsSelected(signal));
+                Assert.AreEqual(0,view.RepeatDataIndex(0,0));
+                yield return null;yield return null;
+                Assert.AreEqual(initial,LayoutPassCount(view));
+                row.SetActive(false);view.SetRepeatCount(0,1);
+                Assert.IsTrue(row.activeSelf);
+                yield return null;yield return null;
+                Assert.AreEqual(initial+1,LayoutPassCount(view));
+                view.SetRepeatCount(0,0);
+                Assert.IsFalse(row.activeSelf);Assert.AreEqual(-1,view.RepeatDataIndex(0,0));
+                yield return null;yield return null;
+                Assert.AreEqual(initial+2,LayoutPassCount(view));
+                for(int i=0;i<120;i++)view.SetRepeatCount(0,0);
+                yield return null;yield return null;
+                Assert.AreEqual(initial+2,LayoutPassCount(view));
+                view.SetRepeatPage(0,4,3);
+                Assert.IsTrue(row.activeSelf);Assert.AreEqual(3,view.RepeatDataIndex(0,0));
+                yield return null;yield return null;
+                Assert.AreEqual(initial+3,LayoutPassCount(view));
+                view.signals[signal]._Enter();
+                view.SetRepeatPage(0,4,3);
+                Assert.IsTrue(hover[signal]);
+                view.SetRepeatPage(0,4,2);
+                Assert.IsFalse(hover[signal]);
+                Assert.AreEqual(2,view.RepeatDataIndex(0,0));
+                Assert.AreSame(row,view.elemObjects[1]);
+            }
+            finally{Object.Destroy(view.gameObject);}
+        }
+
+        [UnityTest]
+        public IEnumerator LayoutWakeCoalescesAndRespectsManualBatching()
+        {
+            var view=CreateBakedLayoutView(false);
             try
             {
                 yield return null;yield return null;
