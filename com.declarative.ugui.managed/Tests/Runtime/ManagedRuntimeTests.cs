@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 using System.Collections;
+using System.Collections.Generic;
+using Unity.Profiling;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
@@ -127,6 +129,98 @@ namespace Armagan.AUI.Managed.Tests
                 yield return null;
             }
             finally { Object.Destroy(view.gameObject); }
+        }
+
+        [UnityTest]
+        public IEnumerator DelayedDispatchKeepsOrderWhenCallbacksCancelAndEnqueue()
+        {
+            var a=new GameObject("Scheduler A").AddComponent<AuiSignal>();
+            var b=new GameObject("Scheduler B").AddComponent<AuiSignal>();
+            var c=new GameObject("Scheduler C").AddComponent<AuiSignal>();
+            var calls=new List<string>();
+            int firstFrame=-1,nextFrame=-1;
+            try
+            {
+                b.gameObject.SetActive(false);
+                // The older, not-yet-due entry must not block due events.
+                AuiManagedScheduler.Frames(a,()=>calls.Add("future"),30);
+                AuiManagedScheduler.Frames(a,()=>
+                {
+                    firstFrame=Time.frameCount;
+                    calls.Add("first");
+                    AuiManagedScheduler.Cancel(b);
+                    AuiManagedScheduler.Frames(b,()=>{nextFrame=Time.frameCount;calls.Add("next");},1);
+                },1);
+                AuiManagedScheduler.Frames(b,()=>calls.Add("cancelled"),1);
+                AuiManagedScheduler.Frames(c,()=>calls.Add("second"),1);
+                AuiManagedScheduler.Frames(a,()=>calls.Add("third"),1);
+                for(int i=0;i<10&&nextFrame<0;i++)yield return null;
+                CollectionAssert.AreEqual(new[]{"first","second","third","next"},calls);
+                Assert.Greater(nextFrame,firstFrame,"Enqueued work must not run in the dispatching frame.");
+                AuiManagedScheduler.Cancel(a);
+                AuiManagedScheduler.Seconds(c,()=>calls.Add("seconds"),0);
+                for(int i=0;i<10&&calls.Count<5;i++)yield return null;
+                CollectionAssert.AreEqual(new[]{"first","second","third","next","seconds"},calls);
+            }
+            finally
+            {
+                AuiManagedScheduler.Cancel(a);AuiManagedScheduler.Cancel(b);AuiManagedScheduler.Cancel(c);
+                Object.Destroy(a.gameObject);Object.Destroy(b.gameObject);Object.Destroy(c.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DelayedBurstDoesNotDropOrDuplicateCallbacks()
+        {
+            var owner=new GameObject("Scheduler burst").AddComponent<AuiSignal>();
+            var calls=new List<int>(256);
+            try
+            {
+                for(int i=0;i<256;i++)
+                {
+                    int index=i;
+                    AuiManagedScheduler.Frames(owner,()=>calls.Add(index),1);
+                }
+                for(int i=0;i<10&&calls.Count<256;i++)yield return null;
+                Assert.AreEqual(256,calls.Count);
+                for(int i=0;i<256;i++)Assert.AreEqual(i,calls[i]);
+                yield return null;yield return null;
+                Assert.AreEqual(256,calls.Count);
+            }
+            finally{AuiManagedScheduler.Cancel(owner);Object.Destroy(owner.gameObject);}
+        }
+
+        // A deliberately isolated workload: no UI/animation, only scheduler
+        // dispatch. Reuse callbacks so the measurement isn't dominated by
+        // delegate creation in the benchmark itself.
+        [UnityTest, Explicit("Record CPU Timeline and GC.Alloc in Unity Profiler.")]
+        public IEnumerator SchedulerScalingTrace()
+        {
+            foreach(int count in new[]{1,10,50,200})
+            {
+                var owners=new AuiSignal[count];
+                int calls=0;
+                System.Action callback=()=>calls++;
+                var enqueueMarker=new ProfilerMarker("DuGUI.Trace.Scheduler.Enqueue."+count);
+                try
+                {
+                    for(int i=0;i<count;i++)owners[i]=new GameObject("Scheduler probe").AddComponent<AuiSignal>();
+                    for(int frame=0;frame<150;frame++)
+                    {
+                        using(enqueueMarker.Auto())
+                            for(int i=0;i<count;i++)AuiManagedScheduler.Frames(owners[i],callback,1);
+                        yield return null;
+                    }
+                    for(int i=0;i<10&&calls<count*150;i++)yield return null;
+                    Assert.AreEqual(count*150,calls);
+                }
+                finally
+                {
+                    foreach(var owner in owners)
+                        if(owner!=null){AuiManagedScheduler.Cancel(owner);Object.Destroy(owner.gameObject);}
+                }
+                yield return null;
+            }
         }
 
         [UnityTest]

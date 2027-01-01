@@ -69,7 +69,7 @@ Runtime/AuiFontSet.cs	AUI/Runtime/AuiFontSet.cs	modified	MPL-2.0	79945a4790a351b
 Runtime/AuiInputPanel.cs	-	new	MPL-2.0	3d3bf9c52f45bddb0c55f98d019daef6061aa687e62890da061d692898eb557e
 Runtime/AuiLanguageService.cs	AUI/Runtime/AuiLanguageService.cs	modified	MPL-2.0	93a872f5ace95c3317c149a7426465ee2760d05eb416681ceb0a95ec23c647f2
 Runtime/AuiManagedMotion.cs	-	new	MPL-2.0	210caeb42fd3b016788e1df848dc5e0e18060f971c0849d8e2fc41d3ad5d5759
-Runtime/AuiManagedScheduler.cs	-	new	MPL-2.0	5a48a99b4dfa594f320454de98fbb4f1a4a5bad7cd4fce0576a3464e0d280941
+Runtime/AuiManagedScheduler.cs	-	new	MPL-2.0	92b59eb22ccc3b0ffffc1603aa4257da6665c9cca6cb775a2669730e241c9c6b
 Runtime/AuiSettings.cs	AUI/Runtime/AuiSettings.cs	modified	MPL-2.0	f6b93dda07682b4343eaad845b958ffdd662ef2b52c93a7a3f0a31740a4f0cad
 Runtime/AuiSignal.cs	AUI/Runtime/AuiSignal.cs	modified	MPL-2.0	f1b766b91820fcde60f6f02ef04db609ad33f490d19d564716f704be7efbbca3
 Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	ce77422fa0f98d670f80e1d4f97f7f5ad727e87f8e0f133b7683a78e47e8928c
@@ -104,9 +104,9 @@ Samples~/Demo/SignalDeskAudio/HarbourLines.wav	-	new	CC0-1.0	fd7d5430f1c2e7a8925
 Tests/Editor/Armagan.AUI.Managed.Tests.Editor.asmdef	-	new	MPL-2.0	071939268971c0ed7fa4d48ba7f0a890c850b4d3dd4d64e165392f685dec2efa
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	ac5a199f746a4f1bab0e5cedac4e07305e6968e91740ff0cfdea3bfafc55ed60
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	81da87249af922ac3fd70fa4ed721bce002d4d1cbf0efed2a9e701c19618a098
-Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	ebcc6043bf64b8e2035c4813f0440c4728553ccb2e997d68ed53189406967a58
+Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	9f1a5c4beab1c21ed168a4ab67f48b0b12ac267906749551a70ea7f2ed09769d
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
-Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	1b8d140c7cf274ebf8ec442cba16a98475a44833b3887d8c3aa5d464e4dd1d95
+Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	ced19f9a24da50b06d291feb8866357a6361f2bb9f2a48191375e6ae82f2354e
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tools~/project-editor.mjs	-	new	MPL-2.0	c7bb931e2dc0a31bdb892945fe4f710cecb14c3488f0f1abe737cfc8a42b4472
 Tools~/sync-runtime.mjs	-	new	MPL-2.0	6e726f1dee81850e261c54c207c242ea444b9ab0e243378ade48ddf9a5bdc4c1

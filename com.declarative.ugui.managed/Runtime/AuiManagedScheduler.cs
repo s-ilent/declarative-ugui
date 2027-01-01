@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Profiling;
 
 namespace Armagan.AUI.Managed
 {
@@ -20,6 +21,9 @@ namespace Armagan.AUI.Managed
 
         private static AuiManagedScheduler instance;
         private readonly List<Entry> entries = new List<Entry>();
+        private bool dispatching, needsCompact;
+        private static readonly ProfilerMarker DispatchMarker = new ProfilerMarker("DuGUI.Managed.Scheduler.Dispatch");
+        private static readonly ProfilerMarker CompactMarker = new ProfilerMarker("DuGUI.Managed.Scheduler.Compact");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { instance = null; }
@@ -55,25 +59,79 @@ namespace Armagan.AUI.Managed
         public static void Cancel(MonoBehaviour owner)
         {
             if (instance == null) return;
-            instance.entries.RemoveAll(entry => entry.Owner == owner || entry.Owner == null);
-            if (instance.entries.Count == 0) instance.enabled = false;
+            var scheduler=instance;
+            // Cancellation during a callback must not shift the dispatch cursor.
+            // Tombstones also release references to cancelled callbacks immediately.
+            for(int i=0;i<scheduler.entries.Count;i++)
+            {
+                var entry=scheduler.entries[i];
+                if(entry.Owner==owner||entry.Owner==null)
+                {
+                    scheduler.entries[i]=default;
+                    scheduler.needsCompact=true;
+                }
+            }
+            if(!scheduler.dispatching)
+            {
+                scheduler.Compact();
+                if(scheduler.entries.Count==0)scheduler.enabled=false;
+            }
         }
 
         private void Update()
         {
-            // Remove before dispatch: callbacks may enqueue another event or destroy their
-            // owner. New entries always target a later frame.
-            for (int i = 0; i < entries.Count;)
+            using(DispatchMarker.Auto())
             {
-                var entry = entries[i];
-                if (entry.Owner == null) { entries.RemoveAt(i); continue; }
-                if (entry.Frame > Time.frameCount || entry.Time > Time.time) { i++; continue; }
-                entries.RemoveAt(i);
-                try { entry.Callback(); }
-                catch (Exception e) { Debug.LogException(e, entry.Owner); }
-                i = 0;
+                // Time is constant within a Unity frame. New entries always
+                // target at least the next frame, so scan only the original
+                // prefix once, in insertion order. Mark an entry consumed
+                // before invoking it, as callbacks may cancel or enqueue work.
+                int limit=entries.Count,frame=Time.frameCount;
+                float now=Time.time;
+                dispatching=true;
+                try
+                {
+                    for(int i=0;i<limit;i++)
+                    {
+                        var entry=entries[i];
+                        if(entry.Owner==null)
+                        {
+                            entries[i]=default;
+                            needsCompact=true;
+                            continue;
+                        }
+                        if(entry.Frame>frame||entry.Time>now)continue;
+                        entries[i]=default;
+                        needsCompact=true;
+                        try { entry.Callback(); }
+                        catch(Exception e) { Debug.LogException(e,entry.Owner); }
+                    }
+                }
+                finally
+                {
+                    dispatching=false;
+                    Compact();
+                    if(entries.Count==0)enabled=false;
+                }
             }
-            if (entries.Count == 0) enabled = false;
+        }
+
+        private void Compact()
+        {
+            if(!needsCompact)return;
+            using(CompactMarker.Auto())
+            {
+                int write=0;
+                for(int read=0;read<entries.Count;read++)
+                {
+                    var entry=entries[read];
+                    if(entry.Owner==null)continue;
+                    if(write!=read)entries[write]=entry;
+                    write++;
+                }
+                if(write<entries.Count)entries.RemoveRange(write,entries.Count-write);
+                needsCompact=false;
+            }
         }
 
         private void OnDestroy() { if (instance == this) instance = null; }

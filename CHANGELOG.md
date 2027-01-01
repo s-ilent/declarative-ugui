@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Make managed delayed-event dispatch a single ordered pass with stable compaction instead of restarting the scan and shifting the list after each callback. Preserve reentrant cancellation and next-frame enqueue semantics. Add scheduler Profiler markers, burst/cancellation tests, a 1/10/50/200-owner profiling workload and a stable-text-write phase in the Signal trace.
+
 - Reuse parsed inline declarations across cascade, semantic analysis and runtime rule lowering; skip literal-only analyzer parsing and avoid allocating empty procedural control-part styles. Preserve source diagnostics, binding order, and state-only recipes.
 
 - Reduce code generation and fingerprint allocations by streaming the unchanged UTF-8 prefab hash input, reusing style-key sorting lists, and constructing the signed controller without intermediate full-source copies. Test exact legacy hash and generated-source parity for both runtime targets and Unicode chunk boundaries.

@@ -426,14 +426,26 @@ namespace Armagan.AUI.Managed.Tests
                 var all=view.elemButtons[E("allTracks")];
                 var idleMarker=new ProfilerMarker("DuGUI.Trace.IdleFrame");
                 var bindingMarker=new ProfilerMarker("DuGUI.Trace.BindingBurst");
+                var stableMarker=new ProfilerMarker("DuGUI.Trace.StableTextWrites");
                 var pageMarker=new ProfilerMarker("DuGUI.Trace.Navigation");
                 var resizeMarker=new ProfilerMarker("DuGUI.Trace.Resize");
                 var disclosureMarker=new ProfilerMarker("DuGUI.Trace.Disclosure");
                 var filterMarker=new ProfilerMarker("DuGUI.Trace.RepeatFilter");
                 var reducedMarker=new ProfilerMarker("DuGUI.Trace.ReduceMotion");
                 for(int i=0;i<60;i++){using(idleMarker.Auto()){}yield return null;}
+                // Exercise no-op text writes separately from changing controls.
+                // Resolve and snapshot once so selector/array allocations are not
+                // included in the stable-write sample.
+                int caption=E("footerTransport_caption");
+                string stableText=view.GetText(caption);
+                for(int i=0;i<120;i++)
+                {
+                    using(stableMarker.Auto())view.SetElemText(caption,stableText);
+                    yield return null;
+                }
                 using(pageMarker.Auto())navigate.onClick.Invoke();
                 yield return new WaitForSeconds(.4f);
+                Assert.AreEqual(2,view.GetPage(0));
                 for(int i=0;i<120;i++)
                 {
                     using(bindingMarker.Auto())
