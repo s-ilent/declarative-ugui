@@ -154,6 +154,7 @@ namespace Armagan.AUI.Managed
         // ---- runtime state (allocated once)
         private bool _layoutReady;
         private bool _layoutDirty;
+        private bool _layoutWakePending; // distinct from dirty: an immediate solve cannot cancel a queued event
         private bool _autoRelayout = true;
         private int _layoutPasses;
         private int _layLang;
@@ -224,9 +225,25 @@ namespace Armagan.AUI.Managed
         /// <summary>Schedule a solve for the next frame (coalesced). Every setter that can move a rect calls this.</summary>
         public void MarkLayoutDirty()
         {
-            if (!_layoutReady || _layoutDirty) return;
+            if (!_layoutReady) return;
             _layoutDirty = true;
-            if (_autoRelayout && _started) AuiManagedScheduler.Frames(this, _AuiSolveLayout, 1);
+            QueueLayoutWake();
+        }
+
+        private void QueueLayoutWake()
+        {
+            if (!_autoRelayout || !_started || _layoutWakePending) return;
+            _layoutWakePending = true;
+            AuiManagedScheduler.Frames(this, _AuiLayoutWake, 1);
+        }
+
+        // Only the delayed event consumes its reservation. An explicit solve
+        // can satisfy the dirty work before it fires, but must not enqueue
+        // another wake alongside the outstanding one.
+        public void _AuiLayoutWake()
+        {
+            _layoutWakePending = false;
+            if (_autoRelayout) _AuiSolveLayout();
         }
 
         /// <summary>
@@ -240,8 +257,7 @@ namespace Armagan.AUI.Managed
             if (!_started) return;
             StartNativeFitGrids();
             if (!_layoutReady) return;
-            _layoutDirty = true;
-            if (_autoRelayout) AuiManagedScheduler.Frames(this, _AuiSolveLayout, 1);
+            MarkLayoutDirty();
         }
 
         /// <summary>Wake every nested view under root (root itself included when it hosts one).</summary>
@@ -295,18 +311,23 @@ namespace Armagan.AUI.Managed
         {
             if (!_started) { _auiStashI = elem; _AuiStart(); elem = _auiStashI; }
             if (!_layoutReady || elem < 0 || elem >= layFlags.Length) return;
+            bool changed = (layFlags[elem] & LF_ABSOLUTE) == 0;
             layFlags[elem] = layFlags[elem] | LF_ABSOLUTE;
-            SetEdge(4 * elem + EDGE_LEFT, left);
-            SetEdge(4 * elem + EDGE_TOP, top);
-            SetEdge(4 * elem + EDGE_RIGHT, right);
-            SetEdge(4 * elem + EDGE_BOTTOM, bottom);
-            MarkLayoutDirty();
+            if (SetEdge(4 * elem + EDGE_LEFT, left)) changed = true;
+            if (SetEdge(4 * elem + EDGE_TOP, top)) changed = true;
+            if (SetEdge(4 * elem + EDGE_RIGHT, right)) changed = true;
+            if (SetEdge(4 * elem + EDGE_BOTTOM, bottom)) changed = true;
+            if (changed) MarkLayoutDirty();
         }
 
-        private void SetEdge(int slot, float v)
+        private bool SetEdge(int slot, float v)
         {
-            if (float.IsNaN(v)) { layEdgeKind[slot] = SIZE_UNSET; layEdgeVal[slot] = 0; }
-            else { layEdgeKind[slot] = SIZE_MM; layEdgeVal[slot] = v; }
+            int kind = float.IsNaN(v) ? SIZE_UNSET : SIZE_MM;
+            float value = kind == SIZE_UNSET ? 0f : v;
+            if (layEdgeKind[slot] == kind && layEdgeVal[slot] == value) return false;
+            layEdgeKind[slot] = kind;
+            layEdgeVal[slot] = value;
+            return true;
         }
 
         /// <summary>Explicit size in mm; float.NaN returns an axis to auto.</summary>
@@ -314,11 +335,19 @@ namespace Armagan.AUI.Managed
         {
             if (!_started) { _auiStashI = elem; _AuiStart(); elem = _auiStashI; }
             if (!_layoutReady || elem < 0 || elem >= layFlags.Length) return;
-            if (float.IsNaN(width)) { laySizeKind[6 * elem + SZ_W] = SIZE_UNSET; laySizeVal[6 * elem + SZ_W] = 0; }
-            else { laySizeKind[6 * elem + SZ_W] = SIZE_MM; laySizeVal[6 * elem + SZ_W] = width; }
-            if (float.IsNaN(height)) { laySizeKind[6 * elem + SZ_H] = SIZE_UNSET; laySizeVal[6 * elem + SZ_H] = 0; }
-            else { laySizeKind[6 * elem + SZ_H] = SIZE_MM; laySizeVal[6 * elem + SZ_H] = height; }
-            MarkLayoutDirty();
+            bool changed = SetSizeAxis(6 * elem + SZ_W, width);
+            if (SetSizeAxis(6 * elem + SZ_H, height)) changed = true;
+            if (changed) MarkLayoutDirty();
+        }
+
+        private bool SetSizeAxis(int slot, float v)
+        {
+            int kind = float.IsNaN(v) ? SIZE_UNSET : SIZE_MM;
+            float value = kind == SIZE_UNSET ? 0f : v;
+            if (laySizeKind[slot] == kind && laySizeVal[slot] == value) return false;
+            laySizeKind[slot] = kind;
+            laySizeVal[slot] = value;
+            return true;
         }
 
         /// <summary>Write a text and let the solver re-measure it (generated code and SetText go through here).</summary>
@@ -904,9 +933,14 @@ namespace Armagan.AUI.Managed
                 bool moved = Mathf.Abs(basePos.x - pos.x) > 0.01f || Mathf.Abs(basePos.y - pos.y) > 0.01f;
                 bool resized = Mathf.Abs(rt.sizeDelta.x - size.x) > 0.01f || Mathf.Abs(rt.sizeDelta.y - size.y) > 0.01f;
                 if (!moved && !resized) continue;
-                rt.anchorMin = new Vector2(0f, 1f);
-                rt.anchorMax = new Vector2(0f, 1f);
-                rt.pivot = new Vector2(0.5f, 0.5f);
+                // A move or resize does not normally change the anchor recipe.
+                // Avoid sending redundant transform writes across the UI bridge.
+                Vector2 anchor = rt.anchorMin;
+                if (anchor.x != 0f || anchor.y != 1f) rt.anchorMin = new Vector2(0f, 1f);
+                anchor = rt.anchorMax;
+                if (anchor.x != 0f || anchor.y != 1f) rt.anchorMax = new Vector2(0f, 1f);
+                Vector2 pivot = rt.pivot;
+                if (pivot.x != 0.5f || pivot.y != 0.5f) rt.pivot = new Vector2(0.5f, 0.5f);
                 if (resized) rt.sizeDelta = size;
                 if (moved)
                 {
@@ -952,8 +986,10 @@ namespace Armagan.AUI.Managed
             bool moved = Mathf.Abs(elemBasePos[pe].x - pos.x) > 0.01f || Mathf.Abs(elemBasePos[pe].y - pos.y) > 0.01f;
             bool resized = Mathf.Abs(prt.sizeDelta.x - size.x) > 0.01f;
             if (!moved && !resized) return;
-            prt.sizeDelta = size;
-            prt.anchoredPosition3D = new Vector3(pos.x, pos.y, -1f);
+            if (resized) prt.sizeDelta = size;
+            Vector3 current = prt.anchoredPosition3D;
+            if (current.x != pos.x || current.y != pos.y || current.z != -1f)
+                prt.anchoredPosition3D = new Vector3(pos.x, pos.y, -1f);
             elemBasePos[pe] = pos;
             if (resized)
             {

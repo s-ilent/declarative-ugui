@@ -131,6 +131,71 @@ namespace Armagan.AUI.Managed.Tests
             finally { Object.Destroy(view.gameObject); }
         }
 
+        private static int LayoutPassCount(AuiView view)
+        {
+            return (int)typeof(AuiView).GetField("_solveCount",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);
+        }
+
+        [UnityTest]
+        public IEnumerator LayoutWakeCoalescesAndRespectsManualBatching()
+        {
+            var view=CreateView(v=>
+            {
+                v.layoutEnabled=true;
+                v.layRootW=200;v.layRootH=100;
+                v.layParent=new[]{-1,0};v.layFirstChild=new[]{1,-1};v.layNextSibling=new[]{-1,-1};
+                v.layKind=new[]{AuiView.LK_CONTAINER,AuiView.LK_LEAF};
+                v.layFlags=new int[2];v.layJustify=new int[2];v.layAlign=new int[2];
+                v.layAnchor=new int[2];v.layRepeat=new[]{-1,-1};
+                v.laySizeKind=new int[12];v.laySizeVal=new float[12];
+                v.layEdgeKind=new int[8];v.layEdgeVal=new float[8];
+                v.layGrow=new float[2];v.layGap=new float[2];v.layPad=new float[8];v.layMargin=new float[8];
+                v.layIntrinsicW=new[]{200f,20f};v.layIntrinsicH=new[]{100f,10f};
+                v.layLangW=new[]{200f,20f};v.layLangH=new[]{100f,10f};
+                v.layContentW=new float[2];v.layContentH=new float[2];
+            });
+            try
+            {
+                yield return null;yield return null;
+                int initial=LayoutPassCount(view);
+                view.SetSize(1,40,15);
+                view.RelayoutNow();
+                Assert.AreEqual(initial+1,LayoutPassCount(view));
+                // The original scheduled event still exists after the immediate
+                // solve. Disable auto-layout while it is pending.
+                view.SetAutoRelayout(false);
+                view.SetSize(1,60,25);
+                view._AuiWake();view._AuiWake();
+                yield return null;yield return null;
+                Assert.AreEqual(initial+1,LayoutPassCount(view),"Pending wake must respect manual batching.");
+                Assert.AreEqual(40,view.LayoutW(1),.01f);
+                view.SetAutoRelayout(true);
+                Assert.AreEqual(initial+2,LayoutPassCount(view));
+                Assert.AreEqual(60,view.LayoutW(1),.01f);
+                for(int i=0;i<20;i++)view.SetSize(1,60,25);
+                yield return null;yield return null;
+                Assert.AreEqual(initial+2,LayoutPassCount(view),"Identical size inputs must not solve.");
+                view.SetPosition(1,4,6,float.NaN,float.NaN);
+                view.SetSize(1,70,25);
+                view._AuiWake();view._AuiWake();
+                yield return null;yield return null;
+                Assert.AreEqual(initial+3,LayoutPassCount(view));
+                Assert.AreEqual(70,view.LayoutW(1),.01f);
+                Assert.AreEqual(4,view.LayoutX(1),.01f);
+                Assert.AreEqual(6,view.LayoutY(1),.01f);
+                for(int i=0;i<20;i++)view.SetPosition(1,4,6,float.NaN,float.NaN);
+                yield return null;yield return null;
+                Assert.AreEqual(initial+3,LayoutPassCount(view),"Identical absolute edges must not solve.");
+                view.SetPosition(1,float.NaN,6,8,float.NaN);
+                view.SetSize(1,float.NaN,25);
+                yield return null;yield return null;
+                Assert.AreEqual(initial+4,LayoutPassCount(view));
+                Assert.AreEqual(AuiView.SIZE_UNSET,view.layEdgeKind[4+AuiView.EDGE_LEFT]);
+                Assert.AreEqual(AuiView.SIZE_UNSET,view.laySizeKind[6+AuiView.SZ_W]);
+            }
+            finally{Object.Destroy(view.gameObject);}
+        }
+
         [UnityTest]
         public IEnumerator StableBoundStyleWritesAvoidCascadeButRestoreDirectOverride()
         {

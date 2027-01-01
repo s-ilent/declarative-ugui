@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Coalesce baked runtime layout wakes across explicit solves and nested-view wakeups; respect disabled automatic relayout even when a delayed event was already queued. Skip unchanged size/edge inputs and redundant RectTransform anchor/pivot/popup writes. Add managed Play Mode solve-count and geometry coverage.
+
 - Avoid subtree cascade work for unchanged bound style overrides, preserve exact small component changes and re-establish bindings after direct property writes. Stop single-result tag/class lookup at the first match instead of allocating multi-result arrays. Apply to managed and VRChat runtime sources and add managed runtime regression coverage.
 
 - Make managed delayed-event dispatch a single ordered pass with stable compaction instead of restarting the scan and shifting the list after each callback. Preserve reentrant cancellation and next-frame enqueue semantics. Add scheduler Profiler markers, burst/cancellation tests, a 1/10/50/200-owner profiling workload and a stable-text-write phase in the Signal trace.
