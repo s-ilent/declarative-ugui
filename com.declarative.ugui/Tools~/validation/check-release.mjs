@@ -21,6 +21,7 @@ export function checkRelease(manifests, changelog, readme, guide) {
         if (!manifest) { errors.push("Missing manifest: " + name); continue; }
         if (manifest.name !== name) errors.push(name + ": incorrect package name");
         if (manifest.version !== version) errors.push(name + ": version differs from base");
+        if (manifest.author?.name !== "Silent") errors.push(name + ": package author must be Silent");
         if (name !== names[0] && manifest.dependencies?.[names[0]] !== version)
             errors.push(name + ": missing or incorrect base package pin");
         for (const [dependency, pin] of Object.entries(manifest.dependencies ?? {}))

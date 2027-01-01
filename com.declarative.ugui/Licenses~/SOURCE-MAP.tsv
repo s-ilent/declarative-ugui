@@ -219,8 +219,8 @@ Tools~/presentation-art/make_demo_art.py	-	new	MPL-2.0	5ae3d57d7a5427f8dcfa94542
 Tools~/presentation-art/make_motion_art.py	-	new	MPL-2.0	82204c93dc38d41df0727a19490c5d35f18ea3fd6c6912e094d690f096aeb865
 Tools~/sdf-reference/isa.py	-	new	MPL-2.0	1b597c7fea0e77468ccf2b746dcb6b1d5038d3ad0350271d4830afd56755a14b
 Tools~/sdf-reference/verify.py	-	new	MPL-2.0	87751aa1547ccf9e1483996117b9e881a336fc38563ea8e270a49b2a7b8635b5
-Tools~/validation/check-release.mjs	-	new	MPL-2.0	4866c38f76bc59c4fae0c3df23214fc0836cf631f469504cbd2ed843e8ebd86b
-Tools~/validation/check-release.test.mjs	-	new	MPL-2.0	b201807ff6d8aff7a35f7e4fd6f507b078b7edeaf8b7ace28680473dd06d0ebf
+Tools~/validation/check-release.mjs	-	new	MPL-2.0	f9e71e7f9db287e298d0bc5501f4f460d2227c37ea2a57ba97a23856e76d804f
+Tools~/validation/check-release.test.mjs	-	new	MPL-2.0	b947d9eaada513c6922dbd876bff3e641607b0612b4df9f2600b4e1185ab33da
 Tools~/validation/run-unity-tests.mjs	-	new	MPL-2.0	5eaca6ea55afa739b392bc57318a47b16df4b01f6edf14d989368b7b98f09a78
 Tools~/vscode-aui/.vscodeignore	AUI/tools~/vscode-aui/.vscodeignore	verbatim	MPL-2.0	a7d4cd385ac63776d8423356b25d3be19c7cf04e13f8cf98379d37d01c0e4975
 Tools~/vscode-aui/README.md	AUI/tools~/vscode-aui/README.md	verbatim	MPL-2.0	b90e2a5ba60f0d955f94065d67c2c5948d371888653a14e62d3489e2f2728635
@@ -239,4 +239,4 @@ Tools~/vscode-aui/src/extension.ts	AUI/tools~/vscode-aui/src/extension.ts	verbat
 Tools~/vscode-aui/syntaxes/aui.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/aui.tmLanguage.json	verbatim	MPL-2.0	46c288645eda6a40c1af3b523e4aa773bf5fd96b4ca2e702a603f0d0d1886221
 Tools~/vscode-aui/syntaxes/auis.tmLanguage.json	AUI/tools~/vscode-aui/syntaxes/auis.tmLanguage.json	verbatim	MPL-2.0	f1d8b20c92cb1e32884ea3ba20dcd3f1e958629b756bedff10364b42534d276b
 Tools~/vscode-aui/tsconfig.json	AUI/tools~/vscode-aui/tsconfig.json	verbatim	MPL-2.0	3c8ba7f6fcae47cc895f9b806e388c8d4ef439326f6d33b75fe4668eddc6d667
-package.json	AUI/package.json	modified	MPL-2.0	05bf9d90f02f2eeedabf84550e84f12d27e250ecd87ff539ec589fecd61b300d
+package.json	AUI/package.json	modified	MPL-2.0	af4e9949098074ef93098b5826a95d29f63031b832e6efeb9165b4652bb28440

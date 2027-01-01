@@ -7,7 +7,7 @@ const base = "com.declarative.ugui";
 const names = [base, base + ".vrchat", base + ".managed", base + ".litmotion"];
 function fixture() {
     return [
-        Object.fromEntries(names.map(name => [name, { name, version: "0.4.1",
+        Object.fromEntries(names.map(name => [name, { name, version: "0.4.1", author: { name: "Silent" },
             dependencies: name === base ? {} : { [base]: "0.4.1" } }])),
         "# Changelog\n\n## Unreleased\n\n## 0.4.1\n\n## 0.4.0\n",
         "The current coordinated package version is **0.4.1**.",
@@ -39,4 +39,12 @@ test("rejects preview versions and missing integrations", () => {
     const errors = checkRelease(...f).errors;
     assert.ok(errors.some(e => e.includes("SemVer")));
     assert.ok(errors.some(e => e.includes("Missing manifest")));
+});
+
+test("rejects missing or inconsistent package author", () => {
+    const f = fixture();
+    f[0][names[1]].author.name = "Armagan";
+    delete f[0][names[2]].author;
+    const errors = checkRelease(...f).errors;
+    assert.equal(errors.filter(e => e.includes("package author must be Silent")).length, 2);
 });

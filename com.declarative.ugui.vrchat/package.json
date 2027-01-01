@@ -5,7 +5,7 @@
   "unity": "2022.3",
   "description": "Optional original AUI UdonSharp runtime and importer backend. Requires VRChat Worlds SDK.",
   "author": {
-    "name": "Armagan"
+    "name": "Silent"
   },
   "license": "MPL-2.0",
   "licensesUrl": "https://github.com/TheArmagan/AUI/blob/main/LICENSE",

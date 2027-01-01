@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Standardize the Package Manager author for all four coordinated packages to Silent, retaining original upstream attribution and license notices. Validate consistent author metadata in the release gate.
+
 - Compare old and new final state targets on class and logical input changes instead of repainting every touched channel. Restore the normal value when the last state rule is removed, preserve direct-write reconciliation and avoid restarting unrelated transitions. Retarget only the offset channel on baked layout moves.
 
 - Track actual variable substitution dependencies (including nested fallback and runtime alias references), skip non-templated declarations and unrelated properties during theme flushes, and apply only changed winning state values while retaining normal inheritance. Preserve exact small style changes and rapid theme update behavior. Add runtime alias/fallback and masked-state regression tests.
