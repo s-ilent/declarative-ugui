@@ -6,8 +6,8 @@ namespace Armagan.AUI
     /// :root variables at runtime. The bake substitutes var() into every declaration, but a
     /// declaration built from a variable also keeps its raw text (declTemplate, baked from
     /// AuiRuleTable.DeclTemplate). SetStyleVariable rewrites the variable's value, re-substitutes
-    /// and re-encodes those declarations in-world and re-resolves every element through the
-    /// cascade, so a theme swap is one call per variable; the language service fans one call out
+    /// and re-encodes the affected declarations in-world, updating their winning values
+    /// without walking the cascade again. The language service fans one call out
     /// to every registered view and repeats it for views that start later.
     ///
     /// Values are the stylesheet's own text ("#E0A86A", "rgba(224,168,106,0.5)", "12", "50%",
@@ -87,18 +87,26 @@ namespace Armagan.AUI
             varValues[id] = value;
             if (!_stylesReady || declTemplate == null || declTemplate.Length != declValue.Length) return;
             // Coalesce: a preset writes ten variables and a slider writes one per frame; both cost one pass.
-            if (_varChanged == null || _varChanged.Length != varNames.Length) _varChanged = new bool[varNames.Length];
-            _varChanged[id] = true;
+            if (_changedVarWords == null) _changedVarWords = new int[(varNames.Length + 31) / 32];
+            _changedVarWords[id >> 5] |= 1 << (id & 31);
             _varsDirty = true;
             if (_instantResolve) return;   // _AuiStart flushes once after the service's list
             if (!_varFlushScheduled) { _varFlushScheduled = true; SendCustomEventDelayedFrames(nameof(_AuiFlushStyleVariables), 1); }
         }
 
         private bool _varsDirty, _varFlushScheduled;
-        private bool[] _varChanged;         // per variable: written since the last flush
-        private bool[] _declChanged;        // per declaration: rewritten by the last flush
-        private bool[] _propChanged;        // per property: some changed declaration sets it
-        private int[] _declVarStart, _declVarCount, _declVarIds;   // per declaration: the variables its template reads
+        private int[] _changedVarWords;     // dirty variable bitset
+        private int[] _templateDecls;       // only declarations containing var()
+        // Compact template-indexed dependency bitsets. Record the variables
+        // actually consulted by substitution, including aliases and fallbacks,
+        // rather than just names written literally in the declaration.
+        private int[] _templateVarWords;
+        private bool[] _declChanged;
+        private int[] _changedDecls;        // clear only flags set on the last flush
+        private int _changedDeclCount;
+        private bool[] _propChanged;
+        private int[] _changedProps;        // ascending property IDs, preserving apply order
+        private int _changedPropCount;
         private float _lastFlushTime = -10f;
         /// <summary>Flushes closer together than this (a dragged slider) apply instantly; a lone write (a preset click) tweens.</summary>
         private const float FlushTweenGap = 0.25f;
@@ -111,7 +119,7 @@ namespace Armagan.AUI
             if (!_varsDirty || !_stylesReady) return;
             _varsDirty = false;
             bool changed = ReencodeVariableDecls();
-            for (int i = 0; i < _varChanged.Length; i++) _varChanged[i] = false;
+            for (int i = 0; i < _changedVarWords.Length; i++) _changedVarWords[i] = 0;
             if (!changed) return;
             float now = Time.time;
             ApplyChangedDecls(now - _lastFlushTime < FlushTweenGap);
@@ -120,86 +128,75 @@ namespace Armagan.AUI
 
         // ================================================================ re-encoding
 
-        /// <summary>Which variables each templated declaration reads, so a flush only re-substitutes the declarations a changed variable touches.</summary>
-        private void IndexDeclVars()
+        private void IndexVariableTemplates()
         {
-            int n = declTemplate.Length;
-            _declVarStart = new int[n]; _declVarCount = new int[n];
-            int total = 0;
-            for (int k = 0; k < n; k++) if (!string.IsNullOrEmpty(declTemplate[k])) total += CountVarRefs(declTemplate[k]);
-            _declVarIds = new int[Mathf.Max(1, total)];
+            int count = 0;
+            for (int k = 0; k < declTemplate.Length; k++)
+                if (!string.IsNullOrEmpty(declTemplate[k])) count++;
+            _templateDecls = new int[count];
+            _templateVarWords = new int[count * _changedVarWords.Length];
+            _changedDecls = new int[count];
+            _declChanged = new bool[declValue.Length];
+            _propChanged = new bool[PROP_COUNT];
+            _changedProps = new int[PROP_COUNT];
             int at = 0;
-            for (int k = 0; k < n; k++)
-            {
-                _declVarStart[k] = at;
-                string t = declTemplate[k];
-                if (string.IsNullOrEmpty(t)) continue;
-                int i = 0;
-                while (i < t.Length)
-                {
-                    int open = t.IndexOf("var(", i);
-                    if (open < 0) break;
-                    int close = t.IndexOf(')', open);
-                    if (close < 0) break;
-                    string inner = t.Substring(open + 4, close - open - 4);
-                    int comma = inner.IndexOf(',');
-                    int id = StyleVariableId(comma >= 0 ? inner.Substring(0, comma) : inner);
-                    if (id >= 0) _declVarIds[at++] = id;
-                    i = close + 1;
-                }
-                _declVarCount[k] = at - _declVarStart[k];
-            }
+            for (int k = 0; k < declTemplate.Length; k++)
+                if (!string.IsNullOrEmpty(declTemplate[k])) _templateDecls[at++] = k;
         }
 
-        private int CountVarRefs(string t)
+        private bool ReadsChangedVariable(int offset)
         {
-            int c = 0, i = 0;
-            while (i < t.Length) { int open = t.IndexOf("var(", i); if (open < 0) break; c++; i = open + 4; }
-            return c;
-        }
-
-        private bool DeclReadsChangedVar(int k)
-        {
-            int s = _declVarStart[k], c = _declVarCount[k];
-            for (int i = s; i < s + c; i++) if (_varChanged[_declVarIds[i]]) return true;
+            for (int w = 0; w < _changedVarWords.Length; w++)
+                if ((_templateVarWords[offset + w] & _changedVarWords[w]) != 0) return true;
             return false;
         }
 
-        /// <summary>Re-substitute and re-encode every declaration that reads a changed variable, marking the ones whose value changed. True when any did.</summary>
+        /// <summary>On the first flush, record dependencies for every templated
+        /// declaration. Later flushes visit only those with an intersecting dirty
+        /// variable mask. Rebuild dependencies even when the new value fails to
+        /// parse or encodes identically: an alias may now read a different variable.</summary>
         private bool ReencodeVariableDecls()
         {
-            if (_declChanged == null || _declChanged.Length != declValue.Length) _declChanged = new bool[declValue.Length];
-            if (_propChanged == null) _propChanged = new bool[PROP_COUNT];
-            if (_declVarStart == null || _declVarStart.Length != declTemplate.Length) IndexDeclVars();
-            for (int p = 0; p < PROP_COUNT; p++) _propChanged[p] = false;
-            bool changed = false;
-            for (int k = 0; k < declTemplate.Length; k++)
+            bool first = _templateDecls == null;
+            if (first) IndexVariableTemplates();
+            for (int i = 0; i < _changedDeclCount; i++) _declChanged[_changedDecls[i]] = false;
+            _changedDeclCount = 0;
+            for (int i = 0; i < _changedPropCount; i++) _propChanged[_changedProps[i]] = false;
+            _changedPropCount = 0;
+            int words = _changedVarWords.Length;
+            for (int i = 0; i < _templateDecls.Length; i++)
             {
-                _declChanged[k] = false;
+                int offset = i * words;
+                if (!first && !ReadsChangedVariable(offset)) continue;
+                for (int w = 0; w < words; w++) _templateVarWords[offset + w] = 0;
+                int k = _templateDecls[i];
                 string t = declTemplate[k];
-                if (string.IsNullOrEmpty(t) || !DeclReadsChangedVar(k)) continue;
-                string v = SubstituteVars(t);
+                string v = SubstituteVars(t, offset);
+                // Initial indexing uses the already-updated variable values.
+                // If none of the consulted variables changed, keep the baked value.
+                if (first && !ReadsChangedVariable(offset)) continue;
                 Vector4 enc = Vector4.zero;
                 if (!EncodeStyleValue(declProp[k], v, ref enc))
                 {
                     WarnOnce("decl:" + k, "'" + v + "' (from '" + t + "') is not a value for style property " + declProp[k] + "; the declaration keeps its previous value.");
                     continue;
                 }
-                if (declValue[k] == enc) continue;
+                if (SameStyleValue(declValue[k], enc)) continue;
                 declValue[k] = enc;
                 _declChanged[k] = true;
+                _changedDecls[_changedDeclCount++] = k;
                 _propChanged[declProp[k]] = true;
-                changed = true;
             }
-            return changed;
+            for (int p = 0; p < PROP_COUNT; p++)
+                if (_propChanged[p]) _changedProps[_changedPropCount++] = p;
+            return _changedDeclCount > 0;
         }
 
-        /// <summary>
-        /// Push the rewritten declarations into the elements without re-running the cascade: a
-        /// property is updated when its source declaration changed, or when it inherits and the
-        /// parent's value did (parents come first in element order). State rules read the
-        /// declarations directly, so an element in a state re-applies it when one of them changed.
-        /// </summary>
+        /// <summary>Propagate changed winning declarations and inherited values
+        /// in parent-first order. Update normal values even under an active
+        /// state override, but send only the winning visual target to the UI.
+        /// Unrelated properties and non-winning state declarations cannot
+        /// interrupt their existing transitions.</summary>
         private void ApplyChangedDecls(bool instant)
         {
             int n = elemTag.Length;
@@ -208,45 +205,44 @@ namespace Armagan.AUI
             {
                 int b = e * PROP_COUNT;
                 int par = layParent != null && e < layParent.Length ? layParent[e] : -1;
-                bool layoutChanged = false, touched = false;
-                for (int p = 0; p < PROP_COUNT; p++)
+                int id = elemSignal[e];
+                bool stateful = id >= 0 && _stateRuleCount[e] > 0;
+                if (stateful) CollectStateWinners(e, ResolveState(id), _stateWinner);
+                bool layoutChanged = false;
+                for (int i = 0; i < _changedPropCount; i++)
                 {
-                    if (!_propChanged[p]) continue;
-                    int src = _resolvedSrc[b + p];
-                    Vector4 nv;
-                    if (src >= 0) { if (!_declChanged[src]) continue; nv = declValue[src]; }
-                    else if (src == SRC_INHERITED && par >= 0) { nv = _resolved[par * PROP_COUNT + p]; }
-                    else continue;
-                    if (nv == _resolved[b + p]) continue;
-                    _resolved[b + p] = nv;
-                    touched = true;
+                    int p = _changedProps[i], slot = b + p;
+                    int src = _resolvedSrc[slot];
+                    bool normalChanged = false;
+                    Vector4 nv = _resolved[slot];
+                    if (src >= 0 && _declChanged[src]) nv = declValue[src];
+                    else if (src == SRC_INHERITED && par >= 0) nv = _resolved[par * PROP_COUNT + p];
+                    if (!SameStyleValue(nv, _resolved[slot]))
+                    {
+                        _resolved[slot] = nv;
+                        normalChanged = true;
+                    }
+
+                    int winner = stateful ? _stateWinner[p] : -2;
+                    if (winner >= 0)
+                    {
+                        if (!_declChanged[winner]) continue;
+                        nv = declValue[winner];
+                    }
+                    else if (!normalChanged) continue;
+
                     if (p == PROP_TRANSITION) continue;
                     float dur = 0f; int ease = 0;
                     if (anim) TransitionFor(e, p, ref dur, ref ease);
-                    if (ApplyValue(e, p, nv, _resolvedRef[b + p], dur, ease, true)) layoutChanged = true;
+                    int rf = winner >= 0 ? declRef[winner] : _resolvedRef[slot];
+                    if (ApplyValue(e, p, nv, rf, dur, ease, true)) layoutChanged = true;
                 }
                 if (layoutChanged) MarkLayoutDirty();
-                int id = elemSignal[e];
-                if (id < 0 || _stateRuleCount[e] == 0) continue;
-                if (!touched && !StateDeclsChanged(e)) continue;
-                ApplyState(id);
             }
-        }
-
-        private bool StateDeclsChanged(int e)
-        {
-            int c = _stateRuleCount[e];
-            for (int i = 0; i < c; i++)
-            {
-                int r = _stateRules[e * MaxStateRules + i];
-                int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
-                for (int k = ds; k < ds + dc; k++) if (_declChanged[k]) return true;
-            }
-            return false;
         }
 
         /// <summary>Replace var(--x) and var(--x, fallback) from varNames/varValues; mirrors AuiRuleTable.Substitute.</summary>
-        private string SubstituteVars(string template)
+        private string SubstituteVars(string template, int dependencyOffset)
         {
             if (template == null || template.IndexOf("var(") < 0) return template;
             string v = template;
@@ -272,7 +268,11 @@ namespace Armagan.AUI
                 if (comma >= 0) { vn = inner.Substring(0, comma); fallback = inner.Substring(comma + 1).Trim(); }
                 int id = StyleVariableId(vn.Trim());
                 string rep = "";
-                if (id >= 0) rep = varValues[id];
+                if (id >= 0)
+                {
+                    _templateVarWords[dependencyOffset + (id >> 5)] |= 1 << (id & 31);
+                    rep = varValues[id];
+                }
                 else if (fallback != null) rep = fallback;
                 // Splice and rescan so a fallback that is itself a var() resolves on the next pass.
                 v = v.Substring(0, at) + rep + v.Substring(close + 1);
@@ -339,17 +339,16 @@ namespace Armagan.AUI
             {
                 string[] parts = SplitSpaces(v);
                 if (parts.Length < 1 || parts.Length > 4) return false;
-                float[] f = new float[parts.Length];
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    float mm = 0f; int kind = SIZE_MM;
-                    if (!ParseLength(parts[i], ref mm, ref kind)) return false;
-                    f[i] = mm;
-                }
-                if (parts.Length == 1) r = new Vector4(f[0], f[0], f[0], f[0]);
-                else if (parts.Length == 2) r = new Vector4(f[0], f[1], f[0], f[1]);
-                else if (parts.Length == 3) r = new Vector4(f[0], f[1], f[2], f[1]);
-                else r = new Vector4(f[0], f[1], f[2], f[3]);
+                float a = 0f, b = 0f, c = 0f, d = 0f;
+                int kind = SIZE_MM;
+                if (!ParseLength(parts[0], ref a, ref kind)) return false;
+                if (parts.Length > 1 && !ParseLength(parts[1], ref b, ref kind)) return false;
+                if (parts.Length > 2 && !ParseLength(parts[2], ref c, ref kind)) return false;
+                if (parts.Length > 3 && !ParseLength(parts[3], ref d, ref kind)) return false;
+                if (parts.Length == 1) r = new Vector4(a, a, a, a);
+                else if (parts.Length == 2) r = new Vector4(a, b, a, b);
+                else if (parts.Length == 3) r = new Vector4(a, b, c, b);
+                else r = new Vector4(a, b, c, d);
                 return true;
             }
             if (prop == PROP_TRANSITION || prop == PROP_SPRITE || prop == PROP_MATERIAL) return false;
@@ -363,10 +362,15 @@ namespace Armagan.AUI
         {
             string[] raw = v.Split(' ');
             int n = 0;
-            for (int i = 0; i < raw.Length; i++) if (raw[i].Trim().Length > 0) n++;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                raw[i] = raw[i].Trim();
+                if (raw[i].Length > 0) n++;
+            }
+            if (n == raw.Length) return raw;
             string[] parts = new string[n];
             int at = 0;
-            for (int i = 0; i < raw.Length; i++) { string t = raw[i].Trim(); if (t.Length > 0) parts[at++] = t; }
+            for (int i = 0; i < raw.Length; i++) if (raw[i].Length > 0) parts[at++] = raw[i];
             return parts;
         }
 

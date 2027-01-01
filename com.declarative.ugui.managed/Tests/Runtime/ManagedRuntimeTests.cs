@@ -131,6 +131,99 @@ namespace Armagan.AUI.Managed.Tests
             finally { Object.Destroy(view.gameObject); }
         }
 
+        private static AuiView CreateThemeView()
+        {
+            return CreateView(v=>
+            {
+                v.elemGroups[1]=v.elemObjects[1].AddComponent<CanvasGroup>();
+                v.elemTag=new[]{-1,0};v.elemNode=new[]{0,1};
+                v.elemSubtreeEnd=new[]{2,2};v.elemClass0=new int[2];v.elemClass1=new int[2];
+                v.inheritedProps=new int[0];
+                v.ruleTag=new[]{0,0,0};v.ruleClass=new[]{-1,-1,-1};v.ruleNode=new[]{-1,-1,-1};
+                v.ruleState=new[]{AuiView.STATE_NORMAL,AuiView.STATE_SELECTED,AuiView.STATE_HOVER};
+                v.ruleDeclStart=new[]{0,2,3};v.ruleDeclCount=new[]{2,1,1};
+                v.declProp=new[]{AuiView.PROP_BG,AuiView.PROP_OPACITY,AuiView.PROP_BG,AuiView.PROP_BG};
+                v.declRef=new[]{-1,-1,-1,-1};
+                v.declValue=new[]{(Vector4)Color.red,new Vector4(.8f,0,0,0),(Vector4)Color.blue,(Vector4)Color.green};
+                v.declTemplate=new[]{"var(--alias)","var(--missing, var(--alpha))","var(--selected)",null};
+                // Span two dirty-mask words, including bit 31, with names
+                // not referenced by any declaration between the live ones.
+                v.varNames=new string[35];v.varValues=new string[35];
+                for(int i=0;i<v.varNames.Length;i++){v.varNames[i]="--unused"+i;v.varValues[i]="0";}
+                v.varNames[0]="--alias";v.varValues[0]="var(--base)";
+                v.varNames[1]="--base";v.varValues[1]="red";
+                v.varNames[2]="--alternative";v.varValues[2]="#00FF00";
+                v.varNames[31]="--alpha";v.varValues[31]=".8";
+                v.varNames[34]="--selected";v.varValues[34]="#0000FF";
+                v.bucketStart=new[]{0};v.bucketCount=new[]{3};v.bucketRules=new[]{0,1,2};
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator ThemeAliasesFallbacksAndExactValuesTrackTheirCurrentDependencies()
+        {
+            var v=CreateThemeView();
+            try
+            {
+                v.SetReducedMotion(true);
+                var image=v.elemBg[1];var group=v.elemGroups[1];
+                v.SetStyleVariable("base","#FF8800");
+                v.SetStyleVariable("alpha",".65");
+                v.FlushStyleVariables();
+                Assert.AreEqual(new Color(1f,136f/255f,0f,1f),image.color);
+                Assert.AreEqual(.65f,group.alpha,.00001f);
+                v.SetStyleVariable("alias","var(--alternative)");v.FlushStyleVariables();
+                Assert.AreEqual(Color.green,image.color);
+                v.SetStyleVariable("base","#0000FF");v.FlushStyleVariables();
+                Assert.AreEqual(Color.green,image.color,"Old alias dependency must no longer apply.");
+                v.SetStyleVariable("alternative","#FF0000");v.FlushStyleVariables();
+                Assert.AreEqual(Color.red,image.color);
+                // Switch to a new dependency with the same encoded value.
+                v.SetStyleVariable("alias","var(--base, #FF0000)");
+                v.SetStyleVariable("base","#FF0000");v.FlushStyleVariables();
+                Assert.AreEqual(Color.red,image.color);
+                v.SetStyleVariable("base","#FFFFFF");v.FlushStyleVariables();
+                Assert.AreEqual(Color.white,image.color);
+                v.SetStyleVariable("alpha",".650001");v.FlushStyleVariables();
+                Assert.AreEqual(.650001f,group.alpha,1e-7f);
+                v.SetStyleVariable("unused15","anything");v.FlushStyleVariables();
+                Assert.AreEqual(Color.white,image.color);
+                Assert.AreEqual(.650001f,group.alpha,1e-7f);
+                yield return null;
+            }
+            finally{Object.Destroy(v.gameObject);}
+        }
+
+        [UnityTest]
+        public IEnumerator ThemeUpdatesOnlyWinningStateAndKeepsHiddenNormalValue()
+        {
+            var v=CreateThemeView();
+            try
+            {
+                v.SetReducedMotion(true);
+                var image=v.elemBg[1];
+                v.SetSelected(0,true);
+                Assert.AreEqual(Color.blue,image.color);
+                // An unrelated normal opacity update must not repaint the
+                // state tint. The intentionally written color is a sentinel.
+                image.color=Color.magenta;
+                v.SetStyleVariable("alpha",".5");v.FlushStyleVariables();
+                Assert.AreEqual(Color.magenta,image.color);
+                v.SetStyleVariable("base","#FFFFFF");v.FlushStyleVariables();
+                Assert.AreEqual(Color.magenta,image.color,"Masked normal target must not repaint.");
+                v.SetStyleVariable("selected","#FFFF00");v.FlushStyleVariables();
+                Assert.AreEqual(Color.yellow,image.color);
+                v.SetSelected(0,false);
+                Assert.AreEqual(Color.white,image.color,"The normal target must still update underneath the state.");
+                v.SetStyleVariable("selected","#00FFFF");v.FlushStyleVariables();
+                Assert.AreEqual(Color.white,image.color,"Non-winning state change must not repaint.");
+                v.SetSelected(0,true);
+                Assert.AreEqual(Color.cyan,image.color);
+                yield return null;
+            }
+            finally{Object.Destroy(v.gameObject);}
+        }
+
         private static int LayoutPassCount(AuiView view)
         {
             return (int)typeof(AuiView).GetField("_solveCount",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);

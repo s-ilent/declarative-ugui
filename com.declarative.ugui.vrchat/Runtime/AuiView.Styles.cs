@@ -804,20 +804,7 @@ namespace Armagan.AUI
             if (c == 0) return;
             int state = ResolveState(id);
             bool anim = !_instantResolve && Tweens();
-            for (int p = 0; p < PROP_COUNT; p++) _stateWinner[p] = -2;
-            for (int i = 0; i < c; i++)
-            {
-                int r = _stateRules[e * MaxStateRules + i];
-                int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
-                bool matches=ruleState[r]==state;
-                for (int k = ds; k < ds + dc; k++)
-                {
-                    int prop=declProp[k];
-                    if(IsIgnoredStateProperty(e,prop))continue;
-                    if(matches)_stateWinner[prop]=k;
-                    else if(_stateWinner[prop]==-2)_stateWinner[prop]=-1;
-                }
-            }
+            CollectStateWinners(e, state, _stateWinner);
             int b = e * PROP_COUNT;
             for (int p = 0; p < PROP_COUNT; p++)
             {
@@ -829,6 +816,25 @@ namespace Armagan.AUI
                 Vector4 value=winner>=0?declValue[winner]:set?_resolved[b+p]:DefaultValue(e,p);
                 int rf=winner>=0?declRef[winner]:set?_resolvedRef[b+p]:-1;
                 ApplyValue(e,p,value,rf,dur,ease,set);
+            }
+        }
+
+        private void CollectStateWinners(int e, int state, int[] winners)
+        {
+            int c = _stateRuleCount[e];
+            for (int p = 0; p < PROP_COUNT; p++) winners[p] = -2;
+            for (int i = 0; i < c; i++)
+            {
+                int r = _stateRules[e * MaxStateRules + i];
+                int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
+                bool matches=ruleState[r]==state;
+                for (int k = ds; k < ds + dc; k++)
+                {
+                    int prop=declProp[k];
+                    if(IsIgnoredStateProperty(e,prop))continue;
+                    if(matches)winners[prop]=k;
+                    else if(winners[prop]==-2)winners[prop]=-1;
+                }
             }
         }
 

@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Track actual variable substitution dependencies (including nested fallback and runtime alias references), skip non-templated declarations and unrelated properties during theme flushes, and apply only changed winning state values while retaining normal inheritance. Preserve exact small style changes and rapid theme update behavior. Add runtime alias/fallback and masked-state regression tests.
+
 - Add repeat refresh solve-count, popup-anchor, row-input identity, selection/label and capacity regressions and a multi-sample Unity data-refresh profiling workload. Suppress stale cancellation notifications from recycled VRChat input slots, matching the managed adapter.
 
 - Preserve stable repeat refreshes without unconditional baked-layout invalidation. Share row identity retirement across the managed and VRChat adapters, including pending text input, anchored popups, and pointer state; expose `InvalidateRepeatRows` for controller-owned filter/sort replacements and adopt it in Signal. Avoid unchanged scroll-position writes.
