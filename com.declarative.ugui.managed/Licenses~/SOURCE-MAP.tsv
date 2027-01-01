@@ -76,7 +76,7 @@ Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	ce77422
 Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	e1c7df9d1de209a6a0d6921ab26ae1136408cdbf09715ef3a2c0ffc52cf29ced
 Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	7c3c8ec54f24afdce8eaa5977ae9d0faf7982b978b3ed2380cf77791364fcfed
 Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	c2f280afee4b120a7f58b934107b2c464455dc5b8d6f397fadf5de1d1fc6f913
-Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	668b6d69cbe42dfaee2ef5fcc8192e830c1a3ec34466b9b7128a0ace097125cb
+Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	50a3946a4fc02530055557990906a393f642ad3cc2047d05b6230334df9433c4
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	modified	MPL-2.0	2ae7dc59a349393395341ce4dbc84222e6b8637c41d6aadab100e22d8edcd21d
 Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	d9f2064ab78e1c0e05dacfac98dfb2118375594648a0b105c704d6516a11f0d1
 Runtime/Shaders/AuiCircleMask.shader	AUI/Runtime/Shaders/AuiCircleMask.shader	modified	MPL-2.0	5c93c9ebeb04aa245973a3c58bbd32bcbb9792bdc5b306a4ca8927efb820eafd
@@ -106,7 +106,7 @@ Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	mo
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	fff975d9343564c95d082d57991da125326bc1b6f432a5b2896d31c35e755083
 Tests/Editor/ManagedImportedViewTests.cs	-	new	MPL-2.0	138e3a741e904fb00b515125757d9e19871e529422abfeb64b6cd62de94611ee
 Tests/Runtime/Armagan.AUI.Managed.Tests.Runtime.asmdef	-	new	MPL-2.0	abd1a84dc1d925a6684275f1c417e5fe1ab33c7b4498fa962498cd234cf527ee
-Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	b8d60759ab18260de238c7a7bb4cf57652a23a50a25d690c2a20812c7641fb6b
+Tests/Runtime/ManagedRuntimeTests.cs	-	new	MPL-2.0	c1205f962404e5a2c3f9b405ecae1cee995ecc073c155150e12ce86848bf1a04
 Theme/Default.auis	AUI/Theme/Default.auis	verbatim	MPL-2.0	f65089dde6caeef1046ce72c906dc9ae06ebb54395cdc68dcac261d03116edcf
 Tools~/project-editor.mjs	-	new	MPL-2.0	c7bb931e2dc0a31bdb892945fe4f710cecb14c3488f0f1abe737cfc8a42b4472
 Tools~/sync-runtime.mjs	-	new	MPL-2.0	5a6367b039a69a025f5fe3ab58c8d4418b6eac466bf4d386ba711905888e5845

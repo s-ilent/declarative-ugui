@@ -58,10 +58,12 @@ namespace Armagan.AUI
         // ---- star class masks (same roles as the regular ones, STAR_WORDS words each)
         private int[] _starApi, _starRemoved, _starDyn, _starEff;
         // ---- style="prop: {binding}" overrides: highest tier, applied after the rules
-        private Vector4[] _ov;
-        private bool[] _ovSet;
-        private float[] _ovRaw;     // [e * PROP_COUNT * 4 + p * 4 + i]: raw components of a bound box/offset
-        private int[] _ovCount;     // components written so far, for box expansion
+        // Sparse per-element chains of actual bound properties. Slot zero
+        // is the null link. Allocate on first write, grow geometrically and
+        // retain raw components for later shorthand expansion and rebinding.
+        private int[] _ovHead, _ovNext, _ovProp, _ovCount;
+        private Vector4[] _ovRaw;
+        private int _ovUsed;
 
         // ---- runtime
         private bool _stylesReady;
@@ -73,7 +75,8 @@ namespace Armagan.AUI
         // changed (or whose parent's inherited value did) is updated without walking the cascade.
         private int[] _resolvedSrc;
         private const int SRC_NONE = -1, SRC_INHERITED = -2, SRC_OVERRIDE = -3, SRC_DIRECT = -4;
-        private int[] _stateRules;          // [e * MaxStateRules + i]
+        private int[] _stateRules;          // packed per-element capacity
+        private int[] _stateRuleStart;      // n+1 offsets, derived from immutable tag buckets
         private int[] _stateRuleCount;
         private int[] _api0, _api1, _removed0, _removed1, _dyn0, _dyn1, _eff0, _eff1;
         private bool[] _cssHidden;
@@ -97,13 +100,14 @@ namespace Armagan.AUI
         {
             _stylesReady = false;
             int n = elemObjects == null ? 0 : elemObjects.Length;
-            _chan = new VRCTweenHandle[Mathf.Max(1, n * ANIM_COUNT)];
+            // Instant styles and views without transitions need no handles.
+            _chan = null;
             if (ruleTag == null || elemTag == null || elemTag.Length != n || elemSubtreeEnd == null || elemSubtreeEnd.Length != n) return;
             _resolved = new Vector4[n * PROP_COUNT];
             _resolvedRef = new int[n * PROP_COUNT];
             _resolvedSet = new bool[n * PROP_COUNT];
             _resolvedSrc = new int[n * PROP_COUNT];
-            _stateRules = new int[n * MaxStateRules];
+            AllocateStateRules(n);
             _stateRuleCount = new int[n];
             int slots = classSlots > 0 ? classSlots : 1;
             _api0 = new int[n]; _api1 = new int[n]; _removed0 = new int[n]; _removed1 = new int[n];
@@ -116,9 +120,12 @@ namespace Armagan.AUI
             _oldVal = new Vector4[PROP_COUNT]; _oldRef = new int[PROP_COUNT]; _oldSet = new bool[PROP_COUNT];
             for (int e = 0; e < n; e++) { _eff0[e] = elemClass0[e]; _eff1[e] = elemClass1[e]; }
             _fontSize = new float[n];
-            _starApi = new int[n * STAR_WORDS]; _starRemoved = new int[n * STAR_WORDS]; _starDyn = new int[n * slots * STAR_WORDS]; _starEff = new int[n * STAR_WORDS];
-            if (elemStar != null && elemStar.Length == n * STAR_WORDS) for (int i = 0; i < elemStar.Length; i++) _starEff[i] = elemStar[i];
-            _ov = new Vector4[n * PROP_COUNT]; _ovSet = new bool[n * PROP_COUNT]; _ovRaw = new float[n * PROP_COUNT * 4]; _ovCount = new int[n * PROP_COUNT];
+            // Most views do not use star utilities; preserve their numerical
+            // class API by allocating lazily even when one is added later.
+            if (starNames != null && starNames.Length > 0) EnsureStarMasks();
+            else if (elemStar != null)
+                for (int i = 0; i < elemStar.Length; i++)
+                    if (elemStar[i] != 0) { EnsureStarMasks(); break; }
             _stylesReady = true;
             for (int e = 0; e < n; e++) ResolveElem(e);
             for (int e = 0; e < n; e++)
@@ -126,6 +133,43 @@ namespace Armagan.AUI
                 _cssHidden[e] = IsSet(e, PROP_DISPLAY) && _resolved[e * PROP_COUNT + PROP_DISPLAY].x > 0.5f;
                 _fontSize[e] = EffectiveFontSize(e);
             }
+        }
+
+        private void AllocateStateRules(int n)
+        {
+            // A tag bucket is a safe upper bound even after arbitrary class
+            // changes. Keep the existing 16-rule limit and ordering, but do
+            // not reserve 16 entries for elements with zero possible states.
+            int[] tagCapacity = new int[bucketStart.Length];
+            for (int tag = 0; tag < tagCapacity.Length; tag++)
+            {
+                int start = bucketStart[tag], end = start + bucketCount[tag], count = 0;
+                for (int i = start; i < end && count < MaxStateRules; i++)
+                    if (ruleState[bucketRules[i]] != STATE_NORMAL) count++;
+                tagCapacity[tag] = count;
+            }
+            _stateRuleStart = new int[n + 1];
+            int total = 0;
+            for (int e = 0; e < n; e++)
+            {
+                _stateRuleStart[e] = total;
+                int tag = elemTag[e];
+                if (tag >= 0 && tag < tagCapacity.Length) total += tagCapacity[tag];
+            }
+            _stateRuleStart[n] = total;
+            _stateRules = new int[total];
+        }
+
+        private void EnsureStarMasks()
+        {
+            if (_starEff != null) return;
+            int n = elemTag.Length, slots = classSlots > 0 ? classSlots : 1;
+            _starApi = new int[n * STAR_WORDS];
+            _starRemoved = new int[n * STAR_WORDS];
+            _starDyn = new int[n * slots * STAR_WORDS];
+            _starEff = new int[n * STAR_WORDS];
+            if (elemStar != null && elemStar.Length == _starEff.Length)
+                for (int i = 0; i < elemStar.Length; i++) _starEff[i] = elemStar[i];
         }
 
         // ================================================================ classes
@@ -151,7 +195,7 @@ namespace Armagan.AUI
             if (classId >= STAR_BASE)
             {
                 int s = classId - STAR_BASE;
-                return s < 256 && (_starEff[elem * STAR_WORDS + (s >> 5)] & (1 << (s & 31))) != 0;
+                return s < 256 && _starEff != null && (_starEff[elem * STAR_WORDS + (s >> 5)] & (1 << (s & 31))) != 0;
             }
             if (classId < 32) return (_eff0[elem] & (1 << classId)) != 0;
             if (classId < 64) return (_eff1[elem] & (1 << (classId - 32))) != 0;
@@ -168,6 +212,7 @@ namespace Armagan.AUI
             {
                 int s = classId - STAR_BASE;
                 if (s >= 256) return;
+                EnsureStarMasks();
                 int w = elem * STAR_WORDS + (s >> 5), bit = 1 << (s & 31);
                 _starApi[w] |= bit; _starRemoved[w] &= ~bit;
                 ClassesChanged(elem);
@@ -187,6 +232,7 @@ namespace Armagan.AUI
             {
                 int s = classId - STAR_BASE;
                 if (s >= 256) return;
+                EnsureStarMasks();
                 int w = elem * STAR_WORDS + (s >> 5), bit = 1 << (s & 31);
                 _starApi[w] &= ~bit; _starRemoved[w] |= bit;
                 ClassesChanged(elem);
@@ -219,7 +265,8 @@ namespace Armagan.AUI
             ParseMask(names, ref m0, ref m1, _maskScratch);
             _api0[elem] = m0; _api1[elem] = m1;
             _removed0[elem] &= ~m0; _removed1[elem] &= ~m1;
-            for (int w = 0; w < STAR_WORDS; w++) { _starApi[elem * STAR_WORDS + w] = _maskScratch[w]; _starRemoved[elem * STAR_WORDS + w] &= ~_maskScratch[w]; }
+            if (_starEff != null)
+                for (int w = 0; w < STAR_WORDS; w++) { _starApi[elem * STAR_WORDS + w] = _maskScratch[w]; _starRemoved[elem * STAR_WORDS + w] &= ~_maskScratch[w]; }
             ClassesChanged(elem);
         }
 
@@ -236,7 +283,8 @@ namespace Armagan.AUI
             _dyn0[elem * slots + slot] = m0; _dyn1[elem * slots + slot] = m1;
             _removed0[elem] &= ~m0; _removed1[elem] &= ~m1;
             int db = (elem * slots + slot) * STAR_WORDS;
-            for (int w = 0; w < STAR_WORDS; w++) { _starDyn[db + w] = _maskScratch[w]; _starRemoved[elem * STAR_WORDS + w] &= ~_maskScratch[w]; }
+            if (_starEff != null)
+                for (int w = 0; w < STAR_WORDS; w++) { _starDyn[db + w] = _maskScratch[w]; _starRemoved[elem * STAR_WORDS + w] &= ~_maskScratch[w]; }
             ClassesChanged(elem);
         }
 
@@ -263,7 +311,7 @@ namespace Armagan.AUI
             m0 &= ~_removed0[elem]; m1 &= ~_removed1[elem];
             bool changed = m0 != _eff0[elem] || m1 != _eff1[elem];
             _eff0[elem] = m0; _eff1[elem] = m1;
-            for (int w = 0; w < STAR_WORDS; w++)
+            for (int w = 0; _starEff != null && w < STAR_WORDS; w++)
             {
                 int sw = (elemStar != null && elemStar.Length > elem * STAR_WORDS + w ? elemStar[elem * STAR_WORDS + w] : 0) | _starApi[elem * STAR_WORDS + w];
                 for (int s = 0; s < slots; s++) sw |= _starDyn[(elem * slots + s) * STAR_WORDS + w];
@@ -282,11 +330,9 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = elem; _auiStashI2 = prop; _auiStashF = value; _AuiStart(); elem = _auiStashI; prop = _auiStashI2; value = _auiStashF; }
             if (!_stylesReady || elem < 0 || elem >= elemTag.Length || prop < 0 || prop >= PROP_COUNT) return;
-            int r = (elem * PROP_COUNT + prop) * 4;
-            if (index < 0 || index > 3) index = 0;
-            _ovRaw[r + index] = value;
-            if (index + 1 > _ovCount[elem * PROP_COUNT + prop]) _ovCount[elem * PROP_COUNT + prop] = index + 1;
-            CommitOverride(elem, prop);
+            int slot = GetOverrideSlot(elem, prop);
+            WriteOverrideComponent(slot, index, value);
+            CommitOverride(elem, prop, slot);
         }
 
         /// <summary>Generated code: a colour-typed bound style value (color, icon-color, border, background).</summary>
@@ -294,10 +340,10 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = elem; _auiStashI2 = prop; _auiStashC = value; _AuiStart(); elem = _auiStashI; prop = _auiStashI2; value = _auiStashC; }
             if (!_stylesReady || elem < 0 || elem >= elemTag.Length || prop < 0 || prop >= PROP_COUNT) return;
-            int r = (elem * PROP_COUNT + prop) * 4;
-            _ovRaw[r] = value.r; _ovRaw[r + 1] = value.g; _ovRaw[r + 2] = value.b; _ovRaw[r + 3] = value.a;
-            _ovCount[elem * PROP_COUNT + prop] = 4;
-            CommitOverride(elem, prop);
+            int slot = GetOverrideSlot(elem, prop);
+            _ovRaw[slot] = new Vector4(value.r, value.g, value.b, value.a);
+            _ovCount[slot] = 4;
+            CommitOverride(elem, prop, slot);
         }
 
         /// <summary>Generated code: a string-typed bound style value: a length ("12", "50%", "auto"), one box edge, or an enum name.</summary>
@@ -305,30 +351,75 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = elem; _auiStashI2 = prop; _auiStashS = value; _AuiStart(); elem = _auiStashI; prop = _auiStashI2; value = _auiStashS; }
             if (!_stylesReady || elem < 0 || elem >= elemTag.Length || prop < 0 || prop >= PROP_COUNT) return;
-            int r = (elem * PROP_COUNT + prop) * 4;
+            int slot;
             if (prop == PROP_PADDING || prop == PROP_MARGIN)
             {
                 float mm = 0f; int kind = SIZE_MM;
                 if (!ParseLength(value, ref mm, ref kind)) return;
-                if (index < 0 || index > 3) index = 0;
-                _ovRaw[r + index] = mm;
-                if (index + 1 > _ovCount[elem * PROP_COUNT + prop]) _ovCount[elem * PROP_COUNT + prop] = index + 1;
+                slot = GetOverrideSlot(elem, prop);
+                WriteOverrideComponent(slot,index,mm);
             }
             else if (IsLengthProp(prop))
             {
                 float mm = 0f; int kind = SIZE_MM;
                 if (!ParseLength(value, ref mm, ref kind)) return;
-                _ovRaw[r] = mm; _ovRaw[r + 1] = kind;
-                _ovCount[elem * PROP_COUNT + prop] = 2;
+                slot = GetOverrideSlot(elem, prop);
+                Vector4 raw = _ovRaw[slot];
+                raw.x = mm; raw.y = kind;
+                _ovRaw[slot] = raw;
+                _ovCount[slot] = 2;
             }
             else
             {
                 int ord = EnumOrdinal(prop, value);
                 if (ord < 0) { WarnOnce("enum:" + prop + ":" + value, "'" + value + "' is not a value of style property " + prop + "."); return; }
-                _ovRaw[r] = ord;
-                _ovCount[elem * PROP_COUNT + prop] = 1;
+                slot = GetOverrideSlot(elem, prop);
+                Vector4 raw = _ovRaw[slot]; raw.x = ord;
+                _ovRaw[slot] = raw;
+                _ovCount[slot] = 1;
             }
-            CommitOverride(elem, prop);
+            CommitOverride(elem, prop, slot);
+        }
+
+        private int GetOverrideSlot(int elem, int prop)
+        {
+            if (_ovHead == null)
+            {
+                _ovHead = new int[elemTag.Length];
+                GrowOverrides(8);
+            }
+            for (int i = _ovHead[elem]; i != 0; i = _ovNext[i])
+                if (_ovProp[i] == prop) return i;
+            if (_ovUsed + 1 >= _ovProp.Length) GrowOverrides(_ovProp.Length * 2);
+            int slot = ++_ovUsed;
+            _ovProp[slot] = prop;
+            _ovNext[slot] = _ovHead[elem];
+            _ovHead[elem] = slot;
+            return slot;
+        }
+
+        private void GrowOverrides(int capacity)
+        {
+            int[] next = new int[capacity], prop = new int[capacity], count = new int[capacity];
+            Vector4[] raw = new Vector4[capacity];
+            for (int i = 1; i <= _ovUsed; i++)
+            {
+                next[i] = _ovNext[i]; prop[i] = _ovProp[i];
+                count[i] = _ovCount[i]; raw[i] = _ovRaw[i];
+            }
+            _ovNext = next; _ovProp = prop; _ovCount = count; _ovRaw = raw;
+        }
+
+        private void WriteOverrideComponent(int slot, int index, float value)
+        {
+            if (index < 0 || index > 3) index = 0;
+            Vector4 raw = _ovRaw[slot];
+            if (index == 0) raw.x = value;
+            else if (index == 1) raw.y = value;
+            else if (index == 2) raw.z = value;
+            else raw.w = value;
+            _ovRaw[slot] = raw;
+            if (index + 1 > _ovCount[slot]) _ovCount[slot] = index + 1;
         }
 
         private static bool IsLengthProp(int prop)
@@ -390,31 +481,25 @@ namespace Armagan.AUI
             return -1;
         }
 
-        /// <summary>Turn the raw components into the property's Vector4 (box shorthand expansion), mark the override and re-resolve.</summary>
-        private void CommitOverride(int elem, int prop)
+        private Vector4 OverrideValue(int slot, int prop)
+        {
+            Vector4 raw = _ovRaw[slot];
+            if (prop != PROP_PADDING && prop != PROP_MARGIN) return raw;
+            int n = _ovCount[slot];
+            if (n <= 1) return new Vector4(raw.x, raw.x, raw.x, raw.x);
+            if (n == 2) return new Vector4(raw.x, raw.y, raw.x, raw.y);
+            if (n == 3) return new Vector4(raw.x, raw.y, raw.z, raw.y);
+            return raw;
+        }
+
+        private void CommitOverride(int elem, int prop, int slot)
         {
             int b = elem * PROP_COUNT + prop;
-            int r = b * 4;
-            int n = _ovCount[b];
-            Vector4 v;
-            if (prop == PROP_PADDING || prop == PROP_MARGIN)
-            {
-                float a = _ovRaw[r], c2 = _ovRaw[r + 1], c3 = _ovRaw[r + 2], c4 = _ovRaw[r + 3];
-                if (n <= 1) v = new Vector4(a, a, a, a);
-                else if (n == 2) v = new Vector4(a, c2, a, c2);
-                else if (n == 3) v = new Vector4(a, c2, c3, c2);
-                else v = new Vector4(a, c2, c3, c4);
-            }
-            else v = new Vector4(_ovRaw[r], _ovRaw[r + 1], _ovRaw[r + 2], _ovRaw[r + 3]);
-            // Repainting a binding with the same effective value should not
-            // walk the subtree or restart its state transitions. Keep the raw
-            // component/count writes above: a later box edge may depend on them.
-            // A first write or a direct style write to this property still has
-            // to establish/re-establish the bound override.
-            if (_ovSet[b] && _resolvedSet[b] && _resolvedSrc[b]==SRC_OVERRIDE &&
-                SameStyleValue(_ov[b],v) && SameStyleValue(_resolved[b],v)) return;
-            _ov[b] = v;
-            _ovSet[b] = true;
+            Vector4 v = OverrideValue(slot, prop);
+            // Retain raw component writes even when the expanded value is
+            // unchanged; later shorthand edges depend on them.
+            if (_resolvedSet[b] && _resolvedSrc[b] == SRC_OVERRIDE &&
+                SameStyleValue(_resolved[b], v)) return;
             ReResolve(elem);
         }
 
@@ -457,12 +542,13 @@ namespace Armagan.AUI
                 int cls = ruleClass[r];
                 if (cls >= 0 && !HasClass(e, cls)) continue;
                 int st = ruleStar != null && r < ruleStar.Length ? ruleStar[r] : -1;
-                if (st >= 0 && (_starEff[e * STAR_WORDS + (st >> 5)] & (1 << (st & 31))) == 0) continue;
+                if (st >= 0 && !HasClass(e, STAR_BASE + st)) continue;
                 if (ruleNode[r] >= 0 && ruleNode[r] != node) continue;
                 if (ruleState[r] != STATE_NORMAL)
                 {
                     int c = _stateRuleCount[e];
-                    if (c < MaxStateRules) { _stateRules[e * MaxStateRules + c] = r; _stateRuleCount[e] = c + 1; }
+                    if (c < _stateRuleStart[e + 1] - _stateRuleStart[e])
+                    { _stateRules[_stateRuleStart[e] + c] = r; _stateRuleCount[e] = c + 1; }
                     else WarnOnce("state-rule-limit-"+e,"Element "+e+" exceeds the runtime state rule limit ("+MaxStateRules+"). Later state rules were skipped.");
                     continue;
                 }
@@ -478,9 +564,14 @@ namespace Armagan.AUI
                 }
             }
             // style="prop: {binding}" values sit in the attribute tier: they win over every rule.
-            if (_ovSet != null)
-                for (int q = 0; q < PROP_COUNT; q++)
-                    if (_ovSet[b + q]) { _resolved[b + q] = _ov[b + q]; _resolvedSet[b + q] = true; _resolvedSrc[b + q] = SRC_OVERRIDE; }
+            if (_ovHead != null)
+                for (int slot = _ovHead[e]; slot != 0; slot = _ovNext[slot])
+                {
+                    int q = _ovProp[slot];
+                    _resolved[b + q] = OverrideValue(slot, q);
+                    _resolvedSet[b + q] = true;
+                    _resolvedSrc[b + q] = SRC_OVERRIDE;
+                }
         }
 
         /// <summary>Re-resolve an element and its descendants, applying only what changed. Created template instances linked under it follow.</summary>
@@ -601,9 +692,10 @@ namespace Armagan.AUI
             if (anim >= 0)
             {
                 int ch = e * ANIM_COUNT + anim;
-                if (ch < _chan.Length) _chan[ch].Kill();
+                if (_chan != null) _chan[ch].Kill();
+                else if (dur > 0f) _chan = new VRCTweenHandle[Mathf.Max(1, elemTag.Length * ANIM_COUNT)];
                 VRCTweenHandle h = Tween(e, prop, v, dur, ease);
-                if (ch < _chan.Length) _chan[ch] = h;
+                if (_chan != null) _chan[ch] = h;
                 return false;
             }
             if (prop == PROP_SPRITE)
@@ -782,7 +874,7 @@ namespace Armagan.AUI
             int c = _stateRuleCount[e];
             for (int i = 0; i < c; i++)
             {
-                int r=_stateRules[e*MaxStateRules+i];
+                int r=_stateRules[_stateRuleStart[e]+i];
                 if(ruleState[r]!=state)continue;
                 int ds=ruleDeclStart[r],dc=ruleDeclCount[r];
                 for(int k=ds;k<ds+dc;k++)
@@ -825,7 +917,7 @@ namespace Armagan.AUI
             int c = _stateRuleCount[e];
             for (int i = 0; i < c; i++)
             {
-                int r = _stateRules[e * MaxStateRules + i];
+                int r = _stateRules[_stateRuleStart[e] + i];
                 int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
                 for (int k = ds; k < ds + dc; k++) if (declProp[k] == PROP_OFFSET) return true;
             }
@@ -903,7 +995,7 @@ namespace Armagan.AUI
             for (int p = 0; p < PROP_COUNT; p++) winners[p] = -2;
             for (int i = 0; i < c; i++)
             {
-                int r = _stateRules[e * MaxStateRules + i];
+                int r = _stateRules[_stateRuleStart[e] + i];
                 int ds = ruleDeclStart[r], dc = ruleDeclCount[r];
                 bool matches=ruleState[r]==state;
                 for (int k = ds; k < ds + dc; k++)

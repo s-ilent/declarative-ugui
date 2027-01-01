@@ -100,7 +100,7 @@ Runtime/AuiView.Create.cs	AUI/Runtime/AuiView.Create.cs	modified	MPL-2.0	3a4f99c
 Runtime/AuiView.Elements.cs	AUI/Runtime/AuiView.Elements.cs	modified	MPL-2.0	f9015bd0d6eddaba7807e788c9c9b8748979a34c8e7956e2fecc9b966114e66e
 Runtime/AuiView.Layout.cs	AUI/Runtime/AuiView.Layout.cs	modified	MPL-2.0	8ace6a3c9b45b23ddcaf334816b114e6c8dc08a92e5e7655583dbb77b8e61440
 Runtime/AuiView.Modal.cs	AUI/Runtime/AuiView.Modal.cs	modified	MPL-2.0	1afa742d6949e38eb5938033fc00be4373d7eabea89c0a152006ec4cced4bd14
-Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	d5961838e32ccecebf482fc01c1d676acf4b6d73a1733d46b544dbc7222cc82f
+Runtime/AuiView.Styles.cs	AUI/Runtime/AuiView.Styles.cs	modified	MPL-2.0	3434b78032a2aab2b5a8fea1bee2ad981509ca3fd7e6bbfe000db7c95bfe3853
 Runtime/AuiView.Variables.cs	AUI/Runtime/AuiView.Variables.cs	verbatim	MPL-2.0	ce8147277e2077704e48c90dd1c2d34ae0423295bbc39ada14d17252197bb2ba
 Runtime/AuiView.asset	AUI/Runtime/AuiView.asset	verbatim	MPL-2.0	32698b6a8ecb926d68c2ad40c1bf5cd2155051f9d660a9804d947d0821f142c3
 Runtime/AuiView.cs	AUI/Runtime/AuiView.cs	modified	MPL-2.0	01a85ff61eb89326e2bc4c0ea2ea3b54c24942801c2930dcb7297884b523fca0

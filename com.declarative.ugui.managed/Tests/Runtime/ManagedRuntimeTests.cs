@@ -131,6 +131,86 @@ namespace Armagan.AUI.Managed.Tests
             finally { Object.Destroy(view.gameObject); }
         }
 
+        private static T StyleField<T>(AuiView v,string field)
+        {
+            return (T)typeof(AuiView).GetField(field,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(v);
+        }
+
+        [UnityTest]
+        public IEnumerator RuntimeStyleStorageIsLazyAndSparse()
+        {
+            var v=CreateView(ConfigureStateCascade);
+            try
+            {
+                v.SetReducedMotion(true);
+                Assert.IsNull(StyleField<int[]>(v,"_ovHead"));
+                Assert.IsNull(StyleField<int[]>(v,"_starEff"));
+                Assert.IsNull(StyleField<System.Array>(v,"_chan"));
+                CollectionAssert.AreEqual(new[]{0,0,2},StyleField<int[]>(v,"_stateRuleStart"));
+                Assert.AreEqual(2,StyleField<int[]>(v,"_stateRules").Length);
+                v.SetClasses(1,"interactive");
+                v.SetClassSlot(1,0,"unrelated");
+                Assert.IsNull(StyleField<int[]>(v,"_starEff"));
+                // The numerical star API remains compatible even when no
+                // utility was declared; regular class slots keep their masks.
+                int utility=AuiView.STAR_BASE+255;
+                v.AddClass(1,utility);Assert.IsTrue(v.HasClass(1,utility));
+                v.RemoveClass(1,utility);Assert.IsFalse(v.HasClass(1,utility));
+                Assert.IsTrue(v.HasClassNamed(1,"unrelated"));
+                v.SetStyleBindingC(1,AuiView.PROP_BG,0,Color.blue);
+                v.SetStyleBindingF(1,AuiView.PROP_OPACITY,0,.75f);
+                v.SetStyleBindingF(1,AuiView.PROP_OFFSET,0,8);
+                v.SetStyleBindingF(1,AuiView.PROP_OFFSET,1,9);
+                Assert.AreEqual(3,StyleField<int>(v,"_ovUsed"));
+                v.SetStyleBindingC(1,AuiView.PROP_BG,0,Color.blue);
+                Assert.AreEqual(3,StyleField<int>(v,"_ovUsed"));
+                // Force storage growth without relying on geometry setters
+                // on this native fixture. Each raw property gets one slot.
+                foreach(int prop in new[]{AuiView.PROP_FILL_BG,AuiView.PROP_THUMB_BG,AuiView.PROP_BOX_BG,AuiView.PROP_MARK_BG,AuiView.PROP_POPUP_BG})
+                    v.SetStyleBindingC(1,prop,0,Color.white);
+                Assert.AreEqual(8,StyleField<int>(v,"_ovUsed"));
+                Assert.AreEqual(16,StyleField<Vector4[]>(v,"_ovRaw").Length);
+                v.RemoveClassNamed(1,"unrelated");
+                Assert.AreEqual(Color.blue,v.elemBg[1].color);
+                Assert.AreEqual(.75f,v.elemGroups[1].alpha,.00001f);
+                Assert.AreEqual(v.elemBasePos[1]+new Vector2(8,-9),v.elemRects[1].anchoredPosition);
+                v.SetBackgroundColor(1,Color.red);
+                v.SetStyleBindingC(1,AuiView.PROP_BG,0,Color.blue);
+                Assert.AreEqual(Color.blue,v.elemBg[1].color);
+                Assert.AreEqual(8,StyleField<int>(v,"_ovUsed"));
+                yield return null;
+            }
+            finally{Object.Destroy(v.gameObject);}
+        }
+
+        [UnityTest]
+        public IEnumerator SparseBoxBindingsPreserveRawComponentsAcrossReResolution()
+        {
+            var v=CreateBakedLayoutView(false,ConfigureStateCascade);
+            try
+            {
+                v.SetReducedMotion(true);
+                // String and float setters share raw edge storage. Equal
+                // expanded values must still preserve the number of edges.
+                v.SetStyleBindingS(1,AuiView.PROP_PADDING,0,"4");
+                CollectionAssert.AreEqual(new[]{4f,4f,4f,4f},new[]{v.layPad[4],v.layPad[5],v.layPad[6],v.layPad[7]});
+                v.SetStyleBindingF(1,AuiView.PROP_PADDING,1,4);
+                v.SetStyleBindingS(1,AuiView.PROP_PADDING,2,"7");
+                v.SetStyleBindingF(1,AuiView.PROP_PADDING,3,9);
+                v.AddClassNamed(1,"unrelated");
+                CollectionAssert.AreEqual(new[]{4f,4f,7f,9f},new[]{v.layPad[4],v.layPad[5],v.layPad[6],v.layPad[7]});
+                Assert.AreEqual(1,StyleField<int>(v,"_ovUsed"));
+                v.SetStyleBindingS(1,AuiView.PROP_WIDTH,0,"50%");
+                Assert.AreEqual(2,StyleField<int>(v,"_ovUsed"));
+                Assert.AreEqual(AuiView.SIZE_PCT,v.laySizeKind[6+AuiView.SZ_W]);
+                Assert.AreEqual(50f,v.laySizeVal[6+AuiView.SZ_W]);
+                v.SetStyleBindingS(1,AuiView.PROP_HEIGHT,0,"not a length");
+                Assert.AreEqual(2,StyleField<int>(v,"_ovUsed"),"Rejected values allocate no slot.");
+                yield return null;
+            }
+            finally{Object.Destroy(v.gameObject);}
+        }
+
         private static AuiView CreateThemeView()
         {
             return CreateView(v=>
