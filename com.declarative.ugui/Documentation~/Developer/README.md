@@ -56,6 +56,8 @@ Native imports collect source paths, explicit artifacts and early scheduling pre
 
 The style resolver indexes selectors by literal class or tag (including the panel/div alias), and reuses sorted match sets for identical tag/class signatures. It still allocates independent resolved styles, applies inheritance and inline attributes per element, and retains declaration provenance. Successful value substitution/validation is shared within the resolver, including runtime rule lowering; invalid declarations retain their individual diagnostics. No resolved styles are shared between views or imports.
 
+Prefab fingerprint generation now streams the existing UTF-8 serialization into SHA-1 using bounded buffers and reused style-key sorting scratch space. Controller signatures are inserted in one output construction. Compatibility tests compare the full old fingerprint serialization and controller text (both runtime targets), including Unicode at encoder boundaries. This is a compiler allocation optimization, not a change to generated runtime behavior.
+
 ### Performance traces
 
 Portable compiler traces use sequential named phase spans, Stopwatch wall time and current-thread managed allocations. Run three warmups and 15 measured compilations per view (no file output inside the timed loop). The total includes callback overhead; allocation totals exclude collector allocations between spans. Open the Chrome trace-event JSON in Perfetto or a compatible trace viewer. Medians are printed in the console. No timing thresholds are enforced on shared CI machines.

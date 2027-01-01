@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Armagan.AUI.Core;
 using NUnit.Framework;
 
@@ -246,6 +247,135 @@ namespace Armagan.AUI.Tests
             Generate("<view name=\"Demo\" width=\"400\" height=\"300\"><rawimage texture=\"{t}\" mask=\"rounded\"/></view>", out bag, out map);
             Assert.IsTrue(bag.Items.Any(x => x.Code == AuiCodes.BadAttributeValue), string.Join("\n", bag.Items));
         }
+
+        [TestCase(AuiRuntimeTarget.Managed)]
+        [TestCase(AuiRuntimeTarget.Udon)]
+        public void StreamedPrefabFingerprintMatchesLegacySerialization(AuiRuntimeTarget target)
+        {
+            // Enough authored data to cross several hash-buffer boundaries,
+            // including supplementary Unicode, repeats, a dynamic class and
+            // per-state styles. Compare the original byte-stream algorithm.
+            string markup="<view name=\"Demo\" width=\"400\" height=\"800\">"+
+                "<style>:root { --accent: #abc } .row { background: var(--accent); gap: 4 } .row:hover { color: #def } .dynamic { color: #123 }</style>"+
+                "<repeat id=\"rows\" max=\"3\"><panel class=\"row\"><text text=\"{item.label}\"/></panel></repeat>"+
+                string.Concat(Enumerable.Range(0,60).Select(i=>"<text id=\"t"+i+"\">日本語 😀 "+new string('a',160)+"</text>"))+"</view>";
+            var result=AuiCompiler.Compile(markup,"Demo.aui",new AuiCompileOptions{RuntimeTarget=target,ReadFile=_=>null});
+            Assert.IsFalse(result.HasErrors,string.Join("\n",result.Diagnostics.Items));
+            string emitted=AuiCodegen.Emit(result.Info,result.Map,new AuiCodegenContext{Target=target,ClassNames=result.Rules.ClassNames},new AuiDiagnosticBag("Demo.aui"));
+            Assert.Greater(emitted.Length+markup.Length,8192);
+            Assert.AreEqual(LegacyPrefabHash(result,emitted),result.Hash);
+            string hash=LegacySha1(emitted);
+            string header=AuiCodegen.HeaderPrefix;
+            int at=emitted.IndexOf(header+"\n",System.StringComparison.Ordinal)+header.Length;
+            string patched=emitted.Substring(0,at)+hash+emitted.Substring(at);
+            int type=patched.IndexOf(" : AuiView\n",System.StringComparison.Ordinal);
+            int line=patched.IndexOf('\n',patched.IndexOf('{',type));
+            patched=patched.Insert(line+1,"        public const string AuiControllerSourceSignature = \""+hash+"\";\n"+
+                "        [HideInInspector] public string auiControllerSignature = \""+hash+"\";\n");
+            Assert.AreEqual(patched,result.GeneratedSource);
+        }
+
+        [Test]
+        public void StreamedSha1PreservesUnicodeAtChunkBoundaries()
+        {
+            foreach(string value in new[]{
+                "", "short", new string('a',4095)+"😀"+new string('漢',4094)+"😀",
+                new string('x',4095)+"\uD800"+new string('y',4096)+"\uDC00",
+                new string('z',8192)
+            })
+                Assert.AreEqual(LegacySha1(value),AuiCompiler.Sha1(value));
+        }
+
+        private static string LegacySha1(string value)
+        {
+            using var sha=System.Security.Cryptography.SHA1.Create();
+            return System.BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-","").ToLowerInvariant();
+        }
+
+        // Frozen reference serialization, intentionally not routed through the
+        // streaming implementation. Any future fingerprint format change must
+        // update this compatibility test deliberately.
+        private static string LegacyPrefabHash(AuiCompileResult r, string generated)
+        {
+            var sb = new StringBuilder();
+            sb.Append(generated);
+            foreach (AuiLayoutNode ln in r.Layout)
+            {
+                sb.Append(ln.Local.ToString()).Append(ln.AnchorFill ? "F" : "").Append(ln.ContentSized ? "C" : "").Append(ln.Hidden ? "H" : "").Append(ln.OutOfFlow ? "A" : "").Append('|');
+                if (ln.Instances != null) foreach (AuiRect i in ln.Instances) sb.Append(i.ToString());
+                if (ln.LangW != null) foreach (float f in ln.LangW) sb.Append(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+                if (ln.LangH != null) foreach (float f in ln.LangH) sb.Append(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+            }
+            // The child declaration determines the native layout element, even when
+            // the generated controller and initial rectangle have not changed.
+            foreach (AuiNestedView child in r.Info.NestedViews)
+            {
+                if (child.ChildInfo == null) continue;
+                sb.Append("#child-layout:").Append(child.Node.Index).Append(':')
+                    .Append(child.NativeLayout ? "native" : "baked").Append(':')
+                    .Append(AuiNum.Fmt(child.ChildInfo.Width)).Append(':')
+                    .Append(AuiNum.Fmt(child.ChildInfo.Height));
+            }
+            AppendRules(sb, r.Rules);
+            foreach (AuiResolvedStyle s in r.Styles)
+            {
+                var keys = new List<string>(s.Values.Keys);
+                keys.Sort(string.CompareOrdinal);
+                foreach (string k in keys) sb.Append(k).Append('=').Append(s.Values[k]).Append(';');
+                var states = new List<string>(s.States.Keys);
+                states.Sort(string.CompareOrdinal);
+                foreach (string st in states)
+                {
+                    sb.Append(':').Append(st).Append('{');
+                    var sk = new List<string>(s.States[st].Keys);
+                    sk.Sort(string.CompareOrdinal);
+                    foreach (string k in sk) sb.Append(k).Append('=').Append(s.States[st][k]).Append(';');
+                    sb.Append('}');
+                }
+                sb.Append('|');
+            }
+            foreach (AuiKeyUse k in r.Info.Keys) sb.Append(k.Key).Append(',');
+            foreach (AuiNode n in r.Doc.Nodes)
+            {
+                sb.Append(n.Tag);
+                foreach (AuiAttribute a in n.Attributes) sb.Append(' ').Append(a.Name).Append('=').Append(a.Value);
+                sb.Append('>').Append(n.Text).Append('|');
+            }
+            return LegacySha1(sb.ToString());
+        }
+
+        private static void AppendRules(StringBuilder sb, AuiRuleTable t)
+        {
+            if (t == null) return;
+            sb.Append("#rules");
+            AppendInts(sb, t.RuleTag); AppendInts(sb, t.RuleClass); AppendInts(sb, t.RuleStar); AppendInts(sb, t.RuleNode); AppendInts(sb, t.RuleState);
+            AppendInts(sb, t.RuleDeclStart); AppendInts(sb, t.RuleDeclCount);
+            AppendInts(sb, t.DeclProp); AppendInts(sb, t.DeclRef);
+            if (t.DeclValue != null) foreach (float f in t.DeclValue) sb.Append(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+            AppendStrings(sb, t.DeclTemplate);
+            AppendStrings(sb, t.RefNames); AppendInts(sb, t.RefKind);
+            AppendInts(sb, t.TsStart); AppendInts(sb, t.TsCount); AppendInts(sb, t.TsProp); AppendInts(sb, t.TsEase);
+            if (t.TsDur != null) foreach (float f in t.TsDur) sb.Append(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+            AppendStrings(sb, t.VarNames); AppendStrings(sb, t.VarValues);
+            AppendStrings(sb, t.ClassNames); AppendStrings(sb, t.StarNames); AppendStrings(sb, t.TagNames);
+            AppendInts(sb, t.ElemTag); AppendInts(sb, t.ElemNode); AppendInts(sb, t.ElemClass0); AppendInts(sb, t.ElemClass1); AppendInts(sb, t.ElemClassSlots); AppendInts(sb, t.ElemStar);
+            AppendInts(sb, t.InheritedProps);
+        }
+
+        private static void AppendInts(StringBuilder sb, int[] a)
+        {
+            sb.Append('[');
+            if (a != null) foreach (int i in a) sb.Append(i).Append(',');
+            sb.Append(']');
+        }
+
+        private static void AppendStrings(StringBuilder sb, string[] a)
+        {
+            sb.Append('[');
+            if (a != null) foreach (string s in a) sb.Append(s).Append('');
+            sb.Append(']');
+        }
+
 
         [Test]
         public void GoldenFile()

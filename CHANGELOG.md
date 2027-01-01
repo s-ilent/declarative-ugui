@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Reduce code generation and fingerprint allocations by streaming the unchanged UTF-8 prefab hash input, reusing style-key sorting lists, and constructing the signed controller without intermediate full-source copies. Test exact legacy hash and generated-source parity for both runtime targets and Unicode chunk boundaries.
+
 - Optimize the traced style cascade: index selectors by class/tag, reuse ordered matches per element signature, iterate only inherited properties, evaluate procedural state chrome once per normal style, and reuse successfully validated declaration values during cascade and rule lowering. Preserve independent element styles, state/backdrop precedence, provenance and diagnostic positions.
 
 - Add opt-in compiler phase traces with warm-run timing/allocation summaries and Chrome trace JSON, a source-validation benchmark, Unity importer profiler markers and an explicit Signal Play Mode interaction workload. Keep instrumentation separate from generated source and artifact hashes.

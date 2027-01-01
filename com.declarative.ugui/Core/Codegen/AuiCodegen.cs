@@ -59,14 +59,20 @@ namespace Armagan.AUI.Core
         {
             int at = emitted.IndexOf(HeaderPrefix + "\n", System.StringComparison.Ordinal);
             if (at < 0) return emitted;
-            string source = emitted.Substring(0, at + HeaderPrefix.Length) + hash + emitted.Substring(at + HeaderPrefix.Length);
-            // Verify the loaded C# type and actual Udon program, not just a source comment.
-            // These signatures are derived solely from controller code, never visual IR.
-            int type = source.IndexOf(" : AuiView\n", System.StringComparison.Ordinal);
-            if (type < 0) return source;
-            int line = source.IndexOf('\n', source.IndexOf('{', type));
-            return source.Insert(line + 1, "        public const string AuiControllerSourceSignature = \"" + hash + "\";\n" +
-                "        [HideInInspector] public string auiControllerSignature = \"" + hash + "\";\n");
+            // Locate both insertion points in the original source, then construct
+            // the final controller once. The previous substring/concat/Insert
+            // sequence copied most of a large controller several times.
+            int header=at+HeaderPrefix.Length;
+            int type=emitted.IndexOf(" : AuiView\n",System.StringComparison.Ordinal);
+            if(type<0)return emitted.Insert(header,hash);
+            int line=emitted.IndexOf('\n',emitted.IndexOf('{',type))+1;
+            string fields="        public const string AuiControllerSourceSignature = \""+hash+"\";\n"+
+                "        [HideInInspector] public string auiControllerSignature = \""+hash+"\";\n";
+            var source=new StringBuilder(emitted.Length+hash.Length+fields.Length);
+            source.Append(emitted,0,header).Append(hash);
+            source.Append(emitted,header,line-header).Append(fields);
+            source.Append(emitted,line,emitted.Length-line);
+            return source.ToString();
         }
 
         private sealed class Gen

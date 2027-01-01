@@ -248,7 +248,7 @@ namespace Armagan.AUI.Core
         /// </summary>
         private static string ComputeHash(AuiCompileResult r, string generated)
         {
-            var sb = new StringBuilder();
+            using var sb = new HashInput();
             sb.Append(generated);
             foreach (AuiLayoutNode ln in r.Layout)
             {
@@ -268,19 +268,19 @@ namespace Armagan.AUI.Core
                     .Append(AuiNum.Fmt(child.ChildInfo.Height));
             }
             AppendRules(sb, r.Rules);
+            // Reuse sorting scratch space rather than allocating several lists per element.
+            var keys = new List<string>();
+            var states = new List<string>();
             foreach (AuiResolvedStyle s in r.Styles)
             {
-                var keys = new List<string>(s.Values.Keys);
-                keys.Sort(string.CompareOrdinal);
-                foreach (string k in keys) sb.Append(k).Append('=').Append(s.Values[k]).Append(';');
-                var states = new List<string>(s.States.Keys);
+                AppendStyleValues(sb,s.Values,keys);
+                states.Clear();
+                states.AddRange(s.States.Keys);
                 states.Sort(string.CompareOrdinal);
                 foreach (string st in states)
                 {
                     sb.Append(':').Append(st).Append('{');
-                    var sk = new List<string>(s.States[st].Keys);
-                    sk.Sort(string.CompareOrdinal);
-                    foreach (string k in sk) sb.Append(k).Append('=').Append(s.States[st][k]).Append(';');
+                    AppendStyleValues(sb,s.States[st],keys);
                     sb.Append('}');
                 }
                 sb.Append('|');
@@ -292,10 +292,18 @@ namespace Armagan.AUI.Core
                 foreach (AuiAttribute a in n.Attributes) sb.Append(' ').Append(a.Name).Append('=').Append(a.Value);
                 sb.Append('>').Append(n.Text).Append('|');
             }
-            return Sha1(sb.ToString());
+            return sb.Finish();
         }
 
-        private static void AppendRules(StringBuilder sb, AuiRuleTable t)
+        private static void AppendStyleValues(HashInput sb,Dictionary<string,string> values,List<string> keys)
+        {
+            keys.Clear();
+            keys.AddRange(values.Keys);
+            keys.Sort(string.CompareOrdinal);
+            foreach(string k in keys)sb.Append(k).Append('=').Append(values[k]).Append(';');
+        }
+
+        private static void AppendRules(HashInput sb, AuiRuleTable t)
         {
             if (t == null) return;
             sb.Append("#rules");
@@ -313,14 +321,14 @@ namespace Armagan.AUI.Core
             AppendInts(sb, t.InheritedProps);
         }
 
-        private static void AppendInts(StringBuilder sb, int[] a)
+        private static void AppendInts(HashInput sb, int[] a)
         {
             sb.Append('[');
             if (a != null) foreach (int i in a) sb.Append(i).Append(',');
             sb.Append(']');
         }
 
-        private static void AppendStrings(StringBuilder sb, string[] a)
+        private static void AppendStrings(HashInput sb, string[] a)
         {
             sb.Append('[');
             if (a != null) foreach (string s in a) sb.Append(s).Append('');
@@ -449,13 +457,99 @@ namespace Armagan.AUI.Core
 
         public static string Sha1(string s)
         {
-            using (var sha = System.Security.Cryptography.SHA1.Create())
+            if(s.Length>=HashInput.ChunkSize)
             {
-                byte[] h = sha.ComputeHash(Encoding.UTF8.GetBytes(s));
-                var sb = new StringBuilder(40);
-                for (int i = 0; i < h.Length; i++) sb.Append(h[i].ToString("x2"));
-                return sb.ToString();
+                using var input=new HashInput();
+                input.Append(s);
+                return input.Finish();
             }
+            using (var sha = System.Security.Cryptography.SHA1.Create())
+                return Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(s)));
+        }
+
+        private static string Hex(byte[] h)
+        {
+            var sb=new StringBuilder(40);
+            for(int i=0;i<h.Length;i++)sb.Append(h[i].ToString("x2"));
+            return sb.ToString();
+        }
+
+        // Feed the exact historical UTF-8 byte stream to SHA-1 in bounded chunks.
+        // The encoder carries surrogate pairs across chunk boundaries. This
+        // avoids materializing a large composite prefab fingerprint as both a
+        // UTF-16 string and a second full UTF-8 byte array. The serialization,
+        // delimiters, culture and signature format above are unchanged.
+        private sealed class HashInput : System.IDisposable
+        {
+            public const int ChunkSize=4096;
+            private readonly System.Security.Cryptography.SHA1 sha=System.Security.Cryptography.SHA1.Create();
+            private readonly Encoder encoder=Encoding.UTF8.GetEncoder();
+            private readonly char[] chars=new char[ChunkSize];
+            private readonly byte[] bytes=new byte[Encoding.UTF8.GetMaxByteCount(ChunkSize)];
+            private readonly StringBuilder pending=new StringBuilder(ChunkSize);
+
+            private void Feed(int count,bool final=false)
+            {
+                int used=encoder.GetBytes(chars,0,count,bytes,0,final);
+                if(used!=0)sha.TransformBlock(bytes,0,used,bytes,0);
+            }
+
+            private void Flush()
+            {
+                for(int at=0;at<pending.Length;at+=ChunkSize)
+                {
+                    int count=System.Math.Min(ChunkSize,pending.Length-at);
+                    pending.CopyTo(at,chars,0,count);
+                    Feed(count);
+                }
+                pending.Clear();
+            }
+
+            public HashInput Append(string value)
+            {
+                if(string.IsNullOrEmpty(value))return this;
+                if(value.Length>=ChunkSize)
+                {
+                    Flush();
+                    for(int at=0;at<value.Length;at+=ChunkSize)
+                    {
+                        int count=System.Math.Min(ChunkSize,value.Length-at);
+                        value.CopyTo(at,chars,0,count);
+                        Feed(count);
+                    }
+                }
+                else
+                {
+                    if(pending.Length+value.Length>ChunkSize)Flush();
+                    pending.Append(value);
+                }
+                return this;
+            }
+
+            public HashInput Append(char value)
+            {
+                if(pending.Length>=ChunkSize)Flush();
+                pending.Append(value);
+                return this;
+            }
+
+            public HashInput Append(int value)
+            {
+                // Preserve StringBuilder's original integer formatting.
+                if(pending.Length>=ChunkSize)Flush();
+                pending.Append(value);
+                return this;
+            }
+
+            public string Finish()
+            {
+                Flush();
+                Feed(0,true);
+                sha.TransformFinalBlock(bytes,0,0);
+                return Hex(sha.Hash);
+            }
+
+            public void Dispose()=>sha.Dispose();
         }
     }
 }
