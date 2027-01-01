@@ -40,7 +40,7 @@ Core/Resolve/NativeTooltip.cs	-	modified	MPL-2.0	0c7dfd5fc0367ef78586c9e72aa6d1f
 Core/Schema/AuiSchema.cs	AUI/Core/Schema/AuiSchema.cs	modified	MPL-2.0	920bbdef66a257b89ac93e4de84868e0c303615637fa30418eec474a5e3470c6
 Core/Schema/AuiUtilityClasses.cs	AUI/Core/Schema/AuiUtilityClasses.cs	verbatim	MPL-2.0	123dfe1637639d511d3eef556d2ba8785ea4b94b7da2d1ddd74eebc2d8ead891
 Documentation~/Developer/Native-implementation-history.md	AUI/README.md	modified	MPL-2.0	5c39eec32406b258eca43c02aa66ea36c8963fa4811e10d947e20d4e694ab049
-Documentation~/Developer/README.md	-	new	MPL-2.0	f4238ed461e238f29124c5bb6ce531128014de354a5794b93eacefe56a80e33b
+Documentation~/Developer/README.md	-	new	MPL-2.0	768c858a8c6c9735ca37a712828bed965723563631c14671479f2d6205d3b151
 Documentation~/HORIZON-AUDIT.md	-	new	MPL-2.0	84fbc90fc2ec9e7ee2104fa000482819df81bae8ee7b63e84020a80bb9b65c61
 Documentation~/PRESENTATION-BACKENDS.md	-	new	MPL-2.0	da1f18822020356b7f12852ec475f2bf2c2a705874989f20c8a3066244705d51
 Documentation~/PROCEDURAL-STYLE.md	-	new	MPL-2.0	00e5baa849c288aeffc0db8081e2b6eabed73f6f87c5a16d7bac3439af9fe2a3

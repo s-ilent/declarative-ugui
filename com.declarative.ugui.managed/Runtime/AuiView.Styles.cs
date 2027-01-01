@@ -79,7 +79,8 @@ namespace Armagan.AUI.Managed
         private int[] _stateRuleCount;
         private int[] _api0, _api1, _removed0, _removed1, _dyn0, _dyn1, _eff0, _eff1;
         private bool[] _cssHidden;
-        private int[] _stateWinner;         // scratch, PROP_COUNT: -2 untouched, -1 baseline, >=0 declaration
+        private int[] _stateWinner, _oldStateWinner; // scratch: -2 untouched, -1 baseline, >=0 declaration
+        private bool[] _oldDirect;         // direct writes may differ from the state winner
         private Vector4[] _oldVal;          // scratch, PROP_COUNT
         private int[] _oldRef;
         private bool[] _oldSet;
@@ -112,6 +113,8 @@ namespace Armagan.AUI.Managed
             _eff0 = new int[n]; _eff1 = new int[n];
             _cssHidden = new bool[n];
             _stateWinner = new int[PROP_COUNT];
+            _oldStateWinner = new int[PROP_COUNT];
+            _oldDirect = new bool[PROP_COUNT];
             _oldVal = new Vector4[PROP_COUNT]; _oldRef = new int[PROP_COUNT]; _oldSet = new bool[PROP_COUNT];
             for (int e = 0; e < n; e++) { _eff0[e] = elemClass0[e]; _eff1[e] = elemClass1[e]; }
             _fontSize = new float[n];
@@ -527,23 +530,40 @@ namespace Armagan.AUI.Managed
             for (int e = start; e < end; e++)
             {
                 int b = e * PROP_COUNT;
-                for (int i = 0; i < PROP_COUNT; i++) { _oldVal[i] = _resolved[b + i]; _oldRef[i] = _resolvedRef[b + i]; _oldSet[i] = _resolvedSet[b + i]; }
+                int id = elemSignal[e];
+                bool hadState = id >= 0 && _stateRuleCount[e] > 0;
+                if (hadState) CollectStateWinners(e, ResolveState(id), _oldStateWinner);
+                for (int i = 0; i < PROP_COUNT; i++)
+                {
+                    _oldVal[i] = _resolved[b + i];
+                    _oldRef[i] = _resolvedRef[b + i];
+                    _oldSet[i] = _resolvedSet[b + i];
+                    _oldDirect[i] = _resolvedSrc[b + i] == SRC_DIRECT;
+                }
                 ResolveElem(e);
+                bool hasState = id >= 0 && _stateRuleCount[e] > 0;
+                if (hasState) CollectStateWinners(e, ResolveState(id), _stateWinner);
                 bool layoutChanged = false;
                 for (int prop = 0; prop < PROP_COUNT; prop++)
                 {
-                    bool set = _resolvedSet[b + prop];
-                    if (set == _oldSet[prop] && _resolvedRef[b + prop] == _oldRef[prop] && (!set || SameStyleValue(_resolved[b + prop],_oldVal[prop]))) continue;
                     if (prop == PROP_TRANSITION) continue;
-                    Vector4 v = set ? _resolved[b + prop] : DefaultValue(e, prop);
-                    int rf = set ? _resolvedRef[b + prop] : -1;
+                    int before = hadState ? _oldStateWinner[prop] : -2;
+                    int after = hasState ? _stateWinner[prop] : -2;
+                    bool oldSet = before >= 0 || _oldSet[prop];
+                    bool set = after >= 0 || _resolvedSet[b + prop];
+                    int oldRef = before >= 0 ? declRef[before] : oldSet ? _oldRef[prop] : -1;
+                    int rf = after >= 0 ? declRef[after] : set ? _resolvedRef[b + prop] : -1;
+                    Vector4 oldValue = before >= 0 ? declValue[before] : _oldVal[prop];
+                    Vector4 v = after >= 0 ? declValue[after] : set ? _resolved[b + prop] : DefaultValue(e, prop);
+                    // A direct style write may have replaced a state tint; a
+                    // class change explicitly relinquishes that direct write.
+                    bool force = _oldDirect[prop] && (before != -2 || after != -2);
+                    if (!force && set == oldSet && rf == oldRef && (!set || SameStyleValue(v, oldValue))) continue;
                     float dur = 0f; int ease = 0;
                     if (anim) TransitionFor(e, prop, ref dur, ref ease);
                     if (ApplyValue(e, prop, v, rf, dur, ease, set)) layoutChanged = true;
                 }
                 if (layoutChanged) MarkLayoutDirty();
-                int id = elemSignal[e];
-                if (id >= 0 && _stateRuleCount[e] > 0) ApplyState(id);
             }
         }
 
@@ -780,7 +800,26 @@ namespace Armagan.AUI.Managed
             return IsProcedural(e)&&(prop==PROP_BORDER||prop==PROP_SPRITE||prop==PROP_MATERIAL);
         }
 
-        /// <summary>Any state rule of the element mentions offset (its base position must retarget after a layout move).</summary>
+        /// <summary>Retarget only the offset channel after a layout base move,
+        /// preserving normal offsets even on elements without a signal.</summary>
+        private bool RetargetLayoutOffset(int e)
+        {
+            if (!HasOffsetState(e)) return false;
+            int id = elemSignal[e], winner = -1;
+            if (id >= 0 && _stateRuleCount[e] > 0)
+            {
+                CollectStateWinners(e,ResolveState(id),_stateWinner);
+                winner = _stateWinner[PROP_OFFSET];
+            }
+            int b = e * PROP_COUNT + PROP_OFFSET;
+            bool set = winner >= 0 || _resolvedSet[b];
+            Vector4 value = winner >= 0 ? declValue[winner] : set ? _resolved[b] : Vector4.zero;
+            float dur = 0f; int ease = 0;
+            if (!_instantResolve && Tweens()) TransitionFor(e,PROP_OFFSET,ref dur,ref ease);
+            ApplyValue(e,PROP_OFFSET,value,-1,dur,ease,set);
+            return true;
+        }
+
         private bool HasOffsetState(int e)
         {
             if (!_stylesReady) return false;
@@ -818,6 +857,45 @@ namespace Armagan.AUI.Managed
                 Vector4 value=winner>=0?declValue[winner]:set?_resolved[b+p]:DefaultValue(e,p);
                 int rf=winner>=0?declRef[winner]:set?_resolvedRef[b+p]:-1;
                 ApplyValue(e,p,value,rf,dur,ease,set);
+            }
+        }
+
+        // Logical input changes compare final state winners, not every
+        // declaration touched by any state. Keep ApplyState as the explicit
+        // force path for initialization and reduced-motion completion.
+        private void ApplyStateDelta(int id, int previousState)
+        {
+            if (!_stylesReady || id < 0 || id >= _signalCount) return;
+            int e = sigElem[id];
+            if (_stateRuleCount[e] == 0) return;
+            int state = ResolveState(id);
+            CollectStateWinners(e, state, _stateWinner);
+            bool same = state == previousState;
+            if (!same) CollectStateWinners(e, previousState, _oldStateWinner);
+            int b = e * PROP_COUNT;
+            bool anim = !_instantResolve && Tweens();
+            for (int p = 0; p < PROP_COUNT; p++)
+            {
+                int winner = _stateWinner[p];
+                if (winner == -2) continue;
+                int previous = same ? winner : _oldStateWinner[p];
+                bool set = winner >= 0 || _resolvedSet[b + p];
+                bool oldSet = previous >= 0 || _resolvedSet[b + p];
+                Vector4 value = winner >= 0 ? declValue[winner] : set ? _resolved[b + p] : DefaultValue(e, p);
+                int rf = winner >= 0 ? declRef[winner] : set ? _resolvedRef[b + p] : -1;
+                // Direct API writes intentionally bypass the state cascade.
+                // Explicit state changes still restore its authored target.
+                bool force = _resolvedSrc[b + p] == SRC_DIRECT;
+                if (!force)
+                {
+                    if (winner == previous) continue;
+                    Vector4 oldValue = previous >= 0 ? declValue[previous] : oldSet ? _resolved[b + p] : DefaultValue(e,p);
+                    int oldRef = previous >= 0 ? declRef[previous] : oldSet ? _resolvedRef[b + p] : -1;
+                    if (set == oldSet && rf == oldRef && SameStyleValue(value,oldValue)) continue;
+                }
+                float dur = 0f; int ease = 0;
+                if (anim) TransitionFor(e,p,ref dur,ref ease);
+                if (ApplyValue(e,p,value,rf,dur,ease,set)) MarkLayoutDirty();
             }
         }
 

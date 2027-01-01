@@ -229,7 +229,91 @@ namespace Armagan.AUI.Managed.Tests
             return (int)typeof(AuiView).GetField("_solveCount",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);
         }
 
-        private static AuiView CreateBakedLayoutView(bool repeat)
+        private static void ConfigureStateCascade(AuiView v)
+        {
+            v.elemGroups[1]=v.elemObjects[1].AddComponent<CanvasGroup>();
+            v.elemTag=new[]{-1,0};v.elemNode=new[]{0,1};
+            v.elemSubtreeEnd=new[]{2,2};v.elemClass0=new[]{0,1};v.elemClass1=new int[2];
+            v.classNames=new[]{"interactive","unrelated"};v.inheritedProps=new int[0];
+            v.ruleTag=new[]{0,0,0};v.ruleClass=new[]{-1,0,0};v.ruleNode=new[]{-1,-1,-1};
+            v.ruleState=new[]{AuiView.STATE_NORMAL,AuiView.STATE_HOVER,AuiView.STATE_PRESSED};
+            v.ruleDeclStart=new[]{0,3,6};v.ruleDeclCount=new[]{3,3,3};
+            v.declProp=new[]{AuiView.PROP_BG,AuiView.PROP_OPACITY,AuiView.PROP_OFFSET,
+                AuiView.PROP_BG,AuiView.PROP_OPACITY,AuiView.PROP_OFFSET,
+                AuiView.PROP_BG,AuiView.PROP_OPACITY,AuiView.PROP_OFFSET};
+            v.declRef=new[]{-1,-1,-1,-1,-1,-1,-1,-1,-1};
+            v.declValue=new[]{(Vector4)Color.red,new Vector4(1,0,0,0),new Vector4(2,3,0,0),
+                (Vector4)Color.blue,new Vector4(.8f,0,0,0),new Vector4(4,5,0,0),
+                (Vector4)Color.green,new Vector4(.8f,0,0,0),new Vector4(6,7,0,0)};
+            v.bucketStart=new[]{0};v.bucketCount=new[]{3};v.bucketRules=new[]{0,1,2};
+        }
+
+        [UnityTest]
+        public IEnumerator StateCascadeRestoresRemovedRulesAndSkipsUnchangedTargets()
+        {
+            var v=CreateView(ConfigureStateCascade);
+            try
+            {
+                v.SetReducedMotion(true);
+                var image=v.elemBg[1];var group=v.elemGroups[1];var sig=v.signals[0];
+                sig._Enter();Assert.AreEqual(Color.blue,image.color);Assert.AreEqual(.8f,group.alpha,.00001f);
+                // A sentinel on an unchanged channel detects redundant paints.
+                group.alpha=.42f;
+                sig._Down();Assert.AreEqual(Color.green,image.color);
+                Assert.AreEqual(.42f,group.alpha,.00001f,"Hover and press share the same opacity target.");
+                image.color=Color.magenta;
+                sig._Down();
+                v.SetEnabled(0,true);v.SetSelected(0,false);
+                Assert.AreEqual(Color.magenta,image.color,"Stable pointer/control writes do not repaint.");
+                v.AddClassNamed(1,"unrelated");
+                Assert.AreEqual(Color.magenta,image.color,"Unrelated class change preserves the state target.");
+                v.RemoveClassNamed(1,"interactive");
+                Assert.AreEqual(Color.red,image.color,"Removing the final state rule restores the normal tint.");
+                Assert.AreEqual(1f,group.alpha,.00001f);
+                v.AddClassNamed(1,"interactive");
+                Assert.AreEqual(Color.green,image.color,"Pointer state is retained when classes change.");
+                v.SetBackgroundColor(1,Color.yellow);
+                Assert.AreEqual(Color.yellow,image.color);
+                sig._Up();
+                Assert.AreEqual(Color.blue,image.color,"Direct write relinquishes the channel on a state update.");
+                sig._Exit();
+                // The direct value is the current normal baseline until a class change.
+                Assert.AreEqual(Color.yellow,image.color);
+                v.RemoveClassNamed(1,"unrelated");
+                Assert.AreEqual(Color.red,image.color);
+                yield return null;
+            }
+            finally{Object.Destroy(v.gameObject);}
+        }
+
+        [UnityTest]
+        public IEnumerator LayoutRetargetsOffsetWithoutRepaintingUnchangedStateChannels()
+        {
+            var v=CreateBakedLayoutView(false,ConfigureStateCascade);
+            try
+            {
+                v.SetReducedMotion(true);
+                yield return null;yield return null;
+                v.SetPosition(1,10,15,float.NaN,float.NaN);
+                v.RelayoutNow();
+                Assert.AreEqual(v.elemBasePos[1]+new Vector2(2,-3),v.elemRects[1].anchoredPosition);
+                v.signals[0]._Enter();
+                Assert.AreEqual(v.elemBasePos[1]+new Vector2(4,-5),v.elemRects[1].anchoredPosition);
+                v.elemBg[1].color=Color.magenta;
+                v.SetPosition(1,30,25,float.NaN,float.NaN);
+                v.RelayoutNow();
+                Assert.AreEqual(v.elemBasePos[1]+new Vector2(4,-5),v.elemRects[1].anchoredPosition);
+                Assert.AreEqual(Color.magenta,v.elemBg[1].color);
+                v.signals[0]._Exit();
+                Assert.AreEqual(v.elemBasePos[1]+new Vector2(2,-3),v.elemRects[1].anchoredPosition);
+                v.RemoveClassNamed(1,"interactive");
+                v.SetPosition(1,40,20,float.NaN,float.NaN);v.RelayoutNow();
+                Assert.AreEqual(v.elemBasePos[1]+new Vector2(2,-3),v.elemRects[1].anchoredPosition);
+            }
+            finally{Object.Destroy(v.gameObject);}
+        }
+
+        private static AuiView CreateBakedLayoutView(bool repeat,System.Action<AuiView> prepare=null)
         {
             return CreateView(v=>
             {
@@ -247,6 +331,7 @@ namespace Armagan.AUI.Managed.Tests
                 v.layContentW=new float[2];v.layContentH=new float[2];
                 v.elemSubtreeEnd=new[]{2,2};
                 if(repeat){v.repeatFirst=new[]{1};v.repeatStride=new[]{1};v.repeatMax=new[]{1};}
+                prepare?.Invoke(v);
             });
         }
 

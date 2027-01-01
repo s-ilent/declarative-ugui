@@ -942,12 +942,9 @@ namespace Armagan.AUI
                 if (resized) rt.sizeDelta = size;
                 if (moved)
                 {
-                    // The base position is what offset tweens and page snaps return to; the
-                    // rect follows unless a state offset is live, in which case ApplyState retargets it.
+                    // Layout changes the baseline, not the other state channels.
                     elemBasePos[e] = pos;
-                    int id = elemSignal[e];
-                    if (id >= 0 && HasOffsetState(e)) ApplyState(id);
-                    else rt.anchoredPosition = pos;
+                    if (!RetargetLayoutOffset(e)) rt.anchoredPosition = pos;
                 }
                 if (layKind[e] == LK_NESTED && elemChildView != null && elemChildView[e] != null)
                     elemChildView[e]._AuiSetLayoutSize(_rw[e], _rh[e]);

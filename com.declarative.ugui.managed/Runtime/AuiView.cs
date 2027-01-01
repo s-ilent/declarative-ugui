@@ -687,6 +687,7 @@ namespace Armagan.AUI.Managed
         public void _OnSignal(int id, int kind)
         {
             if (_broken || id < 0 || id >= _signalCount) return;
+            int previousState = ResolveState(id);
             if (kind == SIG_ENTER) _hover[id] = true;
             else if (kind == SIG_EXIT) { _hover[id] = false; _press[id] = false; }
             else if (kind == SIG_DOWN) _press[id] = true;
@@ -696,7 +697,7 @@ namespace Armagan.AUI.Managed
             {
                 if(kind==SIG_ENTER) BeginTooltip(id);
                 else if(kind==SIG_EXIT||kind==SIG_DOWN) _CancelTooltip(id);
-                ApplyState(id);
+                ApplyStateDelta(id,previousState);
                 _Dispatch(id, kind);
                 return;
             }
@@ -728,9 +729,10 @@ namespace Armagan.AUI.Managed
             for (int i = 0; i < _signalCount; i++)
             {
                 if (!_hover[i] && !_press[i]) continue;
+                int previous = ResolveState(i);
                 _hover[i] = false;
                 _press[i] = false;
-                ApplyState(i);
+                ApplyStateDelta(i,previous);
             }
         }
 
@@ -851,11 +853,16 @@ namespace Armagan.AUI.Managed
         {
             if (!_started) { _auiStashI = id; _auiStashB = on; _AuiStart(); id = _auiStashI; on = _auiStashB; }
             if (id < 0 || id >= _signalCount) return;
+            SetSelectedCore(id,on,ResolveState(id));
+        }
+
+        private void SetSelectedCore(int id, bool on, int previousState)
+        {
             _selected[id] = on;
             int e=sigElem[id];
-            if(elemSelectionMark!=null&&e>=0&&e<elemSelectionMark.Length&&elemSelectionMark[e]!=null)
-                elemSelectionMark[e].enabled=on;
-            ApplyState(id);
+            if(elemSelectionMark!=null&&e>=0&&e<elemSelectionMark.Length&&elemSelectionMark[e]!=null&&
+                elemSelectionMark[e].enabled!=on) elemSelectionMark[e].enabled=on;
+            ApplyStateDelta(id,previousState);
         }
 
         public bool IsSelected(int id)
@@ -868,13 +875,14 @@ namespace Armagan.AUI.Managed
         {
             if (!_started) { _auiStashI = id; _auiStashB = on; _AuiStart(); id = _auiStashI; on = _auiStashB; }
             if (id < 0 || id >= _signalCount) return;
+            int previousState = ResolveState(id);
             if (!on && inputPanel != null) inputPanel.InvalidateRange(this, sigElem[id], 1);
             _disabled[id] = !on;
             if(!on)_CancelTooltip(id);
             int e = sigElem[id];
-            if (elemButtons != null && elemButtons[e] != null) elemButtons[e].interactable = on;
-            if (elemSliders != null && elemSliders[e] != null) elemSliders[e].interactable = on;
-            ApplyState(id);
+            if (elemButtons != null && elemButtons[e] != null && elemButtons[e].interactable != on) elemButtons[e].interactable = on;
+            if (elemSliders != null && elemSliders[e] != null && elemSliders[e].interactable != on) elemSliders[e].interactable = on;
+            ApplyStateDelta(id,previousState);
         }
 
         public void SetEnabledElem(int elem, bool on)
@@ -1651,8 +1659,9 @@ namespace Armagan.AUI.Managed
             int id=elemSignal[elem];
             if(id<0||id>=_signalCount)return;
             if(editing&&_disabled[id])return;
+            int previousState=ResolveState(id);
             if(!editing){_press[id]=false;_hover[id]=false;}
-            SetSelected(id,editing);
+            SetSelectedCore(id,editing,previousState);
         }
 
         private void ArmInput(int e)

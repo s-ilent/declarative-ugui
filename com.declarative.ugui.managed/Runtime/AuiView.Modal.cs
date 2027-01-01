@@ -665,8 +665,9 @@ namespace Armagan.AUI.Managed
             {
                 int id = elemSignal[e];
                 if (id < 0 || (!_hover[id] && !_press[id])) continue;
+                int previousState=ResolveState(id);
                 _hover[id] = false; _press[id] = false;
-                ApplyState(id);
+                ApplyStateDelta(id,previousState);
             }
         }
     }
