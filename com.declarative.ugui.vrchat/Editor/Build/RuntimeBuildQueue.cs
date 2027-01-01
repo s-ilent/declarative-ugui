@@ -103,9 +103,17 @@ namespace Armagan.AUI.Editor
             AuiProgramAssets.ForgetPrograms();
             try
             {
+                // This synchronous analysis batch only writes controller
+                // sources. Refresh/import happens after analysis, so all its
+                // views can share one fresh workspace/theme/language scan.
+                // Individual ScriptedImporter transactions remain isolated.
+                AuiEditorEnv.InvalidateWorkspace("runtime preparation batch");
+                AuiEditorEnv.ForgetAllCompiles();
+                AuiPrefabBuilder.ClearSpriteCache();
                 var ready=new List<KeyValuePair<string,Armagan.AUI.Core.AuiCompileResult>>();
                 bool wrote=false;
                 var seen=new HashSet<string>(StringComparer.Ordinal);
+                var scheduled=new HashSet<string>(pending,StringComparer.Ordinal);
                 for(int index=0;index<pending.Count;index++)
                 {
                     var path=pending[index];
@@ -116,7 +124,7 @@ namespace Armagan.AUI.Editor
                         SetStatus(path,"Analyzing markup and dependencies");
                         var analyze=System.Diagnostics.Stopwatch.StartNew();
                         var imp=(ViewImporter)AssetImporter.GetAtPath(path);
-                        var r=ImportedRuntimeBackend.Compile(path,imp,out var settings,out var ws);
+                        var r=ImportedRuntimeBackend.Compile(path,imp,out var settings,out var ws,isolated:false);
                         SessionState.SetString(Key(path,"AnalyzeMs"),analyze.ElapsedMilliseconds.ToString());
                         if(r.HasErrors){AuiEditorEnv.Report(r);SetStatus(path,"Markup or dependency errors; see diagnostics.");continue;}
                         string cs=ImportedRuntimeBackend.ScriptPath(path,r);
@@ -131,7 +139,7 @@ namespace Armagan.AUI.Editor
                             if(ws.Views.TryGetValue(child.ViewName,out var cp))
                             {
                                 var ap=AuiEditorEnv.AssetPath(cp);
-                                if(Eligible(ap)&&!seen.Contains(ap))pending.Add(ap);
+                                if(Eligible(ap)&&scheduled.Add(ap))pending.Add(ap);
                             }
                     }
                     catch(Exception e){Fail(path,e.Message);}
@@ -217,19 +225,21 @@ namespace Armagan.AUI.Editor
                 }
                 // Child views before parents. Artifact dependencies also trigger parent reimport on future edits.
                 var done=new HashSet<string>();var visiting=new HashSet<string>();var builtPaths=new List<string>();var builtNames=new List<string>();
+                var readyByName=ready.ToLookup(x=>x.Value.ViewName,StringComparer.Ordinal);
+                var rebuiltNames=new HashSet<string>(StringComparer.Ordinal);
                 void Build(KeyValuePair<string,Armagan.AUI.Core.AuiCompileResult> pair)
                 {
                     if(done.Contains(pair.Key))return;
                     if(!visiting.Add(pair.Key))throw new InvalidOperationException("Nested view cycle at "+pair.Key);
                     foreach(var nv in pair.Value.Info.NestedViews)
-                        foreach(var child in ready.Where(x=>x.Value.ViewName==nv.ViewName))Build(child);
+                        foreach(var child in readyByName[nv.ViewName])Build(child);
                     visiting.Remove(pair.Key);
                     if(Failed(pair.Key))throw new InvalidOperationException("Preparation failed: "+pair.Key);
                     var timer=System.Diagnostics.Stopwatch.StartNew();
                     // A visual edit can already have produced the current imported prefab.
                     // Do not run an identical import again just because Prepare was pressed.
                     var metadata=Metadata(pair.Key);
-                    bool rebuiltChild=pair.Value.Info.NestedViews.Any(nv=>builtNames.Contains(nv.ViewName));
+                    bool rebuiltChild=pair.Value.Info.NestedViews.Any(nv=>rebuiltNames.Contains(nv.ViewName));
                     bool current=!compile&&!rebuiltChild&&metadata!=null&&!metadata.hasErrors&&
                         metadata.preparationPhase=="Ready"&&metadata.preparationKey==pair.Value.Hash&&
                         metadata.controllerSignature==ImportedRuntimeBackend.ControllerSignature(pair.Value)&&
@@ -245,7 +255,7 @@ namespace Armagan.AUI.Editor
                             !(AssetDatabase.LoadMainAssetAtPath(pair.Key) is GameObject))
                             throw new InvalidOperationException("Runtime import did not produce the current prepared view: "+pair.Key+". "+
                                 (metadata?.preparationPhase??"Missing import metadata")+". Inspect its diagnostics.");
-                        builtPaths.Add(pair.Key);builtNames.Add(pair.Value.ViewName);
+                        builtPaths.Add(pair.Key);builtNames.Add(pair.Value.ViewName);rebuiltNames.Add(pair.Value.ViewName);
                     }
                     done.Add(pair.Key);
                     SessionState.EraseString(Key(pair.Key,"Failed"));

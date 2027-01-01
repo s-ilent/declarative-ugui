@@ -237,6 +237,7 @@ namespace Armagan.AUI.Editor
             public AuiStyleSheet Theme;
             public string Stamp;
             public Dictionary<string, string> Files;   // absolute path -> sha1 of text, "" when missing
+            public Dictionary<string,(bool found,float w,float h)> Images; // source reference -> imported sprite dimensions
         }
 
         private static readonly Dictionary<string, CachedCompile> CompileCache = new Dictionary<string, CachedCompile>();
@@ -268,9 +269,10 @@ namespace Armagan.AUI.Editor
             AuiLanguageTable langNow = LanguageTable(settings, ws, null);
             AuiStyleSheet themeNow = Theme(ws, null);
 
+            bool cacheable=overrideMeasurer==null&&runtimeMeasurer==null;
             CachedCompile hit;
             string miss;
-            if (overrideMeasurer != null || runtimeMeasurer != null) miss = "host-selected text metrics";
+            if (!cacheable) miss = "host-selected text metrics";
             else if (!CompileCache.TryGetValue(key, out hit)) miss = "no entry";
             else if (hit.Ws != ws) miss = "workspace rescanned";
             else if (hit.Lang != langNow) miss = "language table rebuilt";
@@ -284,9 +286,20 @@ namespace Armagan.AUI.Editor
                     string text = File.Exists(f.Key) ? SafeRead(f.Key) : null;
                     if (HashText(text) != f.Value) { miss = "changed: " + f.Key; break; }
                 }
+                if(miss==null)
+                    foreach(var image in hit.Images)
+                    {
+                        bool found=ImageSize(absolutePath,image.Key,out float w,out float h);
+                        if(found!=image.Value.found||w!=image.Value.w||h!=image.Value.h)
+                        {miss="image dimensions changed: "+image.Key;break;}
+                    }
                 if (miss == null)
                 {
-                    if (onRead != null) foreach (string p in hit.Files.Keys) onRead(p);
+                    if (onRead != null)
+                    {
+                        foreach (string p in hit.Files.Keys) onRead(p);
+                        foreach (string src in hit.Images.Keys) onRead(ImagePath(absolutePath,src));
+                    }
                     LastCompileCached = true;
                     LastCompileMiss = "";
                     return hit.Result;
@@ -295,14 +308,20 @@ namespace Armagan.AUI.Editor
             LastCompileCached = false;
             LastCompileMiss = miss;
 
-            var seen = new Dictionary<string, string>();
+            var seen = cacheable ? new Dictionary<string,string>() : null;
+            var texts = new Dictionary<string,string>(System.StringComparer.Ordinal);
+            var images = new Dictionary<string,(bool found,float w,float h)>(System.StringComparer.Ordinal);
             string source = File.ReadAllText(absolutePath);
-            seen[absolutePath] = HashText(source);
+            texts[absolutePath]=source;
+            if(cacheable)seen[absolutePath] = HashText(source);
             if (onRead != null) onRead(absolutePath);
             System.Func<string, string> read = p =>
             {
-                string text = File.Exists(p) ? SafeRead(p) : null;
-                seen[p] = HashText(text);
+                // Analysis, layout and codegen may all consult the same child.
+                // Use a single read snapshot (including absent files) per compile.
+                if(texts.TryGetValue(p,out string text))return text;
+                texts[p]=text=File.Exists(p) ? SafeRead(p) : null;
+                if(cacheable)seen[p] = HashText(text);
                 // A MISSING file is a dependency too: the sibling Name.auis the compiler probes for,
                 // or a <link href> not written yet. Declared now, its creation re-imports the view;
                 // undeclared, the new sheet changed nothing until the .aui was saved again.
@@ -322,11 +341,17 @@ namespace Armagan.AUI.Editor
                 IconExists = ws.IconExists,
                 ImageSize = (string src, out float w, out float h) =>
                 {
-                    // The image is a dependency: swapping a 200x80 PNG for a 300x120 one must re-import
-                    // the view, or the old intrinsic size stays baked and the new texture is squashed.
-                    string ip = Path.Combine(Path.GetDirectoryName(absolutePath) ?? "", src ?? "");
-                    if (File.Exists(ip)) read(ip);
-                    return ImageSize(absolutePath, src, out w, out h);
+                    // Reuse imported sprite dimensions within the solve. Do
+                    // not decode the binary texture as UTF-8 just to hash it.
+                    // Geometry caches need dimensions, including missing
+                    // sprites; the importer tracks the asset itself separately.
+                    if(!images.TryGetValue(src,out var metrics))
+                    {
+                        bool found=ImageSize(absolutePath,src,out float iw,out float ih);
+                        images[src]=metrics=(found,iw,ih);
+                        if(onRead!=null)onRead(ImagePath(absolutePath,src));
+                    }
+                    w=metrics.w;h=metrics.h;return metrics.found;
                 },
                 ChildInfo = name => ChildInfo(name, ws, settings, read),
                 BoundTextSample = settings != null && !string.IsNullOrEmpty(settings.boundTextSample) ? settings.boundTextSample : "Mmmmmmmmmmm日",
@@ -336,7 +361,7 @@ namespace Armagan.AUI.Editor
             foreach (AuiDiagnostic d in langDiag.Items) if (d.Severity == AuiSeverity.Error) r.Diagnostics.Items.Add(d);
 
             r.Diagnostics.Items.RemoveAll(d=>d.Code==AuiCodes.LiteralTextInTranslatedView||d.Code==AuiCodes.UnusedClass);
-            if(overrideMeasurer==null&&runtimeMeasurer==null) CompileCache[key] = new CachedCompile { Result = r, Ws = ws, Lang = lang, Theme = opt.Theme, Stamp = stamp, Files = seen };
+            if(cacheable) CompileCache[key] = new CachedCompile { Result = r, Ws = ws, Lang = lang, Theme = opt.Theme, Stamp = stamp, Files = seen, Images=images };
             return r;
         }
 
@@ -387,11 +412,13 @@ namespace Armagan.AUI.Editor
             return info;
         }
 
+        private static string ImagePath(string viewPath,string src)
+            => Path.Combine(Path.GetDirectoryName(viewPath) ?? "",src);
+
         private static bool ImageSize(string viewPath, string src, out float w, out float h)
         {
             w = h = 0;
-            string p = Path.Combine(Path.GetDirectoryName(viewPath) ?? "", src);
-            string ap = AssetPath(p);
+            string ap = AssetPath(ImagePath(viewPath,src));
             if (ap == null) return false;
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ap);
             if (sprite == null) return false;

@@ -55,6 +55,61 @@ namespace Armagan.AUI.Tests
             }
         }
 
+        [Test]
+        public void CachedCompileObservesChangedImportedSpriteDimensions()
+        {
+            // Compile a temporary source directly, without generating controllers
+            // or depending on a particular prepared sample installation.
+            string leaf="DUI-ImageMetrics-"+Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets",leaf);
+            string folder="Assets/"+leaf, spritePath=folder+"/probe.png";
+            string source=Path.GetFullPath(folder+"/MetricsProbe.txt");
+            try
+            {
+                File.WriteAllText(source,"<view name=\"MetricsProbe\" width=\"200\" height=\"120\"><image id=\"first\" src=\"probe.png\"/><image id=\"second\" src=\"probe.png\"/></view>");
+                void Sprite(int width,int height)
+                {
+                    var texture=new Texture2D(width,height,TextureFormat.RGBA32,false);
+                    try{File.WriteAllBytes(spritePath,texture.EncodeToPNG());}
+                    finally{UnityEngine.Object.DestroyImmediate(texture);}
+                    AssetDatabase.ImportAsset(spritePath,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+                    var importer=(TextureImporter)AssetImporter.GetAtPath(spritePath);
+                    if(importer.textureType!=TextureImporterType.Sprite||importer.spriteImportMode!=SpriteImportMode.Single)
+                    {
+                        importer.textureType=TextureImporterType.Sprite;
+                        importer.spriteImportMode=SpriteImportMode.Single;
+                        importer.SaveAndReimport();
+                    }
+                }
+                Sprite(16,8);
+                AuiEditorEnv.InvalidateWorkspace("image metrics test");
+                var settings=AuiEditorEnv.FindSettings();
+                var ws=AuiEditorEnv.Scan(settings);
+                var dependencies=new System.Collections.Generic.List<string>();
+                var first=AuiEditorEnv.Compile(source,settings,ws,dependencies.Add);
+                Assert.IsFalse(first.HasErrors,string.Join("\n",first.Diagnostics.Items));
+                int a=first.Doc.FindById("first").Index,b=first.Doc.FindById("second").Index;
+                Assert.AreEqual(16f,first.Layout[a].IntrinsicW,.01f);
+                Assert.AreEqual(16f,first.Layout[b].IntrinsicW,.01f);
+                var image=Path.GetFullPath(spritePath);
+                Assert.IsTrue(dependencies.Any(d=>Path.GetFullPath(d)==image));
+                dependencies.Clear();
+                var same=AuiEditorEnv.Compile(source,settings,ws,dependencies.Add);
+                Assert.AreSame(first,same);
+                Assert.IsTrue(dependencies.Any(d=>Path.GetFullPath(d)==image),"Cache hits must retain asset invalidation.");
+                Sprite(32,16);
+                var resized=AuiEditorEnv.Compile(source,settings,ws,null);
+                Assert.AreEqual(32f,resized.Layout[resized.Doc.FindById("first").Index].IntrinsicW,.01f);
+                Assert.AreNotEqual(first.Hash,resized.Hash);
+            }
+            finally
+            {
+                AuiEditorEnv.ForgetCompile(source);
+                AssetDatabase.DeleteAsset(folder);
+                AuiEditorEnv.InvalidateWorkspace("image metrics test cleanup");
+            }
+        }
+
         private static string SamplePath(string name)
         {
             var paths = AssetDatabase.FindAssets(name, new[]{"Assets"})

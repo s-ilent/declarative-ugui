@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Reuse a fresh workspace scan during synchronous preparation analysis, deduplicate scheduled nested views and index child-first build traversal. Memoize per-compile source reads and sprite dimensions, avoid hashing binary images as text, and verify imported image dimensions on cached compile reuse.
+
 - Select runtime typography on the resolved document before a single layout solve instead of recompiling custom-font views. Use typed TMP cache keys, reuse unwrapped measurements and avoid editor-wide probe scans during normal import.
 - Distinguish source and imported-artifact dependencies in both typed integrations; retain missing input and nested preparation invalidation without blanket artifact registration for implicit font, icon and chrome dependencies.
 
