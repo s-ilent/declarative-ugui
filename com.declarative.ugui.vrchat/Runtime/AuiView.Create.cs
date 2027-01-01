@@ -28,13 +28,23 @@ namespace Armagan.AUI
         [HideInInspector] public Transform[] nativeCreateHosts;
         [HideInInspector] public LayoutElement[] nativeCreateItems;
 
-        private bool[] _instanceLive;   // [repeat row] flattened: repeatFirst offsets differ, so index by (repeat index * 64 + row)
-        private const int MaxRows = 64;
+        private bool[] _instanceLive;
+        private int[] _instanceStart;    // packed template slots only; ordinary repeats reserve none
 
         private void _AuiCreateInit()
         {
             int reps = repeatFirst == null ? 0 : repeatFirst.Length;
-            _instanceLive = new bool[Mathf.Max(1, reps * MaxRows)];
+            int total = 0;
+            for (int t = 0; t < reps; t++) if (IsTemplate(t)) total += repeatMax[t];
+            if (total == 0) return;
+            _instanceStart = new int[reps];
+            _instanceLive = new bool[total];
+            int start = 0;
+            for (int t = 0; t < reps; t++)
+            {
+                _instanceStart[t] = start;
+                if (IsTemplate(t)) start += repeatMax[t];
+            }
             if (!NativeCreation()) return;
             // Parked roots are physically under their inactive holders but are not live
             // logical children. Detach their sibling links before using the free list.
@@ -126,7 +136,8 @@ namespace Armagan.AUI
 
         public bool IsInstanceLive(int template, int row)
         {
-            return _instanceLive != null && row >= 0 && row < MaxRows && template >= 0 && _instanceLive[template * MaxRows + row];
+            return _instanceLive != null && IsTemplate(template) &&
+                row >= 0 && row < repeatMax[template] && _instanceLive[_instanceStart[template] + row];
         }
 
         /// <summary>Which template an instance root belongs to, or -1.</summary>
@@ -144,7 +155,7 @@ namespace Armagan.AUI
         {
             if (!_started) { _auiStashI = template; _auiStashI2 = parent; _AuiStart(); template = _auiStashI; parent = _auiStashI2; }
             bool native = NativeCreation();
-            if (!IsTemplate(template) || (!_layoutReady && !native)) return -1;
+            if (_instanceLive == null || !IsTemplate(template) || (!_layoutReady && !native)) return -1;
             if (native ? !NativeParent(parent) : parent < 0 || parent >= layParent.Length || layKind[parent] == LK_IGNORE || layKind[parent] == LK_TEXT || layKind[parent] == LK_LEAF)
             {
                 Debug.LogWarning("[AUI] " + name + ": CreateElement needs a container parent; element " + parent + " is not one.");
@@ -152,7 +163,7 @@ namespace Armagan.AUI
             }
             int max = repeatMax[template];
             int row = -1;
-            for (int i = 0; i < max; i++) if (!_instanceLive[template * MaxRows + i]) { row = i; break; }
+            for (int i = 0; i < max; i++) if (!_instanceLive[_instanceStart[template] + i]) { row = i; break; }
             if (row < 0)
             {
                 Debug.LogWarning("[AUI] " + name + ": template " + template + " has no free instance (max " + max + "); raise max=\"...\".");
@@ -160,7 +171,7 @@ namespace Armagan.AUI
             }
             int elem = InstanceElem(template, row);
             if (native && (elem <= parent || nativeCreateItems[elem] == null || elemObjects[elem] == null)) return -1;
-            _instanceLive[template * MaxRows + row] = true;
+            _instanceLive[_instanceStart[template] + row] = true;
             Link(elem, parent, index);
             GameObject go = elemObjects[elem];
             if (go != null)
@@ -209,9 +220,9 @@ namespace Armagan.AUI
             int t = TemplateOf(elem);
             if (t < 0) { Debug.LogWarning("[AUI] " + name + ": element " + elem + " was not created from a template."); return; }
             int row = InstanceRow(t, elem);
-            if (!_instanceLive[t * MaxRows + row]) return;
-            _instanceLive[t * MaxRows + row] = false;
-            ResetPointerStatesUnder(elem);
+            if (!IsInstanceLive(t, row)) return;
+            _instanceLive[_instanceStart[t] + row] = false;
+            InvalidateRepeatRow(elem, repeatStride[t]);
             Unlink(elem);
             if (_shown != null) _shown[elem] = false;
             GameObject go = elemObjects[elem];

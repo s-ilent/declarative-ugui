@@ -33,7 +33,10 @@ namespace Armagan.AUI.Core
         public int[] Parent, FirstChild, NextSibling, Kind, Flags, Justify, Align, Anchor, Repeat, SizeKind, EdgeKind;
         public float[] Grow, Gap, Pad, Margin, SizeVal, EdgeVal, IntrinsicW, IntrinsicH, LangW, LangH, ContentW, ContentH;
 
-        public static AuiLayoutTables Build(AuiCompileResult r)
+        // Native flow owns geometry in uGUI. It still needs the logical
+        // tree, flags and size-kind/grow/alignment recipes for pooled roots.
+        // Keep the default full solver representation for baked views/tools.
+        public static AuiLayoutTables Build(AuiCompileResult r, bool includeSolverGeometry = true)
         {
             var t = new AuiLayoutTables();
             AuiIndexMap map = r.Map;
@@ -47,11 +50,22 @@ namespace Armagan.AUI.Core
 
             t.Parent = new int[n]; t.FirstChild = new int[n]; t.NextSibling = new int[n]; t.Kind = new int[n]; t.Flags = new int[n];
             t.Justify = new int[n]; t.Align = new int[n]; t.Anchor = new int[n]; t.Repeat = new int[n];
-            t.SizeKind = new int[6 * n]; t.EdgeKind = new int[4 * n];
-            t.Grow = new float[n]; t.Gap = new float[n]; t.Pad = new float[4 * n]; t.Margin = new float[4 * n];
-            t.SizeVal = new float[6 * n]; t.EdgeVal = new float[4 * n];
-            t.IntrinsicW = new float[n]; t.IntrinsicH = new float[n];
-            t.LangW = new float[n * L]; t.LangH = new float[n * L]; t.ContentW = new float[n * L]; t.ContentH = new float[n * L];
+            t.SizeKind = new int[6 * n];
+            t.Grow = new float[n];
+            if (includeSolverGeometry)
+            {
+                t.EdgeKind = new int[4 * n];
+                t.Gap = new float[n]; t.Pad = new float[4 * n]; t.Margin = new float[4 * n];
+                t.SizeVal = new float[6 * n]; t.EdgeVal = new float[4 * n];
+                t.IntrinsicW = new float[n]; t.IntrinsicH = new float[n];
+                t.LangW = new float[n * L]; t.LangH = new float[n * L]; t.ContentW = new float[n * L]; t.ContentH = new float[n * L];
+            }
+            else
+            {
+                t.EdgeKind = System.Array.Empty<int>();
+                t.Gap = t.Pad = t.Margin = t.SizeVal = t.EdgeVal = t.IntrinsicW = t.IntrinsicH =
+                    t.LangW = t.LangH = t.ContentW = t.ContentH = System.Array.Empty<float>();
+            }
             var last = new int[n];
             for (int e = 0; e < n; e++) { t.Parent[e] = -1; t.FirstChild[e] = -1; t.NextSibling[e] = -1; t.Repeat[e] = -1; last[e] = -1; }
 
@@ -92,13 +106,14 @@ namespace Armagan.AUI.Core
                 t.Align[e] = s.Align == "start" ? ALIGN_START : s.Align == "center" ? ALIGN_CENTER : s.Align == "end" ? ALIGN_END : ALIGN_STRETCH;
                 t.Anchor[e] = AnchorOf(s.Anchor);
                 t.Grow[e] = System.Math.Max(0, s.Grow);
+                PutSize(t, 6 * e + SZ_W, s.Width); PutSize(t, 6 * e + SZ_H, s.Height);
+                PutSize(t, 6 * e + SZ_MINW, s.MinWidth); PutSize(t, 6 * e + SZ_MINH, s.MinHeight);
+                PutSize(t, 6 * e + SZ_MAXW, s.MaxWidth); PutSize(t, 6 * e + SZ_MAXH, s.MaxHeight);
+                if (!includeSolverGeometry) continue;
                 t.Gap[e] = s.Gap;
                 AuiBox p = s.Padding, m = s.Margin;
                 t.Pad[4 * e] = p.Top; t.Pad[4 * e + 1] = p.Right; t.Pad[4 * e + 2] = p.Bottom; t.Pad[4 * e + 3] = p.Left;
                 t.Margin[4 * e] = m.Top; t.Margin[4 * e + 1] = m.Right; t.Margin[4 * e + 2] = m.Bottom; t.Margin[4 * e + 3] = m.Left;
-                PutSize(t, 6 * e + SZ_W, s.Width); PutSize(t, 6 * e + SZ_H, s.Height);
-                PutSize(t, 6 * e + SZ_MINW, s.MinWidth); PutSize(t, 6 * e + SZ_MINH, s.MinHeight);
-                PutSize(t, 6 * e + SZ_MAXW, s.MaxWidth); PutSize(t, 6 * e + SZ_MAXH, s.MaxHeight);
                 PutEdge(t, 4 * e + EDGE_TOP, s.Top); PutEdge(t, 4 * e + EDGE_RIGHT, s.Right); PutEdge(t, 4 * e + EDGE_BOTTOM, s.Bottom); PutEdge(t, 4 * e + EDGE_LEFT, s.Left);
 
                 // Spacer: the solver picks the axis from the parent's direction; Core baked one axis already.
@@ -165,7 +180,7 @@ namespace Armagan.AUI.Core
         private static void PutSize(AuiLayoutTables t, int slot, AuiLength l)
         {
             t.SizeKind[slot] = !l.IsSet ? SIZE_UNSET : l.IsAuto ? SIZE_AUTO : l.IsPercent ? SIZE_PCT : SIZE_MM;
-            t.SizeVal[slot] = l.IsSet && !l.IsAuto ? l.Value : 0;
+            if (t.SizeVal.Length != 0) t.SizeVal[slot] = l.IsSet && !l.IsAuto ? l.Value : 0;
         }
 
         private static void PutEdge(AuiLayoutTables t, int slot, AuiLength l)

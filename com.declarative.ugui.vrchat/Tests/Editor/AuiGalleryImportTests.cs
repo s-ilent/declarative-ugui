@@ -489,7 +489,12 @@ namespace Armagan.AUI.Tests
                 typeof(AuiView).GetField("_press",flags).SetValue(v,new bool[v.sigElem.Length]);
                 typeof(AuiView).GetMethod("_AuiCreateInit",flags).Invoke(v,null);
                 Assert.AreEqual(0,v.ChildCount(pending));
+                Assert.IsFalse(v.IsInstanceLive(entry,-1));
+                Assert.IsFalse(v.IsInstanceLive(entry,v.repeatMax[entry]));
+                Assert.IsFalse(v.IsInstanceLive(v.repeatMax.Length,0));
                 int a=v.CreateElement(entry,pending,-1),b=v.CreateElement(entry,pending,-1);
+                Assert.IsTrue(v.IsInstanceLive(entry,0));Assert.IsTrue(v.IsInstanceLive(entry,1));
+                Assert.IsFalse(v.IsInstanceLive(entry,2));
                 int note=v.CreateElement(notes,pending,0);
                 Assert.AreEqual(note,v.ChildAt(pending,0));Assert.AreEqual(a,v.ChildAt(pending,1));Assert.AreEqual(b,v.ChildAt(pending,2));
                 Assert.AreSame(scroll.content,v.elemObjects[a].transform.parent);
@@ -500,6 +505,8 @@ namespace Armagan.AUI.Tests
                 Assert.IsNotNull(v.elemChildView[card]);Assert.AreSame(v,v.elemChildView[card].parentView);
                 Assert.AreEqual(210,v.nativeCreateItems[card].preferredWidth);Assert.AreEqual(40,v.nativeCreateItems[card].preferredHeight);
                 v.DestroyElement(a);Assert.IsFalse(v.elemObjects[a].activeSelf);
+                Assert.IsFalse(v.IsInstanceLive(entry,0));Assert.IsTrue(v.IsInstanceLive(entry,1));
+                Assert.IsTrue(v.IsInstanceLive(notes,0));Assert.IsTrue(v.IsInstanceLive(members,0));
                 Assert.AreEqual(a,v.CreateElement(entry,pending,-1),"Must reuse the same parked GameObject/element.");
                 int c=v.CreateElement(entry,pending,-1);Assert.GreaterOrEqual(c,0);
                 Assert.AreEqual(-1,v.CreateElement(entry,pending,-1));

@@ -57,7 +57,7 @@ namespace Armagan.AUI.Managed.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 56;
+        public const int BuilderVersion = 57;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -2198,24 +2198,37 @@ namespace Armagan.AUI.Managed.Editor
             }
 
             // ---- <input maxlength> (-1 = no limit) and <input type> (0 text, 1 url), indexed like every elem* table.
-            var inputMax = new int[c.N];
-            var inputType = new int[c.N];
-            var inputPlaceholder = new string[c.N];
+            int[] inputMax = null, inputType = null;
+            string[] inputPlaceholder = null;
             for (int e = 0; e < c.N; e++)
             {
-                inputMax[e] = -1;
                 AuiNode node = e < r.Map.NodeOf.Length ? r.Map.NodeOf[e] : null;
+                if (node == null || node.Tag != "input") continue;
                 int ml;
-                if (node != null && node.Tag == "input")
+                if (int.TryParse(node.Get("maxlength") ?? "", out ml) && ml > 0)
                 {
-                    if (int.TryParse(node.Get("maxlength") ?? "", out ml) && ml > 0) inputMax[e] = ml;
-                    inputPlaceholder[e] = Preview(c, node.Get("placeholder-key"), node.Get("placeholder") ?? "");
+                    if (inputMax == null)
+                    {
+                        inputMax = new int[c.N];
+                        for (int i = 0; i < c.N; i++) inputMax[i] = -1;
+                    }
+                    inputMax[e] = ml;
                 }
-                if (AuiAnalyzer.IsUrlInput(node)) inputType[e] = AuiView.INPUT_URL;
+                string hint = Preview(c, node.Get("placeholder-key"), node.Get("placeholder") ?? "");
+                if (!string.IsNullOrEmpty(hint))
+                {
+                    if (inputPlaceholder == null) inputPlaceholder = new string[c.N];
+                    inputPlaceholder[e] = hint;
+                }
+                if (AuiAnalyzer.IsUrlInput(node))
+                {
+                    if (inputType == null) inputType = new int[c.N];
+                    inputType[e] = AuiView.INPUT_URL;
+                }
             }
-            v.elemInputMax = inputMax;
-            v.elemInputType = inputType;
-            v.elemInputPlaceholder = inputPlaceholder;
+            v.elemInputMax = inputMax ?? System.Array.Empty<int>();
+            v.elemInputType = inputType ?? System.Array.Empty<int>();
+            v.elemInputPlaceholder = inputPlaceholder ?? System.Array.Empty<string>();
 
             // ---- view transition
             AuiResolvedStyle rs = r.Styles[r.Doc.Root.Index];
@@ -2246,7 +2259,10 @@ namespace Armagan.AUI.Managed.Editor
             v.inheritedProps = rt.InheritedProps;
             v.elemTag = rt.ElemTag; v.elemNode = rt.ElemNode; v.elemSubtreeEnd = rt.ElemSubtreeEnd; v.elemClass0 = rt.ElemClass0; v.elemClass1 = rt.ElemClass1;
             v.classSlots = rt.ClassSlots;
-            v.starNames = rt.StarNames; v.ruleStar = rt.RuleStar; v.elemStar = rt.ElemStar;
+            v.starNames = rt.StarNames; v.ruleStar = rt.RuleStar;
+            // Missing static masks already mean zero at runtime, including
+            // views that declare utilities solely for dynamic use.
+            v.elemStar = System.Array.Exists(rt.ElemStar, word => word != 0) ? rt.ElemStar : System.Array.Empty<int>();
             v.refNames = rt.RefNames;
             // :root variables and the declarations built from them (SetStyleVariable re-encodes those in-world).
             v.varNames = rt.VarNames; v.varValues = rt.VarValues;
@@ -2355,8 +2371,9 @@ namespace Armagan.AUI.Managed.Editor
             v.modalElem = mElem.ToArray(); v.modalScrimElem = mScrim.ToArray(); v.modalScrimSig = mSig.ToArray(); v.modalKind = mKind.ToArray(); v.modalDismissable = mDis.ToArray(); v.modalStartOpen = mOpen.ToArray();
 
             // ---- layout tables for the runtime solver
-            AuiLayoutTables lt = AuiLayoutTables.Build(r);
-            v.layoutEnabled = true;
+            bool native = r.Doc.Root.Get("backend") == "native";
+            AuiLayoutTables lt = AuiLayoutTables.Build(r, includeSolverGeometry: !native);
+            v.layoutEnabled = !native;
             v.layLangCount = lt.LangCount; v.layRootW = lt.RootW; v.layRootH = lt.RootH;
             v.layParent = lt.Parent; v.layFirstChild = lt.FirstChild; v.layNextSibling = lt.NextSibling; v.layKind = lt.Kind; v.layFlags = lt.Flags;
             v.layJustify = lt.Justify; v.layAlign = lt.Align; v.layAnchor = lt.Anchor; v.layRepeat = lt.Repeat; v.laySizeKind = lt.SizeKind; v.layEdgeKind = lt.EdgeKind;

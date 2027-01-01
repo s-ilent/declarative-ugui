@@ -64,6 +64,33 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void NativeRuntimeTablesRetainPoolTopologyWithoutBakedGeometry()
+        {
+            const string markup="<view name=\"V\" width=\"300\" height=\"240\" backend=\"native\" pool=\"text:2\"><panel id=\"host\" style=\"flex-direction: row; align: stretch\"><text>Queue</text></panel><template id=\"entry\" max=\"3\"><panel style=\"width: 60; grow: 1\"><text text=\"{item.label}\"/></panel></template></view>";
+            var r=AuiCompiler.Compile(markup,"V.aui",new AuiCompileOptions{ReadFile=_=>null});
+            Assert.IsFalse(r.HasErrors,string.Join("\n",r.Diagnostics.Items));
+            var baked=AuiLayoutTables.Build(r);
+            var native=AuiLayoutTables.Build(r,includeSolverGeometry:false);
+            CollectionAssert.AreEqual(baked.Parent,native.Parent);
+            CollectionAssert.AreEqual(baked.FirstChild,native.FirstChild);
+            CollectionAssert.AreEqual(baked.NextSibling,native.NextSibling);
+            CollectionAssert.AreEqual(baked.Kind,native.Kind);
+            CollectionAssert.AreEqual(baked.Flags,native.Flags);
+            CollectionAssert.AreEqual(baked.SizeKind,native.SizeKind);
+            CollectionAssert.AreEqual(baked.Align,native.Align);
+            CollectionAssert.AreEqual(baked.Grow,native.Grow);
+            Assert.AreEqual(baked.RootW,native.RootW);
+            Assert.AreEqual(baked.RootH,native.RootH);
+            // Both modes can traverse the exact same logical flow; native
+            // physical sizes belong to LayoutElement rather than this table.
+            foreach(int e in Enumerable.Range(0,native.N))
+                CollectionAssert.AreEqual(baked.FlowChildren(e),native.FlowChildren(e));
+            Assert.AreEqual(baked.N*baked.LangCount,baked.LangW.Length);
+            Assert.IsEmpty(native.LangW);
+            Assert.IsEmpty(native.SizeVal);
+        }
+
+        [Test]
         public void CompilerPhaseObserverPreservesGeneratedSourceAndHash()
         {
             const string markup="<view name=\"V\" width=\"200\" height=\"100\"><text id=\"caption\">Hello</text></view>";

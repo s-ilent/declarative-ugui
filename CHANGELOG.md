@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Omit baked-solver geometry from native runtime prefabs, retain the topology and creation recipes needed by native flow, and omit unused input metadata and zero static utility masks. Pack template occupancy to actual reserved slots, and retire pending interaction identity when parking a created element. Existing baked layout and prefab formats remain readable.
+
 - Store bound style overrides in a lazily allocated sparse pool, pack state-rule lists to their tag-bucket upper bounds, and defer unused utility masks and animation handles. Preserve serialized tables, dynamic classes, binding shorthand expansion and direct-write reconciliation; add runtime storage and growth regressions.
 
 - Standardize the Package Manager author for all four coordinated packages to Silent, retaining original upstream attribution and license notices.
