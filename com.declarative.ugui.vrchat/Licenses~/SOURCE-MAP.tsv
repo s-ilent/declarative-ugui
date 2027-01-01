@@ -14,7 +14,7 @@ Editor/Build/AuiInputPanelBuilder.cs	AUI/Editor/Build/AuiInputPanelBuilder.cs	ve
 Editor/Build/AuiIterationBenchmark.cs	-	new	MPL-2.0	cba92f9f560f7472294f2d61de215d039bdffddbaab85e83112d5efd83c46afc
 Editor/Build/AuiLanguageTableBuilder.cs	AUI/Editor/Build/AuiLanguageTableBuilder.cs	verbatim	MPL-2.0	2c57e0d375820bb3d8fdc0d2ab2f41e7d4c9b43daf4bcfd90c2655959c628610
 Editor/Build/AuiMenu.cs	AUI/Editor/Build/AuiMenu.cs	modified	MPL-2.0	72efb003ec716f9197bdffdb5eabc28976c06d4b7f88a9bfb0c8a2092a5a30be
-Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	67a544c1bc638afa92615cb75a09832caaaee16ae7cfa02a38a45991c10b876a
+Editor/Build/AuiPrefabBuilder.cs	AUI/Editor/Build/AuiPrefabBuilder.cs	modified	MPL-2.0	686eb4304d1f7f644f1f3fb3d29298cfa2cb4c780db50e06eb8db30039d161d2
 Editor/Build/AuiProgramAssets.cs	AUI/Editor/Build/AuiProgramAssets.cs	modified	MPL-2.0	84214bbe0076c9ceb57ef67e77ee75914284ca3a396b611a05aa5dc7ee89ea9d
 Editor/Build/AuiSourceWriter.cs	AUI/Editor/Build/AuiSourceWriter.cs	modified	MPL-2.0	6c95b303d2b92eaa4fe74d3f379818fdbe2a66cbec2769be48537b7fedb44744
 Editor/Build/AuiSpriteGenerator.cs	AUI/Editor/Build/AuiSpriteGenerator.cs	modified	MPL-2.0	dd820362d13edb974b6aabf59bc9ad72f838bc56978cd683b8c61824cd398869
@@ -181,7 +181,7 @@ Samples~/Demo/lang/tr.json	AUI/Samples~/Demo/lang/tr.json	verbatim	MPL-2.0	82716
 THIRD_PARTY_NOTICES.md	AUI/THIRD_PARTY_NOTICES.md	verbatim	MPL-2.0	641ce4723903d6e55569e5ceb9c94d8da4c0b3bffcc859fadb6e6d8d23ca26ed
 Tests/Editor/Armagan.AUI.Tests.Editor.asmdef	AUI/Tests/Editor/Armagan.AUI.Tests.Editor.asmdef	modified	MPL-2.0	b879cbd49aed20f047b39f187f7d14dee14387aa02675651e028b49585801aeb
 Tests/Editor/AuiAttachTests.cs	AUI/Tests/Editor/AuiAttachTests.cs	verbatim	MPL-2.0	e9aaa7e5e6e33fd9b2908bf30924f039e12b0eee98f1197e67a02107d4e65855
-Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	750a2c33ff29ab60174dcdc057fcf8bb7c281cce789f04825358da2a67fbc6a1
+Tests/Editor/AuiGalleryImportTests.cs	-	new	MPL-2.0	a14f7404698276c2f4e6050a06dd9d6b2faa54af5c227b4dc6e7c9873ac29b81
 Tests/Editor/AuiLayoutParityTests.cs	AUI/Tests/Editor/AuiLayoutParityTests.cs	modified	MPL-2.0	615828741dfaa36f88e8a3fbeabdf3aab5f7ddd028babe11ed3274f2df934e53
 Tests/Editor/AuiModalTests.cs	AUI/Tests/Editor/AuiModalTests.cs	modified	MPL-2.0	6ec20da9c46130801d704bf4ee158be48dbad87796cff1f21926ba3dad6b5ef4
 Tests/Editor/VrcPresentationTests.cs	-	new	MPL-2.0	62836d1ac46b1a5f426c8724b9a78d7d85776bacf68ea2ca3f0b509b8a902ebc

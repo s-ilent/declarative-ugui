@@ -103,9 +103,16 @@ namespace DeclarativeUGUI.Editor
         }
         static GameObject FindPart(GameObject owner,string name)
         {
-            var matches = Children(owner.transform).Where(c=>c.name==name).ToArray();
-            if (matches.Length>1) throw new InvalidOperationException("Duplicate generated part: " + name);
-            return matches.FirstOrDefault();
+            GameObject found=null;
+            var parent=owner.transform;
+            for(int i=0;i<parent.childCount;i++)
+            {
+                var child=parent.GetChild(i);
+                if(child.name!=name)continue;
+                if(found!=null)throw new InvalidOperationException("Duplicate generated part: "+name);
+                found=child.gameObject;
+            }
+            return found;
         }
         public void Preflight(GameObject root)
         {
@@ -342,7 +349,11 @@ namespace DeclarativeUGUI.Editor
             else if (n.Tag!="spacer")
             {
                 Image image=go.GetComponent<Image>();
-                if (visual || image==null) image=Paint(go,n,s);
+                // Do not manufacture a transparent Graphic and CanvasRenderer
+                // for a purely structural native container. Existing Graphics
+                // survive regeneration (scripts, references and overrides may
+                // depend on them), as do all interactive/presentation surfaces.
+                if (image!=null ? visual : NeedsContainerImage(n,s)) image=Paint(go,n,s);
                 if (NativeAuthoring.IsButton(n))
                 {
                     var button=Ensure<Button>(go);
@@ -382,13 +393,27 @@ namespace DeclarativeUGUI.Editor
                         var fit=Ensure<ContentSizeFitter>(content); var sc=Ensure<ScrollRect>(go);
                         Record(sc);Record(fit);
                         HorizonLayout.Scroll(sc,vr,cr,fit,s.IsRow); Dirty(cr);Dirty(sc); Dirty(fit);
-                        var track=Part(go,n,"scrollbar"); var sliding=Part(track,n,"sliding"); var handle=Part(sliding,n,"handle");
-                        var tr=(RectTransform)track.transform; var sr=(RectTransform)sliding.transform; var hr=(RectTransform)handle.transform;
-                        bool newChrome=track.GetComponent<Image>()==null||handle.GetComponent<Image>()==null;
-                        var ti=Ensure<Image>(track); var hi=Ensure<Image>(handle); var bar=Ensure<Scrollbar>(track);
-                        Record(track); Record(tr); Record(sr); Record(hr);Record(ti);Record(hi);Record(bar);
-                        HorizonLayout.ScrollbarChrome(sc,tr,ti,sr,hr,hi,bar,n.Get("scrollbar","auto")!="hidden",visual||newChrome,sdf,s);
-                        Dirty(track); Dirty(tr); Dirty(sr); Dirty(hr); Dirty(ti); Dirty(hi); Dirty(bar); Dirty(sc);
+                        bool visible=n.Get("scrollbar","auto")!="hidden";
+                        var track=FindPart(go,PartName(n,"scrollbar"));
+                        if(!visible)
+                        {
+                            HorizonLayout.ConfigureScrollbar(sc,null);
+                            // Keep an existing authored scene part available for
+                            // undo/re-enabling; fresh hidden imports allocate none.
+                            if(track!=null){Record(track);track.SetActive(false);Dirty(track);}
+                        }
+                        else
+                        {
+                            track=track??Part(go,n,"scrollbar");
+                            var sliding=Part(track,n,"sliding"); var handle=Part(sliding,n,"handle");
+                            var tr=(RectTransform)track.transform; var sr=(RectTransform)sliding.transform; var hr=(RectTransform)handle.transform;
+                            bool newChrome=track.GetComponent<Image>()==null||handle.GetComponent<Image>()==null||!track.activeSelf;
+                            var ti=Ensure<Image>(track); var hi=Ensure<Image>(handle); var bar=Ensure<Scrollbar>(track);
+                            Record(track); Record(tr); Record(sr); Record(hr);Record(ti);Record(hi);Record(bar);
+                            HorizonLayout.ScrollbarChrome(sc,tr,ti,sr,hr,hi,bar,true,visual||newChrome,sdf,s);
+                            Dirty(track); Dirty(tr); Dirty(sr); Dirty(hr); Dirty(ti); Dirty(hi); Dirty(bar);
+                        }
+                        Dirty(sc);
                         Group(content,n,s);
                     }
                     else if(visual)
@@ -397,7 +422,7 @@ namespace DeclarativeUGUI.Editor
                         // anchors, handle size or the current ScrollRect position.
                         var sc=go.GetComponent<ScrollRect>();
                         var bar=sc!=null?(sc.horizontalScrollbar??sc.verticalScrollbar):null;
-                        // Hidden bars are detached from ScrollRect but remain in the hierarchy.
+                        // Older or regenerated scene bars may be detached but retained.
                         if(bar==null)bar=FindPart(go,PartName(n,"scrollbar"))?.GetComponent<Scrollbar>();
                         var ti=bar!=null?bar.GetComponent<Image>():null;
                         var hi=bar!=null&&bar.handleRect!=null?bar.handleRect.GetComponent<Image>():null;
@@ -485,6 +510,7 @@ namespace DeclarativeUGUI.Editor
             {
                 bool distribute=!between.Any(x=>x.Value.gameObject.activeSelf&&result.Styles[x.Key.Index].Grow>0);
                 bool seen=false;
+                var gapBefore=new Dictionary<Transform,Transform>(between.Count);
                 foreach(var x in between)
                 {
                     string name=PartName(x.Key,"between-gap");
@@ -497,8 +523,15 @@ namespace DeclarativeUGUI.Editor
                     HorizonLayout.BetweenGap(item,s,visible&&seen,distribute);
                     Dirty(item);Dirty(gap);
                     if(visible)seen=true;
-                    ordered.Insert(ordered.IndexOf(x.Value),gap.transform);
+                    gapBefore.Add(x.Value,gap.transform);
                 }
+                var merged=new List<Transform>(ordered.Count+between.Count);
+                foreach(var child in ordered)
+                {
+                    if(gapBefore.TryGetValue(child,out var before))merged.Add(before);
+                    merged.Add(child);
+                }
+                ordered=merged;
             }
             Order(childParent,ordered);
             // Retain backdrop ordering even on layout-only regeneration.
@@ -888,6 +921,17 @@ namespace DeclarativeUGUI.Editor
             Dirty(le);
         }
         static Color ColorOf(AuiColor c)=>new Color(c.R,c.G,c.B,c.A);
+        bool NeedsContainerImage(AuiNode n,AuiResolvedStyle s)
+        {
+            // Deliberately restrict elision to ordinary layout panels, not
+            // controls, roots, modal bodies or other presentation surfaces.
+            if(baked||(n.Tag!="panel"&&n.Tag!="div"))return true;
+            if(result.Info.Modals.Any(m=>m.Node==n)||s.HasStateRules||NativeMotion.UsesMotion(n)||
+                n.HasAttribute("material")||s.Has("shader-properties")||AuiSdfStyle.Uses(s))return true;
+            var bg=s.Background;
+            return !bg.IsNone||bg.Sprite!=null||bg.HasMaterial;
+        }
+
         Image Paint(GameObject go,AuiNode n,AuiResolvedStyle s)
         {
             var image=Ensure<Image>(go); var bg=s.Background;

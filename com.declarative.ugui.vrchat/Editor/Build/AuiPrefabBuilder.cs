@@ -58,7 +58,7 @@ namespace Armagan.AUI.Editor
         // 25: <colorpicker> reads the pointer from invisible uGUI sliders (AuiColorPicker.rows /
         //     hueSlider, ROWS strips over the square), not from a ray: the VR laser is not the hand's
         //     forward. The root's EventTrigger is gone.
-        public const int BuilderVersion = 57;
+        public const int BuilderVersion = 58;
 
         /// <summary>While the queue batches a level's saves, the prefabs whose scene-instance size overrides wait for the import (see AuiBuildQueue).</summary>
         internal static List<string> DeferredReverts;
@@ -905,11 +905,15 @@ namespace Armagan.AUI.Editor
                     if(go.GetComponent<Image>()==null)go.AddComponent<Image>().color=Color.clear;
                     go.GetComponent<Image>().raycastTarget=true;
                     DeclarativeUGUI.Editor.HorizonLayout.Scroll(scroll,viewport,scrollContent,fitter,s.IsRow);
-                    var track=Child(go.transform,s.IsRow?"Scrollbar Horizontal":"Scrollbar Vertical");
-                    var sliding=Child(track,"Sliding Area");
-                    var handle=Child(sliding,"Handle");
-                    DeclarativeUGUI.Editor.HorizonLayout.ScrollbarChrome(scroll,track,track.gameObject.AddComponent<Image>(),
-                        sliding,handle,handle.gameObject.AddComponent<Image>(),track.gameObject.AddComponent<Scrollbar>(),n.Get("scrollbar","auto")!="hidden",true,c.Sdf,s);
+                    if(n.Get("scrollbar","auto")!="hidden")
+                    {
+                        var track=Child(go.transform,s.IsRow?"Scrollbar Horizontal":"Scrollbar Vertical");
+                        var sliding=Child(track,"Sliding Area");
+                        var handle=Child(sliding,"Handle");
+                        DeclarativeUGUI.Editor.HorizonLayout.ScrollbarChrome(scroll,track,track.gameObject.AddComponent<Image>(),
+                            sliding,handle,handle.gameObject.AddComponent<Image>(),track.gameObject.AddComponent<Scrollbar>(),true,true,c.Sdf,s);
+                    }
+                    else DeclarativeUGUI.Editor.HorizonLayout.ConfigureScrollbar(scroll,null);
                     c.ScrollContent[go]=scrollContent;
                     break;
                 }
@@ -1595,8 +1599,10 @@ namespace Armagan.AUI.Editor
         private static void BuildProgress(Ctx c, AuiNode n, int e, GameObject go, AuiResolvedStyle s)
         {
             ApplyBackground(c,n,e,go.transform,false,s);
-            RectTransform area=Child(go.transform,"Fill Area");Stretch(area);
-            RectTransform fill=Child(area,"Fill");Stretch(fill);
+            // Unlike the interactive slider, progress has no thumb inset or
+            // independent hit area. Slider drives the fill against its parent
+            // directly, just as in the SDK-free native authoring writer.
+            RectTransform fill=Child(go.transform,"Fill");Stretch(fill);
             var image=fill.gameObject.AddComponent<Image>();
             image.sprite=RoundedSprite(c,4,false);
             image.type=Image.Type.Sliced;

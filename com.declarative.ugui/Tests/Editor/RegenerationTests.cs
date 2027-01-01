@@ -41,6 +41,46 @@ namespace DeclarativeUGUI.Tests
             var c=canvasGo.GetComponent<Canvas>();c.renderMode=RenderMode.WorldSpace;return c;
         }
         [Test]
+        public void HiddenScrollAndPlainPanelsKeepNativeFlowWithoutUnusedChrome()
+        {
+            const string markup=@"<view name=""Regen"" id=""root"" width=""400"" height=""320"" style=""align: stretch""><panel id=""plain"" style=""height: 40""><text id=""caption"">Caption</text></panel><scroll id=""list"" scrollbar=""hidden"" style=""height: 180; align: stretch""><panel id=""item"" style=""height: 300""><button id=""action"">Action</button></panel></scroll></view>";
+            Write(markup);
+            var canvas=MakeCanvas();
+            var root=PrefabAuthoring.ApplyToCanvas(path,canvas);
+            var plain=Find(root,"plain");
+            var action=Find(root,"action").GetComponent<Button>();
+            var scroll=Find(root,"list").GetComponent<ScrollRect>();
+            var content=scroll.content;
+            Assert.IsNull(plain.GetComponent<Image>());
+            Assert.IsNotNull(plain.GetComponent<VerticalLayoutGroup>());
+            Assert.IsNotNull(action.targetGraphic);
+            Assert.IsTrue(scroll.GetComponent<Image>().raycastTarget);
+            Assert.IsNull(scroll.verticalScrollbar);
+            Assert.IsEmpty(scroll.GetComponentsInChildren<Scrollbar>(true));
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform);
+            Canvas.ForceUpdateCanvases();
+            Assert.Greater(content.rect.height,scroll.viewport.rect.height);
+            scroll.verticalNormalizedPosition=0;
+            Assert.AreEqual(0,scroll.verticalNormalizedPosition,.01f);
+            Write(markup.Replace("scrollbar=\"hidden\"","scrollbar=\"auto\"").Replace("height: 40","height: 40; background: #336699"));
+            Assert.AreSame(root,PrefabAuthoring.ApplyToCanvas(path,canvas));
+            var bar=scroll.verticalScrollbar;
+            var image=plain.GetComponent<Image>();
+            Assert.IsNotNull(bar);Assert.IsNotNull(bar.handleRect);Assert.IsNotNull(image);
+            Assert.AreSame(content,scroll.content);
+            Assert.AreSame(action,Find(root,"action").GetComponent<Button>());
+            Write(markup);PrefabAuthoring.ApplyToCanvas(path,canvas);
+            Assert.IsNull(scroll.verticalScrollbar);Assert.IsFalse(bar.gameObject.activeSelf);
+            Assert.AreSame(image,plain.GetComponent<Image>(),"Scene references survive intentional visual changes.");
+            Assert.AreEqual(0,image.color.a,.001f);
+            Write(markup.Replace("scrollbar=\"hidden\"","scrollbar=\"auto\""));
+            PrefabAuthoring.ApplyToCanvas(path,canvas);
+            Assert.AreSame(bar,scroll.verticalScrollbar);
+            Assert.AreSame(content,scroll.content);
+        }
+
+        [Test]
         public void MeasuredWidthTextReflowsInsideScrollAndRegeneratesWithoutReplacingControls()
         {
             const string markup=@"<view name=""Regen"" id=""root"" width=""400"" height=""320"" style=""align: stretch""><scroll id=""scroll"" style=""height: 250; padding: 8; align: center; gap: 6"" scrollbar=""hidden""><text id=""copy"" wrap=""true"" style=""width: 75%; margin: 2 0 6; font-size: 18"">Short text.</text><button id=""next"" style=""width: 90; height: 36"">Next</button></scroll></view>";

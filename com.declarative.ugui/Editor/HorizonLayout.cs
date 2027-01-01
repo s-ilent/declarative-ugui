@@ -430,14 +430,22 @@ namespace DeclarativeUGUI.Editor
             bar.direction = horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop;
             bar.handleRect = handle;
             bar.targetGraphic = handleImg;
-            // Clear the inactive axis when regenerating an existing ScrollRect.
-            scroll.horizontalScrollbar = horizontal&&visible ? bar : null;
-            scroll.verticalScrollbar = !horizontal&&visible ? bar : null;
+            ConfigureScrollbar(scroll,visible?bar:null);
+            track.gameObject.SetActive(visible);
+        }
+
+        // Hidden scrollbars need no chrome or disabled Scrollbar component.
+        // Share the attachment recipe with the visible path so the scroll
+        // axis, viewport expansion and spacing are identical on regeneration.
+        public static void ConfigureScrollbar(ScrollRect scroll,Scrollbar bar)
+        {
+            bool horizontal=scroll.horizontal&&!scroll.vertical;
+            scroll.horizontalScrollbar = horizontal ? bar : null;
+            scroll.verticalScrollbar = horizontal ? null : bar;
             scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
             scroll.horizontalScrollbarSpacing = 4;
             scroll.verticalScrollbarSpacing = 4;
-            track.gameObject.SetActive(visible);
         }
         public static void PaintScrollbarChrome(Image trackImg,Image handleImg,SdfPanelMaterials sdf,AuiResolvedStyle style)
         {

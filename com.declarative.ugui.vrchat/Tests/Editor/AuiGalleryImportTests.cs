@@ -671,6 +671,7 @@ namespace Armagan.AUI.Tests
             {
                 var slider=view.elemSliders[e];var fill=slider.fillRect.GetComponent<Image>();
                 Assert.IsFalse(slider.interactable);Assert.IsNull(slider.handleRect);
+                Assert.AreSame(slider.transform,slider.fillRect.parent);
                 Assert.AreEqual(Navigation.Mode.None,slider.navigation.mode);
                 Assert.AreEqual(-1,view.elemSignal[e]);
                 Assert.IsFalse(fill.raycastTarget);Assert.IsFalse(view.elemBg[e].raycastTarget);
