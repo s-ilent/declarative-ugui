@@ -230,6 +230,50 @@ namespace Armagan.AUI.Tests
         }
 
         [Test]
+        public void IndexedMatchesPreserveAliasesSpecificityStatesAndIndependentInheritance()
+        {
+            var theme=Theme("* { opacity: .8 } panel { gap: 1 } .chip { gap: 2 } div.chip { gap: 3 } .chip:hover { color: #abc } modal::backdrop { background: #123 }");
+            var linked=Linked(".chip, div.chip { padding: 4 } .last { gap: 7 } .chip { gap: 6 } panel.chip:hover { color: #def } modal.chip::backdrop { background: #456 }");
+            const string markup="<view name=\"V\"><panel style=\"font: 600 20\"><div id=\"a\" class=\"chip last chip\" style=\"padding: 9\"/><panel id=\"b\" class=\"chip last chip\"/></panel><panel style=\"font: 400 12\"><div id=\"c\" class=\"chip last chip\"/></panel><modal id=\"m\" class=\"chip\"/></view>";
+            var styles=Resolve(markup,new[]{theme,linked},out var doc,out var bag);
+            Assert.IsFalse(bag.HasErrors,string.Join("\n",bag.Items));
+            var a=styles[doc.FindById("a").Index];var b=styles[doc.FindById("b").Index];var c=styles[doc.FindById("c").Index];
+            foreach(var style in new[]{a,b,c})
+            {
+                Assert.AreEqual("6",style.Get("gap"));
+                Assert.AreEqual("#def",style.GetState("hover","color"));
+                Assert.AreSame(linked.Rules[2].Find("gap"),style.Sources["gap"]);
+                Assert.AreEqual(".8",style.Get("opacity"));
+            }
+            Assert.AreEqual("9",a.Get("padding"));Assert.AreEqual("4",b.Get("padding"));
+            Assert.AreEqual(600,a.FontWeight);Assert.AreEqual(600,b.FontWeight);Assert.AreEqual(400,c.FontWeight);
+            Assert.AreEqual(20,a.FontSize);Assert.AreEqual(12,c.FontSize);
+            Assert.AreNotSame(a.Values,b.Values);Assert.AreNotSame(a.States["hover"],b.States["hover"]);
+            a.States["hover"]["color"]="#000";Assert.AreEqual("#def",b.GetState("hover","color"));
+            Assert.AreEqual("#456",styles[doc.FindById("m").Index].Backdrop.Get("background"));
+            Assert.IsNull(styles[doc.FindById("m").Index].Get("background"));
+        }
+
+        [Test]
+        public void QuietValidationDoesNotSuppressErrorsAndResolverCanBeReused()
+        {
+            var sheet=Linked(":root { --accent: #abc } .bad { color: var(--missing) } .ok { color: var(--accent) }");
+            var resolver=new AuiStyleResolver(new[]{sheet});
+            Assert.IsFalse(resolver.TryResolveValue(sheet.Rules[0].Find("color"),out _));
+            Assert.IsTrue(resolver.TryResolveValue(sheet.Rules[1].Find("color"),out var value));Assert.AreEqual("#abc",value);
+            for(int i=0;i<2;i++)
+            {
+                var doc=AuiParser.Parse("<view name=\"V\"><text class=\"bad\"/><text class=\"bad\"/><text class=\"ok\"/></view>","V.aui");
+                var bag=new AuiDiagnosticBag("V.aui");
+                var styles=resolver.Resolve(doc,bag);
+                Assert.AreEqual(1,bag.Items.Count(d=>d.Code==AuiCodes.UndefinedVariable));
+                Assert.AreEqual("#abc",styles[3].Get("color"));
+            }
+            resolver.Resolve(AuiParser.Parse("<view name=\"V\"/>","V.aui"),new AuiDiagnosticBag("V.aui"));
+            Assert.IsEmpty(resolver.UsedClasses);
+        }
+
+        [Test]
         public void InlineStyleBlockAndAttributeWin()
         {
             AuiMarkupDocument doc; AuiDiagnosticBag bag;

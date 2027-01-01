@@ -22,6 +22,17 @@ namespace Armagan.AUI.Core
         private readonly HashSet<AuiDeclaration> _reported = new HashSet<AuiDeclaration>();
         private readonly List<AuiStyleRule> _rules = new List<AuiStyleRule>();
         private readonly HashSet<string> _usedClasses = new HashSet<string>();
+        // These caches belong to one resolution and its subsequent runtime table
+        // lowering. Never share resolved element dictionaries or cache errors
+        // (their source positions and state restrictions remain per declaration).
+        private readonly Dictionary<(string property,string raw),string> _validValues =
+            new Dictionary<(string,string),string>();
+        private readonly Dictionary<string,List<Candidate>> _classRules = new Dictionary<string,List<Candidate>>();
+        private readonly Dictionary<string,List<Candidate>> _tagRules = new Dictionary<string,List<Candidate>>();
+        private readonly List<Candidate> _universalRules = new List<Candidate>();
+        private readonly Dictionary<(string tag,string classes),MatchSet> _matches =
+            new Dictionary<(string,string),MatchSet>();
+        private readonly List<string> _inherited = new List<string>();
 
         public AuiStyleResolver(IEnumerable<AuiStyleSheet> sheetsInTierOrder)
         {
@@ -62,15 +73,7 @@ namespace Armagan.AUI.Core
             value = null;
             AuiPropDef def = AuiSchema.FindProp(decl.Property);
             if (def == null || IsBoundValue(decl.Value)) return false;
-            var quiet = new AuiDiagnosticBag("");
-            var saved = new HashSet<AuiDeclaration>(_reported);
-            string v = Substitute(decl, quiet, "");
-            bool ok = v != null && Validate(def, v, decl, quiet, "");
-            _reported.Clear();
-            foreach (AuiDeclaration x in saved) _reported.Add(x);
-            if (!ok) return false;
-            value = v;
-            return true;
+            return TryValidatedValue(def,decl,null,"",out value);
         }
 
         public AuiVariable FindVariable(string name)
@@ -89,6 +92,13 @@ namespace Armagan.AUI.Core
 
         public AuiResolvedStyle[] Resolve(AuiMarkupDocument doc, AuiDiagnosticBag diagnostics, bool authoringOnly = false)
         {
+            _reported.Clear();
+            _usedClasses.Clear();
+            _validValues.Clear();
+            _matches.Clear();
+            BuildIndex();
+            _inherited.Clear();
+            foreach(var p in AuiSchema.Props) if(p.Inherited) _inherited.Add(p.Name);
             var result = new AuiResolvedStyle[doc.Nodes.Count];
             for (int i = 0; i < doc.Nodes.Count; i++)
             {
@@ -100,11 +110,43 @@ namespace Armagan.AUI.Core
             return result;
         }
 
-        private sealed class Candidate
+        private struct Candidate
         {
             public AuiStyleRule Rule;
             public AuiSelector Selector;
-            public int Tier;
+            public int Tier, Sequence;
+        }
+
+        private sealed class MatchSet
+        {
+            public readonly List<Candidate> Normal = new List<Candidate>();
+            public readonly Dictionary<string,List<Candidate>> States = new Dictionary<string,List<Candidate>>();
+            public readonly List<Candidate> Backdrop = new List<Candidate>();
+        }
+
+        private static string NormalizeTag(string tag) => tag=="div"?"panel":tag;
+
+        private static void AddBucket(Dictionary<string,List<Candidate>> buckets,string key,Candidate candidate)
+        {
+            if(!buckets.TryGetValue(key,out var bucket)) buckets[key]=bucket=new List<Candidate>();
+            bucket.Add(candidate);
+        }
+
+        private void BuildIndex()
+        {
+            _classRules.Clear();_tagRules.Clear();_universalRules.Clear();
+            int sequence=0;
+            foreach(var rule in _rules)
+                foreach(var selector in rule.Selectors)
+                {
+                    // Pseudo-element matches use the same element selector, but
+                    // must never contribute to the host's normal/state cascade.
+                    if(selector.Pseudo!=null?selector.Pseudo!="backdrop":selector.IsRoot) continue;
+                    var candidate=new Candidate { Rule=rule,Selector=selector,Tier=(int)rule.Sheet.Tier,Sequence=sequence++ };
+                    if(selector.Class!=null) AddBucket(_classRules,selector.Class,candidate);
+                    else if(selector.Tag!=null) AddBucket(_tagRules,NormalizeTag(selector.Tag),candidate);
+                    else _universalRules.Add(candidate);
+                }
         }
 
         private static int Compare(Candidate a, Candidate b)
@@ -112,43 +154,65 @@ namespace Armagan.AUI.Core
             if (a.Tier != b.Tier) return a.Tier.CompareTo(b.Tier);
             int sa = a.Selector.Specificity, sb = b.Selector.Specificity;
             if (sa != sb) return sa.CompareTo(sb);
-            return a.Rule.Order.CompareTo(b.Rule.Order);
+            int order=a.Rule.Order.CompareTo(b.Rule.Order);
+            return order!=0?order:a.Sequence.CompareTo(b.Sequence);
+        }
+
+        private MatchSet Match(AuiNode node)
+        {
+            var key=(NormalizeTag(node.Tag),node.Get("class")??"");
+            if(_matches.TryGetValue(key,out var cached))return cached;
+            string[] classes=node.Classes;
+            foreach(string c in classes)_usedClasses.Add(c);
+            var candidates=new List<Candidate>(_universalRules);
+            if(key.Item1!=null&&_tagRules.TryGetValue(key.Item1,out var tagged))candidates.AddRange(tagged);
+            for(int i=0;i<classes.Length;i++)
+            {
+                // Repeated class tokens do not cause a rule to apply twice.
+                bool duplicate=false;
+                for(int j=0;j<i;j++)if(classes[j]==classes[i]){duplicate=true;break;}
+                if(!duplicate&&_classRules.TryGetValue(classes[i],out var bucket))
+                    candidates.AddRange(bucket);
+            }
+            // Preserve the original source-order discovery of state groups and
+            // diagnostics, independently of class token order in the markup.
+            candidates.Sort((a,b)=>a.Sequence.CompareTo(b.Sequence));
+            var result=new MatchSet();
+            foreach(var c in candidates)
+            {
+                var selector=c.Selector;
+                if(!selector.MatchesElement(node.Tag,classes))continue;
+                if(selector.Pseudo!=null)
+                {
+                    if(node.Tag=="modal")result.Backdrop.Add(c);
+                }
+                else if(selector.State==null)result.Normal.Add(c);
+                else
+                {
+                    if(!result.States.TryGetValue(selector.State,out var list))
+                        result.States[selector.State]=list=new List<Candidate>();
+                    list.Add(c);
+                }
+            }
+            result.Normal.Sort(Compare);
+            foreach(var state in result.States.Values)state.Sort(Compare);
+            result.Backdrop.Sort(Compare);
+            _matches.Add(key,result);
+            return result;
         }
 
         private AuiResolvedStyle ResolveNode(AuiNode node, AuiResolvedStyle parent, AuiMarkupDocument doc, AuiDiagnosticBag d, bool authoringOnly)
         {
             var rs = new AuiResolvedStyle();
-            string[] classes = node.Classes;
-            foreach (string c in classes) _usedClasses.Add(c);
-
-            // ---- gather
-            var normal = new List<Candidate>();
-            var byState = new Dictionary<string, List<Candidate>>();
-            foreach (AuiStyleRule r in _rules)
-            {
-                foreach (AuiSelector sel in r.Selectors)
-                {
-                    if (!sel.Matches(node.Tag, classes)) continue;
-                    var c = new Candidate { Rule = r, Selector = sel, Tier = (int)r.Sheet.Tier };
-                    if (sel.State == null) normal.Add(c);
-                    else
-                    {
-                        List<Candidate> list;
-                        if (!byState.TryGetValue(sel.State, out list)) byState[sel.State] = list = new List<Candidate>();
-                        list.Add(c);
-                    }
-                }
-            }
-            normal.Sort(Compare);
+            var matches=Match(node);
 
             // ---- inherit first, so declared values override
             if (parent != null)
             {
-                foreach (AuiPropDef p in AuiSchema.Props)
+                foreach (string p in _inherited)
                 {
-                    if (!p.Inherited) continue;
-                    string v = parent.Get(p.Name);
-                    if (v != null) { rs.Values[p.Name] = v; AuiDeclaration src; if (parent.Sources.TryGetValue(p.Name, out src)) rs.Sources[p.Name] = src; }
+                    string v = parent.Get(p);
+                    if (v != null) { rs.Values[p] = v; AuiDeclaration src; if (parent.Sources.TryGetValue(p, out src)) rs.Sources[p] = src; }
                 }
                 // "font" shorthand inherits as a unit; a child that sets only font-size wins over
                 // the inherited shorthand through the getters' precedence, and a child that sets
@@ -156,7 +220,7 @@ namespace Armagan.AUI.Core
             }
 
             // ---- normal state
-            foreach (Candidate c in normal) ApplyRule(c.Rule, rs.Values, rs.Sources, d, false);
+            foreach (Candidate c in matches.Normal) ApplyRule(c.Rule, rs.Values, rs.Sources, d, false);
 
             string inline = node.Get("style");
             if (!string.IsNullOrEmpty(inline))
@@ -167,29 +231,26 @@ namespace Armagan.AUI.Core
             }
 
             // ---- states
-            foreach (KeyValuePair<string, List<Candidate>> kv in byState)
+            // Procedural chrome depends only on the completed normal style,
+            // not on each matching state declaration.
+            bool procedural=matches.States.Count!=0&&AuiSdfStyle.Uses(rs);
+            bool control=procedural&&(node.Tag=="select"||node.Tag=="input");
+            foreach (KeyValuePair<string, List<Candidate>> kv in matches.States)
             {
-                kv.Value.Sort(Compare);
                 var values = new Dictionary<string, string>();
                 var sources = new Dictionary<string, AuiDeclaration>();
                 foreach (Candidate c in kv.Value)
                     ApplyRule(c.Rule, values, sources, d, true, proceduralStates:authoringOnly,
-                        omitLegacyBorder:(node.Tag=="select"||node.Tag=="input")&&AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme,
-                        proceduralThemeTint:AuiSdfStyle.Uses(rs)&&c.Tier==(int)AuiStyleTier.Theme);
+                        omitLegacyBorder:control&&c.Tier==(int)AuiStyleTier.Theme,
+                        proceduralThemeTint:procedural&&c.Tier==(int)AuiStyleTier.Theme);
                 if (values.Count > 0) rs.States[kv.Key] = values;
             }
 
             // ---- modal::backdrop: the scrim's own cascade (no inheritance, no states)
             if (node.Tag == "modal")
             {
-                var bd = new List<Candidate>();
-                foreach (AuiStyleRule r in _rules)
-                    foreach (AuiSelector sel in r.Selectors)
-                        if (sel.Pseudo == "backdrop" && sel.MatchesElement(node.Tag, classes))
-                            bd.Add(new Candidate { Rule = r, Selector = sel, Tier = (int)r.Sheet.Tier });
-                bd.Sort(Compare);
                 rs.Backdrop = new AuiResolvedStyle();
-                foreach (Candidate c in bd) ApplyRule(c.Rule, rs.Backdrop.Values, rs.Backdrop.Sources, d, false);
+                foreach (Candidate c in matches.Backdrop) ApplyRule(c.Rule, rs.Backdrop.Values, rs.Backdrop.Sources, d, false);
             }
 
             return rs;
@@ -247,9 +308,7 @@ namespace Armagan.AUI.Core
                     sources[decl.Property] = decl;
                     continue;
                 }
-                string v = Substitute(decl, d, rule.Sheet.File);
-                if (v == null) continue;
-                if (!Validate(def, v, decl, d, rule.Sheet.File)) continue;
+                if (!TryValidatedValue(def,decl,d,rule.Sheet.File,out string v)) continue;
                 // The legacy theme's selected tab uses a rounded sprite. A
                 // procedural Image ignores sprite changes in the runtime;
                 // resolve its tint alone here so validation and preview agree.
@@ -274,9 +333,22 @@ namespace Armagan.AUI.Core
             }
         }
 
+        private bool TryValidatedValue(AuiPropDef def,AuiDeclaration decl,AuiDiagnosticBag d,string file,out string value)
+        {
+            var key=(decl.Property,decl.Value);
+            if(_validValues.TryGetValue(key,out value))return true;
+            string v=Substitute(decl,d,file);
+            if(v==null||!Validate(def,v,decl,d,file)){value=null;return false;}
+            _validValues.Add(key,v);
+            value=v;
+            return true;
+        }
+
         private void Report(AuiDeclaration decl, AuiDiagnosticBag d, string code, string message, string file)
         {
-            if (!_reported.Add(decl)) return;
+            // Quiet rule-table queries must not consume a diagnostic or clone
+            // the entire set of previously reported declarations.
+            if (d==null||!_reported.Add(decl)) return;
             // Diagnostics for a sheet belong to that sheet's file, not the view being resolved.
             d.Items.Add(new AuiDiagnostic(AuiSeverity.Error, code, message, file, decl.Line, decl.Column, decl.Property.Length));
         }

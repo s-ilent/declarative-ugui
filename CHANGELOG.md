@@ -4,6 +4,8 @@ All four Declarative uGUI packages use one synchronized SemVer release version. 
 
 ## Unreleased
 
+- Optimize the traced style cascade: index selectors by class/tag, reuse ordered matches per element signature, iterate only inherited properties, evaluate procedural state chrome once per normal style, and reuse successfully validated declaration values during cascade and rule lowering. Preserve independent element styles, state/backdrop precedence, provenance and diagnostic positions.
+
 - Add opt-in compiler phase traces with warm-run timing/allocation summaries and Chrome trace JSON, a source-validation benchmark, Unity importer profiler markers and an explicit Signal Play Mode interaction workload. Keep instrumentation separate from generated source and artifact hashes.
 
 - Refine both Signal listening desk demos for narrower viewports: use supported responsive stack alignment, independent scrollable pages and an adaptive shared transport without duplicating controls. Move workspace clipping to a supported panel. Validate the importer stack/grid contracts in portable sample tests and add a managed Play Mode resize/identity regression.
