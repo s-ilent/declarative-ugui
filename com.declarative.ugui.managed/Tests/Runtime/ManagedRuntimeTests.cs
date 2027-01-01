@@ -132,6 +132,61 @@ namespace Armagan.AUI.Managed.Tests
         }
 
         [UnityTest]
+        public IEnumerator StableBoundStyleWritesAvoidCascadeButRestoreDirectOverride()
+        {
+            var view=CreateView(v=>
+            {
+                v.elemTag=new[]{-1,0};v.elemNode=new[]{0,1};
+                v.elemSubtreeEnd=new[]{2,2};v.elemClass0=new int[2];v.elemClass1=new int[2];
+                v.inheritedProps=new int[0];
+                v.ruleTag=new[]{0};v.ruleClass=new[]{-1};v.ruleNode=new[]{-1};
+                v.ruleState=new[]{AuiView.STATE_NORMAL};
+                v.ruleDeclStart=new[]{0};v.ruleDeclCount=new[]{1};
+                v.declProp=new[]{AuiView.PROP_BG};v.declRef=new[]{-1};
+                v.declValue=new[]{(Vector4)Color.red};
+                v.bucketStart=new[]{0};v.bucketCount=new[]{1};v.bucketRules=new[]{0};
+                v.elemGroups[1]=v.elemObjects[1].AddComponent<CanvasGroup>();
+                v.tagNames=new[]{"button"};v.classNames=new[]{"test"};
+                v.starNames=new[]{"*p-4"};v.elemClass0[1]=1;
+                v.idNames=new[]{"button","testId"};v.idElem=new[]{0,1};
+            });
+            try
+            {
+                view.SetReducedMotion(true);
+                var image=view.elemBg[1];
+                view.SetStyleBindingC(1,AuiView.PROP_BG,0,Color.blue);
+                Assert.AreEqual(Color.blue,image.color);
+                // A direct write to a different property survives an identical
+                // binding repaint; an actual cascade change may replace it.
+                view.SetOpacity(1,.7f);
+                view.SetStyleBindingC(1,AuiView.PROP_BG,0,Color.blue);
+                var group=view.elemGroups[1];
+                Assert.AreEqual(.7f,group.alpha,.001f);
+                // A direct write to the bound property invalidates the no-op.
+                view.SetBackgroundColor(1,Color.green);
+                Assert.AreEqual(Color.green,image.color);
+                view.SetStyleBindingC(1,AuiView.PROP_BG,0,Color.blue);
+                Assert.AreEqual(Color.blue,image.color);
+                var close=new Color(0,0,1f,.999999f);
+                view.SetStyleBindingC(1,AuiView.PROP_BG,0,close);
+                Assert.AreEqual(close.a,image.color.a,1e-7f);
+                Assert.AreEqual(1,view.GetElement("button"));
+                Assert.AreEqual(0,view.GetElement("#button"));
+                Assert.AreEqual(1,view.GetElement("testId"));
+                Assert.AreEqual(1,view.GetElement(".test"));
+                Assert.AreEqual(view.GetElements(".test")[0],view.GetElement(".test"));
+                view.RemoveClassNamed(1,"test");
+                Assert.AreEqual(-1,view.GetElement(".test"));
+                view.AddClassNamed(1,"test");
+                Assert.AreEqual(1,view.GetElement(".test"));
+                Assert.AreEqual(-1,view.GetElement(".*p-4"));
+                Assert.AreEqual(-1,view.GetElement("unknown"));
+                yield return null;
+            }
+            finally{Object.Destroy(view.gameObject);}
+        }
+
+        [UnityTest]
         public IEnumerator DelayedDispatchKeepsOrderWhenCallbacksCancelAndEnqueue()
         {
             var a=new GameObject("Scheduler A").AddComponent<AuiSignal>();

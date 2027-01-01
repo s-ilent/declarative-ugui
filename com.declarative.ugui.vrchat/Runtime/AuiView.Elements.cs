@@ -23,10 +23,24 @@ namespace Armagan.AUI
         public int GetElement(string selector)
         {
             if (string.IsNullOrEmpty(selector)) return -1;
-            if (!selector.StartsWith("#") && (selector.StartsWith(".") || TagId(selector) >= 0))
+            // The single-result lookup must not allocate a scratch array and
+            // collect every matching element (notably for large repeat pools).
+            int n=elemObjects==null?0:elemObjects.Length;
+            if (selector[0]=='.')
             {
-                int[] all = GetElements(selector);
-                return all.Length > 0 ? all[0] : -1;
+                int cid=ClassId(selector.Substring(1));
+                if(cid<0||cid>=STAR_BASE)return -1;
+                for(int e=0;e<n;e++)if(HasClass(e,cid))return e;
+                return -1;
+            }
+            if(selector[0]!='#')
+            {
+                int tid=TagId(selector);
+                if(tid>=0)
+                {
+                    for(int e=0;e<n;e++)if(elemTag!=null&&e<elemTag.Length&&elemTag[e]==tid)return e;
+                    return -1;
+                }
             }
             if (idNames == null) return -1;
             string id = selector.StartsWith("#") ? selector.Substring(1) : selector;

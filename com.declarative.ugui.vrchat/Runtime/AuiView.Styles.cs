@@ -403,9 +403,23 @@ namespace Armagan.AUI
                 else v = new Vector4(a, c2, c3, c4);
             }
             else v = new Vector4(_ovRaw[r], _ovRaw[r + 1], _ovRaw[r + 2], _ovRaw[r + 3]);
+            // Repainting a binding with the same effective value should not
+            // walk the subtree or restart its state transitions. Keep the raw
+            // component/count writes above: a later box edge may depend on them.
+            // A first write or a direct style write to this property still has
+            // to establish/re-establish the bound override.
+            if (_ovSet[b] && _resolvedSet[b] && _resolvedSrc[b]==SRC_OVERRIDE &&
+                SameStyleValue(_ov[b],v) && SameStyleValue(_resolved[b],v)) return;
             _ov[b] = v;
             _ovSet[b] = true;
             ReResolve(elem);
+        }
+
+        // Vector4.operator== uses a distance tolerance. Binding values are
+        // exact inputs, so a small opacity/offset edit must not be lost.
+        private bool SameStyleValue(Vector4 a,Vector4 b)
+        {
+            return a.x==b.x&&a.y==b.y&&a.z==b.z&&a.w==b.w;
         }
 
         // ================================================================ resolution
@@ -517,7 +531,7 @@ namespace Armagan.AUI
                 for (int prop = 0; prop < PROP_COUNT; prop++)
                 {
                     bool set = _resolvedSet[b + prop];
-                    if (set == _oldSet[prop] && _resolvedRef[b + prop] == _oldRef[prop] && (!set || _resolved[b + prop] == _oldVal[prop])) continue;
+                    if (set == _oldSet[prop] && _resolvedRef[b + prop] == _oldRef[prop] && (!set || SameStyleValue(_resolved[b + prop],_oldVal[prop]))) continue;
                     if (prop == PROP_TRANSITION) continue;
                     Vector4 v = set ? _resolved[b + prop] : DefaultValue(e, prop);
                     int rf = set ? _resolvedRef[b + prop] : -1;
