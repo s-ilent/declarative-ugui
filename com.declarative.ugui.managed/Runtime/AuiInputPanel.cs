@@ -198,6 +198,8 @@ namespace Armagan.AUI.Managed
                 (target.elemButtons[elem] == null || target.elemButtons[elem].IsInteractable());
         }
 
+        public bool IsOpen() => editing && !closing;
+
         public void Submit()
         {
             var view = target;
